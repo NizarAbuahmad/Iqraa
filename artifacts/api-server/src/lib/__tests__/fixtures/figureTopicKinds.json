@@ -161,7 +161,8 @@
  ],
  "7|زوايا المثلث": [
   "angles",
-  "shape"
+  "shape",
+  "triangles"
  ],
  "7|زوايا المضلع": [
   "angles"
@@ -182,13 +183,16 @@
   "shape"
  ],
  "8|تطابق المثلثات (SSS, SAS, HL)": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|تطابق المثلثات (ASA, AAS)": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|المثلثات المتطابقة الضلعين والمثلثات المتطابقة الأضلاع": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|تشابه المثلثات": [
   "shape"

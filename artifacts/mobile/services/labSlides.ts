@@ -32,6 +32,7 @@
 import {
   getLabItem,
   labItemsForLesson,
+  lawEquations,
   type LabExternalItem,
   type LabItem,
   type LabLawItem,
@@ -74,8 +75,7 @@ export function slideSymbol(text: string): string {
 
 /** One equation per line: a card that holds several writes them as `a ,  b ,  c`. */
 export function lawFormulaLines(item: LabLawItem): string[] {
-  return item.formula
-    .split(/\s+,\s+/)
+  return lawEquations(item.formula)
     .map(part => slideSymbol(part).trim())
     .filter(Boolean);
 }

@@ -27,6 +27,674 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
+
+PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- Nine `law` cards: Grade 9 — work (`WF = F d`), power (`P = WF ÷ Δt`), the lever (`F1 d1 = F2 d2 ,  MA = d2 ÷ d1`),
+  fluid pressure (`P = P0 + ρ h g`), refractive index (`n = c ÷ v`), the law of refraction (`n1 sin θ1 = n2 sin θ2`),
+  the critical angle (`sin θc = n2 ÷ n1`); Grade 10 — buoyant force (`FB = ρf Vf g`) and horizontal range
+  (`R = T × v0 cos θ`). Each formula is in the book's notation (PDF pages listed in spec §3); each card's Arabic is the
+  lesson's own vocabulary, checked by `lab.test.ts`, and each renders as a deck slide (`labSlides.test.ts`).
+- Grade 9 joins the Lab: its grade chip appears, and a Grade 9 teacher opens on it.
+- Type chips follow the grade and subject (`labKindIds`), so Grade 9 and Grade 5 no longer offer types they have none of.
+- Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
+  10 m/s² everywhere.
+- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-25, at the top.
+- The item screen draws each equation of a multi-equation card on its own line (`lawEquations` in `lib/curriculum/src/lab.ts`,
+  which also feeds the deck's `lawFormulaLines`), so the lever no longer wraps mid-equation; this also fixes
+  `law-vector-resultant`, whose three equations were joined the same way.
+
+**Verified.** Root typecheck clean; curriculum `test` 938 tests, 937 pass, 1 fail — `r2.test.ts` «R2 helpers are inert,
+not broken, when unconfigured», which fails only because R2 is configured in this container (green in CI) — and
+`verify` 0 errors; mobile `pnpm test` 9822 tests, 9812 pass, 0 fail, 10 skipped (`whatsNew.test.ts` 32/32); api-server
+build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser, on the
+built web bundle (because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
+change; the teacher's two grades were set directly in the database, since the setup screen saved only Grade 9): a
+Grade 9+10 teacher opens on Grade 10; Grade 9 shows 7 formula cards with only «قانون» offered; picking «قانون» under
+Grade 10 then tapping Grade 5 resets the type; `law-snell` and `law-lever` read correctly (LTR formula, units, Arabic
+terms, book figures). That first pass showed the lever's formula wrapping mid-equation on a phone; after the
+`lawEquations` fix its two equations sit on separate lines, re-checked in the browser on a 390 px dark viewport, as does
+`law-vector-resultant` (three lines).
+
+**Not done.** The six physics tools and the virtual-lab review screen (PRs 3–5). The refractive-index card writes
+the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
+Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
+English (`nameEn` only); an Arabic name field would be a later change.
+
+## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
+
+**What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
+type or style preset and no sign of which method they had picked (reported from the live app, 2026-12-25). The
+advisor now sends the method id (`method`) and the goal and length it listed for (`mGoal`, `mMin`) as route params,
+and both generators draw `MethodHandoffCard` above the lesson card: the method's name, its steps, when it does not fit,
+its source, a note that the preset is the closest format and not a script the generated text follows, and the advisor's
+other picks for the same goal and length as «بدّل إلى هذه الطريقة» buttons (`router.replace` to the right generator for
+that method, which may be the other tool).
+
+**Rules.** `methodHandoff` (`services/teachingMethods.ts`) returns the card only while the screen is still set to the
+method's preset: a method meant for the other generator, an unknown id, a changed activity type / lesson style, or two
+styles blended all give null, so the card never describes a method the screen is no longer set to. Alternatives need a
+valid goal and length; without them the card shows the method alone. Display only: nothing the generator builds changed.
+
+**Verified.** `teachingMethods.test.ts` (the id travels; the alternatives equal `suggestMethods` minus the method; null
+cases; both screens import and draw the card; the new strings exist in both languages), typecheck, and the full mobile suite.
+
+**Not verified.** The card was not looked at in a browser or on a device. The wording of the new Arabic and English
+lines has not been read by a teacher. Nothing yet makes the generated activity or plan follow the method's steps: the
+preset only chooses the closest activity type or lesson style (retrieval practice opens the *individual* activity,
+which is an approximation).
+
+## Grade 10 Semester 2 teacher pack, and a polynomials lab — 2026-12-25
+
+**What.** A ready-to-use pack for the first Semester 2 unit of Grade 10 maths (unit 5) and chemistry (unit 4), in
+`docs/packs/grade-10-s2-unit1/`: for each subject a unit plan with detailed periods for lesson 1, lesson 1 slides with
+notes, a whole-unit worksheet with its key, and a 20-mark quiz with its key. Word and PowerPoint, with PDF copies in
+`pdf/`. All are generated by the Python files in `build/`. Also a new interactive lesson, «مختبر كثيرات الحدود», at
+`/lessons/grade-10/mathematics/u5_l1-polynomials/` (sorting, curve shape, position function, quiz; music and effects,
+no voice-over). Static files only: no app, API, schema or native change. The lab is not in the library until someone adds
+it in `/admin/library`, so there is no «ما الجديد» entry.
+
+**Verified.** `build/verify.py`: 99 checks pass, and every chemical equation in the pack balances except those printed
+unbalanced on purpose. Every document page and slide was rendered with LibreOffice and looked at. The lab ran headless at
+1100x900 and 390x844 under `script-src 'self'` with no script errors or sideways scroll; its ranges and zero counts match
+brute-force sampling for every slider setting, and 500 generated quizzes had four different options each. Monorepo
+typecheck exits 0; mobile suite 11221 tests, 11211 pass, 0 fail, 10 skipped.
+
+**Not verified.** The files in Microsoft Word or PowerPoint; page and question references against the printed books (they
+come from the stored book text); the lab on a real phone, or its sound by ear. No teacher has reviewed the content; the
+chemistry plan has a lead-nitrate demonstration from the book that a chemistry teacher should confirm.
+
+## Skills Corner: boards the class can use (2026-12-25)
+
+The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
+filters, a routine opened on teacher notes, and the only thing to tap was «أظهر الإجابة». Design:
+`docs/superpowers/specs/2026-12-25-skills-corner-boards-design.md`.
+
+**Built.** The shelf leads with «اكتشف خطأ الذكاء الاصطناعي», playable on the shelf itself, then two headings in place
+of the filters. A routine opens on the board, with the notes behind «دليل المعلم», a countdown, full screen on wide web
+windows, and a subject choice over its examples. Every example now has something to do: tap the wrong step, tally a
+show of hands, sort items into boxes, pick one and defend it, or reveal a model answer a part at a time
+(`ExampleBoard` in `lib/curriculum/src/skills.ts`, `components/skills/Boards.tsx`, rules in `services/skillsBoard.ts`).
+Ten examples were added, two each to the vote, sort and odd-one-out routines, so those have four, and each vote
+routine has both answers among them. The old subject chips never removed a card (every routine has both subjects),
+so `filterSkillRoutines` is gone,
+and with it the captions added over the two filter rows (#1745).
+
+**Verified.** Typecheck, the curriculum and mobile suites, and the built web app driven by Playwright with a stubbed
+API: each kind of board, the guide, the timer, the subject choice and an unknown id, in Arabic at phone and desktop
+widths, plus one board in English and dark. Reading the screens found Arabic lines whose maths came out scrambled
+(«10 م × 20 م», `⟨-6, -8⟩`, a colon before an equation); those sentences were reworded.
+
+**Not verified.** No real phone or projector, no screen reader, and full screen was not pressed. The ten new examples
+were written and checked by hand here and have not been read by a teacher.
+
+**Limits.** Nothing a class does is saved, and students do not answer on their own devices.
+
+## Skills Corner: captions over the two filter rows — 2026-12-20
+
+**What.** On the Skills Corner shelf the skill chips and the subject chips each start with an «كل» chip, with nothing to say which row filters what; a teacher's first device check read them as one filter. Each row now has a small caption over it: «المهارة» and «المادة» (English: Skill, Subject). Two new keys, `skillsFilterSkill` and `skillsFilterSubject`, in `locales/ar.ts` and `locales/en.ts`; a `FilterLabel` in `app/curriculum/skills/index.tsx`. No change to filtering, state or routes.
+
+**Verified.** Mobile typecheck is clean; the mobile suite passes (11176 pass, 0 fail, 10 skipped).
+
+**Not verified.** How it looks: the shelf sits behind sign-in and I had no test account, so I never saw the captions rendered, on a phone or in a browser. On the owner's phone the two «كل» chips read as just «كل» although `skillsAllSkills` / `skillsAllSubjects` are «كل المهارات» / «كل المواد» in the source; I did not find why (a build older than the source, or clipped text), and the captions do not depend on it. The first chip row also wraps to three lines on a narrow phone; not changed. No «ما الجديد» entry: a caption on an existing screen, nothing a teacher would be told about.
+
+## The art room, slice 1: Grades 1–3 design elements — 2026-12-20
+
+**What.** The arts corner («الموسيقى والفن») now has a second room, the art room («غرفة الفن»), beside the music room. A
+«الموسيقى | الفن» switch sits above the grade chips on `/curriculum/arts`; the art list shows Grades 1–3 only. 18 lessons
+of unit 1 (6 + 7 + 5: lines, shapes, symmetry, near and far, primary and secondary colours, gradation, repetition and
+rhythm, warm and cool, shades), 5 hand-written activities each, 90 in all, in three kinds: `pick-figure` (look and touch
+the one the ask describes), `colour-mix` (G2 «الألوان الثانوية») and `sort` (primary / secondary in G2 lesson 4, warm / cool
+in G3 lesson 5). No answer is stored: a pick's key is the one choice its ask matches (`answerIndex`), a mix's is
+`mix(a, b)`, a sort's is `binOf` per item. Pictures are a small figure spec drawn in code (`ArtFigure`,
+react-native-svg) on a fixed light paper panel; there are no bundled images. Content and rules are in
+`lib/curriculum/src/art/`, layout, words and progress in `artifacts/mobile/services/art/`, the views in
+`components/art/`, the lesson route is `app/curriculum/arts/art/[lessonId].tsx`. Stars (3 first try, 2 after one wrong,
+1 after more; the best is kept) are stored on the device only, `@iqra_art_v1:<accountId>`. A «ما الجديد» entry announces
+the room and the library tile now reads «الموسيقى والفن». The sort of G2 lesson 4 and G3 lesson 5 shows the colour's name
+as text beside the swatch, and a colour-mix labels its swatches, by design (so the question does not rest on colour
+alone); a «touch the red one» or «which is darkest» question has no label, which would give the answer away. The new
+screens reuse the music room's strings for the empty, finished, next, try-again and activity-count messages. No schema,
+API, native module or env key changed: a web deploy plus an OTA, no `app.json` `version` bump.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): exit 0, on the final commit before this entry.
+- `lib/curriculum`: `pnpm test` 1084 tests, 1084 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing count
+  of lessons without official outcomes, not this change).
+- `artifacts/mobile` `pnpm test`: 11198 tests, 11188 pass, 0 fail, 0 cancelled, 10 skipped.
+- api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
+- Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
+  session was the demo teacher account of `e2e/fixtures/demoApi.mjs` planted in `localStorage` with every `/api` call
+  answered by an empty stub, so the art room (which needs no API) opened normally. **All 90 activities (18 lessons) were
+  played to the end in eight runs (720 plays, 0 failures, 0 console errors).** Seven runs went wrong choice first, then the
+  right one, then «Next»: 390×844 light Arabic, 390 dark English, 390 dark Arabic, 1280×800 light Arabic, 1280 light
+  English, 1280 dark English, 1280 dark Arabic; the stored stars after each were 2 for all 90 activities. The eighth run
+  played all 90 first-try at 390 light English: 3 stars for all 90. **The wrong-then-right path (grey-out, 2 stars) was not
+  run at 390 light English.** The driver asserted, per activity: the «Try again» text after the wrong touch (pick, mix and
+  the first item of a sort), «Well done!» after the right one, «Next» after finishing, and the lesson's finished message;
+  it asserted `aria-disabled` on the wrong choice for the pick-figure activities only, not for mixes or sorts. The sort's
+  first touch is deliberately the wrong group; that the same item stays showing was seen in screenshots, not asserted.
+  Screenshots at deviceScaleFactor 2 that were looked at: the wrong-then-greyed state of every lesson (a strip of its five
+  activities) in the 390 light Arabic run; for 390 dark English only lessons G1 L4, G2 L4, G3 L1 and G2 L6; and three
+  single 1280 shots (light Arabic G3 L1, dark English a G3 L5 sort and a G2 L5 gradation) plus the 1280 dark Arabic hub.
+  The 390 dark Arabic, 1280 light English and the other 1280 runs were not looked at beyond that. Also checked in the browser: the hub (art chip, Grades 1–3, real Arabic and English lesson
+  titles, «0 of 15 stars»); after playing G1 lesson 1 first-try and «Back to lessons» the hub shows «15 of 15 stars»
+  (English phone, and Arabic desktop in dark); the room switch returns to the music list with its chips; a deep link to
+  `/curriculum/arts/art/kbl-g2-arts-s1-nccd-u1_l4` opens that lesson, and was played to the end (mixes and the sort);
+  the library shows «Music and Art» / «الموسيقى والفن»; no console error from the art or hub pages. What the screenshots
+  showed: no figure clipped or mirrored under Arabic; the paper panel stays light and readable in dark mode, its ink
+  outline keeps yellow and the paler colours visible; the dotted line shows its dots; a size-3 object in a near / far
+  scene sits above the ground line with a gap, not cut by it; rows and gradation ramps read left to right under Arabic;
+  a wrong touch in a sort keeps the same item («1 of 4» stays) and a wrong choice greys out.
+- Observed, not changed: switching rooms remounts the list, so the picked grade resets (Art Grade 2 → Music → Art shows
+  Grade 1); a deep-linked lesson has no history, so «Back to lessons» (and the header arrow) go to `/curriculum/arts`,
+  which opens the music room, not the art room; the art lesson's header band still draws the music room's staff lines and
+  note; a sort's two group buttons are not mirrored under Arabic (the first group is on the left); `/curriculum/resources`
+  logs two React «does not recognize the prop» warnings in the console (not from the art pages; not checked on main, so
+  they may pre-exist; the branch's only change to that page is the tile text).
+
+**Not verified / known limits.**
+- A browser only: no real phone, no touch input beyond Chromium's, no screen reader. The 720 plays were scripted and only
+  the screenshots listed above were looked at by eye; the rest were judged by the script's checks alone.
+- The keys are consistent with the figures; they were **not** checked against the book's own exercises. The activities
+  are hand-written from what each lesson teaches.
+- The texture lessons (G1 «الملمس القاسي والليّن», G3 «الملمس الناعم والخشن») and the craft and culture lessons
+  (portrait, weaving, collage, printing, nature scenes, desert drawings, folk art) are not covered. Grades 4–10 (art
+  history and technique, which must be copied from the Ministry books and reviewed by a person) and the «make something»
+  toys are later slices.
+- Progress is on the device only: a teacher sees nothing of it.
+- Shipping: no schema, API, native module or env key changed, so a web deploy plus an OTA with no `app.json` `version`
+  bump. Merging and any production OTA need the owner's go-ahead.
+
+## Academy videos: two recording blemishes fixed (2026-12-20)
+
+**What.** Two things the voiceover release shipped with. (1) The results lesson's pending paper showed «94.5% متقدّم» next to «بانتظار المراجعة»: the fixture gave that sitting 47.25 of 50 while its 15-mark written question was still unmarked, a score no such paper can hold. It is now 29.5 (59%, «نامٍ»), inside what the machine-marked questions can reach. (2) check-before-class ended on a frame where the bottom dock cut a line of the paper in half; the last scene now places the worksheet card so the dock falls in the gap between two cards.
+
+**Where.** `e2e/fixtures/demoApi.mjs` (`EARNED[5]`), `e2e/academy/lessons/check-before-class.mjs`. The captions and the narration are unchanged, so no `voice/` file moved and no ElevenLabs credit was spent. Re-recorded: results, check-before-class, and evaluation and mistakes, which read the same fixture. Recorder tooling only; nothing in the app changes, so no «ما الجديد» entry.
+
+**Verified.** The four lessons recorded, passed `check.mjs` and carry an audio stream; the new results frame reads 59%, and the new closing frame shows no half line under the dock (looked at both). Site_Iqra's pages rebuilt and its 59 tests pass.
+
+**Not verified.** Playback with sound in a browser. The page subtitle («الصف العاشر · الرياضيات») is cut at the top edge of the check-before-class closing frame, which is ordinary scroll cropping.
+
+## Offline exams: a question is labelled for what it asks, and chemistry keeps to its lesson — 2026-12-18
+
+The two offline-generator problems left over from the 2026-11-13 exam review (see «Exams: the live prompt states the
+competency mix and marks…»). The offline generator runs when live AI is off: local development and the browser
+smoke test.
+
+**What was wrong.**
+- **Labels came from the slot.** A bank or book question took the competency of the slot it filled, so «ما حالات
+  المادة الثلاث الشائعة؟» went out as critical thinking for 4 marks and a law-of-sines calculation as knowledge for 1.
+  Competency levels are marks-weighted, so a student's level rested on labels nothing had checked.
+- **Chemistry drifted off the lesson.** The chemistry bank chose its topic family from each objective's own wording.
+  24 of the 77 chemistry objectives (in 13 of 20 lessons) name no family it knows and fell to the catch-all
+  `general_chem` (mixtures, density, states of matter); a spent family then fell to any unused item in the bank. Over
+  147 Grade 10 papers, 247 of 536 chemistry bank questions were off their lesson. Taken over the whole lesson (title,
+  key words, every objective), no chemistry lesson is catch-all.
+
+**What changed (`modules/assessment/mockGenerator.ts`).**
+- A bank question is labelled by `bankDemand`: a digit in its stem or options makes it a calculation, application;
+  anything else is recall, knowledge. Its marks are that competency's (1/3). It fills a knowledge or application slot
+  of its own demand; one drawn for the other is kept for a later slot of its kind. Understanding and critical thinking
+  slots go to the templates, unless the paper has no open type (then an item fills the slot, still labelled for what
+  it asks). A paper still short at the end is topped up from the kept items and fresh draws.
+- A book question carries its kind's competency, as the live path does: the kind table moved from `bookQuestions.ts`
+  to `competency.ts` as `bookItemSlot` (so the generator reads it without an import cycle; `liveSlot` is now that
+  function). Book items are drawn only into a slot of their kind's competency: multiple choice into understanding,
+  exercises into application.
+- The chemistry draw passes the lesson as a whole (`chemLessonOf`) and `allowRepeat: false`, so a spent family hands
+  the slot back to the templates, never to the catch-all or the whole bank.
+
+**Measured** (147 Grade 10 maths and chemistry papers, 15 questions, all six types, three difficulties):
+
+| | before | after |
+| --- | --- | --- |
+| chemistry bank questions off their lesson | 247 of 536 | 0 of 284 |
+| papers with a competency missing entirely | 7 | 0 |
+| questions per paper (average) | 13.9 | 14.3 |
+| papers short of 15 | 65 | 41 |
+| share of marks: knowledge / understanding / application / critical thinking | 18 / 25 / 28 / 29 % | 12 / 20 / 42 / 26 % |
+
+The marks now lean to application because that is what the bank's calculations are; the old split was the slots'
+target, worn by questions that did not match it.
+
+**Verified.** `mockHonestPaper.test.ts`: every chemistry bank question of every Grade 9 and 10 chemistry lesson comes
+from its lesson's family; every bank question's label is `bankDemand`'s at that competency's marks; every book
+question's label is its kind's; and the average paper is at least 13.5 of 15 (it fell to 12.2 with honest labels
+alone, before the top-up). Each was watched failing first. Two regenerated papers (Bohr's model, the law of cosines)
+were read and every key checked by hand. api-server build + tests: 3752 pass.
+
+**The browser smoke test needed its option click anchored.** Its exam is a Grade 10 maths lesson, multiple choice
+only, which used to come out at 4 questions of the 10 asked; it now comes out at 10, all on the lesson. Some of the
+new questions have short options («1», «0») that also occur in their stems, and the test clicked the first element
+containing the option's text, which was then the stem: the question stayed unanswered (CI failed twice at «You have
+answered every question.»). `e2e/tests/teacher-to-student.spec.ts` now matches the option's whole text node
+(`^…$`, bidi marks allowed). Run locally against a throwaway Postgres: the old test failed 4 of 8 repeats, the fixed
+one passed 8 of 8, and the full e2e suite passed.
+
+**Not verified / known limits.** `bankDemand` is coarse: «كم مستوى فرعيًا في المستوى الرئيس الثالث (n = 3)؟» is
+recall but its digit makes it application. The maths bank's own fallbacks (to a generic family or any unused item)
+are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
+are as before. The live path is untouched.
+
+## Grade 4 «قياس الزوايا ورسمها»: measure and name the type, not angles on a line — 2026-12-18
+
+**What:** one of the eight kinds of `angle_measure` (`lib/math-practice/src/early.ts`) asked for the angle next to
+one on a straight line («زاوية على مستقيم قياسها x°…»). That is Grade 5's lesson «مجموع الزوايا على مستقيم وحول
+نقطة», and the limit was left open in «The 15 held-back Grades 1–9 maths lessons get their ready-made sheets». It now
+asks the book's own task (student book p.93, «أستعمل المنقلة لإيجاد قياس الزوايا… وأحدد نوعها»; the four types by
+measure are lesson 1's, p.88): «قاس طالب زاوية بالمنقلة فوجد أن قياسها x°. ما نوع هذه الزاوية؟», keyed حادة,
+قائمة, منفرجة or مستقيمة. A second kind asked for the angle that makes up a right angle («زاوية قياسها x° تتمم زاوية
+قائمة…»), not in this lesson's objective either; it now asks the book's error check (p.93 Q6, «يقول معتز إن قياس
+∠ABC… 130°. هل قوله صواب؟»): «قاس معتز زاوية منفرجة بالمنقلة فقال إن قياسها x°، لكنه قرأ العدد على التدريج الآخر.
+ما القياس الصحيح للزاوية؟», keyed 180 − x. The ready-made sheet `pw-kbl-g4-math-s1-nccd-u5_l2-medium` was rebuilt with `--only`; no
+other sheet changed.
+
+**Verified:** `grade4SecondPass.test.ts` recomputes both new kinds' keys from the printed measure, requires all four
+types across the draws and a share of misread items; `early.test.ts` fails any `angle_measure` stem with «على مستقيم»
+or «تتمم». math-practice 1783 of 1783,
+mobile sheet tests (`mathLessonKinds`, `premade*`, `library*`) 43 of 43, monorepo typecheck clean. All 10 questions
+of the rebuilt sheet read and their keys checked by hand.
+
+**Not done:** nothing known on this lesson. The «مسألة حياتية» slot still appends «اكتب الحل موضّحًا الخطوات» to
+whatever question it holds (generic sheet assembly).
+
+## فتح القسطنطينية: a playable siege game for Grade 10 History — 2026-12-21
+
+A static page at `/lessons/grade-10/history/u2_l2-constantinople/` (`artifacts/mobile/public/lessons/...`, like the three labs):
+the student is Sultan Mehmed II and decides, in five steps, the goals of the conquest, the preparations, how the fleet passes the
+chain on the Golden Horn, then sorts the consequences and takes a six-question quiz. Plain canvas + WebAudio, RTL Arabic.
+Music and effects only: **no voice-over code at all** (the labs lost theirs in the same week).
+
+- **Look:** an animated canvas map (waves, ships, a cannon firing at the walls, marching soldiers, the sultan with a banner, growing wall cracks,
+  day-to-night tint, banner and title card on the fall). Figures and ships are generic drawings, not portraits.
+- **From the book** (History S1 pp.43-48): 1453, Mehmed II, 54-day siege, Constantine Palaiologos, Bayezid I's earlier siege,
+  three goals, three preparations, the fleet going round the chain, the name إسلامبول/إسطنبول, the consequences.
+- **Illustrative, and the screen says so:** the map is schematic; the failed frontal attack and the pace inside the 54 days.
+- **Verified:** headless Chrome, desktop 1100x900 and phone 390x844, every stage played to the end, 0 page errors, 0
+  `speechSynthesis` calls; CSP test (`cspPolicy.test.ts`) passes. **Not verified:** real devices and headphones; the book is OCR,
+  so the content should be read against the printed book (the Hijri year and wall figures were left out on purpose).
+- No «ما الجديد» entry: a library item, not a new app tool. Library entry is added by hand in `/admin/library` after the merge.
+
+## Voice-over removed from the three Grade 10 labs — 2026-12-21
+
+The user found the narration poor, so `speechSynthesis` narration is switched off in the waves (`u6_l1`), energy
+(`u5_l1`) and heat (`u5_l2`) labs: `voice` starts false, the «المعلّق» toggle and «أعد الشرح» button are gone, and the
+page copy says «مع صوت وموسيقى». Music and effects are unchanged, and each stage's text is still shown. The Mu'tah film
+never used speech. Checked in headless Chrome: no page errors, no `speechSynthesis.speak` calls through all stages.
+Not checked: a real phone. «ما الجديد»: none, nothing links to a changed screen.
+
+## Offline worksheets: the lesson's own worked example, a real «مسألة حياتية», one equation once — 2026-11-13
+
+A read of offline worksheets as a teacher would see them (exponential equations, law of sines, ionic bonds,
+the four formats, a homework) found three defects on the page. Every answer key on those papers was correct.
+
+**What changed.**
+- **The worked example is the lesson's own.** Some bank families hold several of the book's lessons. `trig_apps`
+  holds «قانون الجيوب», «قانون جيب التمام» and the triangle-area lesson, so a «قانون الجيوب» worksheet opened with a
+  law-of-cosines worked example. Each item of a split family now names its lesson (`ITEM_FOCUS`, the new
+  `lib/math-practice/src/lessonFocus.ts`; families `trig_apps`, `circle`, `trig`, `functions`, `vectors`,
+  `stats`), and a lesson title names the item lessons it accepts (`lessonFocus`). The worked example and the
+  half-solved question come **only** from those, or there is none. Practice prefers them (the final ranking is under
+  «Fixed after an independent review» below), then takes the rest of the family as before, so a thin lesson keeps its
+  count.
+- **«مسألة حياتية» is a story.** The word problem used to be drawn last, after the practice had spent the lesson's
+  few stories (`exp_eq` has two). So the bacteria story was printed in the challenge section as multiple choice,
+  still saying «اكتب المعادلة وحلّها», while «مسألة حياتية» held «أوجد حل المعادلة: 8^x = 4^{x+1}». Now:
+  - The word problem is drawn before the practice and printed after it, as before.
+  - The bank hands the word-problem slot a story (`kind: 'word'`) while one is unused, and flags it (`story`).
+  - A lesson with no story left keeps the question under «مسألة: حلّ موضّحًا الخطوات» and names `word_problem` in
+    `missingFormats`, so the screen says the real-life problem could not be added.
+  - A story set as multiple choice or true/false no longer says «اكتب المعادلة وحلّها».
+- **One equation is one question.** `9^x = 27` came twice on one paper (`exp-m4` «أوجد الحل», `exp-v2` «هل x = 2
+  حل…»), and the half-solved question printed «81 = 3^4» above «اكتب العدد 81 على صورة قوة أساسها 3». Changes:
+  - Spending an item now also spends its equation (`spendItem`).
+  - Working printed on the page spends any item whose equation it states (`markShown`). That covers the worked
+    example, the half-solved question's given steps, and the steps of «رتّب» and «أين الخطأ؟».
+  - A given such as «r = 5» or «a=7, b=7, C=60°» is not treated as an answer.
+  - The match format pairs one equation once.
+
+**Verified.**
+- Red/green: `lib/math-practice/src/__tests__/lessonFocus.test.ts` (18 cases) and
+  `artifacts/mobile/services/__tests__/worksheetOwnLesson.test.ts` (7). The mobile file's word-problem cases failed
+  before the generator change; its other cases passed once the bank change was in.
+- Three bank tests counted raw session entries and now count item ids only (`chemistry.test.ts`,
+  `formatsBank.test.ts`, `orderSafe.test.ts`); what they assert is unchanged.
+- Regenerated papers read by eye: the exponential-equations paper put the bacteria story under «مسألة حياتية»,
+  printed 9^x = 27 once, and asked no question the half-solved working answered; the law-of-sines paper studied a
+  law-of-sines example.
+
+**Law of sines: seven new bank items** (`ls-e1` … `ls-w1`, `trig_apps`, focus `sine_rule`), each with checked
+working in both languages (`steps-math-b.ts`):
+- easy: a side from two angles (`b = 20`) and an angle from two sides (`A = 30°`);
+- medium: `b = 6√2`, `c = 5√3` (the third angle first), `B = 45°`;
+- hard: `B = 30°`, whose working rules out 150° because `A = 120°` is already obtuse; and a story: a surveyor on a
+  riverbank, `AC = 100√3 م` (about 173 m).
+
+Special angles only, so every key is exact. Every key was computed again by hand for this entry. No item is the
+two-triangle case: each angle asked has one answer, and its working says why. With eight items of its own, a
+«قانون الجيوب» worksheet of 8 is now full: worked example, half-solved question, practice and its own «مسألة حياتية»,
+all on the law of sines (`worksheetOwnLesson.test.ts`).
+
+**Law of cosines: seven new bank items** (`lc-e1` … `lc-w1`, focus `cosine_rule`), each with checked working:
+- easy: a side with the included angle 60° (`c = √19`), and 90°, where the rule becomes Pythagoras (`c = 10`);
+- medium: 120°, whose negative cosine adds (`c = 7`); an angle from three sides (`C = 60°`); a 5-12-13 triangle
+  shown to be right-angled (`C = 90°`);
+- hard: the largest angle of a 7-8-13 triangle (`120°`), and a story: two ships 60° apart after 5 km and 8 km,
+  `7 كم` apart.
+
+No triangle repeats another's. Every key was recomputed numerically.
+
+**Seven more (2026-11-20, `lc-e3` … `lc-w2`):**
+- an equilateral triangle found by the rule (`c = 4`) and a second right angle (`c = 15`);
+- a larger 120° triangle (`c = 19`), a second 60° angle from three sides (8-15-13), and 120° from an isosceles
+  triangle with base `5√3`;
+- a parallelogram's longer diagonal, which faces the 120° angle (`14 سم`);
+- a second story, measuring across a lake (`130 م`).
+
+The distractors are the usual slips: the cross term dropped (`√281`, `170 م`), its sign flipped (`√201`), the
+shorter diagonal (`2√19`), and the sum or the difference of the sides. `lessonFocus.test.ts` now lists every
+law-of-cosines item with its triangle, recomputes each key from it, and fails if two items are the same triangle,
+since then one item's working would answer the other on the same page. Practice for this lesson comes from its generator
+(`grade10.ts`), so these items are what its worked example, half-solved question and «مسألة حياتية» print; before
+them it had one solved item, and no half-solved question.
+
+**Inverse function: eight new bank items** (`if-e1` … `if-w1`, focus `inverse`, 2026-11-24), each with checked working
+in the book's method (write y = f(x), swap x and y, solve for y):
+- easy: undoing an addition (`x − 5`) and a multiplication (`x/3`);
+- medium: two-step linear functions, one with a negative slope (`4x + 1`, `(5 − x)/2`), and a value of f⁻¹ found
+  by solving f(x) = 7 (`f⁻¹(7) = 3`);
+- hard: a cube (`∛(x − 2)`), and x² + 1 restricted to x ≥ 0, whose inverse `√(x − 1)` has domain x ≥ 1 (the
+  working says why the positive root and why that domain);
+- a story: a taxi fare f(d) = 0.5d + 2 turned round to f⁻¹(c) = 2c − 4, and the distance for 7 dinars (10 km).
+
+The distractors are the usual slips: the operation not undone (`x + 5`, `3x`), the order of undoing reversed
+(`(x + 1)/4`), the reciprocal taken for the inverse (`1/(x + 5)`), f(7) given for f⁻¹(7), the root taken before
+the subtraction (`∛x − 2`), and the wrong domain. `lessonFocus.test.ts` reads each printed formula, turns it into a
+function and checks that it undoes f at several points (a value answer must be the x that f sends to the value
+asked), so the key on the page is what is checked, not a copy of it. Before these the lesson had one solved item,
+so its worksheet had a worked example and no half-solved question. The tests that used it as their one-item
+lesson now use «جمع المتجهات وطرحها».
+
+**Vector addition and subtraction: eight new bank items** (`va-e1` … `va-w1`, focus `vector_add`, 2026-11-25),
+each with checked working:
+- easy: a sum and a difference;
+- medium: `2u + v`, `3u − 2v` (the minus times a negative component), and the length of a sum, `5`, not the sum of
+  the lengths;
+- hard: the unknown w in u + w = v, and AB⃗ + BC⃗ from three points, compared with AC⃗ (the triangle rule);
+- a story: a boat crossing a river against a current, resultant speed 5 كم/ساعة.
+
+The distractors are the usual slips: v − u for u − v, components multiplied, u + 2v for 2u + v, 3u + 2v, the sign of
+−2 × (−3), |u| + |v|, AB⃗ − BC⃗, and the points' coordinates added. `lessonFocus.test.ts` recomputes every key from
+the numbers in its stem. The points avoid A(1,2), B(4,6), so the working cannot answer «المتجهات في المستوى»'s own
+AB⃗ item. The unit is written «كم/ساعة»: the working check reads a lone «س» as an Arabic variable letter.
+
+**Seven more (2026-11-27, `va-e3` … `va-w2`):**
+- negative components (`⟨2, −4⟩`) and the opposite vector (`−u = ⟨−4, 1⟩`);
+- `u − 3v` (the minus times a negative component again);
+- a scalar k found from a target vector, checked on both components (`k = 2`);
+- the length of a difference (`|u − v| = 13`);
+- a parallelogram's fourth vertex, `C = A + AB⃗ + AD⃗` (`C(6, 5)`);
+- a second story: two children pulling a box with ropes, a resultant of 10 نيوتن.
+
+The new distractors are: one component's sign flipped, u + 3v, 3(u − v), k without the division, 5 + 12 for
+the length, B + D without − A, and |F₁| + |F₂|. The test's key table takes a scalar and a point as well as a vector.
+Since `main`'s change of 2026-11-27, every vector here is written with the Latin comma, `⟨3, 4⟩`, like the bank's
+other vectors and points, so it reads left to right. The merge converted this branch's earlier items and their
+working.
+
+This was the last lesson with a single solved item. So no real paper now prints a worked example without a
+half-solved question, and the instruction wording for that case moved into `worksheetInstructions`, tested
+directly (and against a generated paper). The bank tests that needed a one-item lesson now use «الضرب القياسي»
+(two solved items: two worked examples, then none). The one-item rule in `takeFromBank` is kept, though no lesson
+triggers it now.
+
+**Dot product: eight new bank items** (`dp-e1` … `dp-w1`, focus `dot_product`, 2026-11-27), each with checked
+working:
+- easy: a dot product (`11`) and one with a negative term (`−2`);
+- medium: a vector with itself, compared with |u|² (`25`); k for perpendicular vectors (`k = 4`); the angle
+  between two vectors (`45°`);
+- hard: an obtuse angle, whose negative cosine the working points out (`120°`); and a right angle at A in a
+  triangle shown by AB⃗ · AC⃗ = 0;
+- a story: the work a pulling force does, W = F · d (`60 جول`), with the working noting that the vertical part of
+  the force does none.
+
+The distractors are: the component products left as a vector, the components cross-multiplied, a lost minus sign,
+|u| for u · u, k without the division, the sign of the cosine dropped (60° for 120°), and |F||d| for F · d.
+`lessonFocus.test.ts` recomputes every key from the vectors: the angles by arccos, k from the perpendicular
+condition, and the right-angle «نعم» against a zero dot product. Moved fixtures:
+- the run-out test now uses «المتجهات في المستوى» (two solved items);
+- the other-tier ranking test uses a typed trigonometric-equations topic;
+- the in-tier test now checks that the question is one of the lesson's own items, not that it contains the words
+  «الضرب القياسي», since an angle question doesn't.
+
+**Vectors in the plane: nine new bank items** (`vp-e1` … `vp-w1`, focus `vector_plane`, 2026-11-27), each with
+checked working:
+- easy: a vector from two points (end minus start) and a magnitude (`13`);
+- medium: the length of a vector between points (`10`); a unit vector (`⟨3/5, −4/5⟩`, checked to have length 1);
+  a direction angle in the first quadrant (`60°`); the end D of a vector equal to AB⃗ (`D(3, 4)`);
+- hard: a direction angle in the second quadrant (`135°`, reference angle then 180° − α); a missing component from
+  the magnitude, with the negative root ruled out (`a = 8`);
+- a story: a drone's straight flight on a kilometre map (`10 كم`).
+
+The distractors are: QP⃗ for PQ⃗, the components added for the magnitude, the vector not divided (or divided by
+|3| + |4|), the reference angle without its quadrant, tan⁻¹(−1) = −45°, C − AB⃗ for D, and a² for a.
+`lessonFocus.test.ts` recomputes every key (direction angles by atan2, the unit vector by dividing). The run-out
+test now uses «حل المعادلات المثلثية», which still has two solved bank items.
+
+**Trigonometric equations: eight new bank items** (`te-e1` … `te-w1`, focus `trig_equations`, 2026-11-27), each with
+checked working in the existing items' method (the reference angle, then the quadrants where the ratio has the sign
+asked):
+- easy: cos θ = 0 (`90°, 270°`) and tan θ = 1 (`45°, 225°`);
+- medium: 2 sin θ − √3 = 0 (`60°, 120°`), tan θ = −1 (`135°, 315°`), sin θ = −1/2 (`210°, 330°`);
+- hard: 2cos² θ − cos θ − 1 = 0, factored (`0°, 120°, 240°`), and sin² θ = 1/4 with both signs (`30°, 150°, 210°,
+  330°`);
+- a story: a Ferris wheel seat at h = 10 − 8 cos θ, 14 m high at `120°` and `240°`.
+
+The distractors are: the wrong pair of quadrants, the first solution only, a negative angle outside the interval,
+sin's angles for cos's, the cosine's sign slipped, one sign of the square root, the cos θ = 1 root dropped, and the
+angle halved. Every stem names 0° ≤ θ < 360°. `lessonFocus.test.ts` solves each equation again over every whole
+degree, so a key with a missing or an extra solution fails; that covers the lesson's two older items too. The run-out
+and other-tier tests now use the typed mean-and-median topic, which still has two solved items and no hard one.
+
+**Fixed after an independent review of the first commit:**
+- **Instructions.** They promised «أكمل الحل في السؤال الأول» whenever there was a worked example. A lesson with one
+  solved item of its own («قانون جيب التمام», «الاقتران العكسي») gets no half-solved question, so the line now
+  depends on that question being on the page.
+- **Chemistry tags.** Equation keys (`eq:`) are maths only. A chemistry item's `eq` is a context tag («Cl₂»,
+  «أمثلة») shared by different questions, and keying on it dropped real questions from quizzes and the API's
+  evaluation bank.
+- **The printed-working rule** spends an item only when the equation printed holds the item's own answer («81 = 3^4»
+  for «اكتب 81 كقوة أساسها 3»). An operator beside the match now counts as part of a longer expression. Before,
+  «f(x) = x² − 1» spent «مشتقة x²», and chemistry givens («n = 2 mol», «pH = 3») spent questions.
+- **Stories are marked by hand** (`ConcreteItem.story`). `kind: 'word'` also held a GeoGebra task and a number
+  puzzle. A story also counts only for its own lesson, so the law-of-sines river crossing is not «قانون جيب
+  التمام»'s real-life problem.
+- **Heading.** The plain heading is «مسألة للحل». The question body already says «اكتب الحل موضّحًا الخطوات», which
+  the old heading repeated.
+- **A spent word problem** no longer stops the practice sections; it is reported as a shortfall.
+- **Lesson ranking.** The lesson's own items come before the rest of the family in the tier asked for, then in any
+  tier. A lesson with a single item of its own gets it only in its tier, so that item does not open every paper.
+- **Tests that used the law of sines as their thin bank.**
+  - The warm-up/activity test compared single values («A = 30»), which different law-of-sines triangles share. It now
+    compares a problem's givens together.
+  - The short-paper tests (`noQuestionBank`, `worksheetWorkedExample`) now use «معادلة الدائرة», whose family still
+    has five items.
+  - The regenerate test keeps the law of sines and adds that lesson as its small-bank case.
+
+**Not changed, and known.**
+- **Since the merge with «Grade 10 maths: lesson-specific offline questions…» (`grade10.ts`, same day):**
+  - **Practice.** Ten Grade 10 lessons, the law of sines and cosines among them, take their practice from their own
+    generator before any bank family. For those lessons the ranking above does not apply.
+  - **What the bank still decides there.** The worked example and the half-solved question still come from the bank:
+    a generator writes no checked working. So the law-of-sines items here are what those two print.
+  - **The word problem** takes the lesson's own bank story while one is unused, ahead of the generator: the river
+    crossing on «قانون الجيوب».
+  - **Since «Grade 10 review: own offline questions for thirteen lessons…» (`grade10b.ts`, 2026-11-14)** every
+    Grade 10 lesson in a split family has its own generator for practice: the vectors, arcs, composition, inverse,
+    probability and trigonometry lessons as well. The bank's lesson ranking now decides practice only for a topic
+    that is not a book title (a typed topic, or an objective's wording from the API's evaluation generator), and
+    the tests use such topics. The worked example and the half-solved question still come from the bank for every
+    lesson, so the lesson tags still decide those. «الاقتران العكسي» and «جمع المتجهات وطرحها» had one
+    solved item each, so a worked example and no half-solved question, until their items below.
+- **Offline worksheets with «مسألة حياتية» ticked** now say the real-life problem could not be added for every lesson
+  without a story of its own. That is every chemistry lesson, and every maths family but `exp_eq`, `linear_quad`,
+  `algebra` and the law of sines. The notice's wording («…أو لا تكفي أسئلة البنك لهذا الدرس») fits only loosely.
+- `f-h1` is an arithmetic-sequence item filed under `functions`. It is tagged so no functions lesson studies it, but
+  it can still fill a functions paper's practice.
+- **The review's chemistry finding was wrong.** It said an ionic-bonds worksheet opened with a metallic-bond example.
+  That came from a typed topic: the book's lesson, «الروابط الكيميائية وأنواعها», covers ionic, covalent and metallic
+  bonds, so chemistry is not split.
+- Only the offline generator changed. The live path (`worksheetPromptAr/En`) is the model's, and production runs live
+  AI, so a teacher sees this paper only when live generation is off or fails.
+
+## «غلق الدرس» is a card in Create → Tools — 2026-12-21
+
+The exit ticket has been one of the classroom builder's activity cards all along
+(`exit-ticket` in `classroomRouting.ts`, `generators.ts` and `classroomPrompts.ts`: three
+questions — recall, apply, critical thinking — answered individually on a slip at the end of
+the lesson). Asked for as «a lesson exit ticket tool», it was reachable only from inside
+«الحصة التفاعلية». It now has its own card.
+
+- **The card** (`toolCatalog.ts`, last in «أثناء الحصة» of the tools grid on «أنشئ» — the Tools
+  tab itself is hidden since the four-tab bar — so the tools Today and the chat take from the
+  front of the list do not move): «غلق الدرس» / "Exit ticket", opening
+  `/ai-tools/classroom/builder` with `routeParams: { activityType: 'exit-ticket' }`. No new
+  generator, prompt or screen. The builder does not read the "current lesson" a card passes,
+  so the teacher picks the lesson there — the same as opening the activity from the hub.
+- **Its concept** (`constants/icons.ts`): `exit-ticket`, `ticket-outline`, muted sage `#405040` —
+  chosen by scanning colours with `iconSystem.test.ts`'s own ΔE2000, `readableOn` and contrast:
+  at least 15.4 from every concept on the light card and on the dark one (the tab needs 8, any
+  two concepts 7), 12.3 from the Library shelves' and lesson-flow steps' own colours (they need
+  7), white at 8.6:1, outside the amber hues. The first pick, plum `#702459`, failed once `main`
+  gained the teaching-strategies plum `#4C1D3D` (6.7 apart on the dark card).
+- **«ما الجديد»** entry `exit-ticket-in-tools` (teachers, `toolId: 'exit-ticket'`), so the card
+  wears «جديد». Its «جرّبها» opens the builder on the exit ticket.
+- **The badge now knows a tool's params.** Every classroom activity is the builder with a
+  different `activityType`, so the path alone would have let opening bingo clear the exit
+  ticket's «جديد». `toolIdsForPath` takes the search params and matches a tool that has
+  `routeParams` only when they are all present; `useClearNewToolOnVisit` passes
+  `useGlobalSearchParams()`.
+- **It is a preset, kept on purpose.** `toolCatalog.test.ts` forbids a second card on a route
+  another card owns («تبسيط الشرح» shipped for three weeks as a mode flag dressed as a tool).
+  This card passed that check only because `/ai-tools/classroom/builder` is a different string
+  from `/ai-tools/classroom`. The owner chose to keep it as an exception, so a new test now
+  catches any card whose route sits under another tool's, against an `ALLOWED_PRESETS` list
+  that names `exit-ticket` with its reason; a second preset needs its own decision there.
+
+**Verified:** `whatsNew.test.ts` (two new tests: the params rule, on a fixture and on the real
+catalog — builder + `exit-ticket` clears it, builder + `bingo` does not — and the card's route,
+params, visibility and entry) and `iconSystem.test.ts` (the new colour against every pair rule);
+the full mobile suite; `pnpm run typecheck`.
+**Not verified:** the card and the builder it opens were not seen in a browser or on a phone.
+The entry is dated 2026-12-21, the day it merged (the PR was opened on 2026-11-27 and brought up
+to date since).
+
+## Grade 8 grammar (Semester 1) in the English corner — built, shown to nobody yet, 2026-11-27
+
+Ten Grade 8 Semester 1 lessons whose book statement is a grammar topic now have grammar activities: Choose the word, Build
+the sentence and True or false. Nine were already in the English hub (from the Word List pass); **`u5_l4` (Past Simple
+questions) has no vocabulary rows and is a grammar-only hub lesson** (`GRAMMAR_ONLY_LESSONS` goes from 22 ids to 23, **the
+Grade 8 hub from 57 to 58 lessons**). **All ten units are `reviewedBy: null` (`englishGrammarG8.ts`), so no teacher or
+student sees a card, `u5_l4` is absent from the Grade 8 index and its URL says «lesson not found», until a teacher signs
+the printed form.** For that reason there is **no «ما الجديد» entry** in this change (nothing is visible); it comes with
+the change that sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2026-11-04-english-corner-grammar-g8-s1-design.md`;
+plan: `docs/superpowers/plans/2026-11-27-english-corner-grammar-g8-s1.md`; draft PR #1416. Same engine and rules as Grades 5, 9
+and 10; **no app screen, server, schema or migration change**: no app file other than a test changed.
+
+- **400 hand-written items, 40 a lesson, 30 sub-topics** (`englishGrammarG8Items.ts`, `G8_ITEM_LESSONS`, each `statement`
+  equal to `objectives[0]` of its lesson, read back from the Grade 8 Semester 1 JSON by a test). **52 are `meaning` and 348
+  are `form`**: `can-vs-cant` 14, `habit-markers` 12, `now-markers` 12 and `past-time-markers` 14 are `meaning`, every other
+  sub-topic is `form`. **No sub-topic changed kind during the build**; the sizes and kinds the spec pinned are the ones
+  shipped. Lessons (sub-topic and size):
+  - `u1_l1` Present Simple routines: `third-person-s` 14, `spelling-es` 12, `negatives` 14.
+  - `u1_l3` questions and adverbs of frequency: `do-does-questions` 14, `question-words` 12, `adverb-position` 14.
+  - `u2_l1` there is/are, some and any: `there-is-are` 14, `some-any` 14, `questions-negatives` 12.
+  - `u2_l3` can and can't: `can-form` 14, `can-questions` 12, `can-vs-cant` 14 (meaning, decided by a «so» or «but» clause).
+  - `u3_l1` countable and uncountable: `plural-nouns` 12, `uncountable` 14, `a-an-some` 14.
+  - `u3_l4` quantifiers: `much-many` 14, `a-few-a-little` 14, `how-much-how-many` 12.
+  - `u4_l1` Present Continuous: `be-v-ing` 14, `spelling-ing` 12, `questions-negatives` 14.
+  - `u4_l3` Simple against Continuous: `habit-markers` 12 and `now-markers` 12 (meaning), `stative-verbs` 8, `questions` 8.
+  - `u5_l1` Past Simple: `regular-ed` 12, `irregular` 14, `past-time-markers` 14 (meaning, decided by `yesterday`, `last week`, `ago`).
+  - `u5_l4` Past Simple questions and negatives: `did-questions` 14, `didnt-negatives` 14, `wh-did` 12.
+  - Sentences are nine words or fewer (Build takes them whole), no real person's name, nothing religious, political or
+    sensitive. A distractor is `form` (ungrammatical in standard English) or `meaning` (grammatical, excluded by a word in the
+    sentence itself); each sub-topic's comment in the data file says what decides the answer and what was left out.
+- **Rulings made during the build** (the spec and the plan's contract table were corrected to match):
+  - **The spec's principle «never a distractor real English accepts» outranks the contract's own example.** The spec and plan
+    gave `is always` / `always is` for `adverb-position`; «She always is late» is marked, not wrong, English. The 14 rows now
+    put a frequency adverb before a main verb, and the twin moves it between the verb and its object (`always eats` /
+    `eats always`, `usually takes` / `takes usually`). **No row puts an adverb with `be`.** Spec rule 5 and the `u1_l3`
+    `NOT_COVERED_G8` note say the same (the note once taught «she is always late», it now shows the main-verb pair).
+  - **`a` / `an` as a distractor in `a-an-some` only with rice, meat, butter and bread.** «a milk», «a water», «a juice» read
+    as a serving and are ordinary English, so no drink or cheese noun takes `a` or `an` as the twin (they stay in the
+    `uncountable` sub-topic as `is` / `are` rows). A test pins it.
+  - **Habit-markers: the Continuous twin is grammatical on a temporary reading.** «She is usually waking up at six» is
+    grammatical if she is doing it this month. The `u4_l3` note says so and calls the choice a teacher's judgment; the rows
+    were chosen where a temporary reading is least natural (a clock striking, the sun rising, washing hands before a meal,
+    a routine with `every`), and `often`, `usually` and `rarely` have one row each. These are the weakest `meaning` rows.
+  - **`englishAudioPlan.test.ts` assumed grammar grades 5, 9 and 10** and failed for any new grammar grade; it now allows 8
+    (a one-line change, outside the original brief).
+  - **`u3_l4` note wording:** the brief's «much and many are used in negatives and questions only» is wrong for `many`; the
+    note says the rows (not the language) use `much` and `many` in negatives and questions only, so «I have much money» is not covered.
+- **Hub and teacher's form.** `GRAMMAR_ONLY_LESSONS` gains `kbl-g8-eng-s1-nccd-u5_l4` (`englishHub.ts`; `hubLessonVisible`
+  hides it until its unit is signed). `GRADE_COPY[8]` in `englishGrammarReview.ts` (lead, activities, eight checks, naming the
+  Past Simple lesson that appears only after a signature) and `8` in `scripts/grammar-sheet.ts`. `docs/english-grammar-g8-review.html`
+  is ten units, 400 sentences, each with its form or meaning chip, and `docs/english-grammar-g8-sheet.md` was generated; the other
+  grades' forms are untouched (tests pin them).
+- **True or false is silent** and **Yes or No is not offered**, as in Grades 9 and 10; Choose and Build play the correct sentence
+  after the answer. Nothing is pictured.
+- **Tests:** `englishGrammarG8Items.test.ts` (10 lessons, 400 items, every sub-topic's size and kind, statements against the JSON,
+  nine-word cap, uniqueness, a twin that is never another true sentence, `meaning` only in the four sub-topics and each marker in
+  its sentence, no capitalised name outside a whitelist, committed form and sheet equal the generator, plus guards for the two rulings
+  above), `englishGrammarG8.test.ts` (ten units in hub order, all unsigned, a note each), `englishHub.test.ts` (twenty-three grammar-only
+  ids; the Grade 8 test adds the grammar-only lesson) and, in the app, `englishGrammarG8ItemGames.test.ts` (Choose, Build and True or
+  false on all ten, Yes or No on none, no twin voiced).
+- **Verified (2026-11-27, at `b68d815`):** root `pnpm run typecheck` **exit 0** (api-server, mobile,
+  scripts); `@workspace/curriculum` `test` **965 tests, 965 passing** with `env -u R2_ACCESS_KEY_ID -u R2_BUCKET -u R2_ENDPOINT -u
+  R2_SECRET_ACCESS_KEY`, its `verify` **200 files, 3369 lessons, 0 errors** (the 2400 «gaps» are the existing content-gap
+  report); the **full mobile suite 9688 tests, 9678 passing, 10 skipped, 0 failing** (425 s). The api-server suites were not run: nothing there changed (CI covers them). The CI on the PR
+  showed no failure on `c1f614a`, `5247e33`, `e270d83`, `c5fc9b5`, `c16434b`, `0a9a77f` and `b68d815` (seven commits; the session's
+  controller saw those checks complete); the final head, after the last fix wave, will be checked before the PR leaves draft. **In a browser** (Task 3), on the production web export at 390 px in English and in
+  Arabic, with two units signed temporarily (`u1_l1` and `u5_l4`, a localStorage-gated `LOCAL CHECK` signature in
+  `englishGrammarG8.ts`, restored with `git checkout`; no `LOCAL CHECK` left in `lib/curriculum/src` or `artifacts/mobile`):
+  unsigned, the Grade 8 index has no «grammar activities» row and `u5_l4` says «lesson not found» (Arabic: «لم نجد هذا الدرس»);
+  signed, `u5_l4` appears in the index and opens with only Choose, Build and True or false; `u1_l1` shows its six word
+  activities plus a Grammar section of exactly those three; unsigned `u1_l3` has no grammar section; no horizontal scroll on
+  any of 16 page loads, no page errors.
+- **Not verified:** the 400 sentences by a teacher (**no teacher has read the form**; a script cannot tell wrong English from
+  right); the match of each lesson id to the printed book page; **no game round was played** in a browser (the game test covers
+  the logic, not a tap-through); **not on a real phone**; audio, which does not exist for these sentences (`english-audio` needs
+  the OpenAI and R2 keys); and the `e2e/` smoke test was not run (nothing it drives changed).
+- **Finding, not part of this change: `pnpm run dev:mobile:web` is broken at this base.** Metro starts, but every page throws
+  «Cannot access 'gcd' before initialization» from a circular import at `lib/math-practice/src/elementary.ts:165` (reached
+  through `topicKit.ts` and `earlyDifficulty.ts`) in the dev bundle only; the production web export renders fine, which is how
+  the browser check above was done. Nothing in Grade 8 grammar touches `math-practice`. Someone who owns it should look.
+- **Where a teacher will push back:**
+  1. **The four `meaning` sub-topics are judgment calls.** `past-time-markers` (the twin is the Present Simple with a past time
+     word, «She visits her aunt yesterday», which many teachers call a form error); `now-markers` (the Simple after `Look!` or
+     `now`, strained rather than strictly wrong); `habit-markers` (above); `can-vs-cant` (decided by the clause, which a
+     teacher may find soft). Relabelling is a one-word change per sub-topic.
+  2. **Informal-English twins:** «I am liking pizza» (`stative-verbs`), a missing `be` («She reading a book», four rows,
+     dialect or headline style), a missing auxiliary in `wh-did` («Where your father worked?», a wh-question with no auxiliary), «There
+     isn't many shops» (`questions-negatives` in `u2_l1`, colloquial but non-standard), `some` after «aren't» (contrastive only).
+     The `stative-verbs` twin «We are needing a new table.», which informal English accepts, was swapped for `contain` («This
+     bottle contains cold water.» / «is containing») in the final fix wave, so it is no longer a pushback item.
+  3. **`question-words` (`u1_l3`).** Its twins are mostly a wh-word without the auxiliary («Where you live?», «When your father
+     comes home?», «Who he plays with?»), and several read as correct embedded clauses («when your father comes home»).
+  4. **Overlap with Grade 10** (the Present Simple and Continuous): accepted by the spec; the Grade 8 sentences are simpler and
+     written separately.
+- **Known limits:** the 400 sentences are ours and a teacher checks them on the printed form; **25 other Semester 1 lessons**
+  (vocabulary, reading, speaking, listening, writing) get no grammar activity; Semester 2, Grade 6 and Grade 7 have none; no
+  audio is recorded; True or false is silent by design; a wrong True or false answer shows the answer, not the corrected
+  sentence; **a grammar-only lesson that appears only after a signature is tested but not seen on a device.** Switching a lesson on:
+  a Grade 8 English teacher signs that lesson's page of the printed form and checks the book-page line, audio is recorded for
+  the correct sentences, then the unit's `reviewedBy` is set (with a «ما الجديد» entry).
+- **How it was built:** subagent-driven, one reviewer per task. Task 1 and Task 2 each took two fix rounds (Task 1:
+  adverb-before-be and `a milk` twins; Task 2: adverb outside the answer, Continuous twins on a temporary reading); Task 3 was
+  approved with no findings.
 
 ## Grade 5 review: seven maths lessons asked about their own objective — 2026-11-20
 
@@ -174,6 +842,7 @@ interface was not re-checked.
 
 **Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
 generated plan.
+
 ## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
 
 **What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
@@ -1792,14 +2461,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors) and 7.2 (adding and scaling vectors) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors), 7.2 (adding and scaling vectors) and 7.3 (the scalar product) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
 3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
-(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`** (below). Unit 6: **41 `verified`
+(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`; lesson 7.3 (the scalar product): 3 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -2185,6 +2854,44 @@ family (`solve_vector`, `pair_vector`).
 - No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
   r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
   (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 7, lesson 7.3: the scalar (dot) product (student p.100–101), 3 verified, 12 computed.** Served to
+`kbl-math-s2-nccd-u7_l3` as `exercise`, from new kinds of the `vector` family (`dot`, `angle`, `dot_angle`,
+`perpendicular`, `dot_mag`, `dot_param`, `work`, `work_angle`, `triangle`). The guide's copy of the pages is p.146–147.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–4 | `a • b = 0`, `u • v = 71`, `c • v = 338`, `d • e = 359` | «0 71 338 359», bare | computed |
+| 5, 6 | `a • b = 9 × 6 × cos 42° ≈ 40.13`, `a • b = 34 × 76 × cos 120° = -1292` | «40.13», «-1292», bare | computed |
+| 7 | `θ ≈ 123.2°` | «123.2°», bare | computed |
+| 8, 9 | `c • d = 0` / `θ = 90°`, `a • k = 0` / `θ = 90°` | «0, 90°» twice, bare | computed |
+| 10 | `a • e = 1` / «غير متعامدين» | `a . e = 1` with «المتجهان غير متعامدين» on one line | **verified** |
+| 11 | `b = -8` | `3b - 4(b+2) = 0 … b = -8` | **verified** |
+| 12 | `θ ≈ 89.9935°` | `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°` | **verified** |
+| 16 | `W = 70 × 18 × cos 54° ≈ 740.6 J` | `W = 70 × 18 × cos 54° ≈ 740 J` | computed |
+| 22 | `\|AB\| = √74`, `\|BC\| = √74`, `\|AC\| = 10`, A ≈ 54.5°, B ≈ 71.1°, C ≈ 54.5° | nothing (an answer appendix with no text) | computed |
+| 23 | `r = 3/2` | nothing (the appendix) | computed |
+
+- **Verified only where the guide names or works out the value** (`dot_entries`, `pair_dot`). Item 10 needs both the
+  dot product and the verdict on one line; its key's second line is one of two whole-line labels (`PERP_LABELS`,
+  mirrored in `bookItems.test.ts`). Item 12's worked line is an entry only when its own arithmetic holds to the digits
+  it prints (acos(46/408000) = 89.9935°); the guide splits it over two lines and the reader joins them. A bare number or
+  angle is never an entry, so 1–9 stay computed and the report says «bare».
+- **Item 16's printed «≈ 740 J» is not the value:** 1260 cos 54° = 740.6, so the guide truncated and the item stays
+  `computed`, with a note saying so. It is the lesson's opening problem (student p.96), cited as p.101 no. 16.
+- **Restated:** 12's `|d| = 12 km` is converted to metres (cos θ = 46 / (34 × 12000)). 22's vertices are named
+  A, B, C in the order the book lists them (the book names none). Angles are to a tenth, as the book asks for 7; 5 and
+  6 follow the guide's two decimals, 12 its four.
+- **Checked in Chromium** through `isolateForeignRuns` in a right-to-left block: every stem and key reads in order,
+  `•`, `⊥`, `∥` and the verdict label included. Not checked in the app itself. Near-duplicates peak at 0.74 (5/6).
+- Left out: 13–15 (a figure), 17–19 (proofs), 20–21 (open-ended, no single key), the lesson's examples and
+  «أتحقق من فهمي» practice items (the same cut as 7.2).
+- The TS suite re-derives every key in JavaScript from its stem, with the verdict, value and angle compared by
+  `dotOf` (written apart from the extractor) and eight corruptions of the verified three caught.
+- **Run locally:** extractor 215 tests OK; curriculum 1113 pass, `verify` exit 0; monorepo typecheck clean; math verifier
+  153/153; api-server 3775 pass; mobile 11211 pass, 10 skipped, 0 fail. **Not verified:** the app itself (the Chromium
+  check covered the stems and keys through `isolateForeignRuns`, not a screen), and the uploaded PDF is gone from this
+  session, so the pages were read from the repo's extracted text only.
 
 **Unit 7, lesson 7.2: adding, subtracting and scaling vectors (student p.94–95), 11 computed, none verified.** Served to
 `kbl-math-s2-nccd-u7_l2` as `exercise`, from two more kinds of the `vector` family (`ops`, `vector_equation`) and
@@ -5148,7 +5855,6 @@ maths, and `scopeFromParams` moves a subject the teacher's selection hides onto 
 
 **Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
 «ما الجديد» entry: a font fix adds nothing to announce.
-
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 

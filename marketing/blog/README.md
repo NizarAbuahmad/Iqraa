@@ -63,7 +63,7 @@ comparison and an AI-in-Jordanian-education explainer) and are not planned.
 
 | # | Title (≤ 60 chars) | Primary keyword | Funnel | Type | Status |
 |---|---|---|---|---|---|
-| 1 | تحضير الدروس بالذكاء الاصطناعي: دليل المعلم | تحضير الدروس بالذكاء الاصطناعي | TOFU | Pillar guide | ✅ `01-` |
+| 1 | تحضير الدروس بالذكاء الاصطناعي: دليل المعلم | تحضير الدروس بالذكاء الاصطناعي | TOFU | Pillar guide | ✅ `01-` (English adaptation: `posts/en/01-`) |
 | 2 | خطة درس ناجحة: العناصر الخمسة مع نموذج جاهز | خطة درس | MOFU | Template | ✅ `02-` |
 | 3 | ورقة عمل ناجحة: 7 قواعد ونموذج مفتاح إجابة | ورقة عمل | MOFU | Guide + template | ✅ `03-` |
 | 4 | التقويم التكويني: 8 أفكار سريعة داخل الحصة | التقويم التكويني | TOFU | Listicle | ✅ `04-` |
