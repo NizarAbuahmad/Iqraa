@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Marketing: a post a day, 26–31 December, with three reels — 2026-12-25
+
+**What changed.** `marketing/social/2027-01/`: six daily posts (three reels, one infographic, two carousels) and three
+more for January, Arabic captions, a posting plan and a source table. The look moved from the old teal to the live
+app's indigo and coral. Phone screens are the real app, from a local demo-mode build. No app or API code.
+
+**Verified.** Every image and sampled frames of all three reels were looked at; the maths visible on screen was solved by hand.
+**Not verified.** Only the PNAS abstract was read at its source; the other figures come from search summaries (the
+README lists each one).
+
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
