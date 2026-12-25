@@ -31,10 +31,12 @@ import { parseRemedial } from "./remedial.ts";
  * other pool restarts. Bump the date when the clause changes.
  */
 export const FIRST_GRADE_KINDS: ReadonlySet<string> = new Set([
-  "lesson-plan", "worksheet", "homework", "quiz", "activity",
+  "lesson-plan", "worksheet", "homework", "quiz", "activity", "assessment-method",
   // the clause reached these the same day, in a second change
   "lesson-teaching", "prompt-slides", "classroom-activity", "infographic",
 ]);
+/** Kinds that never touch the shared `ai_artifacts` pool, whatever the body says. */
+const PRIVATE_KINDS: ReadonlySet<string> = new Set(["assessment-method"]);
 /** The kinds whose prompt may carry the drawing format (`figures: true`), and so whose key says so. */
 const FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "homework", "quiz"]);
 export const FIRST_GRADE_CLAUSE_VERSION = "2026-11-13";
@@ -277,7 +279,10 @@ export function generationKeys(
   // else the body says, and not only when it also carries context — a body
   // with no `additionalContext` would otherwise pool it.
   const remedial = parseRemedial(body.remedial);
-  const hasContext = (context.length > 0 && contextSourceOf(body) === "teacher") || remedial.length > 0;
+  // An assessment sheet is never pooled in v1 (design spec, Amendments): the route sends
+  // `contextSource: "teacher"`, but with no context at all that alone would leave it shareable.
+  const hasContext = (context.length > 0 && contextSourceOf(body) === "teacher") || remedial.length > 0
+    || PRIVATE_KINDS.has(kind);
 
   const shared: Record<string, unknown> = {
     kind,
@@ -298,6 +303,8 @@ export function generationKeys(
     // different artifact, and sharing a coarse key with the lesson activity
     // is how the two came to be identical in the first place.
     activityVariant: normalizeValue(body.activityVariant),
+    // One method must never be served as another: the five share a lesson and a grade.
+    methodId: normalizeValue(body.methodId),
     // Only on a Grade 1 request of a kind whose prompt has the Grade 1 clause.
     firstGrade: FIRST_GRADE_KINDS.has(kind) && isFirstGrade(body) ? FIRST_GRADE_CLAUSE_VERSION : undefined,
     // Only on a Grade 2 request of those kinds: the Grade 2 clause entered them on this date.

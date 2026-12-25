@@ -820,3 +820,19 @@ describe("normalizePriorReview", () => {
     assert.equal("priorReview" in a, false);
   });
 });
+
+describe("assessment-method", () => {
+  const good = {
+    task: { title: "ت", teacherNote: "م", items: [{ text: "أ" }, { text: "ب" }, { text: "ج" }] },
+    instrument: { kind: "checklist", criteria: [1, 2, 3, 4, 5].map((n) => ({ text: `م${n}` })) },
+  };
+  it("rejects a sheet that fails validateSheet, accepts a good one", () => {
+    assert.doesNotThrow(() => assertUsableGeneration("assessment-method", good, { methodId: "observation" }));
+    const bad = { ...good, instrument: { kind: "rubric", criteria: [] } };
+    assert.throws(() => assertUsableGeneration("assessment-method", bad, { methodId: "observation" }), UnusableGenerationError);
+    assert.throws(() => assertUsableGeneration("assessment-method", { task: good.task }, { methodId: "observation" }), UnusableGenerationError);
+  });
+  it("rejects when the request names no known method", () => {
+    assert.throws(() => assertUsableGeneration("assessment-method", good, {}), UnusableGenerationError);
+  });
+});

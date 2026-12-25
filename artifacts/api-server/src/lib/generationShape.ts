@@ -29,6 +29,7 @@
 
 import { stemFrame } from "@workspace/math-practice";
 import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
+import { validateSheet } from "@workspace/assessment-methods";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
 export type GenerationKind =
@@ -41,6 +42,7 @@ export type GenerationKind =
   | "prompt-slides"
   | "lesson-teaching"
   | "infographic"
+  | "assessment-method"
   | "solve";
 
 /**
@@ -72,6 +74,8 @@ export const REQUIRED_FIELDS: Record<GenerationKind, readonly string[]> = {
   // The board's AI-solved problem. `problem` is deliberately absent: the route
   // shows the teacher's own text, so the model is not asked to restate it.
   solve: ["steps", "answer"],
+  // The method id comes from the request, not the reply; `validateSheet` does the rest.
+  "assessment-method": ["task", "instrument"],
 };
 
 /** Which required fields are missing or empty — [] means usable. */
@@ -127,6 +131,11 @@ export function assertUsableGeneration(
   const missing = missingFields(kind, parsed);
   if (missing.length > 0) throw new UnusableGenerationError(kind, missing);
   if (kind === "prompt-slides") assertUsableDeck(parsed);
+  if (kind === "assessment-method") {
+    // The reply carries no methodId; the request's is the one the sheet answers to.
+    const problems = validateSheet({ ...(parsed as object), methodId: body?.methodId });
+    if (problems.length > 0) throw new UnusableGenerationError(kind, problems);
+  }
   if (kind === "quiz") return normalizeQuiz(parsed, body?.questionTypes, quizWanted(body));
   if (kind === "lesson-plan") return normalizePriorReview(parsed as Record<string, unknown>);
   return [];

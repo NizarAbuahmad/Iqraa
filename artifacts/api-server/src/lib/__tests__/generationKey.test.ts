@@ -432,3 +432,14 @@ describe("generationKeys with remedial facts", () => {
     }
   });
 });
+
+describe("assessment-method keys", () => {
+  it("two methods for one lesson never share a key, and nothing is shareable", () => {
+    const body = { subject: "الرياضيات", grade: "10", topic: "قانون الجيوب", language: "arabic", objectives: ["هدف"], contextSource: "teacher" };
+    const a = generationKeys("assessment-method", "gpt-5.4-mini", { ...body, methodId: "oral" });
+    const b = generationKeys("assessment-method", "gpt-5.4-mini", { ...body, methodId: "exit-ticket" });
+    assert.notEqual(a.coarseKey, b.coarseKey);
+    assert.notEqual(a.strictKey, b.strictKey);
+    assert.equal(a.shareable, false, "no context, still never pooled");
+  });
+});

@@ -17,6 +17,7 @@ const KIND_LABELS: Record<string, { ar: string; en: string }> = {
   "lesson-teaching": { ar: "شرح الدرس", en: "lesson explanation" },
   infographic: { ar: "إنفوجرافيك", en: "infographic" },
   solve: { ar: "حل مسألة", en: "solved problem" },
+  "assessment-method": { ar: "ورقة تقويم", en: "assessment method" },
 };
 
 export interface ArtifactReportLabel {

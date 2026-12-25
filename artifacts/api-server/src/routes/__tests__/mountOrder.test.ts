@@ -366,6 +366,8 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
       "/generate/prompt-slides/questions",
       // Spends a model call (two after a contradiction) per request.
       "/generate/solve",
+      // Spends a model call per request; parsed (400) after the guard, never before it.
+      "/generate/assessment-method",
       "/practice/read-aloud",
     ]) {
       const res = await fetch(`${base}${route}`, {
