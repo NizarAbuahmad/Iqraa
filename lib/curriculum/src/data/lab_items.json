@@ -470,6 +470,166 @@
       "lessonId": "kbl-g5-science-s2-nccd-u10_l2",
       "titleAr": "محطة أرصاد جوية: مقياس الرياح ومقياس المطر",
       "titleEn": "Weather station with anemometer and rain gauge"
+    },
+    {
+      "id": "law-work",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s1-nccd-u3_l1",
+      "titleAr": "الشغلُ",
+      "titleEn": "Work",
+      "formula": "WF = F d",
+      "quantities": [
+        { "symbol": "WF", "nameEn": "Work done by the force", "unit": "J" },
+        { "symbol": "F", "nameEn": "Force", "unit": "N" },
+        { "symbol": "d", "nameEn": "Displacement in the direction of the force", "unit": "m" }
+      ],
+      "termsAr": ["الشغلُ"]
+    },
+    {
+      "id": "law-power",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s1-nccd-u3_l1",
+      "titleAr": "القُدرةُ",
+      "titleEn": "Power",
+      "formula": "P = WF ÷ Δt",
+      "quantities": [
+        { "symbol": "P", "nameEn": "Power", "unit": "W" },
+        { "symbol": "WF", "nameEn": "Work done", "unit": "J" },
+        { "symbol": "Δt", "nameEn": "Time taken", "unit": "s" }
+      ],
+      "termsAr": ["القُدرةُ", "الشغلُ"]
+    },
+    {
+      "id": "law-lever",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s1-nccd-u3_l2",
+      "titleAr": "الرافعةُ",
+      "titleEn": "The Lever",
+      "formula": "F1 d1 = F2 d2 ,  MA = d2 ÷ d1",
+      "quantities": [
+        { "symbol": "F1", "nameEn": "Load (resistance)", "unit": "N" },
+        { "symbol": "d1", "nameEn": "Load arm from the fulcrum", "unit": "m" },
+        { "symbol": "F2", "nameEn": "Effort force", "unit": "N" },
+        { "symbol": "d2", "nameEn": "Effort arm from the fulcrum", "unit": "m" },
+        { "symbol": "MA", "nameEn": "Mechanical advantage", "unit": "no unit" }
+      ],
+      "termsAr": ["الرافعةُ"]
+    },
+    {
+      "id": "law-fluid-pressure",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s2-nccd-u4_l1",
+      "titleAr": "ضغطُ المائعِ",
+      "titleEn": "Fluid Pressure",
+      "formula": "P = P0 + ρ h g",
+      "quantities": [
+        { "symbol": "P", "nameEn": "Total pressure at depth h", "unit": "Pa" },
+        { "symbol": "P0", "nameEn": "Atmospheric pressure at the surface", "unit": "Pa" },
+        { "symbol": "ρ", "nameEn": "Density of the fluid", "unit": "kg/m³" },
+        { "symbol": "h", "nameEn": "Depth below the surface", "unit": "m" },
+        { "symbol": "g", "nameEn": "Free-fall acceleration", "unit": "m/s²" }
+      ],
+      "termsAr": ["ضغطُ المائعِ", "المائعُ"]
+    },
+    {
+      "id": "law-refractive-index",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s2-nccd-u5_l1",
+      "titleAr": "معاملُ الانكسارِ",
+      "titleEn": "Refractive Index",
+      "formula": "n = c ÷ v",
+      "quantities": [
+        { "symbol": "n", "nameEn": "Refractive index of the medium", "unit": "no unit" },
+        { "symbol": "c", "nameEn": "Speed of light in a vacuum", "unit": "m/s" },
+        { "symbol": "v", "nameEn": "Speed of light in the medium", "unit": "m/s" }
+      ],
+      "termsAr": ["معاملُ الانكسارِ"]
+    },
+    {
+      "id": "law-snell",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s2-nccd-u5_l1",
+      "titleAr": "الانكسارُ",
+      "titleEn": "Law of Refraction",
+      "formula": "n1 sin θ1 = n2 sin θ2",
+      "quantities": [
+        { "symbol": "n1", "nameEn": "Refractive index of the first medium", "unit": "no unit" },
+        { "symbol": "θ1", "nameEn": "Angle of incidence", "unit": "°" },
+        { "symbol": "n2", "nameEn": "Refractive index of the second medium", "unit": "no unit" },
+        { "symbol": "θ2", "nameEn": "Angle of refraction", "unit": "°" }
+      ],
+      "termsAr": ["الانكسارُ", "زاويةُ السقوطِ", "زاويةُ الانكسارِ"]
+    },
+    {
+      "id": "law-critical-angle",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-9",
+      "subjectId": "physics",
+      "lessonId": "kbl-g9-phys-s2-nccd-u5_l2",
+      "titleAr": "زاويةٌ حَرجةٌ",
+      "titleEn": "Critical Angle",
+      "formula": "sin θc = n2 ÷ n1",
+      "quantities": [
+        { "symbol": "θc", "nameEn": "Critical angle", "unit": "°" },
+        { "symbol": "n1", "nameEn": "Refractive index of the denser medium", "unit": "no unit" },
+        { "symbol": "n2", "nameEn": "Refractive index of the less dense medium", "unit": "no unit" }
+      ],
+      "termsAr": ["زاويةٌ حَرجةٌ", "انعكاسٌ كلّيٌّ داخليٌّ"]
+    },
+    {
+      "id": "law-buoyant-force",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-10",
+      "subjectId": "physics",
+      "lessonId": "kbl-phys-s2-nccd-u5_l1",
+      "titleAr": "قوة الطفو",
+      "titleEn": "Buoyant Force",
+      "formula": "FB = ρf Vf g",
+      "quantities": [
+        { "symbol": "FB", "nameEn": "Buoyant force", "unit": "N" },
+        { "symbol": "ρf", "nameEn": "Density of the fluid", "unit": "kg/m³" },
+        { "symbol": "Vf", "nameEn": "Volume of fluid displaced", "unit": "m³" },
+        { "symbol": "g", "nameEn": "Free-fall acceleration", "unit": "m/s²" }
+      ],
+      "termsAr": ["قوة الطفو", "قاعدة أرخميدس"]
+    },
+    {
+      "id": "law-projectile-range",
+      "kind": "law",
+      "origin": "original",
+      "gradeId": "grade-10",
+      "subjectId": "physics",
+      "lessonId": "kbl-phys-s1-nccd-u2_l2",
+      "titleAr": "المدى الأفقي",
+      "titleEn": "Horizontal Range",
+      "formula": "R = T × v0 cos θ",
+      "quantities": [
+        { "symbol": "R", "nameEn": "Horizontal range", "unit": "m" },
+        { "symbol": "T", "nameEn": "Time of flight", "unit": "s" },
+        { "symbol": "v0", "nameEn": "Launch speed", "unit": "m/s" },
+        { "symbol": "θ", "nameEn": "Launch angle above the horizontal", "unit": "°" }
+      ],
+      "termsAr": ["المدى الأفقي", "زمن التحليق", "المقذوفات"]
     }
   ]
 }

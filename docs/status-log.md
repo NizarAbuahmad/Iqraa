@@ -31,6 +31,65 @@ edits to the shared hub (`app/curriculum/arts/index.tsx`) that the music work is
 picked grade, and «back» after a deep-linked art lesson lands on the music room. Also open: the art header still draws
 the music staff, and two React prop warnings on `/curriculum/resources` that were never checked on `main`.
 
+## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
+
+PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- Nine `law` cards: Grade 9 — work (`WF = F d`), power (`P = WF ÷ Δt`), the lever (`F1 d1 = F2 d2 ,  MA = d2 ÷ d1`),
+  fluid pressure (`P = P0 + ρ h g`), refractive index (`n = c ÷ v`), the law of refraction (`n1 sin θ1 = n2 sin θ2`),
+  the critical angle (`sin θc = n2 ÷ n1`); Grade 10 — buoyant force (`FB = ρf Vf g`) and horizontal range
+  (`R = T × v0 cos θ`). Each formula is in the book's notation (PDF pages listed in spec §3); each card's Arabic is the
+  lesson's own vocabulary, checked by `lab.test.ts`, and each renders as a deck slide (`labSlides.test.ts`).
+- Grade 9 joins the Lab: its grade chip appears, and a Grade 9 teacher opens on it.
+- Type chips follow the grade and subject (`labKindIds`), so Grade 9 and Grade 5 no longer offer types they have none of.
+- Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
+  10 m/s² everywhere.
+- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-25, at the top.
+- The item screen draws each equation of a multi-equation card on its own line (`lawEquations` in `lib/curriculum/src/lab.ts`,
+  which also feeds the deck's `lawFormulaLines`), so the lever no longer wraps mid-equation; this also fixes
+  `law-vector-resultant`, whose three equations were joined the same way.
+
+**Verified.** Root typecheck clean; curriculum `test` 938 tests, 937 pass, 1 fail — `r2.test.ts` «R2 helpers are inert,
+not broken, when unconfigured», which fails only because R2 is configured in this container (green in CI) — and
+`verify` 0 errors; mobile `pnpm test` 9822 tests, 9812 pass, 0 fail, 10 skipped (`whatsNew.test.ts` 32/32); api-server
+build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser, on the
+built web bundle (because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
+change; the teacher's two grades were set directly in the database, since the setup screen saved only Grade 9): a
+Grade 9+10 teacher opens on Grade 10; Grade 9 shows 7 formula cards with only «قانون» offered; picking «قانون» under
+Grade 10 then tapping Grade 5 resets the type; `law-snell` and `law-lever` read correctly (LTR formula, units, Arabic
+terms, book figures). That first pass showed the lever's formula wrapping mid-equation on a phone; after the
+`lawEquations` fix its two equations sit on separate lines, re-checked in the browser on a 390 px dark viewport, as does
+`law-vector-resultant` (three lines).
+
+**Not done.** The six physics tools and the virtual-lab review screen (PRs 3–5). The refractive-index card writes
+the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
+Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
+English (`nameEn` only); an Arabic name field would be a later change.
+
+## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
+
+**What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
+type or style preset and no sign of which method they had picked (reported from the live app, 2026-12-25). The
+advisor now sends the method id (`method`) and the goal and length it listed for (`mGoal`, `mMin`) as route params,
+and both generators draw `MethodHandoffCard` above the lesson card: the method's name, its steps, when it does not fit,
+its source, a note that the preset is the closest format and not a script the generated text follows, and the advisor's
+other picks for the same goal and length as «بدّل إلى هذه الطريقة» buttons (`router.replace` to the right generator for
+that method, which may be the other tool).
+
+**Rules.** `methodHandoff` (`services/teachingMethods.ts`) returns the card only while the screen is still set to the
+method's preset: a method meant for the other generator, an unknown id, a changed activity type / lesson style, or two
+styles blended all give null, so the card never describes a method the screen is no longer set to. Alternatives need a
+valid goal and length; without them the card shows the method alone. Display only: nothing the generator builds changed.
+
+**Verified.** `teachingMethods.test.ts` (the id travels; the alternatives equal `suggestMethods` minus the method; null
+cases; both screens import and draw the card; the new strings exist in both languages), typecheck, and the full mobile suite.
+
+**Not verified.** The card was not looked at in a browser or on a device. The wording of the new Arabic and English
+lines has not been read by a teacher. Nothing yet makes the generated activity or plan follow the method's steps: the
+preset only chooses the closest activity type or lesson style (retrieval practice opens the *individual* activity,
+which is an approximation).
+
 ## Skills Corner: boards the class can use (2026-12-25)
 
 The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
@@ -5742,7 +5801,6 @@ maths, and `scopeFromParams` moves a subject the teacher's selection hides onto 
 
 **Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
 «ما الجديد» entry: a font fix adds nothing to announce.
-
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 
