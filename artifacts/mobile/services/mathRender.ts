@@ -681,9 +681,15 @@ export function hasArabicLetter(line: string): boolean {
   return ARABIC_LETTER_RE.test(line ?? '');
 }
 
+// س ص ع ن are this curriculum's variables (see VAR). They join a run only when
+// they stand alone — «عند» or «سيارة» must never be pulled in. Without them
+// «ص = 2س» was cut at the letters, the «= 2» isolated on its own, and an Arabic
+// reader saw «ص 2 =س».
+const VAR_NEIGHBOUR = '\\u0621-\\u064A\\u0671-\\u06D3';
+const VAR_ATOM = `(?<![${VAR_NEIGHBOUR}])[سصعن](?![${VAR_NEIGHBOUR}])`;
 const FOREIGN_RUN_RE = new RegExp(
-  `[${FOREIGN_CHAR}](?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]*[${FOREIGN_END}])?`,
-  'g',
+  `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})(?:(?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]|${VAR_ATOM})*(?:[${FOREIGN_END}]|${VAR_ATOM}))?`,
+  'gu',
 );
 
 /**
@@ -709,7 +715,19 @@ function isEquationLike(run: string): boolean {
 function worthIsolating(run: string): boolean {
   // A tuple or interval always is — even «(-∞, ∞)», which has no digit.
   if (HAS_LATIN.test(run) || hasPairComma(run)) return true;
-  return HAS_DIGIT.test(run) && isEquationLike(run);
+  return (HAS_DIGIT.test(run) || HAS_VAR.test(run)) && isEquationLike(run);
+}
+
+const HAS_VAR = /[سصعن]/;
+/**
+ * Arabic-side maths — no Latin letter — keeps a dangling operator in the Arabic
+ * flow: «د و = 5 سم» isolated as «= 5» read «5 =» to an Arabic eye, because the
+ * «=» belongs to the Arabic operand before it. A sign glued to its number
+ * («-2») is not dangling and stays inside.
+ */
+function trimDangling(run: string): string {
+  if (HAS_LATIN.test(run) || HAS_VAR.test(run)) return run;
+  return run.replace(/^(?:[=+×÷/^] *|[-−–] +)+/, '').replace(/(?: *[=+×÷/^]| +[-−–])+$/, '');
 }
 
 export function isolateForeignRuns(line: string): string {
@@ -744,7 +762,8 @@ export function isolateForeignRuns(line: string): string {
     // it stays inside too.
     const [, body, dots] = /^(.*?)(\s*\.*)$/su.exec(m)!;
     if (dots && isEquationLike(body!)) return worthIsolating(body!) ? isolateRun(body!) + dots : m;
-    return worthIsolating(m) ? isolateRun(m) : m;
+    const core = trimDangling(m);
+    return core !== m ? m.replace(core, c => (worthIsolating(c) ? isolateRun(c) : c)) : worthIsolating(m) ? isolateRun(m) : m;
   });
   return restoreStandIns(out);
 }

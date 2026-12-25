@@ -49,12 +49,16 @@ const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع"
 const FIGURE_RULE_AR = `قاعدة الرسوم والأشكال: لا تكتب سؤالًا يشير إلى رسم بياني أو شكل («يمثل الرسم البياني…»، «في الشكل المجاور…»، «الرسم الظاهر») إلا إذا ذكرتَ في نص السؤال نفسه معادلات ذلك الرسم.
 يرسم التطبيق المنحنيات من المعادلات الواردة في النص فقط، فإن أشرتَ إلى رسم بلا معادلات لن يرى الطلبة شيئًا ويُحذف السؤال.
 اكتب المعادلات بالحرفين اللاتينيين x و y حتى لو كان باقي النص عربيًا — مثال صحيح: «يمثل الرسم البياني المستقيمين y = 2x + 1 و y = -x + 4، جد نقطة تقاطعهما».
-وإن أردتَ سؤالًا بلا معادلات فاكتبه بلا أي إشارة إلى رسم.`;
+وإن أردتَ سؤالًا بلا معادلات فاكتبه بلا أي إشارة إلى رسم.
+قاعدة الهندسة: سمِّ رؤوس المضلعات والنقاط بحروف لاتينية كبيرة كما في الكتاب المدرسي (ΔABC، ΔMNO، ∠PQR، AB ≅ DE)، ولا تستعمل الحروف العربية (أ ب ج د) لتسمية الرؤوس.
+لا تُبسِّط سؤال الهندسة لتتجنب الشكل: اذكر في النص كل المعطيات التي كانت ستظهر في الرسم (قياسات الزوايا، أطوال الأضلاع، التوازي، التعامد، المنصِّف…) ثم اسأل عن استدلال بمستوى الكتاب: إيجاد قياس مجهول مع ذكر السبب، أو تحديد حالة التطابق وتبريرها، أو إكمال خطوات برهان. تجنب أسئلة التصنيف الأولية مثل «هل المثلث متساوي الأضلاع؟».`;
 
 const FIGURE_RULE_EN = `Figures and graphs: never write a question that refers to a graph or figure ("the graph shows…", "in the diagram…", "the graph above") unless the question text itself states that figure's equations.
 The app draws curves only from equations found in the text, so a question pointing at a figure without them shows students nothing and is dropped.
 Write equations with latin x and y — correct example: "The graph shows the lines y = 2x + 1 and y = -x + 4; find their intersection."
-If you want a question with no equations, write it with no reference to a figure.`;
+If you want a question with no equations, write it with no reference to a figure.
+Geometry: name vertices and points with latin capital letters as the textbook does (ΔABC, ΔMNO, ∠PQR, AB ≅ DE); never use Arabic letters for vertices.
+Do not water a geometry question down to avoid the figure: state in the text every given the figure would show (angle measures, side lengths, parallel/perpendicular, bisectors) and ask for textbook-level reasoning — find an unknown measure and give the reason, name and justify a congruence criterion, or complete proof steps. Avoid trivial classification questions such as "is the triangle equilateral?".`;
 
 /**
  * What the model may say about the book's OWN figures, and only when there

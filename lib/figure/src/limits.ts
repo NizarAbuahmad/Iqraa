@@ -30,6 +30,10 @@ export const FIGURE_LIMITS = {
   maxShapeRatio: 6,
   maxFoot: 100,
   shapeUnits: ['cm', 'm'],
+  /** Triangles: at most two per figure; a printed angle is a whole 1-179 (never 90, a right angle is its own mark); a printed side is a whole 1-`maxShapeLen`; 1-3 ticks or arcs. */
+  maxTriangles: 2,
+  maxTriangleAngle: 179,
+  maxMarkCount: 3,
   /** Number lines: whole numbers up to this, ticks every one of these steps, at most this many intervals, points and jumps. */
   maxLineValue: 1000,
   lineSteps: [1, 2, 5, 10, 20, 50, 100],

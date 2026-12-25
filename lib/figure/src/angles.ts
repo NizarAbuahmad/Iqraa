@@ -11,6 +11,7 @@ import { hundredChartAnswerAgrees, hundredChartLeaksAnswer } from './hundredChar
 import { numberIn } from './numberIn.ts';
 import { lineAnswerAgrees, lineLeaksAnswer } from './numberLine.ts';
 import { shapeAnswerAgrees, shapeLeaksAnswer } from './shape.ts';
+import { trianglesAnswerAgrees, trianglesLeaksAnswer } from './triangles.ts';
 import type { AngleArc, AnglesFigure, Figure } from './types.ts';
 
 /** The letters a label may use (`LABEL`), one of them: the name of an unknown arc. */
@@ -143,6 +144,7 @@ export function resolveAngles(raw: Rec, opts?: { allowBlank?: boolean }): Angles
  */
 export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
   if (figure.kind === 'shape') return shapeAnswerAgrees(figure, answer);
+  if (figure.kind === 'triangles') return trianglesAnswerAgrees(figure, answer);
   if (figure.kind === 'number-line') return lineAnswerAgrees(figure, answer);
   if (figure.kind === 'counters') return countersAnswerAgrees(figure, answer);
   if (figure.kind === 'chart') return chartAnswerAgrees(figure, answer);
@@ -169,6 +171,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
  */
 export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
   if (figure.kind === 'shape') return shapeLeaksAnswer(figure, answer);
+  if (figure.kind === 'triangles') return trianglesLeaksAnswer(figure, answer);
   if (figure.kind === 'number-line') return lineLeaksAnswer(figure, answer);
   // Counters print nothing, so no key can be a number the page already shows.
   if (figure.kind === 'counters') return false;
