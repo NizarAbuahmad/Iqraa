@@ -48,6 +48,8 @@ export default function TeachingMethodsScreen() {
   const [goalIdx, setGoalIdx] = useState(0);
   const [minutesIdx, setMinutesIdx] = useState(SESSION_MINUTES.length - 1);
   const [shown, setShown] = useState<TeachingMethod[] | null>(null);
+  // The goal and length the list on screen was made for (the chips may move afterwards).
+  const [shownFor, setShownFor] = useState<{ goal: MethodGoal; minutes: number } | null>(null);
 
   const goalOptions = METHOD_GOALS.map(g => ({ id: g, label: t(GOAL_KEY[g]) }));
   const minuteLabels = SESSION_MINUTES.map(m => `${m} ${t('min')}`);
@@ -76,12 +78,13 @@ export default function TeachingMethodsScreen() {
     const goal = METHOD_GOALS[goalIdx]!;
     const minutes = SESSION_MINUTES[minutesIdx]!;
     setShown(suggestMethods(goal, minutes));
+    setShownFor({ goal, minutes });
     trackEvent('teaching_methods_suggested', { goal, minutes, hasLesson: !!base.lessonId });
   };
 
   const build = (method: TeachingMethod) => {
     trackEvent('teaching_method_built', { method: method.id, opens: method.opens.tool });
-    const target = openTarget(method, base);
+    const target = openTarget(method, base, shownFor ?? undefined);
     router.push({ pathname: target.pathname as any, params: target.params });
   };
 
