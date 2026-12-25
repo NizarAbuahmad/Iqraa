@@ -76,6 +76,7 @@
     "@react-navigation/bottom-tabs": "^7.18.14",
     "@react-navigation/elements": "^2.9.36",
     "@workspace/arabic-spelling": "workspace:*",
+    "@workspace/assessment-methods": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
     "@workspace/figure": "workspace:*",
     "@workspace/lesson-style": "workspace:*",

@@ -125,6 +125,9 @@ jobs:
       - name: Test exam-paper core
         run: pnpm --filter @workspace/exam-paper run test
 
+      - name: Test assessment-methods core
+        run: pnpm --filter @workspace/assessment-methods run test
+
       - name: Test lesson-style core
         run: pnpm --filter @workspace/lesson-style run test
 

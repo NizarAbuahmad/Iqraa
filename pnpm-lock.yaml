@@ -70,6 +70,9 @@ importers:
       '@workspace/arabic-spelling':
         specifier: workspace:*
         version: link:../../lib/arabic-spelling
+      '@workspace/assessment-methods':
+        specifier: workspace:*
+        version: link:../../lib/assessment-methods
       '@workspace/curriculum':
         specifier: workspace:*
         version: link:../../lib/curriculum
@@ -194,6 +197,9 @@ importers:
       '@workspace/arabic-spelling':
         specifier: workspace:*
         version: link:../../lib/arabic-spelling
+      '@workspace/assessment-methods':
+        specifier: workspace:*
+        version: link:../../lib/assessment-methods
       '@workspace/exam-paper':
         specifier: workspace:*
         version: link:../../lib/exam-paper
@@ -447,6 +453,12 @@ importers:
       '@workspace/curriculum':
         specifier: workspace:*
         version: link:../curriculum
+
+  lib/assessment-methods:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.5
 
   lib/curriculum:
     devDependencies:

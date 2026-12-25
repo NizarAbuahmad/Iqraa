@@ -20,6 +20,7 @@
     "@workspace/arabic-spelling": "workspace:*",
     "@workspace/curriculum": "workspace:*",
     "@workspace/db": "workspace:*",
+    "@workspace/assessment-methods": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
     "@workspace/student-report": "workspace:*",
     "@workspace/figure": "workspace:*",

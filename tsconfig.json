@@ -28,6 +28,9 @@
       "path": "./lib/exam-paper"
     },
     {
+      "path": "./lib/assessment-methods"
+    },
+    {
       "path": "./lib/lesson-style"
     },
     {
