@@ -68,6 +68,18 @@ describe('buildAssessmentHTML', () => {
       if (usesLevels(row.instrument)) for (const l of LEVELS) assert.ok(header[1]!.includes(ar ? l.ar : l.en));
     });
   }
+  it('numbers its items with the quiz\'s cards, not a bare list whose numbers fall off the page edge', () => {
+    for (const row of METHODS) for (const ar of LANGS) {
+      const s = sheetFor(row.id, ar);
+      const h = buildAssessmentHTML(s, 'T', ar ? meta : metaEn, ar);
+      assert.ok(!h.includes('<ol'), row.id);
+      s.task.items.forEach((item, i) => {
+        const head = new RegExp(`<div class="q-card">\\s*<div class="q-head">\\s*<span class="q-num">${i + 1}</span>\\s*<span class="q-text">`).exec(h);
+        assert.ok(head, `${row.id} item ${i + 1}`);
+        assert.ok(h.slice(head.index + head[0].length).startsWith(`${esc(item.text)}</span>`), `${row.id} item ${i + 1}`);
+      });
+    }
+  });
   it('checklist has the two labels and empty tick cells under them', () => {
     const h = buildAssessmentHTML(sheetFor('observation', true), 'T', meta, true);
     assert.ok(h.includes('ظهر') && h.includes('لم يظهر'));

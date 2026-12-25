@@ -126,7 +126,7 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'ما ملاحظتي لزميلي بعد أن شاهدت عمله؟'),
     ],
     earlyItems: [
-      q(() => 'ما الشيء الذي أحسنته اليوم؟'),
+      q((o) => `ما الشيء الذي أحسنته اليوم؟ الهدف: ${o}.`),
       q(() => 'ما الشيء الصعب عليّ؟'),
       q(() => 'من ساعدني اليوم؟'),
       q(() => 'ماذا سأفعل في المرة القادمة؟'),
@@ -230,7 +230,7 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'What is my comment for my classmate after seeing their work?'),
     ],
     earlyItems: [
-      q(() => 'What did I do well today?'),
+      q((o) => `What did I do well today? Objective: ${o}.`),
       q(() => 'What is hard for me?'),
       q(() => 'Who helped me today?'),
       q(() => 'What will I do next time?'),
@@ -300,11 +300,9 @@ export function buildOfflineAssessmentSheet(req: AssessmentMethodRequest, varian
   const itemSpan = row.items.max - row.items.min + 1;
   const itemCount = row.items.min + (variant % itemSpan);
   const templates = early && copy.earlyItems ? copy.earlyItems : copy.items;
-  // The reteach line points at «the first question», so where there is one the
-  // first item stays the checkable summary question and only the rest rotate.
-  const chosen = row.needsReteach
-    ? [templates[0]!, ...rotate(templates.slice(1), itemCount - 1, variant)]
-    : rotate(templates, itemCount, variant);
+  // The first item names the objective: it is the task the later steps work on, and the question an exit ticket's
+  // reteach line points at. It stays first, and only the rest rotate.
+  const chosen = [templates[0]!, ...rotate(templates.slice(1), itemCount - 1, variant)];
   const items = chosen.map((t) => t(o));
 
   const critSpan = row.criteria.max - row.criteria.min + 1;

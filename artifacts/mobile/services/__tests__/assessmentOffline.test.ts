@@ -64,6 +64,19 @@ describe('offline assessment sheets', () => {
       assert.ok(/السؤال الأول|first question/.test(s.instrument.reteach ?? ''));
     }
   });
+  it('every method: the item that names the objective stays first, however many times it is regenerated', () => {
+    const o = 'أستنتج أن الحركة الدائرية لجسم تتطلب تأثير قوة فيه باستمرار، نحو مركز المسار الدائري';
+    for (const m of METHODS) for (const language of ['arabic', 'english'] as const) for (const grade of ['الصف العاشر', 'الصف الأول']) {
+      const at = (v: number) => buildOfflineAssessmentSheet(req(m.id, language, { grade, objectives: [`${o}.`] }), v).task.items.map((i) => i.text);
+      for (let v = 0; v <= 6; v++) {
+        const items = at(v);
+        assert.ok(items[0]!.includes(o), `${m.id}/${language}/${grade} v${v}: ${items[0]}`);
+        assert.equal(items[0], at(0)[0]);
+        assert.equal(new Set(items).size, items.length, `${m.id} v${v} repeats an item`);
+        if (v > 0) assert.notDeepEqual(items, at(v - 1), `${m.id} v${v} is the sheet before it`);
+      }
+    }
+  });
   it('banned wording never appears', () => {
     for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
       const text = JSON.stringify(buildOfflineAssessmentSheet(req(m.id, language)));

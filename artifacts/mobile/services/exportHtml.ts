@@ -902,11 +902,12 @@ export function buildAssessmentHTML(
   const section = (label: string, icon: string, body: string) =>
     `<div class="section">${sectionBand(label, icon, A, isAr)}${body}</div>`;
 
-  const items = sheet.task.items.map(it =>
-    `<li>${esc(it.text)}${it.modelAnswer && kind !== 'answer-key'
-      ?`<div class="am-answer"><b>${L('الإجابة النموذجية', 'Model answer')}:</b> ${esc(it.modelAnswer)}</div>`
-      : ''}</li>`).join('');
-  const task = `<div class="doc-meta">${esc(sheet.task.teacherNote)}</div><ol>${items}</ol>`;
+  // The quiz's numbered cards. A bare <ol> has no padding here, so in print its numbers were cut at the page edge.
+  const items = sheet.task.items.map((it, i) =>
+    `<div class="q-card"><div class="q-head"><span class="q-num">${i + 1}</span><span class="q-text">${esc(it.text)}</span></div>${it.modelAnswer && kind !== 'answer-key'
+      ? `<div class="am-answer"><b>${L('الإجابة النموذجية', 'Model answer')}:</b> ${esc(it.modelAnswer)}</div>`
+      : ''}</div>`).join('');
+  const task = `<div class="doc-meta">${esc(sheet.task.teacherNote)}</div>${items}`;
 
   let instrument: string;
   if (kind === 'answer-key') {
