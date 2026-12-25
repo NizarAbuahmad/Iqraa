@@ -117,4 +117,13 @@ describe('buildAssessmentDocx', () => {
       assert.ok(methodRow(row.id));
     });
   }
+  for (const ar of LANGS) {
+    it(`${ar ? 'ar' : 'en'}: exponents print as superscripts, not carets`, async () => {
+      const s = sheetFor('oral', ar);
+      s.task.items[0] = { text: 'x^2 + x^{3}', modelAnswer: 'x^2' };
+      const xml = documentXmlOf(await docx.Packer.toBuffer(buildAssessmentDocx(s, 'T', ar ? meta : metaEn, ar, docx)));
+      assert.ok(!xml.includes('^'));
+      assert.ok(xml.includes('x²'));
+    });
+  }
 });

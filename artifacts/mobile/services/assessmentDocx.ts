@@ -32,8 +32,11 @@ export function buildAssessmentDocx(
   const L = (ar: string, en: string) => isAr ? ar : en;
   const row = methodRow(sheet.methodId);
   const kind = sheet.instrument.kind;
-  // English is left-to-right already: isolating its Latin runs only plants invisible marks in it.
-  const text = (s: string) => (isAr ? isolateForeignRuns(normalizeExponents(s ?? '')) : s ?? '');
+  // Real superscripts in both languages; only Arabic needs its Latin runs isolated (English would just get invisible marks).
+  const text = (s: string) => {
+    const n = normalizeExponents(s ?? '');
+    return isAr ? isolateForeignRuns(n) : n;
+  };
 
   // Arabic is a complex script: Word sizes and bolds it from the *ComplexScript properties.
   const run = (s: string, opts: { bold?: boolean; size?: number; color?: string } = {}) => {
