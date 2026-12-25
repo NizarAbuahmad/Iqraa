@@ -3596,6 +3596,8 @@ export const en = {
   whatsNewStudentPathBody: 'For students in Grades 5–10: on School there is now a «Your path» card showing the next lesson your teacher is waiting on, and how many of the unit\'s lessons you have done. Open it to see every lesson in the unit and what you have finished.',
   whatsNewLessonSummaryTitle: 'A lesson summary for revising',
   whatsNewLessonSummaryBody: 'On any lesson that has an explanation, tap «Summarise this lesson»: what you need to know, a worked example, common mistakes, then «Test yourself» questions to revise with. Every summary is also under Library → Lesson summaries.',
+  whatsNewArabicSem2Title: 'Arabic: semester 2 letters and the shadda',
+  whatsNewArabicSem2Body: '8 new lessons: the letters khaa, dhaal, ghayn, thaa, haa, zhaa and hamza, and the shadda, from the Grade 1 Arabic book, semester 2.',
   whatsNewArabicAudioTitle: 'Arabic: the lessons now speak',
   whatsNewArabicAudioBody: 'Hear each letter, syllable and word read in a calm teacher\u2019s voice in the Grade 1, semester 1 lessons.',
   whatsNewArabicTitle: 'Arabic: Grade 1 letters',
