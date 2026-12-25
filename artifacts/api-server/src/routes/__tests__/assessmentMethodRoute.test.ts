@@ -32,4 +32,8 @@ it("uses its own kind and prompts, and returns the method id", () => {
   assert.match(h, /assessmentMethodPromptEn/);
   assert.match(h, /methodId: parsed\.value\.methodId/);
 });
+it("promises no book figures, because the sheet prints none", () => {
+  assert.match(handler(), /systemPrompt: systemPrompt\(isAr\),/);
+  assert.doesNotMatch(handler(), /hasBookFigures/);
+});
 it("reports errors through respondAiError", () => assert.match(handler(), /respondAiError\(err, res, "generate assessment method"\)/));

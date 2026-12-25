@@ -148,6 +148,9 @@ const STRICT_ONLY_FIELDS = [
   // a single lesson, so no existing key changes. (The lesson TABLE is hashed
   // separately, as `coverageHash` below; the slot plan is not hashed at all.)
   "distribution",
+  // The wording level of an assessment-method sheet («اكتب بلغة تناسب …»). Sent
+  // by that kind alone, so no other key changes.
+  "gradeLevel",
 ] as const;
 
 const ARABIC_DIACRITICS = /[ً-ْٰـ]/g;

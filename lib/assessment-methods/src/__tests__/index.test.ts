@@ -140,6 +140,16 @@ describe('parseAssessmentRequest', () => {
       assert.equal(r.ok && 'bookFigureCount' in r.value, false);
     }
   });
+  it('carries what a regenerate says to avoid, strings only, and nothing when it says nothing', () => {
+    const r = parseAssessmentRequest({ ...ok, regenerate: true, avoid: ['سؤال سابق', 3, ' '], excludeVariantIds: ['v1', null] });
+    assert.ok(r.ok);
+    assert.deepEqual(r.value.avoid, ['سؤال سابق']);
+    assert.deepEqual(r.value.excludeVariantIds, ['v1']);
+    for (const none of [{}, { avoid: 'x', excludeVariantIds: {} }, { avoid: [], excludeVariantIds: [] }]) {
+      const plain = parseAssessmentRequest({ ...ok, ...none });
+      assert.ok(plain.ok && !('avoid' in plain.value) && !('excludeVariantIds' in plain.value));
+    }
+  });
   it('defaults language to arabic and forces contextSource teacher', () => {
     const r = parseAssessmentRequest({ ...ok, language: undefined, contextSource: 'curriculum' });
     assert.equal(r.ok, true);

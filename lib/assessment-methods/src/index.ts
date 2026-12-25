@@ -115,9 +115,14 @@ export interface AssessmentMethodRequest {
   grounding?: 'none';
   contextSource: 'teacher';
   regenerate?: boolean;
+  /** On a regenerate: the lines of the sheet on screen, which the new one should not repeat. */
+  avoid?: string[];
+  /** On a regenerate: the pooled id of the sheet on screen, if it has one (nothing here is pooled in v1). */
+  excludeVariantIds?: string[];
 }
 
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter(nonEmpty) : []);
 
 /** Returns problems; an empty array means the sheet is usable. */
 export function validateSheet(sheet: unknown): string[] {
@@ -175,6 +180,8 @@ export function parseAssessmentRequest(
   if (objectives.length < 1 || objectives.length > 2) return { ok: false, error: 'give one or two objectives' };
   if (objectives.some((o) => o.length > 400)) return { ok: false, error: 'an objective is over 400 characters' };
   const language = b.language === 'english' ? 'english' : 'arabic';
+  const avoid = strings(b.avoid);
+  const excludeVariantIds = strings(b.excludeVariantIds);
   return {
     ok: true,
     value: {
@@ -193,6 +200,8 @@ export function parseAssessmentRequest(
       ...(b.grounding === 'none' ? { grounding: 'none' as const } : {}),
       contextSource: 'teacher',
       ...(b.regenerate === true ? { regenerate: true } : {}),
+      ...(avoid.length ? { avoid } : {}),
+      ...(excludeVariantIds.length ? { excludeVariantIds } : {}),
     },
   };
 }

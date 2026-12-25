@@ -37,7 +37,7 @@ ${b.gradeLevel ? `اكتب بلغة تناسب ${b.gradeLevel}.` : ""}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي:\n${b.additionalContext}\n` : ""}
 المطلوب:
 - "${row.taskHeadingAr}": ${range(row.items)} بنود${row.itemsHaveAnswers ? "، لكل بند إجابة نموذجية في modelAnswer" : ""}، وعنوان وملاحظة قصيرة للمعلم/ـة.
-- "${row.instrumentHeadingAr}" من النوع ${row.instrument}${row.criteria.max > 0 ? ` بعدد معايير ${range(row.criteria)}` : ""}. ${levels}${row.needsReteach ? ' وأضف في reteach سطرًا واحدًا بعنوان «ما الذي أعيد تدريسه؟» يربط الأخطاء الشائعة بما يُعاد شرحه.' : ""}
+- "${row.instrumentHeadingAr}" من النوع ${row.instrument}${row.criteria.max > 0 ? ` بعدد معايير ${range(row.criteria)}` : "، ولا معايير له: اترك criteria مصفوفة فارغة []"}. ${levels}${row.needsReteach ? ' وأضف في reteach سطرًا واحدًا بعنوان «ما الذي أعيد تدريسه؟» يربط الأخطاء الشائعة بما يُعاد شرحه.' : ""}
 - كل ما يخص الطلبة بصيغة «الطالب/ة» أو «الطلبة»، وبلا ادعاء بأن المحتوى معتمد رسميًا.
 - لا تستعمل أي تنسيق Markdown.${firstGradeClauseAr(b, "paper")}
 
@@ -60,7 +60,7 @@ ${b.gradeLevel ? `Write at the level of ${b.gradeLevel}.` : ""}
 ${b.additionalContext ? `\nTextbook context:\n${b.additionalContext}\n` : ""}
 Required:
 - "${row.taskHeadingEn}": ${range(row.items)} items${row.itemsHaveAnswers ? ", each with a model answer in modelAnswer" : ""}, plus a title and a short teacher note.
-- "${row.instrumentHeadingEn}" of kind ${row.instrument}${row.criteria.max > 0 ? ` with ${range(row.criteria)} criteria` : ""}. ${levels}${row.needsReteach ? ' Add one line in reteach headed "What to reteach" linking common mistakes to what to explain again.' : ""}
+- "${row.instrumentHeadingEn}" of kind ${row.instrument}${row.criteria.max > 0 ? ` with ${range(row.criteria)} criteria` : ". It has no criteria. Leave criteria as an empty array []"}. ${levels}${row.needsReteach ? ' Add one line in reteach headed "What to reteach" linking common mistakes to what to explain again.' : ""}
 - Do not claim the content is official.
 - No Markdown.${firstGradeClauseEn(b, "paper")}
 

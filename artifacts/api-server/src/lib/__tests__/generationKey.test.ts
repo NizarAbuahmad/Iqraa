@@ -442,4 +442,10 @@ describe("assessment-method keys", () => {
     assert.notEqual(a.strictKey, b.strictKey);
     assert.equal(a.shareable, false, "no context, still never pooled");
   });
+  it("the wording level is in the strict key: the prompt changes on it", () => {
+    const body = { methodId: "oral", subject: "الرياضيات", grade: "الصف العاشر", topic: "قانون الجيوب", language: "arabic", objectives: ["هدف"], contextSource: "teacher" };
+    const key = (extra: object) => generationKeys("assessment-method", "gpt-5.4-mini", { ...body, ...extra }).strictKey;
+    assert.notEqual(key({ gradeLevel: "الصف الثالث" }), key({ gradeLevel: "الصف السادس" }));
+    assert.notEqual(key({ gradeLevel: "الصف الثالث" }), key({}));
+  });
 });

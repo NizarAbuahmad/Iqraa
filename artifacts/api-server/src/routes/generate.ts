@@ -874,6 +874,7 @@ generateRouter.post("/generate/activity", async (req: AuthenticatedRequest, res)
 // refused with 400) before anything is spent, and `contextSource` is forced to
 // "teacher" so nothing is pooled; a model reply that fails `validateSheet` is
 // an `UnusableGenerationError` (502) and the app falls back on its own.
+// No book figures: neither the screen nor the printed sheet shows one.
 generateRouter.post("/generate/assessment-method", async (req: AuthenticatedRequest, res) => {
   try {
     const parsed = parseAssessmentRequest(req.body);
@@ -885,7 +886,7 @@ generateRouter.post("/generate/assessment-method", async (req: AuthenticatedRequ
     const { body, grounding } = withGrounding({ ...req.body, ...parsed.value, contextSource: "teacher" }, isAr);
     const prompt = isAr ? assessmentMethodPromptAr(body) : assessmentMethodPromptEn(body);
     const result = await generateContent({
-      kind: "assessment-method", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
+      kind: "assessment-method", systemPrompt: systemPrompt(isAr), userPrompt: prompt,
       maxCompletionTokens: GENERATION_TOKENS, body, isAr, userId: req.user?.id,
     });
     // `withMeta` only passes the content through, so the method id rides inside it.

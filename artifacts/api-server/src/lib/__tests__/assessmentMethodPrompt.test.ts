@@ -32,6 +32,10 @@ for (const [name, fn] of [["ar", assessmentMethodPromptAr], ["en", assessmentMet
       const check = fn({ ...base, methodId: "observation" });
       assert.ok(!check.includes(name === "ar" ? LEVELS[0].ar : LEVELS[0].en));
     });
+    it("a method with no criteria is told in words to leave the array empty; the others are not", () => {
+      const line = name === "ar" ? "اترك criteria مصفوفة فارغة" : "Leave criteria as an empty array";
+      for (const m of METHODS) assert.equal(fn({ ...base, methodId: m.id }).includes(line), m.criteria.max === 0, m.id);
+    });
     it("lists two objectives when given two, and a wording level when given", () => {
       const p = fn({ ...base, methodId: "oral", objectives: ["هدف أول", "هدف ثان"], gradeLevel: "الصف الثالث" });
       assert.ok(p.includes("هدف أول") && p.includes("هدف ثان") && p.includes("الصف الثالث"));

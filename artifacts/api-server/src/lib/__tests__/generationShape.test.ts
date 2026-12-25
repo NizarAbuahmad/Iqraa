@@ -835,4 +835,42 @@ describe("assessment-method", () => {
   it("rejects when the request names no known method", () => {
     assert.throws(() => assertUsableGeneration("assessment-method", good, {}), UnusableGenerationError);
   });
+
+  const texts = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `ن${i + 1}` }));
+  it("cuts surplus items and criteria to the method's maximum instead of refusing, and says so", () => {
+    const sheet = { task: { ...good.task, items: texts(7) }, instrument: { kind: "checklist", criteria: texts(10) } };
+    const notes = assertUsableGeneration("assessment-method", sheet, { methodId: "observation" });
+    assert.deepEqual(sheet.task.items, texts(5));
+    assert.deepEqual(sheet.instrument.criteria, texts(8));
+    assert.equal(notes.length, 2);
+  });
+  it("drops level descriptors a checklist has no columns for", () => {
+    const sheet = { ...good, instrument: { kind: "checklist", criteria: texts(5).map((c) => ({ ...c, levels: ["أ", "ب", "ج", "د"] })) } };
+    assert.equal(assertUsableGeneration("assessment-method", sheet, { methodId: "observation" }).length, 1);
+    assert.deepEqual(sheet.instrument.criteria, texts(5));
+  });
+  it("empties the criteria an exit ticket has no use for, list or not", () => {
+    for (const criteria of [texts(3), "none", null]) {
+      const sheet = {
+        task: { title: "ت", teacherNote: "م", items: [{ text: "أ", modelAnswer: "ج" }, { text: "ب", modelAnswer: "ج" }] },
+        instrument: { kind: "answer-key", criteria: criteria as unknown, reteach: "ر" },
+      };
+      assert.equal(assertUsableGeneration("assessment-method", sheet, { methodId: "exit-ticket" }).length, 1);
+      assert.deepEqual(sheet.instrument.criteria, []);
+    }
+  });
+  it("a good sheet is not touched, and too few items or criteria still fail", () => {
+    const copy = structuredClone(good);
+    assert.deepEqual(assertUsableGeneration("assessment-method", copy, { methodId: "observation" }), []);
+    assert.deepEqual(copy, good);
+    const few = { ...good, task: { ...good.task, items: texts(2) } };
+    assert.throws(() => assertUsableGeneration("assessment-method", few, { methodId: "observation" }), UnusableGenerationError);
+    const fewCriteria = { ...good, instrument: { kind: "checklist", criteria: texts(4) } };
+    assert.throws(() => assertUsableGeneration("assessment-method", fewCriteria, { methodId: "observation" }), UnusableGenerationError);
+  });
+  it("junk where the sheet's parts should be is refused, not a crash", () => {
+    for (const junk of [{ task: "x", instrument: "y" }, { task: { items: "x" }, instrument: { criteria: [null] } }]) {
+      assert.throws(() => assertUsableGeneration("assessment-method", junk, { methodId: "observation" }), UnusableGenerationError);
+    }
+  });
 });

@@ -29,7 +29,7 @@
 
 import { stemFrame } from "@workspace/math-practice";
 import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
-import { validateSheet } from "@workspace/assessment-methods";
+import { methodRow, validateSheet } from "@workspace/assessment-methods";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
 export type GenerationKind =
@@ -120,8 +120,9 @@ export class UnusableGenerationError extends Error {
  * Throws `UnusableGenerationError` unless every required field is present.
  *
  * A quiz is also normalised in place against the request body (see
- * `normalizeQuiz`); the returned lines say what that changed, for the log.
- * Empty for every other kind and for a quiz that needed nothing.
+ * `normalizeQuiz`), as are a lesson plan's review and an assessment sheet; the
+ * returned lines say what that changed, for the log. Empty for every other kind
+ * and for an artifact that needed nothing.
  */
 export function assertUsableGeneration(
   kind: GenerationKind,
@@ -132,13 +133,55 @@ export function assertUsableGeneration(
   if (missing.length > 0) throw new UnusableGenerationError(kind, missing);
   if (kind === "prompt-slides") assertUsableDeck(parsed);
   if (kind === "assessment-method") {
+    const adjusted = normalizeAssessmentSheet(parsed as Record<string, unknown>, body?.methodId);
     // The reply carries no methodId; the request's is the one the sheet answers to.
     const problems = validateSheet({ ...(parsed as object), methodId: body?.methodId });
     if (problems.length > 0) throw new UnusableGenerationError(kind, problems);
+    return adjusted;
   }
   if (kind === "quiz") return normalizeQuiz(parsed, body?.questionTypes, quizWanted(body));
   if (kind === "lesson-plan") return normalizePriorReview(parsed as Record<string, unknown>);
   return [];
+}
+
+/**
+ * Drops what a model added past an assessment method's shape, before
+ * `validateSheet` would refuse the whole (paid for) sheet over it: items and
+ * criteria past the method's maximum, any criteria at all on an answer key, and
+ * level descriptors on a checklist. Only surplus is touched: too few items, a
+ * wrong kind or an empty text is still the validator's to refuse. Mutates
+ * `sheet`; returns what it changed.
+ */
+export function normalizeAssessmentSheet(sheet: Record<string, unknown>, methodId: unknown): string[] {
+  const row = typeof methodId === "string" ? methodRow(methodId) : undefined;
+  if (!row) return [];
+  const notes: string[] = [];
+  const cut = (part: Record<string, unknown>, key: string, max: number) => {
+    const list = part[key];
+    if (!Array.isArray(list) || list.length <= max) return;
+    part[key] = list.slice(0, max);
+    notes.push(`${key}: kept ${max} of ${list.length}`);
+  };
+  const { task, instrument } = sheet;
+  if (task && typeof task === "object") cut(task as Record<string, unknown>, "items", row.items.max);
+  if (!instrument || typeof instrument !== "object") return notes;
+  const ins = instrument as Record<string, unknown>;
+  cut(ins, "criteria", row.criteria.max);
+  if (row.criteria.max === 0 && !Array.isArray(ins.criteria)) {
+    ins.criteria = [];
+    notes.push("criteria: emptied");
+  }
+  if (row.instrument === "checklist" && Array.isArray(ins.criteria)) {
+    let dropped = 0;
+    for (const c of ins.criteria) {
+      if (c && typeof c === "object" && "levels" in c) {
+        delete c.levels;
+        dropped++;
+      }
+    }
+    if (dropped) notes.push(`levels: dropped from ${dropped} checklist lines`);
+  }
+  return notes;
 }
 
 /**
