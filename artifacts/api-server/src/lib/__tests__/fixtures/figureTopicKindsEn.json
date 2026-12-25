@@ -170,7 +170,8 @@
  ],
  "7|Angles of a Triangle": [
   "angles",
-  "shape"
+  "shape",
+  "triangles"
  ],
  "7|Angles of a Polygon": [
   "angles"
@@ -194,13 +195,16 @@
   "shape"
  ],
  "8|Congruent Triangles (SSS, SAS, HL)": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|Congruent Triangles (ASA, AAS)": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|Isosceles and Equilateral Triangles": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "8|Similar Triangles": [
   "shape"
