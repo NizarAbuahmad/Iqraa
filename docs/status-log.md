@@ -10,6 +10,17 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The Arabic corner, slice 4: semester 2 letters and shadda (لغتي) — 2026-12-21
+
+**What.** Eight new Grade 1 lessons in the Arabic corner: the seven new letters of unit 6 (خ ذ غ ث هـ ظ ء) and the shadda lesson of unit 7 (`u7_l3`), six activities each (216 activities, 36 lessons in all). The shadda has its own activity, `shadda-pick` (`ShaddaView`): pick the word that has a shadda. 44 spoken clips were voiced with the slice 2 voice, slowed 15% and processed. Semester 1 questions no longer draw semester 2 words (`semesterOf` in `build.ts`), and `arabic.test.ts` pins the 168 semester 1 activities by hash.
+
+**Where.** `lib/curriculum/src/arabic/{letters,types,build,audioPlan}.ts`, `components/arabic/ShaddaView.tsx`, `app/curriculum/arabic/[lessonId].tsx`, `public/arabic-audio/`, `services/whatsNew.ts` (`arabic-corner-semester-2`).
+
+**Verified.** Curriculum `pnpm test` 1059 pass, `pnpm run verify` 0 errors; mobile suite 11187 tests, 11177 pass, 0 fail; root typecheck clean. Clips: 51 needed, 6 first takes rejected by the speech-loss rule and re-voiced once, all 44 kept. A mocked-API browser check showed units 6 and 7 in the hub and the shadda prompt working.
+
+**Not verified.** Anything on a real phone. The example words against the printed book (a teacher's job). Dark mode and RTL of the new screen. Playback on a real device. The owner listened to all 44 clips and approved them (`arabic-audio-apply`, 184 reviewed, 1 plan clip unvoiced).
+
+**Known limits.** The new lessons speak: the 44 clips are on the reviewed list. مَعْطَفٌ still has no clip. Units 6–10's listening, speaking, fluency, writing and grammar lessons and Grades 2–3 are not built.
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
