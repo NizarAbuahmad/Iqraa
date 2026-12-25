@@ -29,7 +29,7 @@ const withFlag = <T>(value: string | undefined, fn: () => T): T => {
 // [grade number, grade name as the app sends it, real title, the kinds it gets]
 const REAL: [number, string, string, string[]][] = [
   [7, "الصف السابع", "العلاقات بين الزوايا", ["angles"]],
-  [7, "الصف السابع", "زوايا المثلث", ["angles", "shape"]],
+  [7, "الصف السابع", "زوايا المثلث", ["angles", "shape", "triangles"]],
   [3, "الصف الثالث", "الزَّوايا", ["angles"]],
   [3, "الصف الثالث", "المُحيطُ", ["shape"]],
   [3, "الصف الثالث", "مِساحَةُ المُسْتَطيلِ", ["shape"]],
@@ -107,7 +107,7 @@ describe("real, diacritized lesson titles", () => {
   });
   it("a tatweel inside a title does not hide it either", () => {
     withFlag("true", () => {
-      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", grade: "السابع", topic: "زوـايا المثلث", figures: true }), ["angles", "shape"]);
+      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", grade: "السابع", topic: "زوـايا المثلث", figures: true }), ["angles", "shape", "triangles"]);
     });
   });
 });
