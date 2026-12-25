@@ -30,6 +30,32 @@ typecheck exits 0; mobile suite 11221 tests, 11211 pass, 0 fail, 10 skipped.
 come from the stored book text); the lab on a real phone, or its sound by ear. No teacher has reviewed the content; the
 chemistry plan has a lead-nitrate demonstration from the book that a chemistry teacher should confirm.
 
+## Skills Corner: boards the class can use (2026-12-25)
+
+The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
+filters, a routine opened on teacher notes, and the only thing to tap was «أظهر الإجابة». Design:
+`docs/superpowers/specs/2026-12-25-skills-corner-boards-design.md`.
+
+**Built.** The shelf leads with «اكتشف خطأ الذكاء الاصطناعي», playable on the shelf itself, then two headings in place
+of the filters. A routine opens on the board, with the notes behind «دليل المعلم», a countdown, full screen on wide web
+windows, and a subject choice over its examples. Every example now has something to do: tap the wrong step, tally a
+show of hands, sort items into boxes, pick one and defend it, or reveal a model answer a part at a time
+(`ExampleBoard` in `lib/curriculum/src/skills.ts`, `components/skills/Boards.tsx`, rules in `services/skillsBoard.ts`).
+Ten examples were added, two each to the vote, sort and odd-one-out routines, so those have four, and each vote
+routine has both answers among them. The old subject chips never removed a card (every routine has both subjects),
+so `filterSkillRoutines` is gone,
+and with it the captions added over the two filter rows (#1745).
+
+**Verified.** Typecheck, the curriculum and mobile suites, and the built web app driven by Playwright with a stubbed
+API: each kind of board, the guide, the timer, the subject choice and an unknown id, in Arabic at phone and desktop
+widths, plus one board in English and dark. Reading the screens found Arabic lines whose maths came out scrambled
+(«10 م × 20 م», `⟨-6, -8⟩`, a colon before an equation); those sentences were reworded.
+
+**Not verified.** No real phone or projector, no screen reader, and full screen was not pressed. The ten new examples
+were written and checked by hand here and have not been read by a teacher.
+
+**Limits.** Nothing a class does is saved, and students do not answer on their own devices.
+
 ## Skills Corner: captions over the two filter rows — 2026-12-20
 
 **What.** On the Skills Corner shelf the skill chips and the subject chips each start with an «كل» chip, with nothing to say which row filters what; a teacher's first device check read them as one filter. Each row now has a small caption over it: «المهارة» and «المادة» (English: Skill, Subject). Two new keys, `skillsFilterSkill` and `skillsFilterSubject`, in `locales/ar.ts` and `locales/en.ts`; a `FilterLabel` in `app/curriculum/skills/index.tsx`. No change to filtering, state or routes.
@@ -796,8 +822,6 @@ nothing marked. The second is the same slide with its answer and keeps the same 
 - Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
   file. The «ارسم» answer «رأسه (0, -4)» shows it.
 
-
-
 ## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
 
 Design: `docs/superpowers/specs/2026-12-17-live-team-mode-design.md`; plan: `docs/superpowers/plans/2026-12-17-live-team-mode.md`.
@@ -933,7 +957,6 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 - **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
   two methods fit, so most goals show one method there.
 
-
 ## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
 
 **What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
@@ -955,7 +978,6 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
-
 
 ## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
 
@@ -993,7 +1015,6 @@ locally: mobile suite, curriculum, math-verifier (none touched).
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
-
 
 ## «ما الجديد» for admin accounts — 2026-12-18
 
@@ -1439,7 +1460,6 @@ change can do. The route still applies no role check: students and parents may s
 **Not changed.** `question-figures-slides` already says «may». Devices that already saw an entry do not see it again (the id is remembered); the new sentence shows in Profile → «ما الجديد» and for accounts that have not opened it yet.
 
 **Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
-
 
 ## `/healthz/ai-budget` is operator-only — 2026-12-12
 
@@ -3001,7 +3021,6 @@ signed-in screens in a local browser build.
 
 **Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
 
-
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
 **What changed.** Step 4 of the redesign (spec: `docs/superpowers/specs/2026-12-10-first-run-checklist-design.md`). A teacher with no marked paper yet sees, in the slot where the class-result card sits (phone Create and the desktop workspace), four short steps, one main button that does the first step still open, and a preview of the class map. The slot is one component, `CreateResultSlot`, which calls `useClassResult` once: the result card once a class has a marked paper, the checklist until then. No API, schema or migration change.
@@ -3898,7 +3917,6 @@ The stems are six, one per figure kind (line, cross-BOC, cross-COD, right, x on 
 
 **Not verified.** Real-phone touch (a finger jitters more than a mouse: the hold ignores movement under 6 px, which is a guess to tune). Dark mode, Arabic layout of the new rows. Text boxes are estimates, so aligning a text lines up its estimated frame. A slow handwriting stroke that pauses 0.6 s mid-stroke on something line-like will snap to a line. Triangles and arrows do not snap.
 
-
 ## A tool chip draws its drawing, not «✅»; «أنشئ الكل» readable in dark mode — 2026-12-08
 
 **What:** the «قد يفيدك أيضًا» chips under a generated material (`RelatedResourcesPanel`) printed each tool's
@@ -3920,7 +3938,6 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
-
 
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 
@@ -4677,7 +4694,6 @@ deliberately not split. No «ما الجديد» entry: nothing user-visible cha
 - **Limits.** Ink only: text keeps its own move and edit in the text tool. One stroke at a time (no box-select), and a hand-drawn scribble stretches like a shape does. Picking a colour or width while selecting goes back to the pen and does not recolour the selection.
 - **Verified.** `boardTransform.test.ts` (move, scale, flat lines, corners, clamping to the page, a box already off the page), `boardSelect.test.ts` (toolbar ↔ screen ↔ canvas wiring, labels in both languages); in Chromium (throwaway spec, not committed): drew a rectangle, selected it (frame and handles drawn), moved it exactly 120 × 60 px with its size unchanged, resized it by the bottom-right handle with the top-left corner fixed, undid both edits back to the drawn box, and a tap on empty page left one stroke. **Not verified:** touch gestures on a real phone (a handle's 22 px reach on a small screen), dark mode, RTL.
 
-
 ## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
 
 **What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
@@ -4813,7 +4829,6 @@ the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
 **Verified:** typecheck; mobile `activityBlueprints` and `whatsNew` tests; API `activityPrompts`, `revision`, `firstGradePrompts` tests (every format still differs from every other; new tests pin the ladder, both expert rounds, the signed report and the forbidden tail).
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
-
 
 ## Library upload: a grade-wide coverage summary — 2026-12-05
 
@@ -5666,7 +5681,6 @@ role-play scenarios are generic (a school project, a company and an expert, a ne
 the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
 better.
 
-
 ## Library resources under every finished material — 2026-12-04
 
 **What changed.**
@@ -5693,7 +5707,6 @@ sheet for `kbl-math-s1-nccd-u1_l1`): Arabic phone light, Arabic desktop dark, En
 ready-made sheets, so for other subjects the section appears only where staff have uploaded something
 under the lesson. api-server and math-verifier suites not run (no change there).
 
-
 ## A font nobody loads: `Almarai_700Bold` — 2026-12-04
 
 The browser check of «أكاديمية إقرأ» (below) showed its lesson titles and «أنهيت 0 من 14» in a fallback system
@@ -5715,7 +5728,6 @@ maths, and `scopeFromParams` moves a subject the teacher's selection hides onto 
 
 **Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
 «ما الجديد» entry: a font fix adds nothing to announce.
-
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 
@@ -6328,9 +6340,6 @@ renders the same helper in the same kind of `<Text>`), and native Android/iOS, w
 other isolate here does. **Not covered:** intervals `[1, 3]` / `]1, 3[` — square brackets are not in the run
 class, so an interval still reads reversed.
 
-
-
-
 ## Whiteboard: share a board by link (2026-11-25)
 
 A saved board can now be shared the way a paper is: the link icon in the whiteboard's toolbar
@@ -6527,7 +6536,6 @@ wrong, nothing unanswerable, and each of the six fixes seen in the output.
 - Bundle size: the manifest is now ~2.5× its Grade 10 size and is imported statically. The web entry bundle was
   ~21 MB before this; splitting the manifest per grade is a follow-up.
 
-
 ## Grade 10: every page of every served range read — nothing foreign inside, two known cut-offs confirmed — 2026-11-21
 
 «Grade 10 audit…» (2026-11-13) looked at the first and last page of each range. This pass opened **all 2,006 images of
@@ -6641,7 +6649,6 @@ book pages, which the repo does not hold as text.
 - Grade 4 keeps the all-grades templates; it was not swept.
 
 No «ما الجديد» entry: these correct what existing generators write for Grade 3.
-
 
 ## Grade 3 review, third pass: two science crops trimmed to their picture, numbered pictures in the book's order — 2026-11-21
 
@@ -9205,7 +9212,6 @@ as `p080d.png`, with its label, because `p080b` and `p080c` are taken in the buc
 typecheck, the PNG returns 200 from `iqraa-public`. **Not done:** the rest of the arts book has no page images and no
 PDF reachable from here, so its other gaps (the qanun and the Picasso pages) are still open.
 
-
 ## Grade 2 audit: book pages, contents, honorifics and offline maths checked — 2026-11-14
 
 The Grade 3–10 audit («Grade 3 audit…»), repeated for Grade 2 (236 lessons), on top of «Grade 2 review: coverage,
@@ -10880,7 +10886,6 @@ units. Appended as `u*_l10..l12` (no id moved); lesson 2 is «Team Talk» as the
   `extraction` block into `g10_sources.json`. Arabic S1/S2 (22-28% article transposition) are under every limit and stay.
 
 **Not verified:** the pages on a phone; the re-rendering above (needs the PDFs); English grounding (third-party by design).
-
 
 ## Grade 4 review: every book's lessons are in; retrieval finds a lesson's own pages; figures and page links on the wrong lesson removed — 2026-11-13
 
@@ -16057,7 +16062,6 @@ locally (CI runs it), and that this is the reporting teacher's exact case (a tea
 the bare `node --test` runner cannot load. **Not changed:** «توزيع تلقائي» still does nothing, silently,
 when no school day is selected or the start date is invalid; the button is dimmed but says nothing.
 
-
 ## Grade 8 semester 1 word lists in the English corner, 2026-10-25
 
 Grades 6–8 had a tab and a «word games coming» notice (PR #1268) but no words. Grade 8's
@@ -16352,7 +16356,6 @@ rating the app, showing the lesson on a TV, one student's answers on an exam (th
 is built for typing in a paper's answers, so I did not claim it shows an online sitting) and
 «أرى الشعب التي أدرّسها» (the place card is enough).
 
-
 ## Timetable: a period saves with a labelled button, and an empty slot cannot be saved — 2026-10-24
 
 A teacher on app.iqrra.com added their timetable and Today kept saying «أضف جدولك الأسبوعي».
@@ -16499,7 +16502,6 @@ printed page (the filters and two independent samples are not a page-by-page rea
 column of the skim table in `glossary-sheet` would be). The full
 mobile and curriculum suites fail on this Windows checkout for line-ending reasons unrelated to this change
 (`scopeSelection`, the committed-sheet comparisons, `quran_corner.json`).
-
 
 ## English lessons (grades 9-10) get their book pages, 2026-10-25
 
@@ -16882,8 +16884,6 @@ students, three results): «٢ من ٤٥», «طالبان، المتوسط ٧٠
 whole class, and there is no export. Exercises done as homework count here too: the
 exercise screen sends every finished set to `PUT /student/math-practice` as well as to
 the homework.
-
-
 
 ## English audio: a speech-to-text check of every recording — 2026-10-24
 
@@ -17667,7 +17667,6 @@ the exercises are detached; a reload fixes it. Android gets none of this until t
 1.5.0 build ships. A parent sees the line and the child's score and can open the
 exercises, but in learn mode with nothing posted: as with games, only the student's
 own finished set reports.
-
 
 ## Chat app-help, twenty-third live pass: 13 more wordings for answers that already existed — 2026-10-24
 
@@ -19078,7 +19077,6 @@ chips and a per-platform table (calls, cache hits, cost, p50, p95).
   written through `recordGeneration` directly), Android / a device, and a re-screenshot after the last
   12 px of spacing above the chips.
 
-
 ## The primary-grade and remaining books get their lesson pages too, 2026-10-24
 
 The 17 student books that had no PDF on disk (Grades 1-2 Arabic, Islamic and PE; Grades 3-5
@@ -19428,7 +19426,6 @@ them. Parents («نتائج أبنائي»), link-only students (`/take`) and ed
 single step are not built.
 
 ---
-
 
 ## A vowelled unit title gets its icon and photo, 2026-10-23
 
@@ -35054,7 +35051,6 @@ manual marking inside Phase 7 alongside AI grading. This is the manual half
 without the AI half — the review queue, rubric prompts and confidence policy
 are untouched, and `grader: 'ai'` still has no writer.
 
-
 ## Every tool asks which class, and the toast stopped lying, 2026-08-24
 
 **All seven save paths now offer the class sheet.** Previously only the two
@@ -38875,7 +38871,6 @@ new slide type. A `rules` type would theme separately and let the exporters
 treat it differently, but it would touch the type union, `deckTheme`, the
 presenter and both exporters — too much to smuggle into this.
 
-
 ## The favourite star lit whether or not anything was saved, 2026-08-25
 
 Reported from the hosted web build, on a quiz that had just been saved: tapping
@@ -41051,7 +41046,6 @@ Found and not fixed (ranked):
 10. The `iqraa-media` R2 bucket is still public (flagged 2026-08-30, twice).
     **No longer true, verified 2026-09-03** — see the entry below.
 
-
 ## `iqraa-media` is no longer publicly readable, verified 2026-09-03
 
 Probed `https://pub-59ecbec8df5a4adc80bf8f7d1084fdd5.r2.dev/<key>` from a
@@ -41201,7 +41195,6 @@ case.
 
 Verified: curriculum suite 105/105 (was 90), `verify` 0 errors, monorepo
 typecheck clean.
-
 
 ## Source PDFs are no longer committed, 2026-09-16
 
@@ -41787,7 +41780,6 @@ through the class code: the released exam shows its result, an unreleased one
 «سُلِّم — بانتظار النتيجة», no row has a link, and the parent is refused
 `/student/exams`. The release's recipients include both the student's own
 account and the guardian. The push itself was not sent locally.
-
 
 ## Push: asked for in context, one Android channel per kind, an app-icon count, 2026-10-06
 
