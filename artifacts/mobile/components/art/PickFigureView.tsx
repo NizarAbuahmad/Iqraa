@@ -1,0 +1,91 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { answerIndex, type PickFigureActivity } from '@workspace/curriculum/art';
+import { useColors } from '@/hooks/useColors';
+import { useLanguage } from '@/context/LanguageContext';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
+import { askText, colourKey } from '@/services/art/askText';
+import { starsForAttempts, type Stars } from '@/services/music/taps';
+import type { TranslationKey } from '@/services/i18n';
+import { ArtFigure } from './ArtFigure';
+
+const NARROW = 132;
+const WIDE = 264;
+
+/**
+ * Look at the choices and touch the one the ask describes. A wrong touch greys that choice out; the best stars are the
+ * first-try ones. The right answer is computed from the figures (`answerIndex`), never stored.
+ */
+export function PickFigureView({ activity, onDone }: { activity: PickFigureActivity; onDone: (stars: Stars) => void }) {
+  const colors = useColors();
+  const { t } = useLanguage();
+  const answer = useMemo(() => answerIndex(activity.ask, activity.choices), [activity]);
+  const [wrong, setWrong] = useState<number[]>([]);
+  const [attempts, setAttempts] = useState(0);
+  const [solved, setSolved] = useState(false);
+  const doneRef = useRef(false);
+  const wide = activity.choices.some(c => c.kind === 'row' || c.kind === 'ramp');
+  const text = askText(activity.ask);
+
+  // A new activity starts clean.
+  useEffect(() => {
+    setWrong([]);
+    setAttempts(0);
+    setSolved(false);
+    doneRef.current = false;
+  }, [activity.id]);
+
+  const pick = (i: number) => {
+    if (solved || doneRef.current || wrong.includes(i)) return;
+    const next = attempts + 1;
+    setAttempts(next);
+    if (i === answer) {
+      doneRef.current = true;
+      setSolved(true);
+      onDone(starsForAttempts(next));
+    } else {
+      setWrong(w => [...w, i]);
+    }
+  };
+
+  const message = solved ? t('musicCorrect') : wrong.length > 0 ? t('musicTryAgain') : null;
+
+  return (
+    <View style={{ gap: SPACE.lg }}>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: 'center' }}>
+        {text.colour ? t(text.key as TranslationKey, t(colourKey(text.colour) as TranslationKey)) : t(text.key as TranslationKey)}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.md }}>
+        {activity.choices.map((figure, i) => {
+          const isWrong = wrong.includes(i);
+          const isRight = solved && i === answer;
+          return (
+            <Pressable
+              key={i}
+              onPress={() => pick(i)}
+              disabled={solved || isWrong}
+              accessibilityRole="button"
+              accessibilityLabel={t('artChoiceN', i + 1)}
+              aria-disabled={solved || isWrong}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                padding: SPACE.sm,
+                borderRadius: RADIUS.lg,
+                borderWidth: 3,
+                borderColor: isRight ? colors.primary : colors.border,
+                backgroundColor: colors.card,
+                opacity: isWrong && !solved ? 0.35 : 1,
+              }}
+            >
+              <ArtFigure figure={figure} width={wide ? WIDE : NARROW} />
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text accessibilityLiveRegion="polite" style={{ minHeight: 24, color: solved ? colors.primary : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: 'center' }}>
+        {message ?? ''}
+      </Text>
+    </View>
+  );
+}

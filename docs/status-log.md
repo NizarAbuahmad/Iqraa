@@ -10,6 +10,74 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The art room, slice 1: Grades 1–3 design elements — 2026-12-20
+
+**What.** The arts corner («الموسيقى والفن») now has a second room, the art room («غرفة الفن»), beside the music room. A
+«الموسيقى | الفن» switch sits above the grade chips on `/curriculum/arts`; the art list shows Grades 1–3 only. 18 lessons
+of unit 1 (6 + 7 + 5: lines, shapes, symmetry, near and far, primary and secondary colours, gradation, repetition and
+rhythm, warm and cool, shades), 5 hand-written activities each, 90 in all, in three kinds: `pick-figure` (look and touch
+the one the ask describes), `colour-mix` (G2 «الألوان الثانوية») and `sort` (primary / secondary in G2 lesson 4, warm / cool
+in G3 lesson 5). No answer is stored: a pick's key is the one choice its ask matches (`answerIndex`), a mix's is
+`mix(a, b)`, a sort's is `binOf` per item. Pictures are a small figure spec drawn in code (`ArtFigure`,
+react-native-svg) on a fixed light paper panel; there are no bundled images. Content and rules are in
+`lib/curriculum/src/art/`, layout, words and progress in `artifacts/mobile/services/art/`, the views in
+`components/art/`, the lesson route is `app/curriculum/arts/art/[lessonId].tsx`. Stars (3 first try, 2 after one wrong,
+1 after more; the best is kept) are stored on the device only, `@iqra_art_v1:<accountId>`. A «ما الجديد» entry announces
+the room and the library tile now reads «الموسيقى والفن». The sort of G2 lesson 4 and G3 lesson 5 shows the colour's name
+as text beside the swatch, and a colour-mix labels its swatches, by design (so the question does not rest on colour
+alone); a «touch the red one» or «which is darkest» question has no label, which would give the answer away. The new
+screens reuse the music room's strings for the empty, finished, next, try-again and activity-count messages. No schema,
+API, native module or env key changed: a web deploy plus an OTA, no `app.json` `version` bump.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): exit 0, on the final commit before this entry.
+- `lib/curriculum`: `pnpm test` 1084 tests, 1084 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing count
+  of lessons without official outcomes, not this change).
+- `artifacts/mobile` `pnpm test`: 11198 tests, 11188 pass, 0 fail, 0 cancelled, 10 skipped.
+- api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
+- Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
+  session was the demo teacher account of `e2e/fixtures/demoApi.mjs` planted in `localStorage` with every `/api` call
+  answered by an empty stub, so the art room (which needs no API) opened normally. **All 90 activities (18 lessons) were
+  played to the end in eight runs (720 plays, 0 failures, 0 console errors).** Seven runs went wrong choice first, then the
+  right one, then «Next»: 390×844 light Arabic, 390 dark English, 390 dark Arabic, 1280×800 light Arabic, 1280 light
+  English, 1280 dark English, 1280 dark Arabic; the stored stars after each were 2 for all 90 activities. The eighth run
+  played all 90 first-try at 390 light English: 3 stars for all 90. **The wrong-then-right path (grey-out, 2 stars) was not
+  run at 390 light English.** The driver asserted, per activity: the «Try again» text after the wrong touch (pick, mix and
+  the first item of a sort), «Well done!» after the right one, «Next» after finishing, and the lesson's finished message;
+  it asserted `aria-disabled` on the wrong choice for the pick-figure activities only, not for mixes or sorts. The sort's
+  first touch is deliberately the wrong group; that the same item stays showing was seen in screenshots, not asserted.
+  Screenshots at deviceScaleFactor 2 that were looked at: the wrong-then-greyed state of every lesson (a strip of its five
+  activities) in the 390 light Arabic run; for 390 dark English only lessons G1 L4, G2 L4, G3 L1 and G2 L6; and three
+  single 1280 shots (light Arabic G3 L1, dark English a G3 L5 sort and a G2 L5 gradation) plus the 1280 dark Arabic hub.
+  The 390 dark Arabic, 1280 light English and the other 1280 runs were not looked at beyond that. Also checked in the browser: the hub (art chip, Grades 1–3, real Arabic and English lesson
+  titles, «0 of 15 stars»); after playing G1 lesson 1 first-try and «Back to lessons» the hub shows «15 of 15 stars»
+  (English phone, and Arabic desktop in dark); the room switch returns to the music list with its chips; a deep link to
+  `/curriculum/arts/art/kbl-g2-arts-s1-nccd-u1_l4` opens that lesson, and was played to the end (mixes and the sort);
+  the library shows «Music and Art» / «الموسيقى والفن»; no console error from the art or hub pages. What the screenshots
+  showed: no figure clipped or mirrored under Arabic; the paper panel stays light and readable in dark mode, its ink
+  outline keeps yellow and the paler colours visible; the dotted line shows its dots; a size-3 object in a near / far
+  scene sits above the ground line with a gap, not cut by it; rows and gradation ramps read left to right under Arabic;
+  a wrong touch in a sort keeps the same item («1 of 4» stays) and a wrong choice greys out.
+- Observed, not changed: switching rooms remounts the list, so the picked grade resets (Art Grade 2 → Music → Art shows
+  Grade 1); a deep-linked lesson has no history, so «Back to lessons» (and the header arrow) go to `/curriculum/arts`,
+  which opens the music room, not the art room; the art lesson's header band still draws the music room's staff lines and
+  note; a sort's two group buttons are not mirrored under Arabic (the first group is on the left); `/curriculum/resources`
+  logs two React «does not recognize the prop» warnings in the console (not from the art pages; not checked on main, so
+  they may pre-exist; the branch's only change to that page is the tile text).
+
+**Not verified / known limits.**
+- A browser only: no real phone, no touch input beyond Chromium's, no screen reader. The 720 plays were scripted and only
+  the screenshots listed above were looked at by eye; the rest were judged by the script's checks alone.
+- The keys are consistent with the figures; they were **not** checked against the book's own exercises. The activities
+  are hand-written from what each lesson teaches.
+- The texture lessons (G1 «الملمس القاسي والليّن», G3 «الملمس الناعم والخشن») and the craft and culture lessons
+  (portrait, weaving, collage, printing, nature scenes, desert drawings, folk art) are not covered. Grades 4–10 (art
+  history and technique, which must be copied from the Ministry books and reviewed by a person) and the «make something»
+  toys are later slices.
+- Progress is on the device only: a teacher sees nothing of it.
+- Shipping: no schema, API, native module or env key changed, so a web deploy plus an OTA with no `app.json` `version`
+  bump. Merging and any production OTA need the owner's go-ahead.
+
 ## Academy videos: two recording blemishes fixed (2026-12-20)
 
 **What.** Two things the voiceover release shipped with. (1) The results lesson's pending paper showed «94.5% متقدّم» next to «بانتظار المراجعة»: the fixture gave that sitting 47.25 of 50 while its 15-mark written question was still unmarked, a score no such paper can hold. It is now 29.5 (59%, «نامٍ»), inside what the machine-marked questions can reach. (2) check-before-class ended on a frame where the bottom dock cut a line of the paper in half; the last scene now places the worksheet card so the dock falls in the gap between two cards.
