@@ -65,6 +65,21 @@ the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against 
 Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
 English (`nameEn` only); an Arabic name field would be a later change.
 
+## Live game: the yellow team's lobby asks for dark status-bar icons — 2026-12-25
+
+**What.** The known limit of the team-mode entry: on the yellow team's waiting screen in a dark system theme the status-bar
+icons stayed light, on a light fill, because `useLightStatusBar` can only ask for light and "default" is light icons in a dark
+theme. `createBarStyleRequests` now also holds a *dark* request (`requestDark`, hook `useDarkStatusBar`); a light request
+outranks it, so a dark band is never left with dark icons. The player's lobby asks for light icons when the team's label is white
+and for dark ones otherwise (only yellow). No other screen is changed.
+
+**Verified.** `statusBar.test.ts` (the request counter: dark sets `dark-content`, light outranks it and the dark one is still held
+when the light lets go, each release counts once, the hook is a no-op on web, the lobby calls both hooks) and `liveTeams.test.ts`:
+21/21; root typecheck clean. The existing light-request behaviour is unchanged (the old tests pass as they were).
+
+**Not verified.** Not seen on a phone: that the icons really are dark on yellow in a dark theme on Android and iOS, and that
+they return to the system default when the game ends or the child leaves the screen.
+
 ## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
 
 **What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
