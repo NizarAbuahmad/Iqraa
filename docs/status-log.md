@@ -2497,14 +2497,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors) and 7.2 (adding and scaling vectors) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors), 7.2 (adding and scaling vectors) and 7.3 (the scalar product) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
 3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
-(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`** (below). Unit 6: **41 `verified`
+(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`; lesson 7.3 (the scalar product): 3 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -2890,6 +2890,44 @@ family (`solve_vector`, `pair_vector`).
 - No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
   r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
   (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 7, lesson 7.3: the scalar (dot) product (student p.100–101), 3 verified, 12 computed.** Served to
+`kbl-math-s2-nccd-u7_l3` as `exercise`, from new kinds of the `vector` family (`dot`, `angle`, `dot_angle`,
+`perpendicular`, `dot_mag`, `dot_param`, `work`, `work_angle`, `triangle`). The guide's copy of the pages is p.146–147.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–4 | `a • b = 0`, `u • v = 71`, `c • v = 338`, `d • e = 359` | «0 71 338 359», bare | computed |
+| 5, 6 | `a • b = 9 × 6 × cos 42° ≈ 40.13`, `a • b = 34 × 76 × cos 120° = -1292` | «40.13», «-1292», bare | computed |
+| 7 | `θ ≈ 123.2°` | «123.2°», bare | computed |
+| 8, 9 | `c • d = 0` / `θ = 90°`, `a • k = 0` / `θ = 90°` | «0, 90°» twice, bare | computed |
+| 10 | `a • e = 1` / «غير متعامدين» | `a . e = 1` with «المتجهان غير متعامدين» on one line | **verified** |
+| 11 | `b = -8` | `3b - 4(b+2) = 0 … b = -8` | **verified** |
+| 12 | `θ ≈ 89.9935°` | `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°` | **verified** |
+| 16 | `W = 70 × 18 × cos 54° ≈ 740.6 J` | `W = 70 × 18 × cos 54° ≈ 740 J` | computed |
+| 22 | `\|AB\| = √74`, `\|BC\| = √74`, `\|AC\| = 10`, A ≈ 54.5°, B ≈ 71.1°, C ≈ 54.5° | nothing (an answer appendix with no text) | computed |
+| 23 | `r = 3/2` | nothing (the appendix) | computed |
+
+- **Verified only where the guide names or works out the value** (`dot_entries`, `pair_dot`). Item 10 needs both the
+  dot product and the verdict on one line; its key's second line is one of two whole-line labels (`PERP_LABELS`,
+  mirrored in `bookItems.test.ts`). Item 12's worked line is an entry only when its own arithmetic holds to the digits
+  it prints (acos(46/408000) = 89.9935°); the guide splits it over two lines and the reader joins them. A bare number or
+  angle is never an entry, so 1–9 stay computed and the report says «bare».
+- **Item 16's printed «≈ 740 J» is not the value:** 1260 cos 54° = 740.6, so the guide truncated and the item stays
+  `computed`, with a note saying so. It is the lesson's opening problem (student p.96), cited as p.101 no. 16.
+- **Restated:** 12's `|d| = 12 km` is converted to metres (cos θ = 46 / (34 × 12000)). 22's vertices are named
+  A, B, C in the order the book lists them (the book names none). Angles are to a tenth, as the book asks for 7; 5 and
+  6 follow the guide's two decimals, 12 its four.
+- **Checked in Chromium** through `isolateForeignRuns` in a right-to-left block: every stem and key reads in order,
+  `•`, `⊥`, `∥` and the verdict label included. Not checked in the app itself. Near-duplicates peak at 0.74 (5/6).
+- Left out: 13–15 (a figure), 17–19 (proofs), 20–21 (open-ended, no single key), the lesson's examples and
+  «أتحقق من فهمي» practice items (the same cut as 7.2).
+- The TS suite re-derives every key in JavaScript from its stem, with the verdict, value and angle compared by
+  `dotOf` (written apart from the extractor) and eight corruptions of the verified three caught.
+- **Run locally:** extractor 215 tests OK; curriculum 1113 pass, `verify` exit 0; monorepo typecheck clean; math verifier
+  153/153; api-server 3775 pass; mobile 11211 pass, 10 skipped, 0 fail. **Not verified:** the app itself (the Chromium
+  check covered the stems and keys through `isolateForeignRuns`, not a screen), and the uploaded PDF is gone from this
+  session, so the pages were read from the repo's extracted text only.
 
 **Unit 7, lesson 7.2: adding, subtracting and scaling vectors (student p.94–95), 11 computed, none verified.** Served to
 `kbl-math-s2-nccd-u7_l2` as `exercise`, from two more kinds of the `vector` family (`ops`, `vector_equation`) and
