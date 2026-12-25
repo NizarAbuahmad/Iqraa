@@ -11,6 +11,7 @@
 import type { AIRequest } from './ai/AIService.ts';
 import type { RemedialItem } from './remedialFacts.ts';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
+import type { AssessmentMethodId, AssessmentMethodRequest } from '@workspace/assessment-methods';
 import { regenerationFields } from './ai/regeneration.ts';
 import {
   buildAdaptationsDirective,
@@ -312,5 +313,39 @@ export function buildActivityRequest(form: ActivityForm, grounding: GeneratorGro
     // enters the shared pool. Picking a lesson and generating does.
     contextSource: objective ? 'teacher' as const : 'curriculum' as const,
     ...regenerationFields(form.regenerate === true, form.previous),
+  };
+}
+
+export interface AssessmentMethodForm {
+  methodId: AssessmentMethodId;
+  /** Localised grade name — carried into the sheet verbatim. */
+  gradeName: string;
+  /** The lesson's own subject name; never defaulted. */
+  subjectName: string;
+  topic: string;
+  objectives: string[];
+  lang: 'arabic' | 'english';
+  /** Wording level, a grade label; omitted = the lesson's own grade. */
+  gradeLevel?: string;
+  regenerate?: boolean;
+}
+
+/**
+ * The body the assessment-method screen sends. The teacher's objectives and
+ * wording level go into the sheet, so the request is theirs alone and never
+ * enters the shared pool (`contextSource: 'teacher'`, whatever the grounding).
+ */
+export function buildAssessmentMethodRequest(form: AssessmentMethodForm, grounding: GeneratorGrounding): AssessmentMethodRequest {
+  return {
+    methodId: form.methodId,
+    subject: form.subjectName,
+    grade: form.gradeName,
+    topic: form.topic.trim(),
+    objectives: form.objectives,
+    language: form.lang,
+    ...(form.gradeLevel ? { gradeLevel: form.gradeLevel } : {}),
+    ...groundingRequestFields(grounding),
+    contextSource: 'teacher',
+    ...(form.regenerate ? { regenerate: true } : {}),
   };
 }

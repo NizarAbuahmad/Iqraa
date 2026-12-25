@@ -43,7 +43,8 @@ export type AiSourceReason =
 /** Which generator ran — matches the API path segment, e.g. 'lesson-plan'. */
 export type AiGenerationKind =
   | 'lesson-plan' | 'worksheet' | 'quiz' | 'activity' | 'homework'
-  | 'classroom-activity' | 'prompt-slides' | 'lesson-teaching' | 'infographic' | 'chat' | 'solve';
+  | 'classroom-activity' | 'prompt-slides' | 'lesson-teaching' | 'infographic' | 'chat' | 'solve'
+  | 'assessment-method';
 
 export interface AiGenerationRecord {
   kind: AiGenerationKind;

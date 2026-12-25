@@ -872,6 +872,9 @@ import type { FormatKind } from '@workspace/math-practice';
 import type { Figure } from '@workspace/figure';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
+import type { AssessmentMethodRequest, AssessmentSheet } from '@workspace/assessment-methods';
+
+export type { AssessmentMethodRequest, AssessmentSheet };
 
 export abstract class AIService {
   abstract generateLessonPlan(req: AIRequest, opts?: GenerateOptions): Promise<LessonPlanOutput>;
@@ -879,6 +882,7 @@ export abstract class AIService {
   abstract generateQuiz(req: AIRequest, opts?: GenerateOptions): Promise<QuizOutput>;
   abstract generateHomework(req: AIRequest, opts?: GenerateOptions): Promise<WorksheetOutput>;
   abstract generateActivity(req: AIRequest, opts?: GenerateOptions): Promise<ActivityOutput>;
+  abstract generateAssessmentMethod(req: AssessmentMethodRequest, opts?: GenerateOptions): Promise<AssessmentSheet>;
   abstract generateClassroomActivity(req: ClassroomActivityRequest, opts?: GenerateOptions): Promise<ClassroomActivity>;
   abstract generateInfographic(req: AIRequest, opts?: GenerateOptions): Promise<InfographicOutput>;
   // `generatePromptSlides` is deliberately NOT here. Every generator above has

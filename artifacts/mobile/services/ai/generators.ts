@@ -2,8 +2,10 @@ import { plainActivity, plainLessonPlan } from './activityText.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
 import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
+import { buildOfflineAssessmentSheet } from './assessmentOffline.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
+  AssessmentMethodRequest, AssessmentSheet,
   ClassroomActivity, ClassroomActivityRequest,
   LessonPlanOutput,
   QuizOutput, QuizQuestion, WorksheetAnswerKeyItem,
@@ -1171,6 +1173,20 @@ export function nextActivityVariant(req: AIRequest): number {
   return next;
 }
 
+const assessmentVariants = new Map<string, number>();
+
+/** Version of the offline assessment sheet: 0 first, one more per regenerate of the same request. */
+export function nextAssessmentVariant(req: AssessmentMethodRequest): number {
+  const key = [req.language, req.methodId, req.lessonId ?? '', req.topic, req.objectives.join('|')].join('|');
+  const next = req.regenerate === true ? (assessmentVariants.get(key) ?? 0) + 1 : 0;
+  assessmentVariants.delete(key);
+  assessmentVariants.set(key, next);
+  if (assessmentVariants.size > MAX_TRACKED_ACTIVITIES) {
+    assessmentVariants.delete(assessmentVariants.keys().next().value as string);
+  }
+  return next;
+}
+
 /**
  * The offline activity for a request, at version `variant` (0 = the first).
  * `MockAIService.generateActivity` adds the simulated latency and picks the
@@ -2156,6 +2172,11 @@ export class MockAIService extends AIService {
   async generateActivity(req: AIRequest): Promise<ActivityOutput> {
     await this.delay();
     return buildOfflineActivity(req, nextActivityVariant(req));
+  }
+
+  async generateAssessmentMethod(req: AssessmentMethodRequest): Promise<AssessmentSheet> {
+    await this.delay();
+    return buildOfflineAssessmentSheet(req, nextAssessmentVariant(req));
   }
 
   async generateInfographic(req: AIRequest): Promise<InfographicOutput> {

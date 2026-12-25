@@ -12,8 +12,9 @@
  * teacher holding the result.
  */
 import { plainActivity, plainLessonPlan } from './activityText';
+import { validateSheet } from '@workspace/assessment-methods';
 import {
-  ActivityOutput, AIRequest, AIService,
+  ActivityOutput, AIRequest, AIService, AssessmentMethodRequest, AssessmentSheet,
   ClassroomActivity, ClassroomActivityRequest,
   GenerateOptions, InfographicOutput,
   LessonPlanOutput, LessonTeachingOutput, PromptSlidesQuestion, PromptSlidesRequest, QuizOutput, WorksheetOutput,
@@ -171,6 +172,21 @@ export class RemoteAIService extends AIService {
       () => postJSON<ActivityOutput>('/generate/activity', req, opts, DOCUMENT_TIMEOUT_MS),
       () => this.fallback.generateActivity(req),
     ));
+  }
+
+  async generateAssessmentMethod(req: AssessmentMethodRequest, opts?: GenerateOptions): Promise<AssessmentSheet> {
+    return generateWithProvenance(
+      'assessment-method',
+      // A live reply is checked here too: a malformed sheet falls back to the
+      // offline one rather than reaching the screen.
+      async () => {
+        const sheet = await postJSON<AssessmentSheet>('/generate/assessment-method', req, opts, DOCUMENT_TIMEOUT_MS);
+        const problems = validateSheet(sheet);
+        if (problems.length) throw new Error(`assessment sheet invalid: ${problems[0]}`);
+        return sheet;
+      },
+      () => this.fallback.generateAssessmentMethod(req),
+    );
   }
 
   async generateInfographic(req: AIRequest, opts?: GenerateOptions): Promise<InfographicOutput> {
