@@ -1,34 +1,50 @@
-# Iqrra: social posts, 27 Dec 2026 to 7 Jan 2027
+# Iqrra: daily posts, 26 to 31 December 2026 (and three for January)
 
-Six posts (22 images) that share one useful thing each: a number about AI, education or
-Jordanian teachers, then something to do with it in class. Copy: [`captions.md`](./captions.md).
+Each post teaches one thing a Jordanian teacher can use, then shows the screen in Iqrra that does it.
+Copy: [`captions.md`](./captions.md). Post at 20:00 Amman.
 
-| Date | Post | Format |
-| --- | --- | --- |
-| Sun 27 Dec | P6 January dates | image |
-| Tue 29 Dec | P1 Jordan in PISA 2025 | carousel ×5 |
-| Thu 31 Dec | P3 25 minutes less planning | carousel ×4 |
-| Sun 3 Jan | P5 homework that is hard to copy-paste | carousel ×6 |
-| Tue 5 Jan | P4 "have you used AI?" | image + Story poll |
-| Thu 7 Jan | P2 practised with ChatGPT, then lost it | carousel ×5 |
+| Date | Post | Format | In the app |
+| --- | --- | --- | --- |
+| Sat 26 Dec | Spot the mistake in an AI-style solution | Reel 0:28 | Skills corner |
+| Sun 27 Dec | January school dates | Infographic | |
+| Mon 28 Dec | 25 minutes less planning a week | Carousel ×5 | Quiz tool |
+| Tue 29 Dec | Jordan in PISA 2025, and what helps reading | Carousel ×5 | Reciprocal teaching activity |
+| Wed 30 Dec | Predict, try, explain: vectors | Reel 0:18 | Science Lab |
+| Thu 31 Dec | Four teaching trends for 2027 | Carousel ×6 | Skills corner, quiz, Lab, results board |
+| Sun 3 Jan | Homework that is hard to copy-paste (`p5`) | Carousel ×6 | |
+| Tue 5 Jan | Have you used AI at work? (`p4`) | Image + Story poll | |
+| Thu 7 Jan | Practised with ChatGPT, then lost it (`p2`) | Carousel ×5 | |
+
+This replaces the 28 to 31 December rows of [`../2026-12`](../2026-12/README.md). Colours and type follow
+the live app and iqrra.com (indigo, coral, cream, IBM Plex Sans Arabic).
+
+## Screens
+
+Every phone screen is the real app, built from this repository in demo mode with a made-up teacher and class.
+The questions visible in the images were solved by hand and are correct. The results screen shows an invented class
+and says so on the slide.
 
 ## Sources
 
-Checked on 25 Dec 2026 through search summaries, because most of these sites could not be opened
-from the build machine. Only the PNAS abstract was read directly (Crossref). Open the page before
-reusing a number elsewhere.
+Checked on 25 Dec 2026 through search summaries, because most of these sites could not be opened from the build
+machine. Only the PNAS abstract was read directly (Crossref). Open the page before reusing a number elsewhere.
 
 | Post | Claim | Source |
 | --- | --- | --- |
-| P1 | Science 375→407, maths 361→388, reading 342→363; 2018: 429/400/419; OECD: 482/463/461; 26% at Level 2+ in reading | [NCHRD](https://nchrd.gov.jo/News_PISA_2025.aspx), [Petra](https://petra.gov.jo/) |
-| P2 | +48% in practice, −17% once access was removed, mostly mitigated with safeguards | [PNAS, 10.1073/pnas.2422633122](https://doi.org/10.1073/pnas.2422633122) |
-| P3 | 81.5 vs 56.2 min a week (31% less), no evidence of a quality difference | [EEF](https://educationendowmentfoundation.org.uk/news/teachers-using-chatgpt-alongside-a-guide-to-support-them-to-use-it-effectively-can-cut-lesson-planning-time-by-over-30-per-cent), [NFER](https://www.nfer.ac.uk/publications/chatgpt-in-lesson-preparation-a-teacher-choices-trial/) |
-| P4 | UAE and Singapore about 75%, OECD average 36%, France under 20% (lower secondary) | [OECD TALIS 2024](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/teaching-for-today-s-world_eefb146b.html) |
-| P5 | 62% use AI for homework, 67% agree it harms critical thinking (US, Dec 2025; opinion, not measured harm) | [RAND](https://www.rand.org/pubs/research_reports/RRA4742-1.html) |
-| P6 | Exams end 4 Jan, break 5–23 Jan, Semester 2 starts 24 Jan | [Petra, 30 Jun 2026](https://petra.gov.jo/ar/news/2027-7) |
+| 26, 31 Dec | PISA 2029 assesses Media and AI Literacy | [OECD](https://www.oecd.org/en/about/projects/pisa-2029-media-and-artificial-intelligence-literacy.html) |
+| 27 Dec | Exams end 4 Jan, break 5–23 Jan, Semester 2 starts 24 Jan | [Petra, 30 Jun 2026](https://petra.gov.jo/ar/news/2027-7) |
+| 28 Dec | 81.5 vs 56.2 min a week, no evidence of a quality difference (ChatGPT plus a guide, not Iqrra) | [NFER](https://www.nfer.ac.uk/publications/chatgpt-in-lesson-preparation-a-teacher-choices-trial/) |
+| 29 Dec | Science 375→407, maths 361→388, reading 342→363; 26% at Level 2+ in reading | [NCHRD](https://nchrd.gov.jo/News_PISA_2025.aspx) |
+| 29 Dec | Reading comprehension strategies: +7 months on average, 184 studies | [EEF](https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/reading-comprehension-strategies) |
+| 31 Dec | Practice testing is one of two high-utility techniques out of ten | [Dunlosky et al., 2013](https://www.psychologicalscience.org/publications/journals/pspi/learning-techniques.html) |
+| `p2` | +48% in practice, −17% without the tool | [PNAS](https://doi.org/10.1073/pnas.2422633122) |
+| `p4` | UAE and Singapore about 75%, OECD 36%, France under 20% | [OECD TALIS 2024](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/teaching-for-today-s-world_eefb146b.html) |
+| `p5` | 62% use AI for homework, 67% say it harms critical thinking (US) | [RAND](https://www.rand.org/pubs/research_reports/RRA4742-1.html) |
 
-P4: some summaries give 41% for the OECD. That is another average; 36% is OECD's own lower-secondary figure.
+"Trends" on 31 Dec is our own choice of four, not a published ranking.
 
 ## Rebuild
 
-`node design/render.cjs [id-prefix]` screenshots every `.page` of `design/posts.html` into `out/`.
+- Images: `node design/render.cjs [id-prefix]`
+- Reels: `OUT=<dir> node reels/record.cjs`, then `node reels/reel.cjs r1 <dir>/r1/list.txt [music]`.
+  The music is the bed already used in the December reels.

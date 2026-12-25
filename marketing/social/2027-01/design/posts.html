@@ -1,66 +1,75 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
-<title>Iqrra: January 2027 posts</title>
+<title>Iqrra: posts, 27 Dec 2026 to January 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Same brand system as ../2026-12, with charts. Latin digits on images.
+/* Colours and type of the live app and iqrra.com (indigo, coral, cream). Latin digits on images.
    Every data slide names its source, place and year (.src). Every image is one .page. */
-:root{--navy:#081B3A;--teal:#00A99D;--teal2:#00786F;--aqua:#34D6C6;--paper:#F5F7FA;--ink:#1D2939;--muted:#5B6B7F;--line:#DDE6E8;--mint:#DFF5F3;--gold:#F2B544;--grey:#A9B6C4}
+:root{--navy:#1E1B5E;--teal:#5046C8;--teal2:#4338B0;--aqua:#FF9478;--paper:#FAF8F5;--ink:#1B1840;--muted:#5F5B7A;--line:#E6E2EE;--mint:#EEECFF;--gold:#FF7A59;--grey:#B9B4CC}
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#333;font-family:"Almarai",sans-serif;display:flex;flex-wrap:wrap;gap:40px;padding:40px}
+body{background:#333;font-family:"IBM Plex Sans Arabic",sans-serif;display:flex;flex-wrap:wrap;gap:40px;padding:40px}
 .page{position:relative;width:1080px;height:1350px;overflow:hidden;flex:none}
 .dark{background:var(--navy);color:#fff}
 .light{background:var(--paper);color:var(--ink)}
-.teal{background:#00857B;color:#fff}
+.teal{background:#3A3598;color:#fff}
 .gold{background:var(--gold);color:var(--navy)}
 .brand{position:absolute;top:60px;right:72px;display:flex;align-items:center;gap:18px}
 .brand img{width:64px;height:64px;border-radius:16px}
-.brand b{font:900 40px/1 "Cairo"}
-.brand i{font:600 22px/1.2 "Cairo";opacity:.75;letter-spacing:.06em;margin-top:4px;display:block;direction:ltr;text-align:right}
+.brand b{font:700 40px/1 "IBM Plex Sans Arabic"}
+.brand i{font:600 22px/1.2 "IBM Plex Sans Arabic";opacity:.75;letter-spacing:.06em;margin-top:4px;display:block;direction:ltr;text-align:right}
 .light .brand b{color:var(--navy)}
-.count{position:absolute;top:76px;left:72px;font:700 28px "Cairo";opacity:.7;direction:ltr}
-.foot{position:absolute;bottom:52px;right:72px;left:72px;display:flex;justify-content:space-between;align-items:center;font:700 28px "Cairo";opacity:.8}
+.count{position:absolute;top:76px;left:72px;font:700 28px "IBM Plex Sans Arabic";opacity:.7;direction:ltr}
+.foot{position:absolute;bottom:52px;right:72px;left:72px;display:flex;justify-content:space-between;align-items:center;font:700 28px "IBM Plex Sans Arabic";opacity:.8}
 .foot span{direction:ltr;unicode-bidi:isolate}.foot .sw{direction:rtl;display:flex;align-items:center;gap:12px}.foot svg{width:34px;height:34px}
 .src{position:absolute;bottom:116px;right:72px;left:72px;font-size:26px;line-height:1.5;opacity:.75}
 .main{position:absolute;top:172px;bottom:200px;right:72px;left:72px;display:flex;flex-direction:column;justify-content:center}
-.kick{font:800 34px/1.4 "Cairo";color:var(--aqua);margin-bottom:18px}.light .kick{color:var(--teal2)}.gold .kick{color:var(--navy)}.teal .kick{color:#fff}
-h1{font:900 112px/1.22 "Cairo"} h1 em,h2 em{font-style:normal;color:var(--aqua)} .light h2 em{color:var(--teal2)} .teal h1 em{color:#FFE2A3} .gold h1 em{color:#00564F}
-h2{font:900 70px/1.32 "Cairo"}
+.kick{font:700 34px/1.4 "IBM Plex Sans Arabic";color:var(--aqua);margin-bottom:18px}.light .kick{color:var(--teal2)}.gold .kick{color:var(--navy)}.teal .kick{color:#fff}
+h1{font:700 112px/1.22 "IBM Plex Sans Arabic"} h1 em,h2 em{font-style:normal;color:var(--aqua)} .light h2 em{color:var(--teal2)} .teal h1 em{color:#FFD9CE} .gold h1 em{color:#fff}
+h2{font:700 70px/1.32 "IBM Plex Sans Arabic"}
 p{font-size:42px;line-height:1.65;margin-top:26px}
-.huge{font:900 430px/.95 "Cairo";direction:ltr;text-align:right;letter-spacing:-.03em}
+.huge{font:700 430px/.95 "IBM Plex Sans Arabic";direction:ltr;text-align:right;letter-spacing:-.03em}
 .n{direction:ltr;unicode-bidi:isolate}
-svg text{font-family:"Cairo";font-weight:800}
+svg text{font-family:"IBM Plex Sans Arabic";font-weight:700}
 .chart{margin-top:44px;display:block;width:936px}
 /* bars grow from the right */
 .bars{margin-top:46px;display:flex;flex-direction:column;gap:34px}
-.bar .l{font:800 38px "Cairo";display:flex;justify-content:space-between;align-items:baseline}
-.bar .l b{font-size:60px;line-height:1.1;font-weight:900}
-.bar .t{height:44px;margin-top:8px;background:#E6ECEF;border-radius:6px}
+.bar .l{font:700 38px "IBM Plex Sans Arabic";display:flex;justify-content:space-between;align-items:baseline}
+.bar .l b{font-size:60px;line-height:1.1;font-weight:700}
+.bar .t{height:44px;margin-top:8px;background:#EAE7F2;border-radius:6px}
 .dark .bar .t{background:rgba(255,255,255,.1)}
 .bar .t i{display:block;height:100%;border-radius:4px 0 0 4px;background:var(--grey)}
 .bar.on .t i{background:var(--teal)} .dark .bar.on .t i{background:var(--aqua)}
 .list{margin-top:44px;display:flex;flex-direction:column;gap:24px}
 .it{display:flex;gap:28px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:26px;padding:28px 32px;font-size:40px;line-height:1.5}
-.it>b{font:900 60px/1 "Cairo";color:var(--teal2);flex:none;width:52px;text-align:center}
+.it>b{font:700 60px/1 "IBM Plex Sans Arabic";color:var(--teal2);flex:none;width:52px;text-align:center}
 .dark .it{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}.dark .it>b{color:var(--aqua)}
-.teal .it{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28)}.teal .it>b{color:#FFE2A3}
+.teal .it{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28)}.teal .it>b{color:#FFD9CE}
 .tight{gap:18px;margin-top:22px}.tight .l b{font-size:52px}.tight .t{height:38px;margin-top:4px}
 /* homework before / after: a copybook page */
 .old{margin-top:36px;font-size:52px;color:var(--muted);line-height:1.6}.old s{text-decoration-thickness:4px;text-decoration-color:#E5484D}
-.note{margin-top:32px;background:repeating-linear-gradient(#fff 0 106px,#CFE3EA 106px 108px);border:2px solid var(--line);border-right:10px solid var(--teal);border-radius:20px;padding:0 44px 0 40px;font:700 60px/108px "Cairo";color:var(--navy)}
-.why{margin-top:40px;font-size:44px;line-height:1.6}.why b{color:var(--teal2);font-family:"Cairo"}
+.note{margin-top:32px;background:repeating-linear-gradient(#fff 0 106px,#DAD6EE 106px 108px);border:2px solid var(--line);border-right:10px solid var(--teal);border-radius:20px;padding:0 44px 0 40px;font:700 60px/108px "IBM Plex Sans Arabic";color:var(--navy)}
+.why{margin-top:40px;font-size:44px;line-height:1.6}.why b{color:var(--teal2);font-family:"IBM Plex Sans Arabic"}
 .prompt{margin-top:36px;background:#fff;color:var(--navy);border-radius:28px;padding:40px 44px;font-size:41px;line-height:1.75}
-.prompt mark{background:#FFE2A3;color:inherit;border-radius:8px;padding:0 10px}
+.prompt mark{background:#FFD9CE;color:inherit;border-radius:8px;padding:0 10px}
 .ppl{display:flex;gap:30px;margin-top:50px}.ppl svg{width:210px;height:330px}
 /* calendar */
 .cal{margin-top:20px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
-.cal div{height:84px;border-radius:16px;display:flex;align-items:center;justify-content:center;font:800 42px "Cairo";background:#fff;color:var(--ink)}
+.cal div{height:84px;border-radius:16px;display:flex;align-items:center;justify-content:center;font:700 42px "IBM Plex Sans Arabic";background:#fff;color:var(--ink)}
 .cal .d{height:46px;background:none;font-size:25px;color:var(--muted)}
-.cal .x{background:var(--navy);color:#fff}.cal .h{background:#BFEAE5;color:#00564F}.cal .s{background:var(--gold);color:var(--navy)}.cal .e{background:none}
+.cal .x{background:var(--navy);color:#fff}.cal .h{background:#DAD6FB;color:#1E1B5E}.cal .s{background:var(--gold);color:var(--navy)}.cal .e{background:none}
 .key{margin-top:24px;display:flex;flex-direction:column;gap:14px;font-size:36px}.key span{display:flex;align-items:center;gap:18px}.key i{width:38px;height:38px;border-radius:10px;flex:none}
+.phone{border:12px solid #15123F;border-radius:52px;overflow:hidden;background:#fff;box-shadow:0 24px 60px rgba(20,16,70,.28);margin:0 auto}
+.phone img{display:block;width:100%}
+.main.top{justify-content:flex-start;padding-top:20px}
+.steps{margin-top:34px;display:flex;flex-direction:column;gap:26px}
+.st{display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:center}.st .t{font:700 42px/1.4 "IBM Plex Sans Arabic"}.st .t b{display:block;font-size:64px;line-height:1.1;color:var(--teal2)}
+.st .crop{height:236px;border-radius:24px;overflow:hidden;border:3px solid var(--line);background:#fff}.st img{display:block;width:100%}
+.rise{margin-top:40px;display:flex;flex-direction:column;gap:26px}.rise div{display:flex;justify-content:space-between;align-items:center;background:#fff;border:2px solid var(--line);border-radius:28px;padding:26px 44px}
+.rise b{font-size:58px;display:block}.rise i{font-style:normal;font-size:36px;color:var(--muted)}.rise u{text-decoration:none;font-weight:700;font-size:112px;line-height:1.1;color:var(--teal2);direction:ltr}
+.cta{align-self:flex-start;margin-top:34px;background:#FF7A59;color:#1E1B5E;border-radius:26px;padding:20px 40px;font:700 42px/1.4 "IBM Plex Sans Arabic"}
 </style>
 <body><div id="root" style="display:contents"></div>
 <script>
@@ -70,48 +79,49 @@ const list=a=>`<div class="list">${a.map((t,k)=>`<div class="it"><b>${k+1}</b><s
 const bar=(l,v,w,on)=>`<div class="bar ${on?'on':''}"><div class="l"><span>${l}</span><b class="n">${v}</b></div><div class="t"><i style="width:${w}%"></i></div></div>`;
 const S=[];
 
-/* ---- p1: PISA 2025, Jordan ---- */
-const PS='المصدر: PISA 2025، المركز الوطني لتنمية الموارد البشرية وبترا، أيلول 2026';
-const X=v=>916-(v-330)/(490-330)*896;            // higher score sits further left (RTL)
-const T=(x,y,t,s,f)=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="middle">${t}</text>`;
-const rows=[['العلوم',375,407,429,482],['الرياضيات',361,388,400,463],['القراءة',342,363,419,461]];
-const growth=`<svg class="chart" viewBox="0 0 936 700" height="700">${rows.map((r,k)=>{const y=k*240+130;return `
- <text x="936" y="${y-72}" font-size="46" fill="#1D2939" direction="rtl" text-anchor="start">${r[0]}</text>
- <text x="0" y="${y-66}" font-size="64" fill="#00786F" direction="ltr" text-anchor="start">+${r[2]-r[1]}</text>
- <line x1="20" x2="916" y1="${y}" y2="${y}" stroke="#DDE6E8" stroke-width="4"/>
- <line x1="${X(r[1])}" x2="${X(r[2])}" y1="${y}" y2="${y}" stroke="#00A99D" stroke-width="12"/>
- <circle cx="${X(r[1])}" cy="${y}" r="17" fill="#A9B6C4" stroke="#F5F7FA" stroke-width="4"/><circle cx="${X(r[2])}" cy="${y}" r="21" fill="#00A99D" stroke="#F5F7FA" stroke-width="4"/>
- ${T(X(r[1]),y+66,r[1],38,'#5B6B7F')}${T(X(r[2]),y+68,r[2],44,'#1D2939')}`}).join('')}</svg>`;
-const gap=`<svg class="chart" style="margin-top:20px" viewBox="0 0 936 700" height="700">${rows.map((r,k)=>{const y=k*230+140;return `
- <text x="936" y="${y-78}" font-size="44" fill="#fff" direction="rtl" text-anchor="start">${r[0]}</text>
- <line x1="20" x2="916" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.2)" stroke-width="4"/>
- <circle cx="${X(r[3])}" cy="${y}" r="17" fill="#081B3A" stroke="#fff" stroke-width="6"/><circle cx="${X(r[2])}" cy="${y}" r="21" fill="#34D6C6"/><rect x="${X(r[4])-17}" y="${y-17}" width="34" height="34" rx="5" fill="#F2B544"/>
- ${T(X(r[2]),y+66,r[2],42,'#fff')}${T(X(r[3]),y-34,r[3],36,'#fff')}${T(X(r[4]),y+66,r[4],38,'#fff')}`}).join('')}</svg>`;
+/* ---- shared pieces ---- */
+const phone=(f,h,up=0,w=560)=>`<div class="phone" style="width:${w}px;height:${h}px"><img src="../shots/${f}.png" style="margin-top:-${up}px"></div>`;
+const topg=(id,bg,inner,o)=>pg(id,bg,inner,o).replace('class="main"','class="main top"');
 const person=c=>`<svg viewBox="0 0 100 158"><circle cx="50" cy="26" r="24" fill="${c}"/><path d="M8 158V96a34 34 0 0 1 34-34h16a34 34 0 0 1 34 34v62z" fill="${c}"/></svg>`;
-S.push(pg('p1-1','teal',`<div class="kick">الأردن في PISA 2025 · طلاب بعمر 15</div><h1>علامات طلابنا <em>طلعت</em> بالمواد الثلاث.</h1><p style="font-size:50px">بس في رقم واحد لازم كل معلم يوقف عنده.</p>`,{i:1,n:5}),
-pg('p1-2','light',`<h2>تحسّن واضح <em>بـ3 سنين</em></h2><p style="margin-top:6px;font-size:36px">من 2022 (رمادي) إلى 2025 (أخضر)</p>${growth}`,{i:2,n:5,src:PS}),
-pg('p1-3','dark',`<h2>ولسّا الطريق طويل</h2><div class="key" style="flex-direction:row;gap:44px;margin-top:24px;font-size:32px"><span><i style="background:var(--aqua);border-radius:50%"></i>الأردن 2025</span><span><i style="border:6px solid #fff;border-radius:50%"></i>الأردن 2018</span><span><i style="background:var(--gold)"></i>متوسط دول OECD</span></div>${gap}`,{i:3,n:5,src:PS}),
-pg('p1-4','light',`<div class="kick">الرقم اللي بيوقّف</div><h2>طالب من كل 4 تقريبًا وصل <em>الحد الأساسي</em> بالقراءة</h2><div class="ppl">${person('#00A99D')}${person('#CBD5DD').repeat(3)}</div><p><b class="n">26%</b> بس. يعني كثير طلاب بعمر 15 بيتعبوا يطلّعوا الفكرة الرئيسة من نص متوسط الطول.</p>`,{i:4,n:5,src:'المصدر: PISA 2025، بترا، أيلول 2026. الحد الأساسي = المستوى الثاني'}),
-pg('p1-5','teal',`<h2>القراءة مش شغل معلم العربي لحاله</h2><p style="margin-top:14px">3 عادات بتزبط بأي مادة:</p>${list(['الطالب يقرأ السؤال ويحكي المطلوب <b>بكلماته</b> قبل ما يحل.','بعد كل فقرة: شو الفكرة <b>بجملة وحدة</b>؟','مع كل جواب: <b>وين الدليل</b> من النص؟'])}<p><b>بصفّك، شو أصعب: فهم السؤال ولا حلّه؟</b></p>`,{i:5,n:5}));
+
+/* ---- d28: AI and planning time (EEF / NFER) ---- */
+const EF='المصدر: EEF وNFER، 2024. تجربة على 259 معلم علوم بإنجلترا، استعملوا ChatGPT';
+const step=(n,t,f,up)=>`<div class="st"><div class="t"><b>${n}</b>${t}</div><div class="crop"><img src="../shots/${f}.png" style="margin-top:-${up}px"></div></div>`;
+S.push(pg('d28-1','gold',`<div class="huge">25</div><h1 style="font-size:96px">دقيقة تحضير أقل<br>كل أسبوع</h1><p style="font-size:48px">هيك وفّر معلمين استعملوا الذكاء الاصطناعي. شو عملوا بالضبط؟</p>`,{i:1,n:5}),
+pg('d28-2','light',`<h2>نفس الدروس، <em>وقت أقل</em></h2><p style="margin-top:8px;font-size:38px">دقايق التحضير بالأسبوع</p><div class="bars">${bar('بدون ذكاء اصطناعي','81.5',100)}${bar('مع ذكاء اصطناعي','56.2',56.2/81.5*100,1)}</div><p style="margin-top:50px"><b>والجودة؟</b> خبراء قارنوا الدروس، وما لقوا دليل على فرق.</p>`,{i:2,n:5,src:EF}),
+pg('d28-3','dark',`<div class="kick">السر</div><h2>ما طلبوا منه <em>الحصة كلها</em></h2>${list(['طلبوا <b>أسئلة</b> واختبارات قصيرة','طلبوا <b>أفكار أنشطة</b>'])}<p style="font-size:46px">شرح الدرس، ومعرفة الطلاب؟<br><b>هاي شغلتك إنت.</b></p>`,{i:3,n:5,src:EF}),
+topg('d28-4','light',`<h2>جرّبها على درسك: <em>3 خطوات</em></h2><div class="steps">${step(1,'اختر الدرس من كتابك','quiz-lesson',395)}${step(2,'حدّد عدد الأسئلة ونوعها','quiz-options',400)}${step(3,'خذ الأسئلة، وراجعها','quiz-result',232)}</div>`,{i:4,n:5,src:'صور من داخل تطبيق إقرأ: رياضيات، الصف العاشر'}),
+topg('d28-5','teal',`<h2 style="font-size:62px">اختبار «معادلة الدائرة» جاهز.<br><em style="color:#FFD9CE">وإنت راجعه.</em></h2><div style="margin-top:30px">${phone('quiz-result',690,0,800)}</div><div class="cta" style="align-self:center">جرّبه على درسك الجاي</div>`,{i:5,n:5}));
+
+/* ---- d29: PISA 2025, Jordan ---- */
+const PS='المصدر: PISA 2025، المركز الوطني لتنمية الموارد البشرية وبترا، أيلول 2026';
+const rise=[['العلوم',375,407],['الرياضيات',361,388],['القراءة',342,363]].map(r=>`<div><span><b>${r[0]}</b><i>كانت ${r[1]}، صارت ${r[2]}</i></span><u>+${r[2]-r[1]}</u></div>`).join('');
+S.push(pg('d29-1','teal',`<div class="kick">نتائج الأردن في PISA 2025</div><h1 style="font-size:104px">طلابنا تحسّنوا.<br><em>بس القراءة لسّا بدها شغل.</em></h1><p>PISA: اختبار دولي لطلاب عمر 15، بالعلوم والرياضيات والقراءة.</p>`,{i:1,n:5}),
+pg('d29-2','light',`<h2>الخبر الحلو: <em>علامات أعلى</em></h2><p style="margin-top:6px;font-size:38px">من 2022 إلى 2025</p><div class="rise">${rise}</div>`,{i:2,n:5,src:PS}),
+pg('d29-3','light',`<div class="kick">الرقم اللي لازم نوقف عنده</div><h2>واحد من كل 4 تقريبًا وصل <em>الحد الأساسي</em> بالقراءة</h2><div class="ppl">${person('#5046C8')}${person('#D5D1E2').repeat(3)}</div><p>يعني بيقدر يطلّع الفكرة الرئيسة من نص متوسط الطول. واللي ما بيفهم السؤال، صعب يحلّه بأي مادة.</p>`,{i:3,n:5,src:'المصدر: PISA 2025، بترا، أيلول 2026. النسبة 26%، والحد الأساسي = المستوى الثاني'}),
+pg('d29-4','dark',`<div class="kick">شو بيزبط؟</div><div class="huge" style="font-size:330px;color:#FF9478">+7</div><h2>أشهر تقدّم بالسنة</h2><p style="font-size:46px">هذا متوسط اللي بيعمله تعليم الطلاب <b>كيف يفهموا النص</b>: يلخّصوا، يسألوا، يوضّحوا، ويتوقّعوا.</p>`,{i:4,n:5,src:'المصدر: EEF، دليل التعليم والتعلّم، 184 دراسة، تحديث تشرين الأول 2025'}),
+topg('d29-5','light',`<h2 style="font-size:64px">جرّبها بأي مادة: <em>4 طلاب، 4 أدوار</em></h2><div style="display:grid;grid-template-columns:350px 1fr;gap:34px;margin-top:30px;align-items:center"><div class="rise" style="margin:0;gap:18px">${[['الملخّص','شو المطلوب؟'],['المتسائل','شو بنعرف؟'],['الموضّح','شو مش واضح؟'],['المتنبّئ','شو بتتوقّع؟']].map(r=>`<div style="padding:20px 26px"><span><b style="font-size:44px">${r[0]}</b><i style="font-size:34px">${r[1]}</i></span></div>`).join('')}</div>${phone('activity-result',730,0,540)}</div><p style="margin-top:28px;font-size:38px"><b>نشاط «التدريس التبادلي»</b> جاهز في إقرأ، على درسك إنت.</p>`,{i:5,n:5}));
+
+/* ---- d31: four trends for 2027 ---- */
+const tr=(k,h,p,f,up,src)=>topg('d31-'+(k+1),k%2?'light':'dark',`<div class="kick">ترند ${k}</div><h2 style="font-size:64px">${h}</h2><p style="margin-top:12px;font-size:39px;line-height:1.55">${p}</p><div style="margin-top:34px">${phone(f,640,up,800)}</div>`,{i:k+1,n:6,src});
+S.push(pg('d31-1','gold',`<div class="huge" style="font-size:380px">4</div><h1 style="font-size:96px">ترندات تعليمية<br>لازم تعرفها بـ2027</h1><p style="font-size:48px">ومع كل ترند، إشي جاهز تجرّبه بصفّك.</p>`,{i:1,n:6}),
+tr(1,'خلّيهم <em>يفحصوا</em> الذكاء الاصطناعي','حل فيه غلطة، وهم يلاقوها. PISA 2029 رح يقيس المهارة.','skills',250,'المصدر: OECD، «الثقافة الإعلامية والذكاء الاصطناعي» في PISA 2029'),
+tr(2,'<em>اسألهم</em> بدل ما تعيد الشرح','من بين 10 طرق دراسة، اختبار النفس طلع من أقوى طريقتين.','quiz-result',310,'المصدر: Dunlosky وآخرون، 2013'),
+tr(3,'<em>يجرّب</em> قبل ما يحفظ','اسأل: شو بيصير إذا غيّرنا الزاوية؟ وبعدها حرّكها قدّامهم.','vectors',250),
+tr(4,'اعرف <em>وين الفجوة</em>، مش بس العلامة','«75 من 100» ما بتحكيلك شو تعيد. هاي الشاشة بتحكيلك.','results',590,'بيانات صف تجريبي، مش طلاب حقيقيين'),
+pg('d31-6','teal',`<h2>بأي وحدة رح تبدأ؟</h2>${list(['اكتشف غلطة الذكاء الاصطناعي','اختبار قصير','تجربة تفاعلية','نتائج بتبيّن الفجوة'])}<p style="font-size:46px">الأربعة جاهزين في <b>إقرأ</b>. اختر وحدة للفصل الثاني، واكتب رقمها بالتعليقات.</p>`,{i:6,n:6}));
 
 /* ---- p2: PNAS 2025 ---- */
 const PN='المصدر: Bastani وآخرون، مجلة PNAS، 2025. قرابة 1000 طالب ثانوي، تركيا';
-const updown=`<svg class="chart" viewBox="0 0 936 730" height="730"><line x1="0" x2="936" y1="480" y2="480" stroke="#1D2939" stroke-width="4"/>
- <rect x="560" y="128" width="230" height="350" rx="6" fill="#A9B6C4"/><rect x="146" y="482" width="230" height="124" rx="6" fill="#D93F45"/>
- <text x="675" y="100" font-size="88" text-anchor="middle" fill="#1D2939" direction="ltr">+48%</text><text x="261" y="694" font-size="88" text-anchor="middle" fill="#1D2939" direction="ltr">−17%</text>
- <text x="675" y="536" font-size="38" text-anchor="middle" fill="#1D2939">وقت التدريب، والأداة معهم</text><text x="261" y="452" font-size="38" text-anchor="middle" fill="#1D2939">بالامتحان، بدونها</text></svg>`;
+const updown=`<svg class="chart" viewBox="0 0 936 730" height="730"><line x1="0" x2="936" y1="480" y2="480" stroke="#1B1840" stroke-width="4"/>
+ <rect x="560" y="128" width="230" height="350" rx="6" fill="#B9B4CC"/><rect x="146" y="482" width="230" height="124" rx="6" fill="#D93F45"/>
+ <text x="675" y="100" font-size="88" text-anchor="middle" fill="#1B1840" direction="ltr">+48%</text><text x="261" y="694" font-size="88" text-anchor="middle" fill="#1B1840" direction="ltr">−17%</text>
+ <text x="675" y="536" font-size="38" text-anchor="middle" fill="#1B1840">وقت التدريب، والأداة معهم</text><text x="261" y="452" font-size="38" text-anchor="middle" fill="#1B1840">بالامتحان، بدونها</text></svg>`;
 S.push(pg('p2-1','dark',`<div class="kick">تجربة على قرابة 1000 طالب</div><h1>تدرّبوا مع ChatGPT.<br>وبالامتحان <em>أخذوه منهم.</em></h1><p style="font-size:50px">شو صار بعلاماتهم؟</p>`,{i:1,n:5}),
 pg('p2-2','light',`<h2>التدريب ممتاز. <em>الامتحان لأ.</em></h2><p style="margin-top:12px;font-size:36px">فرق العلامات عن طلاب ما استعملوا الأداة أبدًا</p>${updown}`,{i:2,n:5,src:PN}),
 pg('p2-3','light',`<div class="kick">ليش؟</div><h2>صارت الأداة <em>عكّازة</em></h2><p>الباحثين لاحظوا إن الطلاب اعتمدوا عليها وقت التدريب، فلما راحت، راح معها جزء من الحل.</p><p><b>علامة الواجب العالية مش دايمًا دليل فهم.</b></p>`,{i:3,n:5,src:PN}),
 pg('p2-4','dark',`<div class="kick">بس في نسخة ثانية من الأداة</div><h2>لما صارت تعطي <em>تلميح بدل الجواب</em>، راح معظم الضرر</h2><p>نفس الذكاء الاصطناعي، بس بتعليمات تحمي التعلّم: بيوجّه الطالب خطوة خطوة وما بيحل عنه.</p><p><b>يعني السؤال مش «نستعمله ولا لأ؟»<br>السؤال: كيف؟</b></p>`,{i:4,n:5,src:PN}),
 pg('p2-5','teal',`<h2>3 قواعد احكيها لطلابك بكرا</h2>${list(['<b>حاول أول.</b> 10 دقايق لحالك قبل ما تفتح أي أداة.','<b>اطلب تلميح:</b> «لا تعطيني الحل، اسألني سؤال يوصلني إله».','<b>سكّر الشاشة وحلّها من جديد.</b> إذا ما زبطت، لسّا ما فهمتها.'])}<p><b>احفظها، وابعتها لجروب الصف.</b></p>`,{i:5,n:5}));
-
-/* ---- p3: EEF / NFER ---- */
-const EF='المصدر: EEF وNFER، كانون الأول 2024. تجربة على 259 معلم علوم في 68 مدرسة بإنجلترا';
-S.push(pg('p3-1','gold',`<div class="huge">25</div><h1 style="font-size:92px">دقيقة تحضير أقل<br>كل أسبوع</h1><p style="font-size:46px">هذا متوسط اللي وفّره معلمين جرّبوا ChatGPT. مش ساعات، ومش سحر. بس كيف استعملوه؟</p>`,{i:1,n:4,src:EF}),
-pg('p3-2','light',`<h2>وقت التحضير <em>أقل بـ <span class="n">31%</span></em></h2><div class="bars">${bar('بدون ذكاء اصطناعي','81.5',100)}${bar('مع ChatGPT ودليل استعمال','56.2',56.2/81.5*100,1)}</div><p style="font-size:34px;margin-top:20px">بالدقائق، لدروس العلوم للصفين المقابلين للسابع والثامن بإنجلترا</p><p><b>والجودة؟</b> معلمين خبراء قارنوا المواد بدون ما يعرفوا مين عملها، وما طلع دليل على فرق.</p>`,{i:2,n:4,src:EF}),
-pg('p3-3','light',`<div class="kick">السر</div><h2>ما طلبوا منه <em>الحصة كلها</em></h2>${list(['أكثر استعمال: كتابة <b>أسئلة واختبارات قصيرة</b>','وبعدها: <b>أفكار جديدة للأنشطة</b>','وكان معهم <b>دليل</b> يشرح كيف يستعملوه'])}<p>مهمة أو مهمتين بالحصة. والباقي عليهم.</p>`,{i:3,n:4,src:EF}),
-pg('p3-4','teal',`<h2>جرّبها اليوم. انسخ هالطلب:</h2><div class="prompt">اكتب 5 أسئلة قصيرة عن درس <mark>اسم الدرس</mark> للصف <mark>الصف</mark>: سؤالين سهلين، وسؤالين متوسطين، وسؤال تحدٍّ. ومع كل سؤال اكتب الجواب، وخطأ شائع ممكن يوقع فيه الطالب.</div><p><b>وقبل ما تطبع:</b> حلّ كل سؤال بنفسك. الأداة بتغلط بثقة.</p>`,{i:4,n:4}));
 
 /* ---- p4: TALIS 2024 ---- */
 S.push(pg('p4','dark',`<div class="kick">سؤال لكل معلم ومعلمة</div><h2 style="font-size:62px">استعملت الذكاء الاصطناعي بشغلك هالسنة؟</h2><div class="bars tight">${bar('الإمارات','75%',75)}${bar('سنغافورة','75%',75)}${bar('متوسط دول OECD','36%',36)}${bar('فرنسا','&lt;20%',20)}${`<div class="bar on"><div class="l"><span>إنت؟</span><span style="color:var(--aqua)">جاوبنا بالتعليقات</span></div><div class="t" style="background:none;border:4px dashed var(--aqua)"></div></div>`}</div>`,{src:'المصدر: استطلاع TALIS 2024، منظمة OECD. نسب تقريبية لمعلمي المرحلة الإعدادية'}));
@@ -126,8 +136,8 @@ hw('p5-4',4,'علوم','عرّف التبخّر.','حُطّ نفس كمية ال
 hw('p5-5',5,'لغة عربية','اكتب موضوعًا عن الشتاء.','اسأل حدا كبير ببيتكم عن أقوى ثلجة بيتذكرها، واكتب قصته بخمس جمل.','ولا أداة بتعرف شو حكت الجدة.'),
 pg('p5-6','teal',`<h2>قبل ما تبعت الواجب،<br>اسأل حالك:</h2>${list(['فيه إشي من <b>بيت الطالب أو صفّه</b>؟','بيسأل <b>«كيف» و«ليش»</b>، مش بس «شو»؟','الطالب بيقدر <b>يشرحه بدقيقة</b> قدّام الصف؟'])}<p><b>عندك فكرة واجب زبطت معك؟ اكتبها بالتعليقات، خلّي غيرك يستفيد.</b></p>`,{i:6,n:6}));
 
-/* ---- p6: January 2027 (1 Jan 2027 is a Friday) ---- */
+/* ---- d27: January 2027 (1 Jan 2027 is a Friday) ---- */
 const cls=d=>d===4?'x':d>=5&&d<=23?'h':d===24?'s':'';
-S.push(pg('p6','light',`<div class="kick">كانون الثاني 2027</div><h2 style="font-size:64px">19 يوم عطلة شتوية للطلبة</h2><div class="cal">${['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(d=>`<div class="d">${d}</div>`).join('')}${'<div class="e"></div>'.repeat(5)}${Array.from({length:31},(_,k)=>`<div class="${cls(k+1)}">${k+1}</div>`).join('')}</div><div class="key"><span><i style="background:var(--navy)"></i>الاثنين 4: آخر يوم لامتحانات الفصل الأول</span><span><i style="background:#BFEAE5"></i>من 5 إلى 23: العطلة الشتوية</span><span><i style="background:var(--gold)"></i>الأحد 24: أول يوم بالفصل الثاني</span></div>`,{src:'المصدر: التقويم المدرسي 2026/2027، بترا، 30 حزيران 2026'}));
+S.push(pg('d27','light',`<div class="kick">كانون الثاني 2027</div><h2 style="font-size:64px">19 يوم عطلة شتوية للطلبة</h2><div class="cal">${['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(d=>`<div class="d">${d}</div>`).join('')}${'<div class="e"></div>'.repeat(5)}${Array.from({length:31},(_,k)=>`<div class="${cls(k+1)}">${k+1}</div>`).join('')}</div><div class="key"><span><i style="background:var(--navy)"></i>الاثنين 4: آخر يوم لامتحانات الفصل الأول</span><span><i style="background:#DAD6FB"></i>من 5 إلى 23: العطلة الشتوية</span><span><i style="background:var(--gold)"></i>الأحد 24: أول يوم بالفصل الثاني</span></div>`,{src:'المصدر: التقويم المدرسي 2026/2027، بترا، 30 حزيران 2026'}));
 document.getElementById('root').innerHTML=S.join('');
 </script>

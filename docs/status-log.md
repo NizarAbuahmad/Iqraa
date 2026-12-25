@@ -10,12 +10,13 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Marketing: six social posts for 27 Dec – 7 Jan — 2026-12-25
+## Marketing: a post a day, 26–31 December, with two reels — 2026-12-25
 
-**What changed.** `marketing/social/2027-01/`: 22 images (four carousels, two single images), Arabic captions with alt text,
-a posting order and a source table. No app or API code.
+**What changed.** `marketing/social/2027-01/`: six daily posts (two reels, one infographic, three carousels) and three
+more for January, Arabic captions, a posting plan and a source table. The look moved from the old teal to the live
+app's indigo and coral. Phone screens are the real app, from a local demo-mode build. No app or API code.
 
-**Verified.** Every image was rendered with Chromium and looked at; a script found no text past its frame.
+**Verified.** Every image and sampled frames of both reels were looked at; the maths visible on screen was solved by hand.
 **Not verified.** Only the PNAS abstract was read at its source; the other figures come from search summaries (the
 README lists each one). Nothing was published or scheduled.
 
