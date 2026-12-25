@@ -17,6 +17,7 @@ is why the rules below reject on ambiguity instead of picking a reading.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -28,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'artifacts' / 'math-verifier'))
 
-from sympy import CRootOf, Eq, Integer, Rational, Symbol, diff, expand, simplify, solve, sqrt  # noqa: E402
+from sympy import CRootOf, Eq, Integer, Rational, Symbol, cos as sym_cos, diff, expand, pi as sym_pi, simplify, solve, sqrt  # noqa: E402
 from verify_core import safe_parse_expr  # noqa: E402
 
 EXTRACTED = ROOT / 'lib' / 'curriculum' / 'src' / 'data' / 'extracted'
@@ -690,6 +691,65 @@ TABLE: list[Entry] = [
           params={'stem': 'S 40 km\nE 70 km', 'ask': 'legs', 'distance': True, 'on_page': ['70 km', '40 km'],
                   'note': 'the guide sends this answer to its answer appendix, which has no text in the source; '
                           'the text layer scrambles the order of the two legs, read here as 40 km south then 70 km east'}),
+    # Lesson 7.3, the scalar (dot) product (student p.100-101). Verified only where the guide names or works out the
+    # value: 10 (`a . e = 1` with its verdict), 11 (`b = -8`), 12 (`θ = cos -1 (46 ÷ 408000) ≈ 89.9935°`, whose
+    # arithmetic is checked). 1-9 are bare numbers there and stay computed; 16's «≈ 740 J» is not the value (740.6);
+    # 22 and 23 go to an answer appendix with no text. Not 13-15 (a figure), 17-19 (proofs) nor 20-21 (open).
+    *[Entry(SB2, 's2', 7, 3, 1, 23, 'vector', 'أجد ناتج الضرب القياسي للمتجهين الآتيين',
+            page=100, answers=146, numbers=(n,),
+            params={'stem': f'{a} = 〈{p}〉\n{b} = 〈{q}〉\n{a} • {b}', 'ask': 'dot', 'pair': 'dot',
+                    'on_page': [f'〈{p}〉', f'〈{q}〉']})
+      for n, a, p, b, q in ((1, 'a', '6, 8', 'b', '4, -3'), (2, 'u', '-3, 11', 'v', '-9, 4'),
+                            (3, 'c', '-12, 43', 'v', '22, 14'), (4, 'd', '21, 32', 'e', '-21, 25'))],
+    *[Entry(SB2, 's2', 7, 3, 1, 23, 'vector',
+            'أجد ناتج الضرب القياسي للمتجهين a وb إذا كان مقدارهما وقياس الزاوية المحصورة بينهما كما يأتي',
+            page=100, answers=146, numbers=(n,),
+            params={'stem': f'|a| = {ra}\n|b| = {rb}\nθ = {deg}°', 'ask': 'dot_mag', 'pair': 'dot',
+                    'on_page': [f'|a|={ra}', f'|b|={rb}', f'{deg}°']})
+      for n, ra, rb, deg in ((5, 9, 6, 42), (6, 34, 76, 120))],
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector', 'أجد قياس الزاوية بين المتجهين الآتيين، لأقرب جزء من عشرة',
+          page=100, answers=146, numbers=(7,),
+          params={'stem': 'a = 〈7, 10〉\nb = 〈4, -10〉\nθ', 'ask': 'angle', 'pair': 'dot',
+                  'on_page': ['〈7, 10〉', '〈4, -10〉']}),
+    *[Entry(SB2, 's2', 7, 3, 1, 23, 'vector',
+            'أجد ناتج الضرب القياسي للمتجهين الآتيين، ثم أجد قياس الزاوية المحصورة بينهما',
+            page=100, answers=146, numbers=(n,),
+            params={'stem': f'{a} = 〈{p}〉\n{b} = 〈{q}〉\n{a} • {b}\nθ', 'ask': 'dot_angle', 'pair': 'dot',
+                    'on_page': [f'〈{p}〉', f'〈{q}〉']})
+      for n, a, p, b, q in ((8, 'c', '2, 4', 'd', '-24, 12'), (9, 'a', '4, 16', 'k', '8, -2'))],
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector', 'أحدّد إذا كان المتجهان الآتيان متعامدين أم لا، مبرّرًا إجابتي',
+          page=100, answers=146, numbers=(10,),
+          params={'stem': 'a = 〈11, -8〉\ne = 〈3, 4〉', 'ask': 'perpendicular', 'pair': 'dot',
+                  'on_page': ['〈11, -8〉', '〈3, 4〉']}),
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector', 'إذا كان المتجهان الآتيان متعامدين، فأجد قيمة b',
+          page=100, answers=146, numbers=(11,),
+          params={'stem': 'r = 〈3, -4〉\ns = 〈b, b + 2〉\nr ⊥ s', 'ask': 'dot_param', 'pair': 'dot',
+                  'on_page': ['〈3, -4〉', '〈b, b+2〉']}),
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector',
+          'تسحب شاحنة سيارة بقوة F ومسافة مقطوعة d، وشغل مبذول W كما يأتي. أجد قياس زاوية السحب',
+          page=101, answers=147, numbers=(12,),
+          params={'stem': '|F| = 34 N\n|d| = 12 km\nW = 46 J', 'ask': 'work_angle', 'places': 4, 'pair': 'dot',
+                  'on_page': ['|F|=34N', '|d|=12km', 'W=46J']}),
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector',
+          'دفع محمد عربة طفلته بقوة F وبزاوية θ، ومسافة d كما يأتي. أجد مقدار الشغل الذي بذله لدفع العربة '
+          'بوحدة جول (J)، بإهمال قوة الاحتكاك',
+          page=101, numbers=(16,),
+          params={'stem': '|F| = 70 N\n|d| = 18 m\nθ = 54°', 'ask': 'work', 'on_page': [],
+                  'also_on': [(96, ['70N', '54°', '18m'])],
+                  'note': 'the opening problem of the lesson (student p.96); guide p.147 prints «W = 70 × 18 × cos 54° ≈ 740 J», '
+                          'but the value is 740.6 (1260 cos 54°), so the printed line is not an entry'}),
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector',
+          'أبيّن باستعمال المتجهات أن المثلث الذي رؤوسه النقاط الآتية متطابق الضلعين، ثم أجد قياسات جميع زواياه',
+          page=101, numbers=(22,),
+          params={'stem': 'A(6, -2)\nB(1, 5)\nC(-4, -2)', 'ask': 'triangle',
+                  'on_page': ['(6,-2)', '(1,5)', '(-4,-2)'],
+                  'note': 'the guide sends this answer to its answer appendix, which has no text in the source; '
+                          'the book names no vertices, A, B, C follow the order it lists them'}),
+    Entry(SB2, 's2', 7, 3, 1, 23, 'vector', 'إذا كان المتجهان الآتيان متوازيين، فما قيمة r؟',
+          page=101, numbers=(23,),
+          params={'stem': 'a = 〈-1, r〉\nb = 〈2, -3〉\na ∥ b', 'ask': 'dot_param',
+                  'on_page': ['〈-1,r〉', '〈2,-3〉'],
+                  'note': 'the guide sends this answer to its answer appendix, which has no text in the source'}),
 ]
 MAX_EXP = {'system': 12, 'derivative': 9, 'derivative_at': 9, 'extrema': 9, 'mcq_pair': 9, 'unit_open': 9, 'reading': 0}
 
@@ -2909,6 +2969,60 @@ def _combine(expr: str, defs: dict) -> tuple:
     return (total[0], total[1]), used
 
 
+# Lesson 7.3, the scalar (dot) product (student p.100-101). A stem is Latin maths and nothing else: `a • b` asks
+# for the product, `θ` for the angle, `a ⊥ b` / `a ∥ b` is the condition an unknown must meet. The verdict of
+# item 10 is the only Arabic a key may hold, one of two whole lines.
+PERP_LABELS = {True: 'متعامدان', False: 'غير متعامدين'}
+_DOT_DEF = re.compile(r'([a-z]) = 〈\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*〉')
+
+
+def _dot_defs(stem: str) -> tuple[dict, list[str]]:
+    """The `a = 〈x, y〉` lines of a stem, and what is left (the asks)."""
+    defs, wanted = {}, []
+    for line in stem.strip().split('\n'):
+        line = line.strip()
+        m = _DOT_DEF.fullmatch(line)
+        if not m:
+            wanted.append(line)
+        elif m.group(1) in defs:
+            raise Reject('vector_defined_twice')
+        else:
+            defs[m.group(1)] = (parse(m.group(2)), parse(m.group(3)))
+    return defs, wanted
+
+
+def _dot(u, v):
+    return u[0] * v[0] + u[1] * v[1]
+
+
+def _angle_deg(u, v) -> tuple:
+    """(degrees, exact): the angle between two non-zero vectors. A zero dot product is exactly 90."""
+    nu, nv = _magnitude(u), _magnitude(v)
+    if nu == 0 or nv == 0:
+        raise Reject('zero_vector_has_no_angle')
+    d = _dot(u, v)
+    if d == 0:
+        return Integer(90), True
+    c = max(-1.0, min(1.0, float(d / (nu * nv))))
+    return math.degrees(math.acos(c)), False
+
+
+def _theta(label: str, angle: tuple, places: int = 1) -> str:
+    deg, exact = angle
+    return f'{label} = {fmt(deg)}°' if exact else f'{label} ≈ {deg:.{places}f}°'
+
+
+def _two_vectors(stem: str, asks: list[str]) -> tuple:
+    """Two written vectors whose stem asks exactly `asks` (`{dot}` stands for `a • b`, in definition order)."""
+    defs, wanted = _dot_defs(stem)
+    if len(defs) != 2:
+        raise Reject('two_vectors_needed')
+    (n1, u), (n2, v) = defs.items()
+    if wanted != [a.format(dot=f'{n1} • {n2}') for a in asks]:
+        raise Reject('ask_not_read')
+    return n1, u, n2, v
+
+
 def solve_vector(stem: str, params: dict) -> str:
     from sympy import cos, pi, sin
     ask = params['ask']
@@ -3017,6 +3131,78 @@ def solve_vector(stem: str, params: dict) -> str:
         if not sols:
             raise Reject('no_real_component')
         return ', '.join(f'{unknown} = {fmt(x)}' for x in sols)
+    if ask == 'dot':                        # a • b of two written vectors
+        n1, u, n2, v = _two_vectors(stem, ['{dot}'])
+        return f'{n1} • {n2} = {fmt(_dot(u, v))}'
+    if ask == 'angle':                      # the angle between two written vectors, to a tenth
+        _n1, u, _n2, v = _two_vectors(stem, ['θ'])
+        return _theta('θ', _angle_deg(u, v))
+    if ask == 'dot_angle':                  # a • b, then the angle between them
+        n1, u, n2, v = _two_vectors(stem, ['{dot}', 'θ'])
+        return f'{n1} • {n2} = {fmt(_dot(u, v))}\n{_theta("θ", _angle_deg(u, v))}'
+    if ask == 'perpendicular':              # a • b, and whether it is zero
+        defs, wanted = _dot_defs(stem)
+        if len(defs) != 2 or wanted:
+            raise Reject('two_vectors_needed')
+        (n1, u), (n2, v) = defs.items()
+        d = _dot(u, v)
+        return f'{n1} • {n2} = {fmt(d)}\n{PERP_LABELS[d == 0]}'
+    if ask == 'dot_mag':                    # a • b from |a|, |b| and the angle between them
+        names = re.findall(r'^\|([a-z])\|\s*=', stem, re.M)
+        if len(names) != 2 or names[0] == names[1]:
+            raise Reject('two_magnitudes_needed')
+        (r1, u1), (r2, u2) = (_number_after(stem, f'|{n}|') for n in names)
+        deg, mark = _number_after(stem, 'θ')
+        if u1 or u2 or mark != '°':
+            raise Reject('angle_not_in_degrees')
+        value = simplify(r1 * r2 * sym_cos(deg * sym_pi / 180))
+        head = f'{names[0]} • {names[1]} = {fmt(r1)} × {fmt(r2)} × cos {fmt(deg)}°'
+        return f'{head} = {fmt(value)}' if value.is_Rational else f'{head} ≈ {float(value):.2f}'
+    if ask == 'dot_param':                  # the unknown that makes two vectors perpendicular (⊥) or parallel (∥)
+        cond = re.fullmatch(r'([a-z]) ([⊥∥]) ([a-z])', stem.strip().split('\n')[-1].strip())
+        if not cond:
+            raise Reject('condition_not_read')
+        u, v = _vec_line(stem, cond.group(1)), _vec_line(stem, cond.group(3))
+        unknowns = set(u[0].free_symbols) | set(u[1].free_symbols) | set(v[0].free_symbols) | set(v[1].free_symbols)
+        if len(unknowns) != 1:
+            raise Reject('one_unknown_needed')
+        (unknown,) = unknowns
+        sols = [r for r in solve(_dot(u, v) if cond.group(2) == '⊥' else u[0] * v[1] - u[1] * v[0], unknown)
+                if r.is_real]
+        if len(sols) != 1:
+            raise Reject('not_one_value')
+        return f'{unknown} = {fmt(sols[0])}'
+    if ask in ('work', 'work_angle'):       # W = |F| |d| cos θ, in joules (newtons and metres; a km is converted)
+        force, fu = _number_after(stem, '|F|')
+        dist, du = _number_after(stem, '|d|')
+        if fu != 'N' or du not in ('m', 'km') or (ask == 'work' and du != 'm'):
+            raise Reject('units_not_newtons_and_metres')
+        if ask == 'work':
+            deg, mark = _number_after(stem, 'θ')
+            if mark != '°':
+                raise Reject('angle_not_in_degrees')
+            w = simplify(force * dist * sym_cos(deg * sym_pi / 180))
+            head = f'W = {fmt(force)} × {fmt(dist)} × cos {fmt(deg)}°'
+            return f'{head} = {fmt(w)} J' if w.is_Rational else f'{head} ≈ {float(w):.1f} J'
+        done, wu = _number_after(stem, 'W')
+        c = done / (force * dist * (1000 if du == 'km' else 1))
+        if wu != 'J' or not -1 <= c <= 1:
+            raise Reject('no_such_angle')
+        return f'θ ≈ {math.degrees(math.acos(float(c))):.{params.get("places", 1)}f}°'
+    if ask == 'triangle':                   # an isosceles triangle from its vertices: sides, then every angle
+        if len(pts) != 3:
+            raise Reject('three_vertices_needed')
+        (A, a), (B, b), (C, c) = pts.items()
+        edge = lambda p, q: (q[0] - p[0], q[1] - p[1])
+        if edge(a, b)[0] * edge(a, c)[1] - edge(a, b)[1] * edge(a, c)[0] == 0:
+            raise Reject('vertices_in_a_line')
+        sides = [(A + B, edge(a, b)), (B + C, edge(b, c)), (A + C, edge(a, c))]
+        if len({simplify(_dot(v, v)) for _n, v in sides}) == 3:
+            raise Reject('not_isosceles')
+        lines = [f'|{n}| = {fmt(simplify(_magnitude(v)))}' for n, v in sides]
+        for name, p, q, r in ((A, a, b, c), (B, b, a, c), (C, c, a, b)):
+            lines.append(_theta(name, _angle_deg(edge(p, q), edge(p, r))))
+        return '\n'.join(lines)
     raise Reject('unknown_vector_ask')
 
 
@@ -3099,6 +3285,59 @@ def pair_vector(records: list[dict], lines: list[str]) -> None:
         hits = [raw for raw, e in entries if e[0] == k[0] and (
             (k[0] == 'vec_mag' and e[1] == k[1] and simplify(e[2] - k[2]) == 0)
             or (k[0] in ('points', 'values') and e[1] == k[1] and e[2] == k[2]))]
+        if len(hits) == 1:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0]).strip()
+
+
+DOT_VERDICT = re.compile(r'([a-z]) \. ([a-z]) = (-?\d+)\s*$')
+DOT_VALUE = re.compile(r'(?:^|[,،]\s*)([a-z])\s*=\s*(-?\d+(?:/\d+)?)\s*$')
+DOT_ANGLE = re.compile(r'θ\s*=\s*cos\s*-1\s*\(\s*(\d+)\s*/\s*(\d+)\s*\)\s*≈\s*(\d+\.(\d+))°')
+
+
+def dot_entries(lines: list[str]) -> list[tuple[str, tuple]]:
+    """The guide's lines that name or work out a value; a bare number or angle is never one.
+
+    A verdict is a line holding both `a . e = 1` and the words «غير متعامدين» (or «متعامدان»); a value is a
+    line that ends in `b = -8`; an angle is `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°` (the guide splits it over two
+    lines) and only when the arithmetic of that line holds to the digits it prints.
+    """
+    norm = [nfkc(l).translate(MINUS).strip() for l in lines]
+    out = []
+    for i, line in enumerate(norm):
+        if (m := DOT_VERDICT.search(line)) and 'متعامد' in line:
+            out.append((line, ('verdict', (m.group(1), m.group(2)), Rational(m.group(3)), 'غير متعامد' not in line)))
+        elif (m := DOT_VALUE.search(line)):
+            out.append((line, ('values', m.group(1), frozenset({Rational(m.group(2))}))))
+        joined = f'{line} {norm[i + 1]}' if i + 1 < len(norm) else line
+        if (m := DOT_ANGLE.search(joined)) and re.search(r'θ\s*=\s*cos\s*-1\s*$|θ\s*=\s*cos\s*-1\s*\(', line):
+            n, d, printed, places = int(m.group(1)), int(m.group(2)), m.group(3), len(m.group(4))
+            if d and n <= d and f'{math.degrees(math.acos(n / d)):.{places}f}' == printed:
+                out.append((m.group(0), ('angle', printed)))
+    return out
+
+
+def dot_key(key: str) -> tuple | None:
+    """The part of a key an entry can equal; None for a key the guide can only print bare."""
+    lines = key.split('\n')
+    if len(lines) == 2 and (m := re.fullmatch(r'([a-z]) • ([a-z]) = (-?\d+)', lines[0])) \
+            and lines[1] in PERP_LABELS.values():
+        return ('verdict', (m.group(1), m.group(2)), Rational(m.group(3)), lines[1] == PERP_LABELS[True])
+    if (m := re.fullmatch(r'([a-z]) = (-?\d+(?:/\d+)?)', key)):
+        return ('values', m.group(1), frozenset({Rational(m.group(2))}))
+    if (m := re.fullmatch(r'θ ≈ (\d+\.\d{4})°', key)):
+        return ('angle', m.group(1))
+    return None
+
+
+def pair_dot(records: list[dict], lines: list[str]) -> None:
+    """Verified by the one entry its whole key equals; none, or two, and it stays computed."""
+    entries = dot_entries(lines)
+    for r in records:
+        k = dot_key(r['computedAnswer'])
+        if k is None:
+            continue
+        hits = [raw for raw, e in entries if e == k]
         if len(hits) == 1:
             r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
             r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0]).strip()
@@ -3325,6 +3564,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     poly_line_items: dict[int, list[dict]] = {}            # s2 guide page -> records its bare polynomial lines answer
     inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
     vector_items: dict[int, list[dict]] = {}               # s2 guide page -> lesson-7.1 records it answers
+    dot_items: dict[int, list[dict]] = {}                  # s2 guide page -> lesson-7.3 records it answers
     row_notes: list[tuple[dict, str]] = []                  # a note a row carries itself (`params['note']`)
     rational_items: dict[tuple, list[dict]] = {}           # s2 guide pages -> lesson-5.2 records they answer
     for e in TABLE:
@@ -3410,6 +3650,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     extra = {}
                 elif e.family == 'vector':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
+                    for other, frags in e.params.get('also_on', ()):   # a problem the exercise sends back to its lesson page
+                        require_on_page(page_text(e.source, other), frags)
                     stem = e.params['stem']
                     computed = solve_vector(stem, e.params)
                     kind, tier, tier_source = row_kind(e, n)
@@ -3445,7 +3687,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
                 elif e.answers is not None and e.family == 'vector':
-                    vector_items.setdefault(e.answers, []).append(record)
+                    (dot_items if e.params.get('pair') == 'dot' else vector_items).setdefault(
+                        e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'inverse':
                     inverse_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'rational':
@@ -3482,6 +3725,13 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 notes[rec['id']] = f'guide p.{page} prints this answer only bare (no name, no pair), which is never an entry'
             elif rec['status'] == 'computed':
                 notes[rec['id']] = f'no entry on guide p.{page} names or pairs the computed answer'
+    for page, records in dot_items.items():
+        pair_dot(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed' and dot_key(rec['computedAnswer']) is None:
+                notes[rec['id']] = f'guide p.{page} prints this answer only bare (no name, no pair), which is never an entry'
+            elif rec['status'] == 'computed':
+                notes[rec['id']] = f'no entry on guide p.{page} names or works out the computed answer'
     for rec, text in row_notes:
         if rec['status'] == 'computed':
             notes[rec['id']] = text
