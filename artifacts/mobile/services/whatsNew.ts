@@ -42,11 +42,29 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'exam-close-collects',
     // The day it merges — re-date it if the merge is another day.
-    date: '2026-12-22',
+    date: '2026-12-25',
     roles: ['teacher'],
     titleKey: 'whatsNewCloseCollectTitle',
     bodyKey: 'whatsNewCloseCollectBody',
     route: '/evaluations',
+  },
+  {
+    id: 'skills-corner-boards',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsBoardTitle',
+    bodyKey: 'whatsNewSkillsBoardBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'art-room',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtRoomTitle',
+    bodyKey: 'whatsNewArtRoomBody',
+    route: '/curriculum/arts',
   },
   {
     id: 'exit-ticket-in-tools',
