@@ -399,6 +399,10 @@ sweep in your staged files.
   the guide prints 12-15 only as bare vectors and gives no text for the rest, and item 20's printed «y = 4, x = 1» disagrees with the
   system's (1, -4) (a row `note` says so). A stem holds only the vectors its expression uses; 24 and 26 are left out as near-duplicates
   of 23 and 21 (1.00 and 0.92).
+  Lesson 7.3's scalar product (student p.100-101, `solve_vector` `dot` / `angle` / `perpendicular` / `dot_mag` / `dot_param` / `work` /
+  `work_angle` / `triangle`, paired by `pair_dot`) verifies only 10 (`a . e = 1` with its verdict on the same line; the key's second line is
+  a whole-line `PERP_LABELS`), 11 (`b = -8`) and 12 (the worked `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°`, an entry only when its arithmetic
+  holds); 1-9 are bare in the guide, and 16's printed «≈ 740 J» is not the value (740.6), so those stay `computed`.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
