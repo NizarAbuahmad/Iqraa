@@ -1,9 +1,9 @@
-// The Grade 1 semester 1 letter table, in book order. Hand-written: every word is
+// The Grade 1 letter table (semester 1 letters and tanween, semester 2 letters and shadda), in book order. Hand-written: every word is
 // fully vowelled and each carries the position of the lesson's letter in it.
 import { g1ArabicSem1LessonKbId } from '../catalogs/g1ArabicSem1.ts';
 import { g1ArabicSem2LessonKbId } from '../catalogs/g1ArabicSem2.ts';
 import { buildActivities } from './build.ts';
-import type { ArabicActivity, LetterRow, Pos, Row, TanweenMark, TanweenRow, Word } from './types.ts';
+import type { ArabicActivity, LetterRow, Pos, Row, ShaddaRow, TanweenMark, TanweenRow, Word } from './types.ts';
 
 type Forms = LetterRow['forms'];
 
@@ -30,6 +30,10 @@ const STEMS = ['كِتَاب', 'قَلَم', 'وَلَد', 'بَاب', 'بَيْ
 
 function T(key: string, name: string, mark: TanweenMark): TanweenRow {
   return { kind: 'tanween', key, lessonId: lessonKbId(key), name, mark, stems: [...STEMS] };
+}
+
+function S(key: string, words: string[]): ShaddaRow {
+  return { kind: 'shadda', key, lessonId: lessonKbId(key), words };
 }
 
 export const ARABIC_ROWS: readonly Row[] = [
@@ -68,6 +72,7 @@ export const ARABIC_ROWS: readonly Row[] = [
   L('u6_l7', 'ه', 'الهاء', { isolated: 'ه', initial: 'هـ', medial: 'ـهـ', final: 'ـه' }, 'هِلَالٌ:initial نَهْرٌ:medial وَجْهٌ:final', true),
   L('u6_l8', 'ظ', 'الظاء', { isolated: 'ظ', initial: 'ظـ', medial: 'ـظـ', final: 'ـظ' }, 'ظَبْيٌ:initial عَظْمٌ:medial لَفْظٌ:final', true),
   L('u6_l9', 'ء', 'الهمزة', { isolated: 'ء', final: 'ء' }, 'سَمَاءٌ:final جُزْءٌ:final رَئِيسٌ:medial سُؤَالٌ:medial', false, ['ؤ', 'ئ']),
+  S('u7_l3', ['جَدَّةٌ', 'قِطَّةٌ', 'سُلَّمٌ', 'مُعَلِّمٌ', 'حَمَّامٌ', 'كُرَّاسَةٌ']),
 ];
 
 export const ARABIC_ACTIVITIES: readonly ArabicActivity[] = ARABIC_ROWS.flatMap(r => buildActivities(r, ARABIC_ROWS));

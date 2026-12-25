@@ -1,6 +1,6 @@
 import {
-  FATHA, DAMMA, KASRA, TANWEEN_DAMMA, TANWEEN_FATHA, TANWEEN_KASRA,
-  type ArabicActivity, type LetterRow, type Pos, type Row, type TanweenRow,
+  FATHA, DAMMA, KASRA, SHADDA, TANWEEN_DAMMA, TANWEEN_FATHA, TANWEEN_KASRA,
+  type ArabicActivity, type LetterRow, type Pos, type Row, type ShaddaRow, type TanweenRow,
 } from './types.ts';
 
 const POSITIONS: Pos[] = ['initial', 'medial', 'final'];
@@ -170,7 +170,22 @@ function tanweenActivities(row: TanweenRow): ArabicActivity[] {
   });
 }
 
+function shaddaActivities(row: ShaddaRow, rows: readonly Row[]): ArabicActivity[] {
+  const at = rows.findIndex(r => r.key === row.key);
+  const taught = at < 0 ? rows : rows.slice(0, at);
+  const pool = Array.from(new Set(
+    taught.flatMap(r => (r.kind === 'letter' ? r.words.map(w => w.text) : [])),
+  )).filter(w => !w.includes(SHADDA));
+  return row.words.slice(0, 6).map((word, k) => {
+    const id = `g1-${row.key}-shadda-pick-${k + 1}`;
+    const picks = orderFor(id, pool.length).slice(0, 2).map(i => pool[i]!);
+    const s = shuffled(id, [word, ...picks], 0);
+    return { id, lessonId: row.lessonId, kind: 'shadda-pick' as const, choices: s.choices, answer: s.answer };
+  });
+}
+
 /** Exactly six activities for a row; `rows` is the whole table in teaching order. */
 export function buildActivities(row: Row, rows: readonly Row[]): ArabicActivity[] {
+  if (row.kind === 'shadda') return shaddaActivities(row, rows);
   return row.kind === 'tanween' ? tanweenActivities(row) : letterActivities(row, rows);
 }

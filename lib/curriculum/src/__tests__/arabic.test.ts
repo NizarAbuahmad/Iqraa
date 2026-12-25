@@ -1,17 +1,17 @@
 // lib/curriculum/src/__tests__/arabic.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARABIC_ROWS, ARABIC_ACTIVITIES, ARABIC_LESSONS, activitiesForLesson, bare, type LetterRow } from '../arabic/index.ts';
+import { ARABIC_ROWS, ARABIC_ACTIVITIES, ARABIC_LESSONS, activitiesForLesson, bare, SHADDA, type LetterRow, type ShaddaRow } from '../arabic/index.ts';
 import { findG1ArabicSem1LessonByKbId } from '../catalogs/g1ArabicSem1.ts';
 import { findG1ArabicSem2LessonByKbId } from '../catalogs/g1ArabicSem2.ts';
 
 const letters = ARABIC_ROWS.filter((r): r is LetterRow => r.kind === 'letter');
 const HARAKA = /[ً-ٰٟ]/;
 
-test('35 lessons, 210 activities, ids unique', () => {
-  assert.equal(ARABIC_ROWS.length, 35);
-  assert.equal(ARABIC_ACTIVITIES.length, 210);
-  assert.equal(new Set(ARABIC_ACTIVITIES.map(a => a.id)).size, 210);
+test('36 lessons, 216 activities, ids unique', () => {
+  assert.equal(ARABIC_ROWS.length, 36);
+  assert.equal(ARABIC_ACTIVITIES.length, 216);
+  assert.equal(new Set(ARABIC_ACTIVITIES.map(a => a.id)).size, 216);
 });
 
 test('every lessonId is a real lesson of the Grade 1 Arabic books, in book order', () => {
@@ -24,7 +24,7 @@ test('every lessonId is a real lesson of the Grade 1 Arabic books, in book order
     assert.ok(cur[0]! > last[0]! || (cur[0] === last[0] && cur[1]! > last[1]!), `${r.key} is out of book order`);
     last = cur;
   }
-  assert.equal(ARABIC_LESSONS.length, 35);
+  assert.equal(ARABIC_LESSONS.length, 36);
 });
 
 test('the seven semester 2 letters are rows u6_l3..u6_l9, in book order, with semester 2 lesson ids', () => {
@@ -130,4 +130,13 @@ test('the first lesson (no earlier letter) has no letter-find and still six acti
 test('activitiesForLesson returns the six of a lesson and nothing for an unknown id', () => {
   assert.equal(activitiesForLesson(ARABIC_ROWS[3]!.lessonId).length, 6);
   assert.equal(activitiesForLesson('nope').length, 0);
+});
+
+test('the shadda lesson is u7_l3 of the semester 2 book and its six words each carry a shadda', () => {
+  const row = ARABIC_ROWS.find(r => r.kind === 'shadda')!;
+  assert.equal(row.key, 'u7_l3');
+  assert.ok(row.lessonId.startsWith('kbl-g1-arabic-s2-'));
+  assert.ok(findG1ArabicSem2LessonByKbId(row.lessonId));
+  assert.equal((row as ShaddaRow).words.length, 6);
+  for (const w of (row as ShaddaRow).words) assert.ok(w.includes(SHADDA) && /[ً-ٟ]/.test(w), w);
 });
