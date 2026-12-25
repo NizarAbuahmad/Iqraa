@@ -87,3 +87,16 @@ All inside the existing globs.
 - Lesson objectives exist in `lib/curriculum` (`objectives.test.ts`), but coverage per subject and grade is unchecked; the plan's first task measures it and the free-text fallback covers gaps.
 - Live quality can only be judged with a real key; the owner decides whether to run any live sample, and no run happens without their go-ahead and a cost cap.
 - A sixth method later is one row plus its tests; a new instrument kind also needs a renderer and an export branch.
+
+## Amendments after reading the code (2026-12-25)
+
+These replace the matching lines above where they differ.
+
+- **Fallback lives in the app, not the route.** The API cannot import the mobile package, so it has no offline generator. `POST /generate/assessment-method` validates the reply with `validateSheet` and answers 502 on a bad one; `RemoteAIService` catches that through `generateWithProvenance` and builds the offline sheet. `AiGenerationKind` gains `'assessment-method'`.
+- **No pool, no «بلّغ عن مشكلة» in v1.** The request is always sent `contextSource: 'teacher'` (fail-closed, so `generateContent` never pools it). The report button needs a pooled `variantId`, so the screen has no report button and no `GeneratorResultActions`; it gets its own small row (export, regenerate). The shared pool and reporting can come later.
+- **No Save in v1.** No `MaterialType`, no `GeneratorSaveBar`, no `useFavorite`. Edits stay on the open sheet.
+- **No glyph.** `glyphs.test.ts` and `toolCatalog.test.ts` reject a catalog tool that reuses a glyph, and adding one means editing several pins. The concept `assessment-methods` uses an Ionicons icon only, like `teaching-methods`. Its colour is chosen by running `iconSystem.test.ts`.
+- **Objectives come from `curriculumObjectivesFor(grounding.lesson)`** (`services/kbContext.ts`), the same source the other generator screens feed their prompts. Measured on the catalog: grades 1–6 Arabic, social studies, science and PE, and several creative-arts books, have no objectives at all, so the free-text box is the main path there, not an edge case.
+- **Word output needs its own builder** (`assessmentDocx.ts`, like `quizDocx.ts`); `docxBuild.ts` has no table. The print HTML takes a `PrintStyle` like the quiz, and the screen exposes the black-and-white choice through `usePrintStyle`.
+- **Terminology.** `i18nTerminology.test.ts` only scans the locale tables, so Arabic in the new lib and prompt files is not covered. The lib carries its own test applying the same ban list to its labels and level names; visible UI labels go in `locales/ar.ts` and `en.ts`.
+- **Registration list** for the new lib: root `tsconfig.json` reference, a dependency line in the mobile and api-server `package.json`, a regenerated `pnpm-lock.yaml`, and a step in `.github/workflows/ci.yml`. `pnpm-workspace.yaml`, the Dockerfile, `build.mjs` and Metro need nothing.
