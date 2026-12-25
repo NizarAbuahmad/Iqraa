@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: the yellow team's lobby asks for dark status-bar icons — 2026-12-25
+
+**What.** The known limit of the team-mode entry: on the yellow team's waiting screen in a dark system theme the status-bar
+icons stayed light, on a light fill, because `useLightStatusBar` can only ask for light and "default" is light icons in a dark
+theme. `createBarStyleRequests` now also holds a *dark* request (`requestDark`, hook `useDarkStatusBar`); a light request
+outranks it, so a dark band is never left with dark icons. The player's lobby asks for light icons when the team's label is white
+and for dark ones otherwise (only yellow). No other screen is changed.
+
+**Verified.** `statusBar.test.ts` (the request counter: dark sets `dark-content`, light outranks it and the dark one is still held
+when the light lets go, each release counts once, the hook is a no-op on web, the lobby calls both hooks) and `liveTeams.test.ts`:
+21/21; root typecheck clean. The existing light-request behaviour is unchanged (the old tests pass as they were).
+
+**Not verified.** Not seen on a phone: that the icons really are dark on yellow in a dark theme on Android and iOS, and that
+they return to the system default when the game ends or the child leaves the screen.
+
 ## Skills Corner: captions over the two filter rows — 2026-12-20
 
 **What.** On the Skills Corner shelf the skill chips and the subject chips each start with an «كل» chip, with nothing to say which row filters what; a teacher's first device check read them as one filter. Each row now has a small caption over it: «المهارة» and «المادة» (English: Skill, Subject). Two new keys, `skillsFilterSkill` and `skillsFilterSubject`, in `locales/ar.ts` and `locales/en.ts`; a `FilterLabel` in `app/curriculum/skills/index.tsx`. No change to filtering, state or routes.
