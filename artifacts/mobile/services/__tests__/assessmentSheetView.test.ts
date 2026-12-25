@@ -1,9 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { METHODS } from '@workspace/assessment-methods';
+import { METHODS, validateSheet } from '@workspace/assessment-methods';
 
 import { buildOfflineAssessmentSheet } from '../ai/assessmentOffline.ts';
-import { assessmentExportTitle, assessmentPreviewRows, assessmentSummary } from '../assessmentSheetView.ts';
+import {
+  assessmentExportTitle, assessmentPreviewRows, assessmentPreviewShape, assessmentSummary, chosenObjectives,
+  objectiveChipLabel, withSheetCriterion, withSheetItem,
+} from '../assessmentSheetView.ts';
 
 const sheet = (id: string, ar: boolean) => buildOfflineAssessmentSheet({
   methodId: id as never, subject: 'Mathematics', grade: 'Grade 10', topic: 'T', objectives: ['o'],
@@ -46,4 +49,59 @@ describe('assessmentExportTitle', () => {
       assert.ok(t.length > 0 && t.includes('المشتقة') && t.includes(ar ? m.ar : m.en));
     });
   }
+});
+
+describe('assessmentPreviewShape', () => {
+  for (const m of METHODS) {
+    it(`${m.id}: the fewest items, tagged like a real sheet`, () => {
+      const shape = assessmentPreviewShape(m.id, true);
+      assert.equal(shape.length, m.items.min);
+      assert.equal(shape[0]!.tag, assessmentPreviewRows(sheet(m.id, true), true)[0]!.tag);
+    });
+  }
+  it('an unknown method has no shape', () => assert.deepEqual(assessmentPreviewShape('nope', true), []));
+});
+
+describe('chosenObjectives', () => {
+  const book = ['a', 'b', 'c'];
+  const choose = (options: string[], picked: string[], typed: string) => chosenObjectives(options, new Set(picked), typed, 2, 400);
+  it('a lesson with no objectives uses the typed text alone', () => {
+    assert.deepEqual(choose([], [], '  mine '), ['mine']);
+    assert.deepEqual(choose([], [], '   '), []);
+  });
+  it('book order, then the typed one, cut at the cap', () => {
+    assert.deepEqual(choose(book, ['2', '0'], ''), ['a', 'c']);
+    assert.deepEqual(choose(book, ['1'], 'mine'), ['b', 'mine']);
+    assert.deepEqual(choose(book, ['0', '1'], 'mine'), ['a', 'b']);
+  });
+  it('the same objective typed again is not counted twice, and a stale tick picks nothing', () => {
+    assert.deepEqual(choose(book, ['1'], 'b'), ['b']);
+    assert.deepEqual(choose(book, ['9'], ''), []);
+  });
+});
+
+describe('editing a sheet', () => {
+  it('changes one item or criterion, keeps the sheet valid and leaves the original alone', () => {
+    const before = sheet('oral', true);
+    const copy = structuredClone(before);
+    const item = withSheetItem(before, 1, { text: 'سؤالي' });
+    assert.equal(item.task.items[1]!.text, 'سؤالي');
+    assert.equal(item.task.items[1]!.modelAnswer, before.task.items[1]!.modelAnswer);
+    const crit = withSheetCriterion(item, 0, { text: 'معياري' });
+    assert.equal(crit.instrument.criteria[0]!.text, 'معياري');
+    assert.deepEqual(crit.instrument.criteria[0]!.levels, before.instrument.criteria[0]!.levels);
+    assert.deepEqual(validateSheet(crit), []);
+    assert.deepEqual(before, copy);
+  });
+});
+
+describe('objectives longer than the API takes', () => {
+  const long = `${'كلمة '.repeat(100)}نهاية`;
+  it('are cut at a word for the request, and shorter still on the chip', () => {
+    const [sent] = chosenObjectives([long], new Set(['0']), '', 2, 400);
+    assert.ok(sent!.length <= 400 && sent!.endsWith('كلمة'));
+    const chip = objectiveChipLabel(long);
+    assert.ok(chip.length <= 141 && chip.endsWith('كلمة…'));
+  });
+  it('a normal one is left as it is', () => assert.equal(objectiveChipLabel('أن يحل معادلة'), 'أن يحل معادلة'));
 });

@@ -120,6 +120,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACE.xs,
     paddingHorizontal: SPACE.lg,
+    // Shows only on a label that wraps (a lesson objective); one line still fits inside minHeight.
+    paddingVertical: SPACE.sm,
     borderRadius: RADIUS.pill,
     borderWidth: 1.5,
     // A long label wraps inside the chip instead of running off a narrow screen.

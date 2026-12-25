@@ -42,7 +42,8 @@ export function useGeneratorExport<TResult, TMeta extends GeneratorExportMeta>(c
   getMeta: () => TMeta;
   formatText: (result: TResult, title: string, meta: TMeta, isAr: boolean) => string;
   buildHTML: (result: TResult, title: string, meta: TMeta, isAr: boolean, figures: readonly BookFigureRef[]) => string;
-  buildSlidesHTML: (result: TResult, title: string, meta: TMeta, isAr: boolean, figures: readonly BookFigureRef[]) => string;
+  /** Left out by a tool with no projector version: `handleSlides` then does nothing, and its menu shows no slides row. */
+  buildSlidesHTML?: (result: TResult, title: string, meta: TMeta, isAr: boolean, figures: readonly BookFigureRef[]) => string;
   /** A laid-out Word document. Without it, Word gets `formatText`'s output. */
   buildWord?: (result: TResult, title: string, meta: TMeta, isAr: boolean, docx: typeof import('docx')) => import('docx').Document;
   onError: (key: TranslationKey) => void;
@@ -50,9 +51,10 @@ export function useGeneratorExport<TResult, TMeta extends GeneratorExportMeta>(c
   /**
    * Saves what is on screen to the teacher's files and returns its id (or
    * nothing when there is no result). «مشاركة رابط» saves first, so the link
-   * opens exactly the paper on screen, edits included.
+   * opens exactly the paper on screen, edits included. A tool with no Save
+   * leaves it out and offers `handleShareText` instead of the link.
    */
-  ensureSaved: () => Promise<string | undefined>;
+  ensureSaved?: () => Promise<string | undefined>;
 }) {
   const { result, topic, lessonId, noFigures, lang, getTitle, getMeta, formatText, buildHTML, buildSlidesHTML, buildWord, onError, onCopied, ensureSaved } = config;
   const [loadingPDF, setLoadingPDF] = useState(false);
@@ -76,7 +78,7 @@ export function useGeneratorExport<TResult, TMeta extends GeneratorExportMeta>(c
 
   /** «مشاركة رابط»: save, then share a link a colleague opens as is (spec 2026-11-20-material-share-link). */
   const handleShareLink = useCallback(async () => {
-    if (!result) return;
+    if (!result || !ensureSaved) return;
     let id: string | undefined;
     try {
       id = await ensureSaved();
@@ -127,7 +129,7 @@ export function useGeneratorExport<TResult, TMeta extends GeneratorExportMeta>(c
   }, [result, getTitle, getMeta, formatText, buildWord, isAr, onError]);
 
   const handleSlides = useCallback(async () => {
-    if (!result) return;
+    if (!result || !buildSlidesHTML) return;
     setLoadingSlides(true);
     try {
       const title = getTitle();
