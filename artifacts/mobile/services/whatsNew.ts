@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/skills',
   },
   {
+    id: 'art-room',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtRoomTitle',
+    bodyKey: 'whatsNewArtRoomBody',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'exit-ticket-in-tools',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-21',
