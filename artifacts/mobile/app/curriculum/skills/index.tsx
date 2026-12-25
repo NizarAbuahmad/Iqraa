@@ -74,6 +74,13 @@ function Chip({ label, on, onPress, colors }: { label: string; on: boolean; onPr
   );
 }
 
+/** A caption over a chip row, so the two «كل» chips are not mistaken for one filter. */
+function FilterLabel({ text, colors, align }: { text: string; colors: Colors; align: 'left' | 'right' }) {
+  return (
+    <Text style={[styles.filterLabel, { color: colors.mutedForeground, textAlign: align, fontFamily: 'ReadexPro_500Medium' }]}>{text}</Text>
+  );
+}
+
 export default function SkillsShelfScreen() {
   const colors = useColors();
   const { t, lang, isRTL } = useLanguage();
@@ -86,16 +93,19 @@ export default function SkillsShelfScreen() {
     return s ? (lang === 'ar' ? s.nameAr : s.name) : id;
   };
   const row = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
+  const align = isRTL ? 'right' : 'left';
 
   return (
     <CornerFrame title={t('skillsTitle')} subtitle={t('skillsIntro')}>
-      <View style={[styles.chips, row]}>
+      <FilterLabel text={t('skillsFilterSkill')} colors={colors} align={align} />
+      <View style={[styles.chips, styles.chipsAfterLabel, row]}>
         <Chip colors={colors} label={t('skillsAllSkills')} on={skill === null} onPress={() => setSkill(null)} />
         {SKILL_IDS.map(id => (
           <Chip colors={colors} key={id} label={t(SKILL_LABEL[id])} on={skill === id} onPress={() => setSkill(id)} />
         ))}
       </View>
-      <View style={[styles.chips, row]}>
+      <FilterLabel text={t('skillsFilterSubject')} colors={colors} align={align} />
+      <View style={[styles.chips, styles.chipsAfterLabel, row]}>
         <Chip colors={colors} label={t('skillsAllSubjects')} on={subjectId === null} onPress={() => setSubjectId(null)} />
         {SKILLS_SUBJECT_IDS.map(id => (
           <Chip colors={colors} key={id} label={subjectName(id)} on={subjectId === id} onPress={() => setSubjectId(id)} />
@@ -117,6 +127,8 @@ export default function SkillsShelfScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+  filterLabel: { fontSize: 12, paddingHorizontal: 20, paddingTop: 16 },
+  chipsAfterLabel: { paddingTop: 6 },
   chip: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 999 },
   card: { flexGrow: 1, alignItems: 'center', gap: 12, padding: 16 },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

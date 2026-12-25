@@ -424,6 +424,8 @@ export const ar = {
   skillsIntro: 'أنشطة قصيرة تشغّلها في الحصة، تبني مهارات يحتاجها الطالب في عصر الذكاء الاصطناعي.',
   skillsAllSkills: 'كل المهارات',
   skillsAllSubjects: 'كل المواد',
+  skillsFilterSkill: 'المهارة',
+  skillsFilterSubject: 'المادة',
   skillCheckAi: 'تحقّق من الذكاء الاصطناعي',
   skillAskWell: 'اسأل جيدًا',
   skillHonestAi: 'استخدمه بأمانة',
