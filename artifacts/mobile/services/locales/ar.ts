@@ -283,6 +283,7 @@ export const ar = {
   arabicAskFind: (name: string) => `اختر حرف «${name}»`,
   arabicAskPosition: (name: string) => `أين يقع حرف «${name}» في هذه الكلمة؟`,
   arabicAskWord: (name: string) => `أي كلمة فيها حرف «${name}»؟`,
+  arabicAskShadda: 'اختر الكلمة التي فيها شدّة',
   arabicAskSyllableFatha: 'اختر الحرف الذي عليه فتحة',
   arabicAskSyllableDamma: 'اختر الحرف الذي عليه ضمة',
   arabicAskSyllableKasra: 'اختر الحرف الذي عليه كسرة',

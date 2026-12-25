@@ -264,6 +264,7 @@ export const en = {
   arabicAskFind: (name: string) => `Pick the letter «${name}»`,
   arabicAskPosition: (name: string) => `Where is the letter «${name}» in this word?`,
   arabicAskWord: (name: string) => `Which word has the letter «${name}»?`,
+  arabicAskShadda: 'Pick the word that has a shadda',
   arabicAskSyllableFatha: 'Pick the letter with a fatha',
   arabicAskSyllableDamma: 'Pick the letter with a damma',
   arabicAskSyllableKasra: 'Pick the letter with a kasra',
