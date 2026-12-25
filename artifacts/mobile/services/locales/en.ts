@@ -3795,6 +3795,8 @@ export const en = {
   whatsNewSpeakingActivitiesBody: 'The Activity tool has three new types that build speaking skills: a debate with two teams drawn by lot and a judging panel, a role-play negotiation with secret role cards and a written agreement, and an oral presentation where every student speaks to classmates. The early grades get versions that suit their age.',
   whatsNewLessonLibraryTitle: 'Library resources under every material',
   whatsNewLessonLibraryBody: 'When you make a lesson plan, worksheet, quiz or activity, we now show what the library has for the same lesson underneath it (videos, infographics, ready-made sheets), with a link that opens the lesson in the library.',
+  whatsNewLabLawsTitle: 'Physics formulas in the Lab',
+  whatsNewLabLawsBody: 'The Science Lab now has formula cards for Grade 9 physics (work and power, the lever, fluid pressure, refraction and the critical angle) and for Grade 10 (buoyant force and horizontal range).',
   whatsNewLabGradesTitle: 'The Lab opens on your grade',
   whatsNewLabGradesBody: 'The Science Lab in the Library now opens on your grade, and one tap shows every grade. It also has new earth-science photos and videos for Grade 10, and links to pictures for Grade 5 science lessons.',
   whatsNewDrawnFiguresTitle: 'Graphs and vectors in exam questions',

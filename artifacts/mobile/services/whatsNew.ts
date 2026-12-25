@@ -49,6 +49,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/evaluations',
   },
   {
+    id: 'lab-physics-laws',
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewLabLawsTitle',
+    bodyKey: 'whatsNewLabLawsBody',
+    route: '/curriculum/lab',
+  },
+  {
     id: 'skills-corner-boards',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-25',
