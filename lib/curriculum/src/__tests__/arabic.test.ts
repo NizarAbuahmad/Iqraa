@@ -1,6 +1,7 @@
 // lib/curriculum/src/__tests__/arabic.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { ARABIC_ROWS, ARABIC_ACTIVITIES, ARABIC_LESSONS, activitiesForLesson, bare, SHADDA, type LetterRow, type ShaddaRow } from '../arabic/index.ts';
 import { findG1ArabicSem1LessonByKbId } from '../catalogs/g1ArabicSem1.ts';
 import { findG1ArabicSem2LessonByKbId } from '../catalogs/g1ArabicSem2.ts';
@@ -139,4 +140,32 @@ test('the shadda lesson is u7_l3 of the semester 2 book and its six words each c
   assert.ok(findG1ArabicSem2LessonByKbId(row.lessonId));
   assert.equal((row as ShaddaRow).words.length, 6);
   for (const w of (row as ShaddaRow).words) assert.ok(w.includes(SHADDA) && /[ً-ٟ]/.test(w), w);
+});
+
+const SEM1_LESSON = 'kbl-g1-arabic-s1-';
+const sem1Activities = ARABIC_ACTIVITIES.filter(a => a.lessonId.startsWith(SEM1_LESSON));
+
+test('semester 1 activities offer no semester 2 word', () => {
+  const sem2Words = new Set(
+    letters.filter(r => Number(/^u(\d+)_/.exec(r.key)![1]) >= 6).flatMap(r => r.words.map(w => w.text)),
+  );
+  const sem1Words = new Set(
+    letters.filter(r => Number(/^u(\d+)_/.exec(r.key)![1]) < 6).flatMap(r => r.words.map(w => w.text)),
+  );
+  for (const a of sem1Activities.filter(x => x.kind === 'word-pick')) {
+    for (const c of a.choices) {
+      if (sem1Words.has(c)) continue;
+      assert.ok(!sem2Words.has(c), `${a.id} offers the semester 2 word «${c}»`);
+    }
+  }
+});
+
+test('the 168 semester 1 activities are byte-identical to those reviewed and voiced in slices 1-2', () => {
+  assert.equal(sem1Activities.length, 168);
+  const json = JSON.stringify(sem1Activities.map(a => ({ id: a.id, kind: a.kind, choices: a.choices, answer: a.answer })));
+  // Pins the semester 1 activities as reviewed and voiced in slices 1-2 (hash taken from commit ce773e18).
+  assert.equal(
+    createHash('sha256').update(json).digest('hex'),
+    'a34d00429de8e605a3b43584d7ffae687cb25f13909108ebfed2b860705e8ab3',
+  );
 });

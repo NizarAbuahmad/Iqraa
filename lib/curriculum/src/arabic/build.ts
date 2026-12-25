@@ -58,6 +58,9 @@ function pickDistractors(id: string, cands: Cand[], keyDots: number, need: numbe
   return out;
 }
 
+/** Units 1-5 are semester 1, unit 6 onward semester 2 (a row key is `u<unit>_l<lesson>`). */
+const semesterOf = (key: string): 1 | 2 => (Number(/^u(\d+)_/.exec(key)?.[1] ?? 0) >= 6 ? 2 : 1);
+
 const contextual = (r: LetterRow): string => r.forms.initial ?? r.forms.final;
 
 function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[] {
@@ -96,8 +99,11 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
 
   const letters = [row.glyph, ...(row.alts ?? [])].map(bare);
   const lacksLetter = (w: string): boolean => !letters.some(l => bare(w).includes(l));
+  // Only words of this semester or an earlier one: semester 1 lessons were reviewed and voiced before
+  // semester 2 existed, and must never show a word of a lesson the child has not met.
+  const sem = semesterOf(row.key);
   const pool = Array.from(new Set(
-    rows.filter((r): r is LetterRow => r.kind === 'letter').flatMap(r => r.words.map(w => w.text)),
+    rows.filter((r): r is LetterRow => r.kind === 'letter' && semesterOf(r.key) <= sem).flatMap(r => r.words.map(w => w.text)),
   )).filter(lacksLetter);
 
   let wordsUsed = 0;
