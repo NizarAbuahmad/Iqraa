@@ -46,6 +46,29 @@ the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against 
 Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
 English (`nameEn` only); an Arabic name field would be a later change.
 
+## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
+
+**What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
+type or style preset and no sign of which method they had picked (reported from the live app, 2026-12-25). The
+advisor now sends the method id (`method`) and the goal and length it listed for (`mGoal`, `mMin`) as route params,
+and both generators draw `MethodHandoffCard` above the lesson card: the method's name, its steps, when it does not fit,
+its source, a note that the preset is the closest format and not a script the generated text follows, and the advisor's
+other picks for the same goal and length as «بدّل إلى هذه الطريقة» buttons (`router.replace` to the right generator for
+that method, which may be the other tool).
+
+**Rules.** `methodHandoff` (`services/teachingMethods.ts`) returns the card only while the screen is still set to the
+method's preset: a method meant for the other generator, an unknown id, a changed activity type / lesson style, or two
+styles blended all give null, so the card never describes a method the screen is no longer set to. Alternatives need a
+valid goal and length; without them the card shows the method alone. Display only: nothing the generator builds changed.
+
+**Verified.** `teachingMethods.test.ts` (the id travels; the alternatives equal `suggestMethods` minus the method; null
+cases; both screens import and draw the card; the new strings exist in both languages), typecheck, and the full mobile suite.
+
+**Not verified.** The card was not looked at in a browser or on a device. The wording of the new Arabic and English
+lines has not been read by a teacher. Nothing yet makes the generated activity or plan follow the method's steps: the
+preset only chooses the closest activity type or lesson style (retrieval practice opens the *individual* activity,
+which is an approximation).
+
 ## Skills Corner: boards the class can use (2026-12-25)
 
 The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
