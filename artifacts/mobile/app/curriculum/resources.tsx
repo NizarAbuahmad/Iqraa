@@ -719,7 +719,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
         }]
       : []),
     {
-      key: 'arts', icon: 'musical-notes-outline' as const, title: t('musicTitle'), desc: t('musicEntryHint'), ...cornerTile('arts'),
+      key: 'arts', icon: 'musical-notes-outline' as const, title: t('artsTitle'), desc: t('artsEntryHint'), ...cornerTile('arts'),
       go: () => router.push('/curriculum/arts' as never),
     },
     {
