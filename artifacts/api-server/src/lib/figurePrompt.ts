@@ -45,7 +45,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
+export type FigureKind = "angles" | "shape" | "triangles" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -61,6 +61,8 @@ type FigureBody = {
 // «زاوية / زاويتان» and the plural «الزوايا» (the lesson is «العلاقات بين الزوايا»). The English "angle" must
 // not be the tail of "triangle" or "rectangle", which are shape topics, so a letter before it rules it out.
 const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
+// The Jordanian books say «متطابق الضلعين» for isosceles and «متطابق الأضلاع» for equilateral; «حساب المثلثات» (trigonometry) is not a triangle drawing.
+const TRIANGLES_TOPIC = /تطابق المثلثات|المثلثات المتطابق|مجموع زوايا المثلث|زوايا المثلث|congruent triangles|isosceles|equilateral triangle|angles? (?:of|in) a triangle|triangle angle sum/i;
 const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
 // Lessons whose title carries a shape word that is not a drawable shape: the square OF A NUMBER and the square root (not a square), and
 // volumes and prisms (a solid, which the shape kind cannot draw). They are tested against the real Grade 1-10 titles (`figureTopicKinds.test.ts`).
@@ -118,6 +120,7 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   const kinds: FigureKind[] = [];
   if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
   if (SHAPE_TOPIC.test(topic) && !NOT_SHAPE_TOPIC.test(topic)) kinds.push("shape");
+  if (TRIANGLES_TOPIC.test(topic)) kinds.push("triangles");
   const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
   if (isFirstGrade(grade) || isSecondGrade(grade)) {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
@@ -177,6 +180,7 @@ function clausesByKindAr(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
+    (kinds.includes("triangles") ? `\n${trianglesFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
@@ -188,6 +192,7 @@ function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
+    (kinds.includes("triangles") ? `\n${trianglesFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
@@ -327,6 +332,39 @@ export function shapeFormatAr(): string {
     'الرسم يُعرض على الطالب ويجب ألّا يكشف الإجابة. والعدد المطلوب هو إما الطول الذي تعلّمه "unknown" أو ناتج يُحسب من الأطوال المعطاة (مساحة أو محيط)؛ فلا تكتب قيمة المجهول في نص السؤال ولا في أي وسم. ويجب أن يكون مفتاح الإجابة هذا العدد: قيمة المجهول نفسها إن وُجد مجهول، وإلا فعددًا محسوبًا ليس أحد الأطوال المكتوبة على الرسم. ويجب أن يذكر نص السؤال كل ما يلزم لحله فيكون الرسم للتوضيح فقط. واكتب في الحقل "letter" الحرف x ويُرسم «س»؛ وفي نص السؤال اكتب «س» حيث يرسم الشكل المجهول.',
     'أمثلة:',
     ...SHAPE_EXAMPLES,
+  ].join('\n');
+}
+
+// Congruence, isosceles and angle-sum questions. Each example is one that the gate returns unchanged (trianglesFigurePrompt.test.ts).
+export const TRIANGLES_EXAMPLES = [
+  '{"kind":"triangles","triangles":[{"vertices":["M","L","O"],"angles":{"a":{"unknown":"y"},"b":{"given":63},"c":{"right":true}}}]}',
+  '{"kind":"triangles","triangles":[{"vertices":["A","B","C"],"sides":{"ab":{"ticks":1},"ca":{"ticks":1}},"angles":{"a":{"unknown":"x"},"b":{"given":65},"c":{"arcs":1}}}]}',
+  '{"kind":"triangles","unit":"cm","triangles":[{"vertices":["A","B","C"],"sides":{"ab":{"ticks":1,"given":5},"bc":{"ticks":2},"ca":{"ticks":3,"given":4}}},{"vertices":["D","E","F"],"sides":{"ab":{"ticks":1,"given":5},"bc":{"ticks":2},"ca":{"ticks":3}}}]}',
+];
+
+export function trianglesFormatEn(): string {
+  return [
+    'A question about triangles (congruence, isosceles or equilateral, the angle sum, a right triangle) may carry ONE drawing of one or two labelled triangles, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"triangles","unit": ${UNITS} (only when a side prints a length),"triangles":[{"vertices":[a,b,c],"sides":{...},"angles":{...}}]}: 1 to ${L.maxTriangles} triangles. "vertices" are 3 labels; side "ab" joins the first two, "bc" the last two, "ca" the third and the first; corner "a" is the first vertex, opposite "bc".`,
+    `- "sides": a key "ab", "bc" or "ca" with {"ticks": 1 to ${L.maxMarkCount} (sides with the same number of ticks are equal), "given": a whole length 1 to ${L.maxShapeLen}}; at least one of the two.`,
+    `- "angles": a key "a", "b" or "c" with {"arcs": 1 to ${L.maxMarkCount} (corners with the same number of arcs are equal)} and at most ONE of "right": true (a right angle: use it, never "given": 90), "given": a whole measure 1 to ${L.maxTriangleAngle}, "unknown": one letter or "?".`,
+    'Each triangle is drawn to scale from its marks, so the marks must agree: three angles sum to 180, equal sides (same ticks) have equal opposite angles, equal printed lengths take the same ticks. Contradicting marks drop the drawing. At most one corner in the whole drawing is "unknown", and the marks must decide it (the other two angles known, or fixed by equal arcs or ticks), so the answer is the measure the angle sum gives.',
+    'Name the vertices with Latin capitals, as the textbook does (M, N, O; A, B, C); a label has no digit, is never reused across the two triangles and is never the unknown\'s letter. The drawing is shown to the student and must not give the answer away: never write the unknown\'s value in the stem or a label. Your answer key must be that measure when there is an unknown. State in the question text every given the drawing shows, so the drawing only illustrates.',
+    'Examples:',
+    ...TRIANGLES_EXAMPLES,
+  ].join('\n');
+}
+
+export function trianglesFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن المثلثات (تطابق، متطابق الضلعين أو الأضلاع، مجموع الزوايا، مثلث قائم) رسمًا واحدًا لمثلث أو مثلثين موسومين في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"triangles","unit": ${UNITS} (فقط إذا كتب ضلع طوله),"triangles":[{"vertices":[a,b,c],"sides":{...},"angles":{...}}]}: من 1 إلى ${L.maxTriangles} مثلثات. "vertices" ثلاثة أوسمة؛ الضلع "ab" يصل الأول بالثاني، و"bc" الثاني بالثالث، و"ca" الثالث بالأول؛ والزاوية "a" عند الرأس الأول وتقابل الضلع "bc".`,
+    `- "sides": المفتاح "ab" أو "bc" أو "ca" مع {"ticks": من 1 إلى ${L.maxMarkCount} (الأضلاع التي لها العدد نفسه من العلامات متساوية), "given": طول صحيح من 1 إلى ${L.maxShapeLen}}؛ وواحد منهما على الأقل.`,
+    `- "angles": المفتاح "a" أو "b" أو "c" مع {"arcs": من 1 إلى ${L.maxMarkCount} (الزوايا التي لها العدد نفسه من الأقواس متساوية)} وواحد على الأكثر من: "right": true (زاوية قائمة: استعمله ولا تكتب "given": 90)، أو "given": قياس صحيح من 1 إلى ${L.maxTriangleAngle}، أو "unknown": حرف واحد أو "?".`,
+    'يُرسم كل مثلث بمقياس رسم من علاماته، فيجب أن تتفق العلامات: مجموع الزوايا الثلاث 180، والأضلاع المتساوية (العدد نفسه من العلامات) تقابلها زوايا متساوية، والأطوال المكتوبة المتساوية تأخذ العدد نفسه من العلامات. والعلامات المتناقضة يُحذف بها الرسم. زاوية واحدة على الأكثر في الرسم كله "unknown"، ويجب أن تحدّدها العلامات (الزاويتان الأخريان معلومتان أو مثبتتان بأقواس أو علامات متساوية)، فيكون الجواب القياس الذي يعطيه مجموع الزوايا.',
+    'سمِّ الرؤوس بحروف لاتينية كبيرة كما في الكتاب المدرسي (M, N, O؛ A, B, C)؛ والوسم بلا رقم ولا يتكرر بين المثلثين ولا يكون حرف المجهول. والرسم يُعرض على الطالب ويجب ألّا يكشف الإجابة: فلا تكتب قيمة المجهول في نص السؤال ولا في أي وسم، ويكون مفتاح الإجابة ذلك القياس إن وُجد مجهول. واذكر في نص السؤال كل معطى يظهر في الرسم فيكون الرسم للتوضيح فقط.',
+    'أمثلة:',
+    ...TRIANGLES_EXAMPLES,
   ].join('\n');
 }
 

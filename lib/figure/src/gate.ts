@@ -10,6 +10,7 @@
 import { compileExpression } from './expression.ts';
 import { resolveAngles } from './angles.ts';
 import { resolveShape } from './shape.ts';
+import { resolveTriangles } from './triangles.ts';
 import { resolveNumberLine } from './numberLine.ts';
 import { resolveCounters } from './counters.ts';
 import { resolveChart } from './chart.ts';
@@ -149,6 +150,7 @@ export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Fi
       : raw['kind'] === 'vectors' ? resolveVectors(raw)
         : raw['kind'] === 'angles' ? resolveAngles(raw, opts)
           : raw['kind'] === 'shape' ? resolveShape(raw)
+            : raw['kind'] === 'triangles' ? resolveTriangles(raw)
             : raw['kind'] === 'number-line' ? resolveNumberLine(raw)
               : raw['kind'] === 'counters' ? resolveCounters(raw)
                 : raw['kind'] === 'chart' ? resolveChart(raw)
