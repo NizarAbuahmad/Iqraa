@@ -10,6 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Marketing: six social posts for 27 Dec – 7 Jan — 2026-12-25
+
+**What changed.** `marketing/social/2027-01/`: 22 images (four carousels, two single images), Arabic captions with alt text,
+a posting order and a source table. No app or API code.
+
+**Verified.** Every image was rendered with Chromium and looked at; a script found no text past its frame.
+**Not verified.** Only the PNAS abstract was read at its source; the other figures come from search summaries (the
+README lists each one). Nothing was published or scheduled.
+
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
