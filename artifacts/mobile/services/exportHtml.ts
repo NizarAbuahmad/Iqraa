@@ -38,6 +38,7 @@ import { blankLine, hasOwnBlanks, optionColumns, unattachedFigures, worksheetIns
 import { displayObjective } from './objectiveDisplay.ts';
 import { COMPETENCY_LABELS, SKILL_KEYS, type LevelName, type StudentReport } from '@workspace/student-report';
 import { LEVEL_LABEL } from './exportText.ts';
+import { CHECK_LABELS, LEVELS, methodRow, usesLevels, type AssessmentSheet } from '@workspace/assessment-methods';
 import { toArabicDigits } from './labFormat.ts';
 import {
   cellLabel,
@@ -82,6 +83,7 @@ export const DOC_ACCENT = {
   worksheet: CONCEPTS.worksheet.color,
   quiz: CONCEPTS.quiz.color,
   activity: CONCEPTS.activity.color,
+  'assessment-methods': CONCEPTS['assessment-methods'].color,
 } as const;
 
 /** Where the name-and-date block gets its rule, and every section its tint. */
@@ -308,6 +310,15 @@ function htmlBase(
     .marks-table th { background: #f3f4f6; font-weight: 700; color: #374151; }
     .marks-score { white-space: nowrap; }
     .marks-total td { font-weight: 700; }
+    /* Assessment sheets: the instrument fills the page, an empty cell is a place to tick, and a model answer is set apart
+       by its label and a rule, never by colour alone (a school copier prints grey). */
+    .am-table { width: 100%; }
+    .am-table th { text-align: center; }
+    .am-table th:first-child { text-align: start; }
+    .am-table td.am-tick { height: 26px; min-width: 56px; }
+    .am-table td { vertical-align: top; }
+    .am-answer { margin-top: 3px; padding-inline-start: 8px; border-inline-start: 2px solid #6b7280; font-size: 11.5px; color: #374151; }
+    .am-answer b { color: #111827; }
     /* A tinted callout for the one line that matters most on the page. */
     .callout {
       background: ${accent}0F; border-radius: 8px; padding: 12px 14px;
@@ -863,6 +874,65 @@ export function buildActivityHTML(
     ${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'activity');
+}
+
+/**
+ * An assessment-method sheet: the task (numbered), then the instrument the
+ * teacher records on. Lives here, not in `assessmentExport.ts`, because the
+ * print stylesheet and `htmlBase` are module-private.
+ *
+ * The instrument is a `marks-table`, so the `ink` style already borders it.
+ * Level columns are told apart by their written names, never by colour, and a
+ * model answer by its label and a rule — both survive a black-and-white copier.
+ */
+export function buildAssessmentHTML(
+  sheet: AssessmentSheet,
+  title: string,
+  meta: { subject: string; grade: string },
+  isAr: boolean,
+  style: PrintStyle = 'colour',
+): string {
+  const L = (ar: string, en: string) => isAr ? ar : en;
+  const row = methodRow(sheet.methodId);
+  const kind = sheet.instrument.kind;
+  const A = DOC_ACCENT['assessment-methods'];
+  const section = (label: string, icon: string, body: string) =>
+    `<div class="section">${sectionBand(label, icon, A, isAr)}${body}</div>`;
+
+  const items = sheet.task.items.map(it =>
+    `<li>${esc(it.text)}${it.modelAnswer && kind !== 'answer-key'
+      ?`<div class="am-answer"><b>${L('الإجابة النموذجية', 'Model answer')}:</b> ${esc(it.modelAnswer)}</div>`
+      : ''}</li>`).join('');
+  const task = `<div class="doc-meta">${esc(sheet.task.teacherNote)}</div><ol>${items}</ol>`;
+
+  let instrument: string;
+  if (kind === 'answer-key') {
+    const key = sheet.task.items.map((it, i) =>
+      `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span><b>${L('الإجابة النموذجية', 'Model answer')}:</b> ${esc(it.modelAnswer ?? '')}</span></div>`).join('');
+    instrument = key
+      + (sheet.instrument.reteach ? `<div class="callout">${esc(sheet.instrument.reteach)}</div>` : '');
+  } else {
+    const heads = usesLevels(kind)
+      ? LEVELS.map(l => isAr ? l.ar : l.en)
+      : [...CHECK_LABELS[isAr ? 'ar' : 'en']];
+    const body = sheet.instrument.criteria.map(c => {
+      const cells = heads.map((_, i) => {
+        const d = usesLevels(kind) ? c.levels?.[i] : undefined;
+        return d ? `<td>${esc(d)}</td>` : '<td class="am-tick"></td>';
+      }).join('');
+      return `<tr><td>${esc(c.text)}</td>${cells}</tr>`;
+    }).join('');
+    instrument = `<table class="marks-table am-table"><thead><tr><th>${L('المعيار', 'Criterion')}</th>`
+      + `${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  const content = `
+    <div class="doc-title">${esc(title)}</div>
+    <div class="doc-meta">${esc(meta.subject)} • ${esc(meta.grade)}</div>
+    ${section(isAr ? row?.taskHeadingAr ?? sheet.task.title : row?.taskHeadingEn ?? sheet.task.title, '📝', task)}
+    ${section(isAr ? row?.instrumentHeadingAr ?? '' : row?.instrumentHeadingEn ?? '', '📋', instrument)}
+  `;
+  return htmlBase(content, isAr, title, 'assessment-methods', style);
 }
 
 // ─── Slides HTML (lesson plan) ────────────────────────────────────────────────

@@ -382,10 +382,12 @@ test('the material text colours on the dark card are at least 7:1', () => {
 
 test('a printed or projected document wears the same colour as its material in «موادي»', () => {
   for (const kind of Object.keys(DOC_ACCENT) as (keyof typeof DOC_ACCENT)[]) {
-    assert.equal(DOC_ACCENT[kind], MATERIAL_FILL[kind], `${kind}: printed and in-app colours differ`);
+    // An assessment sheet is not a «موادي» material; it wears its concept's colour.
+    const expected = kind === 'assessment-methods' ? CONCEPTS['assessment-methods'].color : MATERIAL_FILL[kind];
+    assert.equal(DOC_ACCENT[kind], expected, `${kind}: printed and in-app colours differ`);
     assert.equal(amberProblem(DOC_ACCENT[kind]), null, kind);
   }
-  assert.deepEqual(Object.keys(DOC_ACCENT).sort(), ['activity', 'lesson', 'quiz', 'worksheet']);
+  assert.deepEqual(Object.keys(DOC_ACCENT).sort(), ['activity', 'assessment-methods', 'lesson', 'quiz', 'worksheet']);
 });
 
 test('the dormant continue-card typeColor follows CONCEPTS too, and none of it is amber', () => {

@@ -54,6 +54,10 @@ export {
   type BookFigureRef,
 } from './exportHtml.ts';
 
+export { buildAssessmentHTML, formatAssessmentText } from './assessmentExport.ts';
+export { buildAssessmentDocx } from './assessmentDocx.ts';
+export { assessmentExportTitle, assessmentPreviewRows, assessmentSummary } from './assessmentSheetView.ts';
+
 // ─── Clipboard ────────────────────────────────────────────────────────────────
 
 export async function copyToClipboard(text: string): Promise<void> {
