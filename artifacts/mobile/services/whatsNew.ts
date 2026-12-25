@@ -68,7 +68,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'solve-graphically-plane',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-22',
+    date: '2026-12-25',
     roles: ['teacher'],
     titleKey: 'whatsNewSolvePlaneTitle',
     bodyKey: 'whatsNewSolvePlaneBody',
