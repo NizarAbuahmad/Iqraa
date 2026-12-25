@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'skills-corner-boards',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsBoardTitle',
+    bodyKey: 'whatsNewSkillsBoardBody',
+    route: '/curriculum/skills',
+  },
+  {
     id: 'art-room',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-25',
