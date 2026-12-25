@@ -1,10 +1,15 @@
 // The Grade 1 semester 1 letter table, in book order. Hand-written: every word is
 // fully vowelled and each carries the position of the lesson's letter in it.
 import { g1ArabicSem1LessonKbId } from '../catalogs/g1ArabicSem1.ts';
+import { g1ArabicSem2LessonKbId } from '../catalogs/g1ArabicSem2.ts';
 import { buildActivities } from './build.ts';
 import type { ArabicActivity, LetterRow, Pos, Row, TanweenMark, TanweenRow, Word } from './types.ts';
 
 type Forms = LetterRow['forms'];
+
+/** Units 1-5 are the semester 1 book, units 6-10 the semester 2 book. */
+const lessonKbId = (key: string): string =>
+  Number(/^u(\d+)_/.exec(key)![1]) >= 6 ? g1ArabicSem2LessonKbId(key) : g1ArabicSem1LessonKbId(key);
 
 const W = (spec: string): Word[] =>
   spec.split(' ').map(s => {
@@ -16,7 +21,7 @@ function L(
   key: string, glyph: string, name: string, forms: Forms, words: string, syllables: boolean, alts?: string[],
 ): LetterRow {
   return {
-    kind: 'letter', key, lessonId: g1ArabicSem1LessonKbId(key), glyph, name, forms, words: W(words), syllables,
+    kind: 'letter', key, lessonId: lessonKbId(key), glyph, name, forms, words: W(words), syllables,
     ...(alts ? { alts } : {}),
   };
 }
@@ -24,7 +29,7 @@ function L(
 const STEMS = ['كِتَاب', 'قَلَم', 'وَلَد', 'بَاب', 'بَيْت', 'نَهْر'];
 
 function T(key: string, name: string, mark: TanweenMark): TanweenRow {
-  return { kind: 'tanween', key, lessonId: g1ArabicSem1LessonKbId(key), name, mark, stems: [...STEMS] };
+  return { kind: 'tanween', key, lessonId: lessonKbId(key), name, mark, stems: [...STEMS] };
 }
 
 export const ARABIC_ROWS: readonly Row[] = [
@@ -56,6 +61,13 @@ export const ARABIC_ROWS: readonly Row[] = [
   L('u5_l5', 'ك', 'الكاف', { isolated: 'ك', initial: 'كـ', medial: 'ـكـ', final: 'ـك' }, 'كِتَابٌ:initial مَكْتَبٌ:medial سَمَكٌ:final', true),
   L('u5_l6', 'و', 'الواو', { isolated: 'و', final: 'ـو' }, 'وَلَدٌ:initial دَوْرٌ:medial دَلْوٌ:final', false),
   L('u5_l7', 'ي', 'الياء', { isolated: 'ي', initial: 'يـ', medial: 'ـيـ', final: 'ـي' }, 'يَمَامَةٌ:initial بَيْتٌ:medial ظَبْيٌ:final', false),
+  L('u6_l3', 'خ', 'الخاء', { isolated: 'خ', initial: 'خـ', medial: 'ـخـ', final: 'ـخ' }, 'خُبْزٌ:initial نَخْلَةٌ:medial أَخٌ:final', true),
+  L('u6_l4', 'ذ', 'الذال', { isolated: 'ذ', final: 'ـذ' }, 'ذَهَبٌ:initial حِذَاءٌ:medial أُسْتَاذٌ:final', true),
+  L('u6_l5', 'غ', 'الغين', { isolated: 'غ', initial: 'غـ', medial: 'ـغـ', final: 'ـغ' }, 'غَابَةٌ:initial بَغْلٌ:medial فَرَاغٌ:final', true),
+  L('u6_l6', 'ث', 'الثاء', { isolated: 'ث', initial: 'ثـ', medial: 'ـثـ', final: 'ـث' }, 'ثَوْبٌ:initial كَثِيرٌ:medial حَدِيثٌ:final', true),
+  L('u6_l7', 'ه', 'الهاء', { isolated: 'ه', initial: 'هـ', medial: 'ـهـ', final: 'ـه' }, 'هِلَالٌ:initial نَهْرٌ:medial وَجْهٌ:final', true),
+  L('u6_l8', 'ظ', 'الظاء', { isolated: 'ظ', initial: 'ظـ', medial: 'ـظـ', final: 'ـظ' }, 'ظَبْيٌ:initial عَظْمٌ:medial لَفْظٌ:final', true),
+  L('u6_l9', 'ء', 'الهمزة', { isolated: 'ء', final: 'ء' }, 'سَمَاءٌ:final جُزْءٌ:final رَئِيسٌ:medial سُؤَالٌ:medial', false, ['ؤ', 'ئ']),
 ];
 
 export const ARABIC_ACTIVITIES: readonly ArabicActivity[] = ARABIC_ROWS.flatMap(r => buildActivities(r, ARABIC_ROWS));
