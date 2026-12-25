@@ -95,6 +95,20 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
 
+# Lesson films: self-contained pages in public/lessons/, framed by the app itself.
+#
+# The /* block above forbids being framed and allows script only from 'self'.
+# Both are right for the app and wrong for a film the lesson screen embeds, so
+# this block detaches the two and states its own. The script policy stays as
+# strict as the app's (own origin only, no inline script: the film's code is
+# app.js and its Three.js is vendored as three.min.js, not loaded from a CDN),
+# and only the app's own origin may frame it. noindex from /* still applies.
+/lessons/*
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
 # Cache the content-hashed assets forever.
 #
 # Cloudflare Pages defaults everything it serves to

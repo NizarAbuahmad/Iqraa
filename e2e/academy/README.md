@@ -50,6 +50,12 @@ cd e2e
 node --import ../artifacts/mobile/scripts/registerTestAlias.mjs --experimental-strip-types academy/record.mjs all
 ```
 
+**Voiceover.** If `voice/<id>.mp3` and `voice/<id>.json` exist for a lesson, step 4 holds each
+scene for its narration and mixes it into the video; with no voice file the lesson is silent.
+The json holds one `[start, end]` pair (seconds into the mp3) per scene, so its length must equal
+the scene count. The narration is an ElevenLabs generation of the scene captions, so regenerating
+one costs credits: change a caption and the cuts, not just the mp3.
+
 **5. Publish into a Site_Iqra checkout** (it must contain `DESIGN.md`):
 
 ```bash

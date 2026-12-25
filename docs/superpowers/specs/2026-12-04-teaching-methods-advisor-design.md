@@ -155,13 +155,15 @@ Mobile only, no schema, no API: a merge deploys the web bundle and publishes to 
 
 ## Known limits
 
-- Three methods are a narrow library, not the whole of pedagogy. A goal's fit scores are our judgement, written
+- Five methods are a narrow library, not the whole of pedagogy. A goal's fit scores are our judgement, written
   down and testable, not measured.
-- **Three candidate methods were cut on 2026-12-04** because their sources could not be confirmed on an
-  authoritative page from this environment (the publisher sites for the first two answered HTTP 403 and ERIC
-  holds no record): worked example (Sweller & Cooper, 1985), retrieval practice (Dunlosky et al., 2013) and
-  think-pair-share (Lyman, 1981; no primary record found, and secondary pages disagree on title and year).
-  They are to be restored when their sources are verified. Until then there is no method for 10–15 minute
-  sessions, which is why the length options are 25 and 45 minutes.
+- **Two of the three methods cut on 2026-12-04 were restored on 2026-12-13**, once Crossref (api.crossref.org)
+  confirmed their records: worked examples (Sweller & Cooper, 1985, *Cognition and Instruction* 2(1), 59-89,
+  DOI 10.1207/s1532690xci0201_3) and retrieval practice, now cited as Roediger & Karpicke (2006), *Psychological
+  Science* 17(3), 249-255, DOI 10.1111/j.1467-9280.2006.01693.x (not Dunlosky et al., 2013, which was not
+  checked). Only these two hold a 15-minute session, so the length options are 15, 25 and 45 and a 15-minute list
+  can be one method long.
+- **Think-pair-share (Lyman, 1981) stays cut**: Crossref holds only 2021 and 2023 book chapters by Lyman, not the
+  original, and secondary pages disagree on title and year.
 - The tool recommends by goal and length only; it does not know the class. Said plainly on the screen.
 - Progress, favourites and "which method I used" are not stored.

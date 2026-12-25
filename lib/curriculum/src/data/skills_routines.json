@@ -4,6 +4,7 @@
       "id": "find-ai-mistake",
       "skill": "check-ai",
       "minutes": 10,
+      "timerSeconds": 120,
       "group": "pairs",
       "titleAr": "اكتشف خطأ الذكاء الاصطناعي",
       "titleEn": "Find the AI's mistake",
@@ -14,13 +15,13 @@
       "stepsAr": [
         "سأعرض المسألة والحل على اللوح، وأقرأ المسألة مع الطلاب.",
         "سأطلب من كل زوج أن يفحص الخطوات واحدة واحدة، ويضع إشارة عند الخطوة الخاطئة.",
-        "سأسأل زوجين أو ثلاثة: أيّ خطوة؟ ولماذا؟",
+        "سأسأل زوجين أو ثلاثة: أيّ خطوة؟ ولماذا؟ ثم ألمس على الشاشة الخطوة التي اختاروها.",
         "سأُظهر الإجابة، ثم نصحح الخطوة معًا ونكمل الحل."
       ],
       "stepsEn": [
         "I will put the problem and solution on the board and read the problem with the class.",
         "I will ask each pair to check the steps one by one and mark the wrong step.",
-        "I will ask two or three pairs: which step, and why?",
+        "I will ask two or three pairs: which step? Why? Then I will tap the step they chose on the screen.",
         "I will show the answer, then we fix the step together and finish the solution."
       ],
       "sayAr": [
@@ -49,7 +50,7 @@
           "promptEn": "Solve: 2^(x+1) = 32",
           "aiSolution": {
             "stepsAr": [
-              "نكتب 32 قوةً للأساس 2: 32 = 2^5",
+              "نكتب العدد 32 قوةً للأساس 2 فيكون 32 = 2^5",
               "إذن: 2^(x+1) = 2^5",
               "الأساسان متساويان، فالأسّان متساويان: x + 1 = 5",
               "إذن: x = 6"
@@ -75,7 +76,7 @@
           "aiSolution": {
             "stepsAr": [
               "نشتق: f'(x) = 3x^2 - 4",
-              "نعوّض x = 2: f'(2) = 3(2)^2 - 4",
+              "نعوّض x = 2 فنجد f'(2) = 3(2)^2 - 4",
               "نحسب: f'(2) = 36 - 4",
               "إذن: f'(2) = 32"
             ],
@@ -89,7 +90,7 @@
             "fixAr": "f'(2) = 3(4) - 4 = 12 - 4",
             "fixEn": "f'(2) = 3(4) - 4 = 12 - 4"
           },
-          "answerAr": "الخطأ في الخطوة الثالثة: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة الرابعة خاطئة لأنها بُنيت على الخطوة الثالثة. الجواب الصحيح f'(2) = 8",
+          "answerAr": "الخطأ في الخطوة الثالثة: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب، أي 3(2)^2 = 3 × 4 = 12\nوالخطوة الرابعة خاطئة لأنها بُنيت على الخطوة الثالثة. الجواب الصحيح f'(2) = 8",
           "answerEn": "The mistake is in step 3: it squared 3 × 2 instead of squaring 2 alone. Powers come before multiplication: 3(2)^2 = 3 × 4 = 12. Step 4 is wrong because it builds on step 3. The answer is f'(2) = 8."
         },
         {
@@ -148,6 +149,7 @@
       "id": "does-it-make-sense",
       "skill": "check-ai",
       "minutes": 8,
+      "timerSeconds": 60,
       "group": "individual",
       "titleAr": "هل الجواب معقول؟",
       "titleEn": "Does the answer make sense?",
@@ -158,13 +160,13 @@
       "stepsAr": [
         "سأعرض السؤال وجواب الذكاء الاصطناعي دون الحل.",
         "سأمنح الطلاب دقيقة ليقدّروا الجواب بلا آلة حاسبة: أكبر أم أصغر؟ وبأي وحدة؟",
-        "سأسأل: هل الجواب المعروض معقول؟ ولماذا؟",
+        "سيصوّت الطلاب برفع الأيدي وأسجّل العدد على الشاشة: معقول أم غير معقول؟ ثم أسأل: لماذا؟",
         "سأُظهر الإجابة، ونقارن التقدير بالحساب الصحيح."
       ],
       "stepsEn": [
         "I will show the question and the AI's answer, without the working.",
         "I will give students a minute to estimate without a calculator: bigger or smaller, and in what unit?",
-        "I will ask: does the answer shown make sense, and why?",
+        "Students will vote by show of hands and I will tap in the counts: does it make sense or not? Then I will ask: why?",
         "I will show the answer, and we compare the estimate with the correct calculation."
       ],
       "sayAr": [
@@ -192,15 +194,87 @@
           "promptAr": "مثلث فيه ضلعان طولاهما 6 سم و8 سم، والزاوية بينهما 30°. قال الذكاء الاصطناعي إن مساحته 48 سم². هل هذا معقول؟",
           "promptEn": "A triangle has two sides of 6 cm and 8 cm with a 30° angle between them. An AI said its area is 48 cm². Does that make sense?",
           "answerAr": "غير معقول. أكبر مساحة ممكنة لضلعين طولاهما 6 و8 تكون حين تكون الزاوية بينهما قائمة: (1/2) × 6 × 8 = 24 سم². المساحة الصحيحة: (1/2) × 6 × 8 × sin 30° = 12 سم²",
-          "answerEn": "No. The largest possible area for sides 6 and 8 is when the angle between them is a right angle: (1/2) × 6 × 8 = 24 cm². The correct area is (1/2) × 6 × 8 × sin 30° = 12 cm²."
+          "answerEn": "No. The largest possible area for sides 6 and 8 is when the angle between them is a right angle: (1/2) × 6 × 8 = 24 cm². The correct area is (1/2) × 6 × 8 × sin 30° = 12 cm².",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "معقول",
+                "en": "Makes sense"
+              },
+              {
+                "ar": "غير معقول",
+                "en": "Doesn't make sense"
+              }
+            ],
+            "answer": 1
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u4_l2",
           "subjectId": "chemistry",
           "promptAr": "الكتلة المولية لكلوريد الصوديوم NaCl تساوي 58.5 غ/مول. قال الذكاء الاصطناعي إن كتلة 0.5 مول منه تساوي 117 غ. هل هذا معقول؟",
           "promptEn": "The molar mass of sodium chloride, NaCl, is 58.5 g/mol. An AI said 0.5 mol of it has a mass of 117 g. Does that make sense?",
-          "answerAr": "غير معقول. نصف مول كتلته أقل من كتلة مول كامل (58.5 غ). الصحيح: 0.5 × 58.5 = 29.25 غ الجواب المعروض ضرب في 2 بدل أن يضرب في 0.5.",
-          "answerEn": "No. Half a mole must weigh less than a whole mole (58.5 g). The correct mass is 0.5 × 58.5 = 29.25 g. The answer shown multiplied by 2 instead of by 0.5."
+          "answerAr": "غير معقول. نصف مول كتلته أقل من كتلة مول كامل (58.5 غ). الجواب المعروض ضرب في 2 بدل أن يضرب في 0.5. الصحيح: 0.5 × 58.5 = 29.25 غ",
+          "answerEn": "No. Half a mole must weigh less than a whole mole (58.5 g). The correct mass is 0.5 × 58.5 = 29.25 g. The answer shown multiplied by 2 instead of by 0.5.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "معقول",
+                "en": "Makes sense"
+              },
+              {
+                "ar": "غير معقول",
+                "en": "Doesn't make sense"
+              }
+            ],
+            "answer": 1
+          }
+        },
+        {
+          "lessonId": "kbl-math-s1-nccd-u4_l3",
+          "subjectId": "mathematics",
+          "promptAr": "مثلث فيه ضلعان طولاهما 5 سم و7 سم، والزاوية بينهما 60°. قال الذكاء الاصطناعي إن طول الضلع الثالث 6.2 سم تقريبًا. هل هذا معقول؟",
+          "promptEn": "A triangle has two sides of 5 cm and 7 cm with a 60° angle between them. An AI said the third side is about 6.2 cm. Does that make sense?",
+          "answerAr": "معقول. لو كانت الزاوية قائمة لكان الضلع الثالث 8.6 سم تقريبًا، والزاوية هنا أصغر، فالضلع أقصر. وبقانون جيب التمام: مربع الضلع يساوي 39، فطوله 6.2 سم تقريبًا.",
+          "answerEn": "Yes. With a right angle the third side would be about 8.6 cm; this angle is smaller, so the side is shorter. By the law of cosines, the side squared = 25 + 49 - 35 = 39, so it is about 6.2 cm.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "معقول",
+                "en": "Makes sense"
+              },
+              {
+                "ar": "غير معقول",
+                "en": "Doesn't make sense"
+              }
+            ],
+            "answer": 0
+          }
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l2",
+          "subjectId": "chemistry",
+          "promptAr": "الكتلة المولية للماء 18 غ/مول. قال الذكاء الاصطناعي إن 9 غ من الماء تساوي 0.5 مول. هل هذا معقول؟",
+          "promptEn": "The molar mass of water is 18 g/mol. An AI said 9 g of water is 0.5 mol. Does that make sense?",
+          "answerAr": "معقول. 9 غ نصف كتلة المول الواحد، فعدد المولات نصف مول: 9 ÷ 18 = 0.5",
+          "answerEn": "Yes. 9 g is half the mass of one mole, so it is half a mole: 9 ÷ 18 = 0.5.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "معقول",
+                "en": "Makes sense"
+              },
+              {
+                "ar": "غير معقول",
+                "en": "Doesn't make sense"
+              }
+            ],
+            "answer": 0
+          }
         }
       ]
     },
@@ -208,6 +282,7 @@
       "id": "vague-to-clear",
       "skill": "ask-well",
       "minutes": 10,
+      "timerSeconds": 180,
       "group": "pairs",
       "titleAr": "من سؤال غامض إلى سؤال واضح",
       "titleEn": "From a vague question to a clear one",
@@ -251,16 +326,50 @@
           "subjectId": "mathematics",
           "promptAr": "السؤال الغامض: «اشرح لي قانون جيب التمام.»",
           "promptEn": "The vague question: “Explain the law of cosines.”",
-          "answerAr": "نموذج: «أنا طالب في الصف العاشر. اشرح لي متى أستخدم قانون جيب التمام لإيجاد ضلع في مثلث أعرف فيه ضلعين والزاوية بينهما، بمثال محلول خطوة بخطوة، ثم أعطني مسألة مشابهة أحلها بنفسي دون أن تعطيني حلها.»",
-          "answerEn": "Model: “I am a grade 10 student. Explain when I use the law of cosines to find a side of a triangle when I know two sides and the angle between them, with one example worked step by step. Then give me a similar problem to solve myself, without its solution.”"
+          "answerAr": "نموذج لسؤال واضح، جزءًا جزءًا:",
+          "answerEn": "A model clear question, part by part:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "المستوى: «أنا طالب في الصف العاشر.»",
+                "en": "Level: “I am a grade 10 student.”"
+              },
+              {
+                "ar": "المطلوب: «اشرح لي متى أستخدم قانون جيب التمام لإيجاد ضلع في مثلث أعرف فيه ضلعين والزاوية بينهما.»",
+                "en": "Request: “Explain when I use the law of cosines to find a side of a triangle when I know two sides and the angle between them.”"
+              },
+              {
+                "ar": "شكل الإجابة: «بمثال محلول خطوة بخطوة، ثم أعطني مسألة مشابهة أحلها بنفسي دون أن تعطيني حلها.»",
+                "en": "Form of the answer: “Use one example worked step by step. Then give me a similar problem to solve myself, without its solution.”"
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u5_l1",
           "subjectId": "chemistry",
           "promptAr": "السؤال الغامض: «ما هو التفاعل الماص؟»",
           "promptEn": "The vague question: “What is an endothermic reaction?”",
-          "answerAr": "نموذج: «أنا طالب في الصف العاشر أدرس تغيرات الطاقة في التفاعلات الكيميائية. ما الفرق بين التفاعل الماص للحرارة والتفاعل الطارد لها؟ أعطني مثالًا من الحياة اليومية لكل منهما، وسؤالين أختبر بهما فهمي.»",
-          "answerEn": "Model: “I am a grade 10 student learning about energy changes in chemical reactions. What is the difference between an endothermic and an exothermic reaction? Give me an everyday example of each, and two questions to test my understanding.”"
+          "answerAr": "نموذج لسؤال واضح، جزءًا جزءًا:",
+          "answerEn": "A model clear question, part by part:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "المستوى: «أنا طالب في الصف العاشر أدرس تغيرات الطاقة في التفاعلات الكيميائية.»",
+                "en": "Level: “I am a grade 10 student learning about energy changes in chemical reactions.”"
+              },
+              {
+                "ar": "المطلوب: «ما الفرق بين التفاعل الماص للحرارة والتفاعل الطارد لها؟»",
+                "en": "Request: “What is the difference between an endothermic and an exothermic reaction?”"
+              },
+              {
+                "ar": "شكل الإجابة: «أعطني مثالًا من الحياة اليومية لكل منهما، وسؤالين أختبر بهما فهمي.»",
+                "en": "Form of the answer: “Give me an everyday example of each, and two questions to test my understanding.”"
+              }
+            ]
+          }
         }
       ]
     },
@@ -268,6 +377,7 @@
       "id": "five-questions",
       "skill": "ask-well",
       "minutes": 10,
+      "timerSeconds": 180,
       "group": "groups",
       "titleAr": "اسأل خمسة أسئلة",
       "titleEn": "Ask five questions",
@@ -311,16 +421,68 @@
           "subjectId": "mathematics",
           "promptAr": "لوحة انتشار تربط عدد ساعات الدراسة بعلامة الاختبار لعشرين طالبًا. النقاط تتجه إلى الأعلى عمومًا، وفيها طالب درس ساعة واحدة وحصل على علامة عالية.",
           "promptEn": "A scatter plot links hours of study to test marks for twenty students. The points generally rise, and one student studied for one hour and got a high mark.",
-          "answerAr": "أمثلة على أسئلة قوية: هل تعني العلاقة أن الدراسة هي سبب ارتفاع العلامة؟ ما الذي يفسر الطالب الذي درس قليلًا وحصل على علامة عالية؟ هل تستمر العلاقة لو درس طالب 10 ساعات يوميًا؟ كيف جُمعت البيانات؟ هل عشرون طالبًا عدد كافٍ لنستنتج؟",
-          "answerEn": "Strong questions, for example: does the pattern mean studying causes higher marks? What explains the student who studied little and scored high? Would the pattern hold if someone studied 10 hours a day? How was the data collected? Are twenty students enough to conclude anything?"
+          "answerAr": "أمثلة على أسئلة قوية:",
+          "answerEn": "Strong questions, for example:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "هل تعني العلاقة أن الدراسة هي سبب ارتفاع العلامة؟",
+                "en": "Does the pattern mean studying causes higher marks?"
+              },
+              {
+                "ar": "ما الذي يفسر الطالب الذي درس قليلًا وحصل على علامة عالية؟",
+                "en": "What explains the student who studied little and scored high?"
+              },
+              {
+                "ar": "هل تستمر العلاقة لو درس طالب 10 ساعات يوميًا؟",
+                "en": "Would the pattern hold if someone studied 10 hours a day?"
+              },
+              {
+                "ar": "كيف جُمعت البيانات؟",
+                "en": "How was the data collected?"
+              },
+              {
+                "ar": "هل عشرون طالبًا عدد كافٍ لنستنتج؟",
+                "en": "Are twenty students enough to conclude anything?"
+              }
+            ],
+            "counter": true
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u5_l1",
           "subjectId": "chemistry",
           "promptAr": "عند الضغط على كيس الكمادة الباردة الفورية يبرد الكيس خلال ثوانٍ، مع أنه لم يوضع في ثلاجة.",
           "promptEn": "When you squeeze an instant cold pack, it turns cold within seconds, though it was never in a fridge.",
-          "answerAr": "أمثلة على أسئلة قوية: إلى أين تذهب الحرارة؟ ما المادة داخل الكيس؟ هل هذا تغير ماص أم طارد للحرارة، وكيف نعرف؟ ماذا يحدث لو استُخدم ماء أسخن؟ هل يمكن صنع كيس يسخن بالطريقة نفسها؟",
-          "answerEn": "Strong questions, for example: where does the heat go? What is inside the pack? Is this endothermic or exothermic, and how do we know? What happens with warmer water? Could a pack heat up the same way?"
+          "answerAr": "أمثلة على أسئلة قوية:",
+          "answerEn": "Strong questions, for example:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "إلى أين تذهب الحرارة؟",
+                "en": "Where does the heat go?"
+              },
+              {
+                "ar": "ما المادة داخل الكيس؟",
+                "en": "What is inside the pack?"
+              },
+              {
+                "ar": "هل هذا تغير ماص أم طارد للحرارة، وكيف نعرف؟",
+                "en": "Is this endothermic or exothermic, and how do we know?"
+              },
+              {
+                "ar": "ماذا يحدث لو استُخدم ماء أسخن؟",
+                "en": "What happens with warmer water?"
+              },
+              {
+                "ar": "هل يمكن صنع كيس يسخن بالطريقة نفسها؟",
+                "en": "Could a pack heat up the same way?"
+              }
+            ],
+            "counter": true
+          }
         }
       ]
     },
@@ -328,6 +490,7 @@
       "id": "help-or-replace",
       "skill": "honest-ai",
       "minutes": 10,
+      "timerSeconds": 120,
       "group": "groups",
       "titleAr": "ساعدني أم أدّى عنّي؟",
       "titleEn": "Did it help me, or do it for me?",
@@ -337,13 +500,13 @@
       "whyNowEn": "The same tool can build your understanding or hollow it out. The question is not whether you used it, but what you learned.",
       "stepsAr": [
         "سأعرض الموقفين.",
-        "ستقرر كل مجموعة لكل موقف: ساعده أم أدّى عنه؟ وتكتب سببًا واحدًا.",
+        "ستقرر كل مجموعة لكل موقف: ساعد على التعلّم أم أدّى العمل بدل الطالب؟ وتكتب سببًا واحدًا، ثم أضع كل موقف في الخانة التي يختارها الصف.",
         "سأطلب من المجموعات أن تقترح طريقة تحوّل الموقف الذي أدّى العمل إلى موقف يساعد على التعلم.",
         "سأُظهر الإجابة، ونتفق على قاعدة للصف."
       ],
       "stepsEn": [
         "I will show the two situations.",
-        "Each group will decide for each one: did it help, or do the work? And write one reason.",
+        "Each group will decide for each one: did it help, or do the work? They write one reason, then I put each situation in the box the class chooses.",
         "I will ask groups to suggest how the situation where the AI did the work could become one that helps learning.",
         "I will show the answer, and we agree a rule for the class."
       ],
@@ -367,18 +530,150 @@
         {
           "lessonId": "kbl-math-s2-nccd-u5_l2",
           "subjectId": "mathematics",
-          "promptAr": "الموقف الأول: صوّر سامي واجب قسمة كثيرات الحدود كاملًا، وطلب من الذكاء الاصطناعي حلّه، ونسخ الحل.\nالموقف الثاني: لم تفهم ليلى خطوة في القسمة الطويلة، فطلبت شرح تلك الخطوة وحدها، ثم حلّت بقية الأسئلة بنفسها.",
-          "promptEn": "Situation 1: Sami photographed his whole polynomial-division homework, asked an AI to solve it, and copied the solution.\nSituation 2: Layla did not understand one step of long division, asked for that step alone to be explained, then solved the rest herself.",
-          "answerAr": "الأول أدّى عنه: سلّم سامي حلًّا لا يستطيع إعادته، ولن يعرف أين يخطئ في الاختبار. الثاني ساعدها: سدّت ليلى فجوة واحدة وتدربت بنفسها. الأفضل لسامي: أن يحل أولًا، ثم يطلب من الأداة فحص حلّه أو شرح الخطوة التي علق فيها.",
-          "answerEn": "The first did the work for him: Sami handed in a solution he cannot redo, and will not know where he goes wrong in the test. The second helped her: Layla filled one gap and practised herself. Better for Sami: solve first, then ask the tool to check his work or explain the step he got stuck on."
+          "promptAr": "هل ساعد الذكاء الاصطناعي على التعلّم، أم أدّى العمل بدل الطالب؟",
+          "promptEn": "Did the AI help learning, or do the student's work?",
+          "answerAr": "الأفضل لسامي: أن يحل أولًا، ثم يطلب من الأداة فحص حلّه أو شرح الخطوة التي علق فيها.",
+          "answerEn": "Better for Sami: solve first, then ask the tool to check his work or explain the step he got stuck on.",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "ساعد على التعلّم",
+                "en": "Helped learning"
+              },
+              {
+                "ar": "أدّى العمل بدل الطالب",
+                "en": "Did the student's work"
+              }
+            ],
+            "items": [
+              {
+                "ar": "صوّر سامي واجب قسمة كثيرات الحدود كاملًا، وطلب من الذكاء الاصطناعي حلّه، ونسخ الحل.",
+                "en": "Sami photographed his whole polynomial-division homework, asked an AI to solve it, and copied the solution.",
+                "bin": 1,
+                "whyAr": "سلّم سامي حلًّا لا يستطيع إعادته، ولن يعرف أين يخطئ في الاختبار.",
+                "whyEn": "Sami handed in a solution he cannot redo, and will not know where he goes wrong in the test."
+              },
+              {
+                "ar": "لم تفهم ليلى خطوة في القسمة الطويلة، فطلبت شرح تلك الخطوة وحدها، ثم حلّت بقية الأسئلة بنفسها.",
+                "en": "Layla did not understand one step of long division, asked for that step alone to be explained, then solved the rest herself.",
+                "bin": 0,
+                "whyAr": "سدّت ليلى فجوة واحدة وتدربت بنفسها.",
+                "whyEn": "Layla filled one gap and practised herself."
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s1-nccd-u3_l1",
           "subjectId": "chemistry",
-          "promptAr": "الموقف الأول: طلبت رنا من الذكاء الاصطناعي أن يكتب تقرير تجربة الروابط الكيميائية كاملًا.\nالموقف الثاني: طلب عمر من الذكاء الاصطناعي أن يطرح عليه أسئلة عن الرابطة الأيونية والتساهمية قبل الاختبار، وأجاب عنها بنفسه.",
-          "promptEn": "Situation 1: Rana asked an AI to write her whole lab report on chemical bonds.\nSituation 2: Omar asked an AI to quiz him on ionic and covalent bonds before the test, and answered the questions himself.",
-          "answerAr": "الأول أدّى عنها: التقرير يصف تجربة لم تكتب رنا ملاحظاتها بنفسها، وقد يحتوي معلومات لم تتحقق منها. الثاني ساعده: استخدم عمر الأداة مدرّبًا يختبره. الأفضل لرنا: أن تكتب ملاحظاتها ونتائجها بنفسها، ثم تطلب ملاحظات على وضوح التقرير.",
-          "answerEn": "The first did the work for her: the report describes an experiment whose observations Rana did not write, and may contain facts she never checked. The second helped him: Omar used the tool as a coach that tests him. Better for Rana: write her own observations and results, then ask for feedback on how clear the report is."
+          "promptAr": "هل ساعد الذكاء الاصطناعي على التعلّم، أم أدّى العمل بدل الطالب؟",
+          "promptEn": "Did the AI help learning, or do the student's work?",
+          "answerAr": "الأفضل لرنا: أن تكتب ملاحظاتها ونتائجها بنفسها، ثم تطلب ملاحظات على وضوح التقرير.",
+          "answerEn": "Better for Rana: write her own observations and results, then ask for feedback on how clear the report is.",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "ساعد على التعلّم",
+                "en": "Helped learning"
+              },
+              {
+                "ar": "أدّى العمل بدل الطالب",
+                "en": "Did the student's work"
+              }
+            ],
+            "items": [
+              {
+                "ar": "طلبت رنا من الذكاء الاصطناعي أن يكتب تقرير تجربة الروابط الكيميائية كاملًا.",
+                "en": "Rana asked an AI to write her whole lab report on chemical bonds.",
+                "bin": 1,
+                "whyAr": "التقرير يصف تجربة لم تكتب رنا ملاحظاتها بنفسها، وقد يحتوي معلومات لم تتحقق منها.",
+                "whyEn": "The report describes an experiment whose observations Rana did not write, and may contain facts she never checked."
+              },
+              {
+                "ar": "طلب عمر من الذكاء الاصطناعي أن يطرح عليه أسئلة عن الرابطة الأيونية والتساهمية قبل الاختبار، وأجاب عنها بنفسه.",
+                "en": "Omar asked an AI to quiz him on ionic and covalent bonds before the test, and answered the questions himself.",
+                "bin": 0,
+                "whyAr": "استخدم عمر الأداة مدرّبًا يختبره.",
+                "whyEn": "Omar used the tool as a coach that tests him."
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-math-s1-nccd-u4_l2",
+          "subjectId": "mathematics",
+          "promptAr": "هل ساعد الذكاء الاصطناعي على التعلّم، أم أدّى العمل بدل الطالب؟",
+          "promptEn": "Did the AI help learning, or do the student's work?",
+          "answerAr": "الأفضل لخالد: أن يحاول أولًا، ثم يقارن خطواته بخطوات الأداة ويحدد أين اختلفا.",
+          "answerEn": "Better for Khaled: try first, then compare his steps with the tool’s and find where they differ.",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "ساعد على التعلّم",
+                "en": "Helped learning"
+              },
+              {
+                "ar": "أدّى العمل بدل الطالب",
+                "en": "Did the student's work"
+              }
+            ],
+            "items": [
+              {
+                "ar": "حلّت مريم مسألة على قانون الجيوب، ثم طلبت من الذكاء الاصطناعي أن يدلّها على الخطوة الخاطئة دون أن يعطيها الحل.",
+                "en": "Mariam solved a law of sines problem, then asked an AI to point to the wrong step without giving her the solution.",
+                "bin": 0,
+                "whyAr": "مريم هي التي حلّت وهي التي ستصحح، والأداة دلّتها على المكان فقط.",
+                "whyEn": "Mariam did the solving and will do the correcting; the tool only showed her where to look."
+              },
+              {
+                "ar": "نقل خالد الجواب النهائي من الذكاء الاصطناعي إلى دفتره دون أن يقرأ الخطوات.",
+                "en": "Khaled copied the final answer from an AI into his notebook without reading the steps.",
+                "bin": 1,
+                "whyAr": "لم يفكر خالد في أي خطوة، فلن يستطيع حل مسألة مشابهة.",
+                "whyEn": "Khaled did not think through any step, so he will not be able to solve a similar problem."
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u2_l2",
+          "subjectId": "chemistry",
+          "promptAr": "هل ساعد الذكاء الاصطناعي على التعلّم، أم أدّى العمل بدل الطالب؟",
+          "promptEn": "Did the AI help learning, or do the student's work?",
+          "answerAr": "الأفضل لزيد: أن يجيب بنفسه أولًا، ثم يسأل الأداة عن السؤال الذي لم يعرفه وحده.",
+          "answerEn": "Better for Zaid: answer first, then ask the tool only about the question he could not do.",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "ساعد على التعلّم",
+                "en": "Helped learning"
+              },
+              {
+                "ar": "أدّى العمل بدل الطالب",
+                "en": "Did the student's work"
+              }
+            ],
+            "items": [
+              {
+                "ar": "سألت دانة الذكاء الاصطناعي لماذا يقل نصف القطر الذري عبر الدورة، ثم شرحت الفكرة لزميلتها بكلماتها.",
+                "en": "Dana asked an AI why atomic radius decreases across a period, then explained the idea to a classmate in her own words.",
+                "bin": 0,
+                "whyAr": "من يشرح الفكرة بكلماته فقد فهمها.",
+                "whyEn": "Being able to explain an idea in your own words shows you understood it."
+              },
+              {
+                "ar": "طلب زيد من الذكاء الاصطناعي إجابات أسئلة مراجعة الوحدة كلها، وسلّمها باسمه.",
+                "en": "Zaid asked an AI for the answers to all the unit review questions, and handed them in under his name.",
+                "bin": 1,
+                "whyAr": "أسئلة المراجعة تكشف ما لا يعرفه زيد، وبهذا لم تكشف شيئًا.",
+                "whyEn": "Review questions show Zaid what he does not know yet; used this way, they showed nothing."
+              }
+            ]
+          }
         }
       ]
     },
@@ -386,6 +681,7 @@
       "id": "share-and-cite",
       "skill": "honest-ai",
       "minutes": 8,
+      "timerSeconds": 120,
       "group": "class",
       "titleAr": "ماذا أشارك وكيف أذكر؟",
       "titleEn": "What do I share, and how do I say I used AI?",
@@ -395,13 +691,13 @@
       "whyNowEn": "What you type into an AI tool may be stored and used. Being honest about help you had is part of academic honesty.",
       "stepsAr": [
         "سأعرض الموقف والخيارات.",
-        "سيصوّت الطلاب على كل خيار: أشاركه أم لا؟",
+        "سيصوّت الطلاب على كل خيار، وأضعه في الخانة التي يختارها أغلبهم.",
         "سنناقش الخيارات التي اختلف عليها الطلاب.",
         "سأُظهر الإجابة، ونكتب معًا جملة نموذجية نذكر بها استخدام الأداة."
       ],
       "stepsEn": [
         "I will show the situation and the options.",
-        "Students will vote on each option: share it or not?",
+        "Students will vote on each option, and I will put it in the box most of them choose.",
         "We will discuss the options the class disagreed on.",
         "I will show the answer, and we write together a model sentence for saying we used the tool."
       ],
@@ -427,18 +723,199 @@
         {
           "lessonId": "kbl-math-s2-nccd-u8_l4",
           "subjectId": "mathematics",
-          "promptAr": "تريد هبة أن تسأل أداة ذكاء اصطناعي عن مسألة احتمالات في واجبها. أيّ هذه تشاركه؟\nاسمها الكامل واسم مدرستها\nنص المسألة\nصورة لوجهها مع الدفتر\nكلمة مرور منصة المدرسة",
-          "promptEn": "Hiba wants to ask an AI tool about a probability problem in her homework. Which of these should she share?\nHer full name and school\nThe text of the problem\nA photo of her face with her notebook\nHer school platform password",
-          "answerAr": "تشارك نص المسألة فقط. الاسم والمدرسة والصورة وكلمة المرور معلومات شخصية لا تحتاجها الأداة. وتكتب في واجبها مثلًا: «استعنت بأداة ذكاء اصطناعي لفهم الفرق بين الحوادث المتنافية وغير المتنافية، وحللت المسائل بنفسي.»",
-          "answerEn": "Only the text of the problem. Her name, school, photo and password are personal and the tool does not need them. In her homework she writes, for example: “I used an AI tool to understand the difference between mutually exclusive and non-exclusive events, and solved the problems myself.”"
+          "promptAr": "تريد هبة أن تسأل أداة ذكاء اصطناعي عن مسألة احتمالات في واجبها. ماذا تشارك؟",
+          "promptEn": "Hiba wants to ask an AI tool about a probability problem in her homework. What should she share?",
+          "answerAr": "وتكتب في واجبها مثلًا: «استعنت بأداة ذكاء اصطناعي لفهم الفرق بين الحوادث المتنافية وغير المتنافية، وحللت المسائل بنفسي.»",
+          "answerEn": "In her homework she writes, for example: “I used an AI tool to understand the difference between mutually exclusive and non-exclusive events, and solved the problems myself.”",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "تشاركه",
+                "en": "Share it"
+              },
+              {
+                "ar": "لا تشاركه",
+                "en": "Don't share it"
+              }
+            ],
+            "items": [
+              {
+                "ar": "اسمها الكامل واسم مدرستها",
+                "en": "Her full name and school",
+                "bin": 1,
+                "whyAr": "معلومات شخصية لا تحتاجها الأداة.",
+                "whyEn": "Personal details the tool does not need."
+              },
+              {
+                "ar": "نص المسألة",
+                "en": "The text of the problem",
+                "bin": 0,
+                "whyAr": "هذا كل ما تحتاجه الأداة.",
+                "whyEn": "This is all the tool needs."
+              },
+              {
+                "ar": "صورة لوجهها مع الدفتر",
+                "en": "A photo of her face with her notebook",
+                "bin": 1,
+                "whyAr": "يكفي أن تكتب المسألة. الوجه صورة شخصية.",
+                "whyEn": "Typing the problem is enough. Her face is personal."
+              },
+              {
+                "ar": "كلمة مرور منصة المدرسة",
+                "en": "Her school platform password",
+                "bin": 1,
+                "whyAr": "كلمة المرور لا تُعطى لأحد، شخصًا كان أم أداة.",
+                "whyEn": "A password goes to no one, person or tool."
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s1-nccd-u1_l1",
           "subjectId": "chemistry",
           "promptAr": "يكتب يوسف تقريرًا عن نموذج بور لذرة الهيدروجين، واستخدم أداة ذكاء اصطناعي لتلخيص فكرة مستويات الطاقة. ماذا يفعل قبل أن يسلّم التقرير؟",
           "promptEn": "Yousef is writing a report on the Bohr model of the hydrogen atom, and used an AI tool to summarise the idea of energy levels. What should he do before handing it in?",
-          "answerAr": "يتحقق من كل معلومة أخذها من الأداة بمقارنتها بكتاب الكيمياء، لأن الأداة قد تخطئ بثقة. ويكتب في التقرير: «استعنت بأداة ذكاء اصطناعي لتلخيص فكرة مستويات الطاقة، وتحققت من المعلومات من كتاب الكيمياء.»",
-          "answerEn": "Check every fact he took from the tool against the chemistry textbook, because the tool can be confidently wrong. And write in the report: “I used an AI tool to summarise the idea of energy levels, and checked the information against the chemistry textbook.”"
+          "answerAr": "ويكتب في التقرير: «استعنت بأداة ذكاء اصطناعي لتلخيص فكرة مستويات الطاقة، وتحققت من المعلومات من كتاب الكيمياء.»",
+          "answerEn": "He writes in the report: “I used an AI tool to summarise the idea of energy levels, and checked the information against the chemistry textbook.”",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "يفعله",
+                "en": "Do it"
+              },
+              {
+                "ar": "لا يفعله",
+                "en": "Don't do it"
+              }
+            ],
+            "items": [
+              {
+                "ar": "يقارن كل معلومة أخذها من الأداة بكتاب الكيمياء",
+                "en": "Compare every fact from the tool with the chemistry textbook",
+                "bin": 0,
+                "whyAr": "الأداة قد تخطئ بثقة.",
+                "whyEn": "The tool can be confidently wrong."
+              },
+              {
+                "ar": "يسلّم الملخص كما هو لأنه مكتوب بأسلوب مرتّب",
+                "en": "Hand in the summary as it is, because it is neatly written",
+                "bin": 1,
+                "whyAr": "الأسلوب المرتّب لا يعني أن المعلومة صحيحة، ولا أن يوسف فهمها.",
+                "whyEn": "Neat writing does not mean the facts are right, or that Yousef understood them."
+              },
+              {
+                "ar": "يذكر في التقرير أنه استعان بالأداة، وفي ماذا",
+                "en": "Say in the report that he used the tool, and what for",
+                "bin": 0,
+                "whyAr": "يذكرها كما يذكر أي مرجع رجع إليه.",
+                "whyEn": "He names it as he would any source he used."
+              },
+              {
+                "ar": "يحذف معلومة لم يستطع التحقق منها",
+                "en": "Remove a fact he could not check",
+                "bin": 0,
+                "whyAr": "ما لم يتأكد منه لا يضعه باسمه.",
+                "whyEn": "He should not put his name to something he has not checked."
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-math-s1-nccd-u3_l4",
+          "subjectId": "mathematics",
+          "promptAr": "تريد سارة أن تفهم خطأها في اختبار المعادلات المثلثية بمساعدة أداة ذكاء اصطناعي. ماذا تشارك؟",
+          "promptEn": "Sara wants an AI tool to help her understand her mistake in a test on trigonometric equations. What should she share?",
+          "answerAr": "القاعدة: أشارك المسألة، لا الأشخاص.",
+          "answerEn": "The rule: share the problem, not the people.",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "تشاركه",
+                "en": "Share it"
+              },
+              {
+                "ar": "لا تشاركه",
+                "en": "Don't share it"
+              }
+            ],
+            "items": [
+              {
+                "ar": "نص السؤال الذي أخطأت فيه",
+                "en": "The text of the question she got wrong",
+                "bin": 0,
+                "whyAr": "هو ما تريد أن تفهمه.",
+                "whyEn": "It is what she wants to understand."
+              },
+              {
+                "ar": "صورة ورقة الاختبار وعليها اسمها وعلامتها",
+                "en": "A photo of the test paper with her name and mark on it",
+                "bin": 1,
+                "whyAr": "تكتب السؤال بدل الصورة، فلا يظهر اسمها ولا علامتها.",
+                "whyEn": "She can type the question instead, so her name and mark do not show."
+              },
+              {
+                "ar": "الخطوات التي كتبتها في حلّها",
+                "en": "The steps she wrote in her solution",
+                "bin": 0,
+                "whyAr": "بها تستطيع الأداة أن تدلّها على مكان الخطأ.",
+                "whyEn": "With them the tool can show her where the mistake is."
+              },
+              {
+                "ar": "علامات زميلاتها للمقارنة",
+                "en": "Her classmates' marks, to compare",
+                "bin": 1,
+                "whyAr": "معلومات تخص غيرها، ولم يأذنّ لها بمشاركتها.",
+                "whyEn": "They belong to other people, who did not agree to share them."
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l3",
+          "subjectId": "chemistry",
+          "promptAr": "أعدّ أنس تقريرًا عن المردود المئوي لتفاعل. ما الذي يذكر أنه استعان فيه بالذكاء الاصطناعي؟",
+          "promptEn": "Anas wrote a report on the percentage yield of a reaction. Which of these should he say he used AI for?",
+          "answerAr": "ويكتب مثلًا: «استعنت بأداة ذكاء اصطناعي في صياغة المقدمة واقتراح تفسير لنقص المردود، وراجعتهما بنفسي.»",
+          "answerEn": "He writes, for example: “I used an AI tool to word the introduction and suggest a reason for the low yield, and reviewed both myself.”",
+          "board": {
+            "kind": "sort",
+            "bins": [
+              {
+                "ar": "يذكره",
+                "en": "Say it"
+              },
+              {
+                "ar": "لا حاجة لذكره",
+                "en": "No need"
+              }
+            ],
+            "items": [
+              {
+                "ar": "صاغت الأداة مقدمة التقرير",
+                "en": "The tool worded the introduction",
+                "bin": 0,
+                "whyAr": "الكلام ليس كله كلامه، فيقول ذلك.",
+                "whyEn": "The words are not all his, so he says so."
+              },
+              {
+                "ar": "حسب المردود المئوي بالآلة الحاسبة",
+                "en": "He worked out the percentage yield on a calculator",
+                "bin": 1,
+                "whyAr": "الآلة الحاسبة ليست ذكاءً اصطناعيًا، وهو الذي اختار القانون وعوّض فيه.",
+                "whyEn": "A calculator is not AI, and he chose the formula and substituted himself."
+              },
+              {
+                "ar": "اقترحت الأداة سببًا لنقص المردود",
+                "en": "The tool suggested a reason for the low yield",
+                "bin": 0,
+                "whyAr": "الفكرة من الأداة، فيذكرها بعد أن يتحقق منها.",
+                "whyEn": "The idea came from the tool, so he says so after checking it."
+              }
+            ]
+          }
         }
       ]
     },
@@ -446,6 +923,7 @@
       "id": "odd-one-out",
       "skill": "critical",
       "minutes": 8,
+      "timerSeconds": 120,
       "group": "pairs",
       "titleAr": "أيّها لا ينتمي؟",
       "titleEn": "Which one doesn't belong?",
@@ -487,18 +965,140 @@
         {
           "lessonId": "kbl-math-s2-nccd-u5_l1",
           "subjectId": "mathematics",
-          "promptAr": "أيّها لا ينتمي؟\nf(x) = x^2 + 3x\ng(x) = 2x^3 - 1\nh(x) = √x + 1\nk(x) = 5",
-          "promptEn": "Which one doesn't belong?\nf(x) = x^2 + 3x\ng(x) = 2x^3 - 1\nh(x) = √x + 1\nk(x) = 5",
-          "answerAr": "h(x) لا ينتمي لأنه ليس كثير حدود: أسّ x فيه كسري (1/2). ويمكن الدفاع عن k(x): هو الوحيد الثابت، ودرجته صفر. ويمكن الدفاع عن g(x): هو الوحيد من الدرجة الثالثة.",
-          "answerEn": "h(x) doesn't belong because it is not a polynomial: its power of x is a fraction (1/2). k(x) can be defended too: it is the only constant, of degree zero. So can g(x): it is the only one of degree three."
+          "promptAr": "أيّها لا ينتمي؟",
+          "promptEn": "Which one doesn't belong?",
+          "answerAr": "أكثر من جواب يمكن الدفاع عنه. المهم أن يكون المعيار واضحًا وصحيحًا.",
+          "answerEn": "More than one answer can be defended. What matters is a clear, correct criterion.",
+          "board": {
+            "kind": "pick",
+            "options": [
+              {
+                "ar": "f(x) = x^2 + 3x",
+                "en": "f(x) = x^2 + 3x"
+              },
+              {
+                "ar": "g(x) = 2x^3 - 1",
+                "en": "g(x) = 2x^3 - 1",
+                "whyAr": "الوحيد من الدرجة الثالثة.",
+                "whyEn": "The only one of degree three."
+              },
+              {
+                "ar": "h(x) = √x + 1",
+                "en": "h(x) = √x + 1",
+                "whyAr": "الوحيد الذي ليس كثير حدود: أسّ المتغير فيه كسري (1/2).",
+                "whyEn": "The only one that is not a polynomial: its power of x is a fraction (1/2)."
+              },
+              {
+                "ar": "k(x) = 5",
+                "en": "k(x) = 5",
+                "whyAr": "الوحيد الثابت، ودرجته صفر.",
+                "whyEn": "The only constant, of degree zero."
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s1-nccd-u3_l1",
           "subjectId": "chemistry",
-          "promptAr": "أيّها لا ينتمي؟\nNaCl\nMgO\nH2O\nKBr",
-          "promptEn": "Which one doesn't belong?\nNaCl\nMgO\nH2O\nKBr",
-          "answerAr": "H2O لا ينتمي لأن روابطه تساهمية، والبقية مركبات أيونية. ويمكن الدفاع عن MgO: هو الوحيد الذي شحنة أيوناته ثنائية (Mg²⁺ و O²⁻)",
-          "answerEn": "H2O doesn't belong because its bonds are covalent; the others are ionic compounds. MgO can be defended too: it is the only one whose ions carry a charge of 2 (Mg²⁺ and O²⁻)."
+          "promptAr": "أيّها لا ينتمي؟",
+          "promptEn": "Which one doesn't belong?",
+          "answerAr": "أكثر من جواب يمكن الدفاع عنه. المهم أن يكون المعيار واضحًا وصحيحًا.",
+          "answerEn": "More than one answer can be defended. What matters is a clear, correct criterion.",
+          "board": {
+            "kind": "pick",
+            "options": [
+              {
+                "ar": "NaCl",
+                "en": "NaCl"
+              },
+              {
+                "ar": "MgO",
+                "en": "MgO",
+                "whyAr": "الوحيد الذي شحنة أيوناته ثنائية (Mg²⁺ و O²⁻).",
+                "whyEn": "The only one whose ions carry a charge of 2 (Mg²⁺ and O²⁻)."
+              },
+              {
+                "ar": "H2O",
+                "en": "H2O",
+                "whyAr": "الوحيد الذي روابطه تساهمية، والبقية مركبات أيونية.",
+                "whyEn": "The only one with covalent bonds; the others are ionic compounds."
+              },
+              {
+                "ar": "KBr",
+                "en": "KBr"
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-math-s1-nccd-u3_l2",
+          "subjectId": "mathematics",
+          "promptAr": "أيّها لا ينتمي؟",
+          "promptEn": "Which one doesn't belong?",
+          "answerAr": "أكثر من جواب يمكن الدفاع عنه. المهم أن يكون المعيار واضحًا وصحيحًا.",
+          "answerEn": "More than one answer can be defended. What matters is a clear, correct criterion.",
+          "board": {
+            "kind": "pick",
+            "options": [
+              {
+                "ar": "sin 30°",
+                "en": "sin 30°"
+              },
+              {
+                "ar": "cos 60°",
+                "en": "cos 60°",
+                "whyAr": "الوحيد الذي يستخدم جيب التمام.",
+                "whyEn": "The only one that uses cosine."
+              },
+              {
+                "ar": "tan 45°",
+                "en": "tan 45°",
+                "whyAr": "الوحيد الذي قيمته 1، وقيمة كل من البقية 1/2.",
+                "whyEn": "The only one equal to 1; each of the others equals 1/2."
+              },
+              {
+                "ar": "sin 150°",
+                "en": "sin 150°",
+                "whyAr": "الوحيد الذي زاويته منفرجة، وتقع في الربع الثاني.",
+                "whyEn": "The only one with an obtuse angle, in the second quadrant."
+              }
+            ]
+          }
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u2_l2",
+          "subjectId": "chemistry",
+          "promptAr": "أيّها لا ينتمي؟",
+          "promptEn": "Which one doesn't belong?",
+          "answerAr": "أكثر من جواب يمكن الدفاع عنه. المهم أن يكون المعيار واضحًا وصحيحًا.",
+          "answerEn": "More than one answer can be defended. What matters is a clear, correct criterion.",
+          "board": {
+            "kind": "pick",
+            "options": [
+              {
+                "ar": "Na",
+                "en": "Na"
+              },
+              {
+                "ar": "K",
+                "en": "K",
+                "whyAr": "الوحيد في الدورة الرابعة، والبقية في الدورة الثالثة.",
+                "whyEn": "The only one in period 4; the others are in period 3."
+              },
+              {
+                "ar": "Cl",
+                "en": "Cl",
+                "whyAr": "اللافلز الوحيد، والبقية فلزات.",
+                "whyEn": "The only non-metal; the others are metals."
+              },
+              {
+                "ar": "Mg",
+                "en": "Mg",
+                "whyAr": "الوحيد الذي له إلكترونا تكافؤ.",
+                "whyEn": "The only one with two valence electrons."
+              }
+            ]
+          }
         }
       ]
     },
@@ -506,6 +1106,7 @@
       "id": "claim-evidence",
       "skill": "critical",
       "minutes": 12,
+      "timerSeconds": 180,
       "group": "pairs",
       "titleAr": "ادّعاء ودليل وتفسير",
       "titleEn": "Claim, evidence, reasoning",
@@ -514,13 +1115,13 @@
       "whyNowAr": "الذكاء الاصطناعي والإنترنت مليئان بادعاءات تبدو مقنعة. التفكير الناقد أن تسأل: ما الدليل؟ وهل يدعم الادعاء فعلًا؟",
       "whyNowEn": "AI and the internet are full of claims that sound convincing. Critical thinking asks: what is the evidence, and does it really support the claim?",
       "stepsAr": [
-        "سأعرض الادعاء وأسأل: من يوافق؟ ومن يخالف؟",
+        "سأعرض الادعاء وأسأل: من يوافق؟ ومن يخالف؟ وأسجّل عدد الأصوات على الشاشة.",
         "سيكتب كل زوج: حكمنا، ودليلنا من الدرس، وتفسيرنا لكيف يدعم الدليل الحكم.",
         "سيعرض زوجان رأيين مختلفين.",
         "سأُظهر الإجابة ونقارن الأدلة."
       ],
       "stepsEn": [
-        "I will show the claim and ask: who agrees, who disagrees?",
+        "I will show the claim and ask: who agrees? Who disagrees? I will tap in the votes on the screen.",
         "Each pair will write: our judgement, our evidence from the lesson, and our reasoning for how the evidence supports it.",
         "Two pairs with different views will present.",
         "I will show the answer and we compare the evidence."
@@ -548,7 +1149,21 @@
           "promptAr": "الادعاء: «رُميت قطعة نقد منتظمة فظهر الشعار 5 مرات متتالية، إذن ظهور الكتابة في الرمية السادسة أرجح.»",
           "promptEn": "The claim: “A fair coin came up heads 5 times in a row, so tails is more likely on the sixth toss.”",
           "answerAr": "الادعاء خاطئ. الدليل: رميات قطعة النقد حوادث مستقلة، فنتيجة رمية لا تتأثر بما قبلها. التفسير: احتمال ظهور الكتابة في الرمية السادسة يبقى 1/2 مهما كانت النتائج السابقة.",
-          "answerEn": "The claim is false. Evidence: coin tosses are independent events, so one toss is not affected by those before it. Reasoning: the probability of tails on the sixth toss stays 1/2, whatever came before."
+          "answerEn": "The claim is false. Evidence: coin tosses are independent events, so one toss is not affected by those before it. Reasoning: the probability of tails on the sixth toss stays 1/2, whatever came before.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "الادعاء صحيح",
+                "en": "The claim is true"
+              },
+              {
+                "ar": "الادعاء خاطئ",
+                "en": "The claim is false"
+              }
+            ],
+            "answer": 1
+          }
         },
         {
           "lessonId": "kbl-chem-s1-nccd-u2_l2",
@@ -556,7 +1171,65 @@
           "promptAr": "الادعاء: «يزداد نصف القطر الذري كلما اتجهنا يمينًا في الدورة الواحدة، لأن عدد الإلكترونات يزداد.»",
           "promptEn": "The claim: “Atomic radius increases as we move right across a period, because the number of electrons increases.”",
           "answerAr": "الادعاء خاطئ. الدليل: يقل نصف القطر الذري عبر الدورة من اليسار إلى اليمين. التفسير: تُضاف الإلكترونات إلى المستوى الرئيس نفسه، بينما تزداد الشحنة الموجبة للنواة، فتجذب الإلكترونات أكثر ويصغر حجم الذرة.",
-          "answerEn": "The claim is false. Evidence: atomic radius decreases across a period from left to right. Reasoning: the electrons are added to the same main energy level while the nuclear charge grows, so the electrons are pulled in harder and the atom gets smaller."
+          "answerEn": "The claim is false. Evidence: atomic radius decreases across a period from left to right. Reasoning: the electrons are added to the same main energy level while the nuclear charge grows, so the electrons are pulled in harder and the atom gets smaller.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "الادعاء صحيح",
+                "en": "The claim is true"
+              },
+              {
+                "ar": "الادعاء خاطئ",
+                "en": "The claim is false"
+              }
+            ],
+            "answer": 1
+          }
+        },
+        {
+          "lessonId": "kbl-math-s2-nccd-u7_l2",
+          "subjectId": "mathematics",
+          "promptAr": "الادعاء: «إذا ضربنا متجهًا غير صفري في العدد سالب 2، تضاعف مقداره وانعكس اتجاهه.»",
+          "promptEn": "The claim: “Multiplying a non-zero vector by -2 doubles its magnitude and reverses its direction.”",
+          "answerAr": "الادعاء صحيح. الدليل: متجه مقداره 5 يصبح مقداره 10 بعد الضرب. التفسير: العدد 2 يضاعف طول المتجه، والإشارة السالبة تعكس اتجاهه.",
+          "answerEn": "The claim is true. Evidence: ⟨3, 4⟩ has magnitude 5; multiplied by -2 it becomes ⟨-6, -8⟩, with magnitude 10. Reasoning: the 2 doubles the length, and the negative sign reverses the direction.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "الادعاء صحيح",
+                "en": "The claim is true"
+              },
+              {
+                "ar": "الادعاء خاطئ",
+                "en": "The claim is false"
+              }
+            ],
+            "answer": 0
+          }
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l1",
+          "subjectId": "chemistry",
+          "promptAr": "الادعاء: «مجموع كتل المواد المتفاعلة يساوي مجموع كتل المواد الناتجة، حتى لو تصاعد غاز.»",
+          "promptEn": "The claim: “The total mass of the reactants equals the total mass of the products, even when a gas is given off.”",
+          "answerAr": "الادعاء صحيح. الدليل: في تفكك كربونات الكالسيوم، 100 غ من CaCO3 تعطي 56 غ من CaO و44 غ من CO2، والمجموع 100 غ. التفسير: الذرات لا تفنى بل يعاد ترتيبها، والغاز له كتلة وإن خرج من الوعاء.",
+          "answerEn": "The claim is true. Evidence: when calcium carbonate breaks down, 100 g of CaCO3 gives 56 g of CaO and 44 g of CO2, which add up to 100 g. Reasoning: atoms are not destroyed, only rearranged, and a gas has mass even after it leaves the container.",
+          "board": {
+            "kind": "vote",
+            "options": [
+              {
+                "ar": "الادعاء صحيح",
+                "en": "The claim is true"
+              },
+              {
+                "ar": "الادعاء خاطئ",
+                "en": "The claim is false"
+              }
+            ],
+            "answer": 0
+          }
         }
       ]
     },
@@ -564,6 +1237,7 @@
       "id": "answer-to-question",
       "skill": "creative",
       "minutes": 10,
+      "timerSeconds": 240,
       "group": "individual",
       "titleAr": "أعطيتك الجواب، اكتب السؤال",
       "titleEn": "Here's the answer: write the question",
@@ -605,16 +1279,64 @@
           "subjectId": "mathematics",
           "promptAr": "الجواب: 0.5",
           "promptEn": "The answer: 0.5",
-          "answerAr": "أمثلة: ما قيمة sin 30°؟ ما قيمة cos 60°؟ ما احتمال ظهور الشعار عند رمي قطعة نقد منتظمة؟ ما حل المعادلة 4x - 2 = 0؟ ما ميل المستقيم المار بالنقطتين (0, 0) و(2, 1)؟",
-          "answerEn": "For example: what is sin 30°? What is cos 60°? What is the probability of heads on a fair coin? What solves 4x - 2 = 0? What is the slope of the line through (0, 0) and (2, 1)?"
+          "answerAr": "أمثلة على أسئلة لها هذا الجواب:",
+          "answerEn": "Questions with this answer, for example:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "ما قيمة sin 30°؟",
+                "en": "What is sin 30°?"
+              },
+              {
+                "ar": "ما قيمة cos 60°؟",
+                "en": "What is cos 60°?"
+              },
+              {
+                "ar": "ما احتمال ظهور الشعار عند رمي قطعة نقد منتظمة؟",
+                "en": "What is the probability of heads on a fair coin?"
+              },
+              {
+                "ar": "ما حل المعادلة 4x - 2 = 0؟",
+                "en": "What solves 4x - 2 = 0?"
+              },
+              {
+                "ar": "ما ميل المستقيم المار بالنقطتين (0, 0) و(2, 1)؟",
+                "en": "What is the slope of the line through (0, 0) and (2, 1)?"
+              }
+            ],
+            "counter": true
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u4_l2",
           "subjectId": "chemistry",
           "promptAr": "الجواب: 2 مول",
           "promptEn": "The answer: 2 mol",
-          "answerAr": "أمثلة: كم مولًا في 36 غ من الماء H2O؟ كم مولًا من ذرات الهيدروجين في مول واحد من H2O؟ كم مولًا من H2 تلزم لتكوين 2 مول من H2O في التفاعل 2H2 + O2 → 2H2O؟ كم مولًا في 88 غ من CO2، إذا كانت كتلته المولية 44 غ/مول؟",
-          "answerEn": "For example: how many moles are in 36 g of water, H2O? How many moles of hydrogen atoms are in one mole of H2O? How many moles of H2 make 2 mol of H2O in 2H2 + O2 → 2H2O? How many moles are in 88 g of CO2, whose molar mass is 44 g/mol?"
+          "answerAr": "أمثلة على أسئلة لها هذا الجواب:",
+          "answerEn": "Questions with this answer, for example:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "كم مولًا في 36 غ من الماء H2O؟",
+                "en": "How many moles are in 36 g of water, H2O?"
+              },
+              {
+                "ar": "كم مولًا من ذرات الهيدروجين في مول واحد من H2O؟",
+                "en": "How many moles of hydrogen atoms are in one mole of H2O?"
+              },
+              {
+                "ar": "كم مولًا من H2 تلزم لتكوين 2 مول من H2O في التفاعل 2H2 + O2 → 2H2O؟",
+                "en": "How many moles of H2 make 2 mol of H2O in 2H2 + O2 → 2H2O?"
+              },
+              {
+                "ar": "كم مولًا في 88 غ من CO2، إذا كانت كتلته المولية 44 غ/مول؟",
+                "en": "How many moles are in 88 g of CO2, whose molar mass is 44 g/mol?"
+              }
+            ],
+            "counter": true
+          }
         }
       ]
     },
@@ -622,6 +1344,7 @@
       "id": "change-one-thing",
       "skill": "creative",
       "minutes": 12,
+      "timerSeconds": 240,
       "group": "groups",
       "titleAr": "غيّر شيئًا واحدًا",
       "titleEn": "Change one thing",
@@ -663,16 +1386,50 @@
           "subjectId": "mathematics",
           "promptAr": "لدى مزارع 40 م من السياج ليحيط حقلًا مستطيلًا. أكبر مساحة ممكنة 100 م²، حين يكون الحقل مربعًا طول ضلعه 10 م.\nغيّر شيئًا واحدًا: ماذا لو كان أحد أضلاع الحقل جدارًا لا يحتاج سياجًا؟",
           "promptEn": "A farmer has 40 m of fencing for a rectangular field. The largest area is 100 m², when the field is a 10 m square.\nChange one thing: what if one side of the field is a wall that needs no fence?",
-          "answerAr": "إذا كان العرض x فالطول 40 - 2x، والمساحة A = x(40 - 2x). أكبر قيمة عند x = 10، فالأبعاد 10 م × 20 م والمساحة 200 م²، أي ضعف المساحة السابقة. لم يعد المربع هو الأفضل، لأن الجدار وفّر ضلعًا كاملًا.",
-          "answerEn": "If the width is x, the length is 40 - 2x and the area is A = x(40 - 2x). It is largest at x = 10, so the field is 10 m × 20 m with area 200 m², double the old area. The square is no longer best, because the wall saves a whole side."
+          "answerAr": "الجواب خطوة خطوة:",
+          "answerEn": "The answer, step by step:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "إذا كان العرض x فالطول 40 - 2x، والمساحة A = x(40 - 2x)",
+                "en": "If the width is x, the length is 40 - 2x and the area is A = x(40 - 2x)."
+              },
+              {
+                "ar": "أكبر قيمة عند x = 10، فالعرض 10 م والطول 20 م والمساحة 200 م²، أي ضعف المساحة السابقة.",
+                "en": "It is largest at x = 10, so the field is 10 m × 20 m with area 200 m², double the old area."
+              },
+              {
+                "ar": "لم يعد المربع هو الأفضل، لأن الجدار وفّر ضلعًا كاملًا.",
+                "en": "The square is no longer best, because the wall saves a whole side."
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u4_l3",
           "subjectId": "chemistry",
           "promptAr": "في التفاعل 2H2 + O2 → 2H2O بدأنا بـ 4 غ من H2 وكمية وافرة من O2. المردود المتوقع 36 غ من الماء، والمردود الفعلي 27 غ، فالمردود المئوي 75% من المتوقع.\nغيّر شيئًا واحدًا: ماذا لو بدأنا بـ 8 غ من H2، وبقي المردود المئوي كما هو؟",
           "promptEn": "In 2H2 + O2 → 2H2O we start with 4 g of H2 and plenty of O2. The predicted yield is 36 g of water and the actual yield is 27 g, so the percentage yield is 75%.\nChange one thing: what if we start with 8 g of H2 and the percentage yield stays the same?",
-          "answerAr": "يتضاعف المردود المتوقع: 8 غ من H2 تساوي 4 مول، وتنتج 4 مول من الماء، أي 4 × 18 = 72 غ. والمردود الفعلي 75% من 72 غ، أي 54 غ. تضاعفت الكتلتان، أما المردود المئوي فلم يتغير لأنه نسبة بين المردود الفعلي والمردود المتوقع.",
-          "answerEn": "The predicted yield doubles: 8 g of H2 is 4 mol, which makes 4 mol of water, or 4 × 18 = 72 g. The actual yield is 75% of 72 g, which is 54 g. Both masses double, but the percentage yield does not change, because it is a ratio of the actual yield to the predicted yield."
+          "answerAr": "الجواب خطوة خطوة:",
+          "answerEn": "The answer, step by step:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "يتضاعف المردود المتوقع: 8 غ من H2 تساوي 4 مول، وتنتج 4 مول من الماء، أي 4 × 18 = 72 غ",
+                "en": "The predicted yield doubles: 8 g of H2 is 4 mol, which makes 4 mol of water, or 4 × 18 = 72 g."
+              },
+              {
+                "ar": "المردود الفعلي 75% من 72 غ، أي 54 غ.",
+                "en": "The actual yield is 75% of 72 g, which is 54 g."
+              },
+              {
+                "ar": "تضاعفت الكتلتان، أما المردود المئوي فلم يتغير لأنه نسبة بين المردود الفعلي والمردود المتوقع.",
+                "en": "Both masses double, but the percentage yield does not change, because it is a ratio of the actual yield to the predicted yield."
+              }
+            ]
+          }
         }
       ]
     },
@@ -680,6 +1437,7 @@
       "id": "explain-younger",
       "skill": "communicate",
       "minutes": 10,
+      "timerSeconds": 60,
       "group": "pairs",
       "titleAr": "اشرحها لطالب أصغر في دقيقة",
       "titleEn": "Explain it to a younger student in a minute",
@@ -723,16 +1481,46 @@
           "subjectId": "mathematics",
           "promptAr": "اشرح لطالب في الصف السادس: ماذا يعني ميل المنحنى عند نقطة؟",
           "promptEn": "Explain to a grade 6 student: what does the slope of a curve at a point mean?",
-          "answerAr": "نموذج: «تخيّل أنك تمشي على طريق جبلي. في بعض الأماكن يكون الطريق شديد الصعود، وفي أماكن أخرى شبه مستوٍ. ميل المنحنى عند نقطة هو مقدار صعود الطريق في المكان الذي تقف فيه بالضبط، لا في الطريق كله.»",
-          "answerEn": "Model: “Imagine walking on a mountain road. In some places it climbs steeply, in others it is almost flat. The slope of the curve at a point is how steep the road is exactly where you are standing, not along the whole road.”"
+          "answerAr": "نموذج للشرح:",
+          "answerEn": "A model explanation:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "«تخيّل أنك تمشي على طريق جبلي. في بعض الأماكن يكون الطريق شديد الصعود، وفي أماكن أخرى شبه مستوٍ.»",
+                "en": "“Imagine walking on a mountain road. In some places it climbs steeply, in others it is almost flat.”"
+              },
+              {
+                "ar": "«ميل المنحنى عند نقطة هو مقدار صعود الطريق في المكان الذي تقف فيه بالضبط، لا في الطريق كله.»",
+                "en": "“The slope of the curve at a point is how steep the road is exactly where you are standing, not along the whole road.”"
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s1-nccd-u1_l1",
           "subjectId": "chemistry",
           "promptAr": "اشرح لطالب في الصف السادس: لماذا يعطي كل عنصر عند تسخينه ضوءًا بألوان خاصة به؟",
           "promptEn": "Explain to a grade 6 student: why does each element give off light in its own colours when heated?",
-          "answerAr": "نموذج: «الإلكترونات في الذرة تقف على درجات سلّم محددة. حين نسخّن الذرة تقفز الإلكترونات إلى درجات أعلى، ثم تعود وتطلق ضوءًا. المسافات بين الدرجات تختلف من عنصر لآخر، لذلك يطلق كل عنصر ألوانًا خاصة به، كأنها بصمته.»",
-          "answerEn": "Model: “Electrons in an atom stand on the steps of a ladder. Heat the atom and they jump to higher steps, then drop back and give off light. The gaps between steps differ from element to element, so each element gives off its own colours, like a fingerprint.”"
+          "answerAr": "نموذج للشرح:",
+          "answerEn": "A model explanation:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "«الإلكترونات في الذرة تقف على درجات سلّم محددة.»",
+                "en": "“Electrons in an atom stand on the steps of a ladder.”"
+              },
+              {
+                "ar": "«حين نسخّن الذرة تقفز الإلكترونات إلى درجات أعلى، ثم تعود وتطلق ضوءًا.»",
+                "en": "“Heat the atom and they jump to higher steps, then drop back and give off light.”"
+              },
+              {
+                "ar": "«المسافات بين الدرجات تختلف من عنصر لآخر، لذلك يطلق كل عنصر ألوانًا خاصة به، كأنها بصمته.»",
+                "en": "“The gaps between steps differ from element to element, so each element gives off its own colours, like a fingerprint.”"
+              }
+            ]
+          }
         }
       ]
     },
@@ -740,6 +1528,7 @@
       "id": "think-pair-share",
       "skill": "communicate",
       "minutes": 12,
+      "timerSeconds": 60,
       "group": "pairs",
       "titleAr": "فكّر، ناقش، شارك",
       "titleEn": "Think, pair, share",
@@ -783,16 +1572,46 @@
           "subjectId": "mathematics",
           "promptAr": "هل يمكن أن يكون ناتج جمع متجهين غير صفريين صفرًا؟ متى؟",
           "promptEn": "Can two non-zero vectors add up to zero? When?",
-          "answerAr": "نعم، حين يتساوى المتجهان في المقدار ويتعاكسان في الاتجاه، مثل u = ⟨3, -2⟩ و v = ⟨-3, 2⟩، فيكون u + v = ⟨0, 0⟩.",
-          "answerEn": "Yes, when they have equal magnitude and opposite directions, such as u = ⟨3, -2⟩ and v = ⟨-3, 2⟩, so u + v = ⟨0, 0⟩."
+          "answerAr": "الجواب خطوة خطوة:",
+          "answerEn": "The answer, step by step:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "نعم، حين يتساوى المتجهان في المقدار ويتعاكسان في الاتجاه.",
+                "en": "Yes, when they have equal magnitude and opposite directions."
+              },
+              {
+                "ar": "مثال: u = ⟨3, -2⟩ و v = ⟨-3, 2⟩، فيكون u + v = ⟨0, 0⟩",
+                "en": "Example: u = ⟨3, -2⟩ and v = ⟨-3, 2⟩, so u + v = ⟨0, 0⟩."
+              }
+            ]
+          }
         },
         {
           "lessonId": "kbl-chem-s2-nccd-u5_l2",
           "subjectId": "chemistry",
           "promptAr": "لماذا نشعر بالبرودة حين نخرج من البحر، حتى في يوم حار؟",
           "promptEn": "Why do we feel cold when we come out of the sea, even on a hot day?",
-          "answerAr": "لأن الماء على الجلد يتبخر، والتبخر يمتص الطاقة الحرارية من الجلد، فتنخفض حرارته ونشعر بالبرودة. التبخر تحوّل ماص للطاقة.",
-          "answerEn": "Because the water on the skin evaporates, and evaporation absorbs heat energy from the skin, so it cools and we feel cold. Evaporation absorbs energy."
+          "answerAr": "الجواب خطوة خطوة:",
+          "answerEn": "The answer, step by step:",
+          "board": {
+            "kind": "ideas",
+            "parts": [
+              {
+                "ar": "الماء على الجلد يتبخر.",
+                "en": "The water on the skin evaporates."
+              },
+              {
+                "ar": "التبخر يمتص الطاقة الحرارية من الجلد، فهو تحوّل ماص للطاقة.",
+                "en": "Evaporation absorbs heat energy from the skin: it is a change that absorbs energy."
+              },
+              {
+                "ar": "فتنخفض حرارة الجلد ونشعر بالبرودة.",
+                "en": "So the skin cools and we feel cold."
+              }
+            ]
+          }
         }
       ]
     }

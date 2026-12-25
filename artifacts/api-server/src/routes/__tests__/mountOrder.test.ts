@@ -773,6 +773,13 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     assert.notEqual(((await create.json()) as { code?: string }).code, "token_invalid");
     const read = await fetch(`${base}/live-host/games/00000000-0000-4000-8000-000000000000`);
     assert.equal(read.status, 401, "GET /live-host/games/:id must require a token");
+    const deal = await fetch(`${base}/live-host/games/00000000-0000-4000-8000-000000000000/teams`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ count: 2 }),
+    });
+    assert.equal(deal.status, 401, "POST /live-host/games/:id/teams must require a token");
+    assert.notEqual(((await deal.json()) as { code?: string }).code, "token_invalid");
 
     // And the guard stayed on its own prefix: an unowned path is still a 404.
     const unowned = await fetch(`${base}/live-nothing/here`);

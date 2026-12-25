@@ -167,7 +167,7 @@ export interface AIRequest {
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal' | 'jigsaw' | 'inside-outside' | 'solution-chain';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal' | 'jigsaw' | 'inside-outside' | 'solution-chain' | 'say-it-back';
   /**
    * Which slot in the lesson this activity fills.
    *
@@ -288,9 +288,14 @@ export interface WorksheetOutput {
   repeated?: { count: number; of: number };
   lab?: WorksheetLab;
   /** Formats the teacher asked for that this lesson's bank cannot supply, so the
-   *  screen can say so instead of silently handing back a plainer paper. */
-  missingFormats?: FormatKind[];
+   *  screen can say so instead of silently handing back a plainer paper.
+   *  `word_problem`: the lesson has no real-life story left, so the ticked word
+   *  problem's place holds a problem to work through under a plainer heading. */
+  missingFormats?: MissingKind[];
 }
+
+/** What `WorksheetOutput.missingFormats` can name. */
+export type MissingKind = FormatKind | 'word_problem';
 
 export interface WorksheetSection {
   /**
