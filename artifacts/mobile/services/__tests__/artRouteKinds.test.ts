@@ -1,0 +1,33 @@
+// An activity kind with no view renders nothing: the lesson route draws a view per kind with
+// `activity.kind === '<kind>'`, and a kind it forgot would show a blank card with no error.
+// The route can import react-native, so it is read as text, not loaded.
+//
+// Limit: this compares the kinds the DATA holds with the kinds the ROUTE renders. A kind added
+// to the `ArtActivity` type but not yet to `ART_ACTIVITIES` is not caught here — which is why
+// the route and the data move together: add the kind, its view and its first activity in one change.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ART_ACTIVITIES } from '@workspace/curriculum/art';
+
+const MOBILE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ROUTE = join(MOBILE, 'app', 'curriculum', 'arts', 'art', '[lessonId].tsx');
+const src = readFileSync(ROUTE, 'utf8');
+
+const dataKinds = [...new Set(ART_ACTIVITIES.map((a) => a.kind as string))].sort();
+const routeKinds = [...new Set([...src.matchAll(/activity!?\.kind === '([a-z-]+)'/g)].map((m) => m[1]!))].sort();
+
+test('every activity kind in the data has a branch in the art lesson route, and no branch is for a kind the data lacks', () => {
+  assert.ok(dataKinds.length >= 3, 'the data should hold at least the three first kinds');
+  assert.deepEqual(routeKinds, dataKinds);
+});
+
+test('every view component the route imports from components/art exists', () => {
+  const imports = [...src.matchAll(/from '@\/components\/art\/([A-Za-z]+)'/g)].map((m) => m[1]!);
+  assert.ok(imports.length >= dataKinds.length, 'one view per kind');
+  for (const name of imports) {
+    assert.ok(existsSync(join(MOBILE, 'components', 'art', `${name}.tsx`)), `components/art/${name}.tsx is imported by the route but missing`);
+  }
+});
