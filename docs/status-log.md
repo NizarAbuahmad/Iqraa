@@ -21,6 +21,29 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **Not verified.** Anything on a real phone. The example words against the printed book (a teacher's job). Dark mode and RTL of the new screen. Playback on a real device. The owner listened to all 44 clips and approved them (`arabic-audio-apply`, 184 reviewed, 1 plan clip unvoiced).
 
 **Known limits.** The new lessons speak: the 44 clips are on the reviewed list. مَعْطَفٌ still has no clip. Units 6–10's listening, speaking, fluency, writing and grammar lessons and Grades 2–3 are not built.
+## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
+
+**What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
+type or style preset and no sign of which method they had picked (reported from the live app, 2026-12-25). The
+advisor now sends the method id (`method`) and the goal and length it listed for (`mGoal`, `mMin`) as route params,
+and both generators draw `MethodHandoffCard` above the lesson card: the method's name, its steps, when it does not fit,
+its source, a note that the preset is the closest format and not a script the generated text follows, and the advisor's
+other picks for the same goal and length as «بدّل إلى هذه الطريقة» buttons (`router.replace` to the right generator for
+that method, which may be the other tool).
+
+**Rules.** `methodHandoff` (`services/teachingMethods.ts`) returns the card only while the screen is still set to the
+method's preset: a method meant for the other generator, an unknown id, a changed activity type / lesson style, or two
+styles blended all give null, so the card never describes a method the screen is no longer set to. Alternatives need a
+valid goal and length; without them the card shows the method alone. Display only: nothing the generator builds changed.
+
+**Verified.** `teachingMethods.test.ts` (the id travels; the alternatives equal `suggestMethods` minus the method; null
+cases; both screens import and draw the card; the new strings exist in both languages), typecheck, and the full mobile suite.
+
+**Not verified.** The card was not looked at in a browser or on a device. The wording of the new Arabic and English
+lines has not been read by a teacher. Nothing yet makes the generated activity or plan follow the method's steps: the
+preset only chooses the closest activity type or lesson style (retrieval practice opens the *individual* activity,
+which is an approximation).
+
 ## Skills Corner: boards the class can use (2026-12-25)
 
 The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
