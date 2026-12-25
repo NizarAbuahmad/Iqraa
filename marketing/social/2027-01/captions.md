@@ -40,7 +40,7 @@ One post a day at 20:00 Amman. Images are in `out/`, reels in `reels/out/`.
 
 **Alt text:** تقويم كانون الثاني 2027: 4 آخر يوم امتحانات، من 5 إلى 23 العطلة الشتوية، 24 بداية الفصل الثاني.
 
-## Mon 28 Dec · Carousel ×5 · `d28-1` to `d28-5`
+## Mon 28 Dec · Reel (0:28) · `reels/out/r3.mp4`, cover `r3-cover.png`
 
 > 25 دقيقة أقل تحضير كل أسبوع. كيف؟
 >
@@ -56,7 +56,7 @@ One post a day at 20:00 Amman. Images are in `out/`, reels in `reels/out/`.
 >
 > #إقرأ #معلمين_الأردن #تحضير_الدروس #الذكاء_الاصطناعي
 
-**Alt text (slide 1):** الرقم 25 على خلفية مرجانية: دقيقة تحضير أقل كل أسبوع.
+The same idea as a carousel is in `out/d28-1` to `d28-5`, spare.
 
 ## Tue 29 Dec · Carousel ×5 · `d29-1` to `d29-5`
 

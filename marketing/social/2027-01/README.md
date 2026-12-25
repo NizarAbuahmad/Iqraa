@@ -7,7 +7,7 @@ Copy: [`captions.md`](./captions.md). Post at 20:00 Amman.
 | --- | --- | --- | --- |
 | Sat 26 Dec | Spot the mistake in an AI-style solution | Reel 0:28 | Skills corner |
 | Sun 27 Dec | January school dates | Infographic | |
-| Mon 28 Dec | 25 minutes less planning a week | Carousel ×5 | Quiz tool |
+| Mon 28 Dec | 25 minutes less planning a week | Reel 0:28 (carousel `d28` kept as a spare) | Quiz tool |
 | Tue 29 Dec | Jordan in PISA 2025, and what helps reading | Carousel ×5 | Reciprocal teaching activity |
 | Wed 30 Dec | Predict, try, explain: vectors | Reel 0:18 | Science Lab |
 | Thu 31 Dec | Four teaching trends for 2027 | Carousel ×6 | Skills corner, quiz, Lab, results board |
