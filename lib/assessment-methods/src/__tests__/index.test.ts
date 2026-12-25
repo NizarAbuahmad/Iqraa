@@ -99,6 +99,16 @@ describe('validateSheet', () => {
     c.instrument.criteria[0]!.levels = ['a', 'b', 'c', 'd'];
     assert.ok(validateSheet(c).some((p) => /levels/.test(p)));
   });
+  it('rejects non-array criteria and items instead of coercing them to empty', () => {
+    for (const bad of ['x', {}, null]) {
+      const e = sampleSheet(methodRow('exit-ticket')!);
+      (e.instrument as { criteria: unknown }).criteria = bad;
+      assert.ok(validateSheet(e).some((p) => /criteria must be an array/.test(p)), `criteria ${JSON.stringify(bad)}`);
+    }
+    const i = sampleSheet(methodRow('exit-ticket')!);
+    (i.task as { items: unknown }).items = 'x';
+    assert.ok(validateSheet(i).some((p) => /items must be an array/.test(p)));
+  });
   it('rejects non-objects, unknown methods and empty text', () => {
     assert.ok(validateSheet(null).length > 0);
     assert.ok(validateSheet({ methodId: 'portfolio' }).length > 0);
@@ -121,6 +131,14 @@ describe('parseAssessmentRequest', () => {
     assert.equal(parseAssessmentRequest({ ...ok, objectives: ['a', 'b', 'c'] }).ok, false);
     assert.equal(parseAssessmentRequest({ ...ok, objectives: ['x'.repeat(401)] }).ok, false);
     assert.equal(parseAssessmentRequest({ ...ok, topic: '' }).ok, false);
+  });
+  it('keeps bookFigureCount only when finite and non-negative', () => {
+    const keep = parseAssessmentRequest({ ...ok, bookFigureCount: 3 });
+    if (keep.ok) assert.equal(keep.value.bookFigureCount, 3);
+    for (const bad of [-1, NaN, Infinity]) {
+      const r = parseAssessmentRequest({ ...ok, bookFigureCount: bad });
+      assert.equal(r.ok && 'bookFigureCount' in r.value, false);
+    }
   });
   it('defaults language to arabic and forces contextSource teacher', () => {
     const r = parseAssessmentRequest({ ...ok, language: undefined, contextSource: 'curriculum' });

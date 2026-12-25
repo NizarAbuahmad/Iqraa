@@ -132,8 +132,9 @@ export function validateSheet(sheet: unknown): string[] {
   if (!ins || typeof ins !== 'object') return ['instrument missing'];
   if (!nonEmpty(task.title)) out.push('task.title empty');
   if (!nonEmpty(task.teacherNote)) out.push('task.teacherNote empty');
+  if (!Array.isArray(task.items)) out.push('task.items must be an array');
   const items = Array.isArray(task.items) ? task.items : [];
-  if (items.length < row.items.min || items.length > row.items.max) {
+  if (Array.isArray(task.items) && (items.length < row.items.min || items.length > row.items.max)) {
     out.push(`task.items count ${items.length} outside ${row.items.min}-${row.items.max}`);
   }
   items.forEach((it, i) => {
@@ -141,8 +142,10 @@ export function validateSheet(sheet: unknown): string[] {
     if (row.itemsHaveAnswers && !nonEmpty(it?.modelAnswer)) out.push(`task.items[${i}].modelAnswer empty`);
   });
   if (ins.kind !== row.instrument) out.push(`instrument.kind ${String(ins.kind)} should be ${row.instrument}`);
+  // A missing criteria list is read as empty (fine only where the row's min is 0); a present non-array never is.
+  if (ins.criteria !== undefined && !Array.isArray(ins.criteria)) out.push('instrument.criteria must be an array');
   const criteria = Array.isArray(ins.criteria) ? ins.criteria : [];
-  if (criteria.length < row.criteria.min || criteria.length > row.criteria.max) {
+  if ((ins.criteria === undefined || Array.isArray(ins.criteria)) && (criteria.length < row.criteria.min || criteria.length > row.criteria.max)) {
     out.push(`instrument.criteria count ${criteria.length} outside ${row.criteria.min}-${row.criteria.max}`);
   }
   const levelled = usesLevels(row.instrument);
@@ -186,7 +189,7 @@ export function parseAssessmentRequest(
       ...(typeof b.lessonId === 'string' ? { lessonId: b.lessonId } : {}),
       ...(typeof b.unitId === 'string' ? { unitId: b.unitId } : {}),
       ...(b.scope !== undefined ? { scope: b.scope } : {}),
-      ...(typeof b.bookFigureCount === 'number' ? { bookFigureCount: b.bookFigureCount } : {}),
+      ...(typeof b.bookFigureCount === 'number' && Number.isFinite(b.bookFigureCount) && b.bookFigureCount >= 0 ? { bookFigureCount: b.bookFigureCount } : {}),
       ...(b.grounding === 'none' ? { grounding: 'none' as const } : {}),
       contextSource: 'teacher',
       ...(b.regenerate === true ? { regenerate: true } : {}),
