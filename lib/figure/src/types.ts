@@ -57,6 +57,32 @@ export type ShapeFigure =
   /** the radius or the diameter drawn as a segment from/through the centre. */
   | { kind: 'shape'; shape: 'circle'; unit: ShapeUnit; measure: 'radius' | 'diameter'; len: Len; center?: string };
 
+/** What is marked on one side of a triangle: equal-side ticks (sides sharing a count are equal) and/or a printed length (whole units, never to scale of its own). */
+export type TriangleSideMark = { ticks?: 1 | 2 | 3; given?: number };
+/**
+ * What is marked at one corner: equal-angle arcs (corners sharing a count are equal) and at most one of a right-angle square,
+ * a printed measure (whole degrees 1-179, never 90) or an unknown (one letter or «?»). A corner with arcs only is a plain equal-angle mark.
+ */
+export type TriangleAngleMark = { arcs?: 1 | 2 | 3; right?: true; given?: number; unknown?: string };
+/** `vertices` in order a, b, c: side ab joins a and b, bc joins b and c, ca joins c and a; the corner `a` is opposite side bc. */
+export type TriangleSpec = {
+  vertices: [string, string, string];
+  sides?: Partial<Record<'ab' | 'bc' | 'ca', TriangleSideMark>>;
+  angles?: Partial<Record<'a' | 'b' | 'c', TriangleAngleMark>>;
+};
+/**
+ * One or two labelled triangles with the marks of a congruence, isosceles or angle-sum question: given measures, a right angle,
+ * equal-side ticks, equal-angle arcs and at most one unknown angle. Each triangle is drawn to scale from its own angles (the
+ * marks decide them: a right angle, equal arcs or ticks, the 180° sum), so a protractor reads what the marks say. The gate stops
+ * an unknown's value being *printed*, not being measured (as with angles and shapes).
+ */
+export type TrianglesFigure = {
+  kind: 'triangles';
+  /** Required when any side prints a length. */
+  unit?: ShapeUnit;
+  triangles: TriangleSpec[];
+};
+
 /** A marked point on a number line. `given` prints its value under its tick; `unknown` prints only «؟» above the dot, and its value is printed nowhere. */
 export type LinePoint = { at: number; show: 'given' | 'unknown'; letter?: string /* '?' only, and only when unknown */ };
 
@@ -168,4 +194,4 @@ export type FactTriangleFigure = {
 };
 
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure;
