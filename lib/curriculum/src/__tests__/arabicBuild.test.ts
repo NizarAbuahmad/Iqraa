@@ -1,7 +1,7 @@
 // lib/curriculum/src/__tests__/arabicBuild.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bare, orderFor, buildActivities, FATHA, DAMMA, type LetterRow, type TanweenRow, type Row } from '../arabic/index.ts';
+import { bare, orderFor, buildActivities, FATHA, DAMMA, SHADDA, type ShaddaRow, type LetterRow, type TanweenRow, type Row } from '../arabic/index.ts';
 
 const mk = (key: string, glyph: string, words: LetterRow['words'], syllables = true): LetterRow => ({
   kind: 'letter', key, lessonId: `kbl-g1-arabic-s1-nccd-${key}`, glyph, name: glyph,
@@ -238,4 +238,23 @@ test('buildActivities is deterministic', () => {
   const tan: TanweenRow = { kind: 'tanween', key: 't1', lessonId: 'kbl-g1-arabic-s1-nccd-t1', name: 't', mark: 'kasra',
     stems: ['كِتَاب', 'قَلَم', 'عَصَا', 'بَاب', 'بَيْت', 'نَهْر'] };
   for (const r of [...TABLE, tan]) assert.deepEqual(buildActivities(r, [...TABLE, tan]), buildActivities(r, [...TABLE, tan]), r.key);
+});
+
+test('a shadda row builds six shadda-pick items: one choice carries a shadda, the others none and are taught words', () => {
+  const row: ShaddaRow = { kind: 'shadda', key: 'u7_l3', lessonId: 'kbl-x', words: ['جَدَّةٌ', 'قِطَّةٌ', 'سُلَّمٌ', 'مُعَلِّمٌ', 'حَمَّامٌ', 'كُرَّاسَةٌ'] };
+  const acts = buildActivities(row, [...ROWS, row]);
+  assert.equal(acts.length, 6);
+  assert.equal(new Set(acts.map(a => a.id)).size, 6);
+  const taught = new Set(ROWS.flatMap(r => (r.kind === 'letter' ? r.words.map(w => w.text) : [])));
+  acts.forEach((a, k) => {
+    assert.equal(a.kind, 'shadda-pick');
+    assert.equal(a.choices.length, 3);
+    assert.equal(new Set(a.choices).size, 3);
+    assert.equal(a.choices[a.answer], row.words[k]);
+    a.choices.forEach((c, i) => {
+      assert.equal(c.includes(SHADDA), i === a.answer, `${a.id}: ${c}`);
+      if (i !== a.answer) assert.ok(taught.has(c), `${a.id}: ${c} is not a taught word`);
+    });
+  });
+  assert.deepEqual(acts, buildActivities(row, [...ROWS, row]));
 });
