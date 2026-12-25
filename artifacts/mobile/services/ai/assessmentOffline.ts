@@ -49,10 +49,11 @@ interface MethodCopy {
   reteach?: (o: string) => string;
 }
 
-const GOOD_AR = 'إجابة جيدة تذكر الفكرة الأساسية للدرس وتعطي مثالًا واحدًا على الأقل.';
-const GOOD_EARLY_AR = 'إجابة جيدة تقول الفكرة بكلمات بسيطة وتعطي مثالًا.';
-const GOOD_EN = 'A good answer states the main idea of the lesson and gives at least one example.';
-const GOOD_EARLY_EN = 'A good answer says the idea in simple words and gives an example.';
+// The key asks for no more than its question does: an example is expected only where the question asks for one.
+const GOOD_AR = 'إجابة جيدة تذكر الفكرة الأساسية للدرس بوضوح، لا عنوانه فقط.';
+const GOOD_EARLY_AR = 'إجابة جيدة تعبّر عن الفكرة بكلمات بسيطة.';
+const GOOD_EN = 'A good answer states the main idea of the lesson clearly, not just its title.';
+const GOOD_EARLY_EN = 'A good answer says the idea in simple words.';
 
 const AR: Record<AssessmentMethodId, MethodCopy> = {
   observation: {
@@ -81,7 +82,7 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
     note: 'سأطرح الأسئلة بالتدريج وأمنح كل طالب/ة وقتًا للتفكير قبل الإجابة، ثم أسجّل التقدير في السلم.',
     items: [
       q((o) => `اشرح بكلماتك ما تعلمته. الهدف: ${o}.`, GOOD_AR),
-      q(() => 'ما أهم فكرة تعلمتها في هذا الدرس، ولماذا هي مهمة؟', GOOD_AR),
+      q(() => 'ما أهم فكرة تعلمتها في هذا الدرس، ولماذا هي مهمة؟', 'إجابة جيدة تذكر الفكرة الأساسية وتعلّل أهميتها.'),
       q(() => 'أعطِ مثالًا من عندك يوضّح الفكرة.', 'إجابة جيدة تقدّم مثالًا مناسبًا للدرس وتربطه بالفكرة الأساسية.'),
       q(() => 'ما الخطوة التي وجدتها أصعب، وكيف تغلبت عليها؟', 'إجابة جيدة تحدد الخطوة بوضوح وتصف طريقة التعامل معها.'),
       q(() => 'كيف تتأكد من أن إجابتك صحيحة؟', 'إجابة جيدة تذكر طريقة للتحقق أو المراجعة، مثل إعادة الحل أو المقارنة.'),
@@ -132,12 +133,12 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'ماذا أقول لزميلي عن عمله؟'),
     ],
     criteria: [
-      'فهمت الفكرة',
-      'أستطيع شرحها لغيري',
-      'أنجزت المهمة بنفسي',
-      'طلبت المساعدة عند الحاجة',
-      'استمعت إلى زملائي',
-      'راجعت عملي قبل التسليم',
+      'أفهم الفكرة',
+      'أستطيع شرح الفكرة لغيري',
+      'أنجز المهمة بنفسي',
+      'أطلب المساعدة عند الحاجة',
+      'أستمع إلى زملائي',
+      'أراجع عملي قبل التسليم',
     ],
   },
   'exit-ticket': {
@@ -149,7 +150,7 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'ما السؤال الذي ما زال عندك؟', 'لا إجابة واحدة صحيحة؛ أقرأ الأسئلة لأعرف أين يحتاج الطلبة إلى مزيد من الشرح.'),
     ],
     earlyItems: [
-      q((o) => `اكتب أو ارسم ما تعلمته. الهدف: ${o}.`, GOOD_EARLY_AR),
+      q((o) => `اكتب أو ارسم ما تعلمته. الهدف: ${o}.`, 'إجابة جيدة تُظهر الفكرة بكلمات بسيطة أو برسم.'),
       q(() => 'أعطني مثالًا.', 'إجابة جيدة تعطي مثالًا مناسبًا للدرس.'),
       q(() => 'ما الذي لم أفهمه؟', 'لا إجابة واحدة صحيحة؛ أقرأ الإجابات لأعرف ما يحتاج إلى إعادة.'),
     ],
@@ -165,7 +166,7 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
     items: [
       q((o) => `Do students start working without a reminder? Objective: ${o}.`),
       q((o) => `Which mistakes keep coming back while they work? Objective: ${o}.`),
-      q(() => 'How does the student handle a difficulty? Do they try on their own before asking?'),
+      q(() => 'How do students handle a difficulty? Do they try on their own before asking?'),
       q(() => 'Does the whole class join the discussion, or only a few students?'),
       q(() => 'Do students use the lesson tools and terms correctly?'),
     ],
@@ -185,7 +186,7 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
     note: 'I will ask the questions one at a time, give each student time to think, and record the rating on the scale.',
     items: [
       q((o) => `Explain in your own words what you learned. Objective: ${o}.`, GOOD_EN),
-      q(() => 'What is the most important idea you learned in this lesson, and why does it matter?', GOOD_EN),
+      q(() => 'What is the most important idea you learned in this lesson, and why does it matter?', 'A good answer states the main idea and says why it matters.'),
       q(() => 'Give an example of your own that shows the idea.', 'A good answer gives a fitting example and links it to the main idea.'),
       q(() => 'Which step was hardest, and how did you get past it?', 'A good answer names the step clearly and describes how it was handled.'),
       q(() => 'How do you check that your answer is right?', 'A good answer names a way to check, such as redoing the work or comparing.'),
@@ -236,12 +237,12 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'What do I tell my friend about their work?'),
     ],
     criteria: [
-      'I understood the idea',
-      'I can explain it to others',
-      'I finished the task myself',
-      'I asked for help when I needed it',
-      'I listened to my classmates',
-      'I checked my work before handing in',
+      'I understand the idea',
+      'I can explain the idea to others',
+      'I finish the task myself',
+      'I ask for help when I need it',
+      'I listen to my classmates',
+      'I check my work before handing in',
     ],
   },
   'exit-ticket': {
@@ -253,7 +254,7 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
       q(() => 'What question do you still have?', 'There is no single right answer; I read the questions to see where students need more explanation.'),
     ],
     earlyItems: [
-      q((o) => `Write or draw what you learned. Objective: ${o}.`, GOOD_EARLY_EN),
+      q((o) => `Write or draw what you learned. Objective: ${o}.`, 'A good answer shows the idea in simple words or a drawing.'),
       q(() => 'Give me an example.', 'A good answer gives an example that fits the lesson.'),
       q(() => 'What did I not understand?', 'There is no single right answer; I read the answers to see what needs repeating.'),
     ],
@@ -264,15 +265,17 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
 
 /**
  * One descriptor per level, in LEVELS order. Each reads alone in its cell: the criterion is already printed at the
- * head of the row. The teacher's scales describe the work; the self and peer card speaks as the student filling it in.
+ * head of the row. The teacher's scales describe the work; the self and peer card speaks as the student filling it in,
+ * in frequencies only, since "alone" or "with help" would contradict «أطلب المساعدة عند الحاجة». The teacher's Arabic
+ * cells avoid a verb that must agree with the criterion: «دقة المحتوى» is feminine, «وضوح العبارة» masculine.
  */
 const LEVELS_AR = {
-  teacher: ['يظهر كاملًا ودون مساعدة', 'يظهر في معظمه مع مساعدة بسيطة', 'يظهر جزئيًا ومع توجيه', 'لم يظهر بعد'],
-  student: ['أفعل ذلك وحدي دائمًا', 'أفعله غالبًا', 'أحتاج إلى مساعدة', 'لم أبدأ بعد'],
+  teacher: ['بشكل كامل ودون مساعدة', 'بشكل كبير مع مساعدة بسيطة', 'بشكل جزئي ومع توجيه', 'لم يظهر ذلك بعد'],
+  student: ['أفعل ذلك دائمًا', 'أفعله غالبًا', 'أفعله أحيانًا', 'لم أبدأ بعد'],
 };
 const LEVELS_EN = {
   teacher: ['Shown fully, without help', 'Mostly shown, with a little help', 'Partly shown, with guidance', 'Not shown yet'],
-  student: ['I always do this on my own', 'I do this most of the time', 'I need help with this', 'I have not started yet'],
+  student: ['I always do this', 'I do this most of the time', 'I do this sometimes', 'I have not started yet'],
 };
 
 /** `count` entries from `list`, starting `variant` places in, wrapping round. */

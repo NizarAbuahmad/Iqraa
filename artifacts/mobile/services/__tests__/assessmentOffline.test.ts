@@ -127,6 +127,31 @@ describe('level descriptors', () => {
       }
     }
   });
+  it('the self and peer card never answers a criterion with "alone" or "help", and states it in the present', () => {
+    // «أطلب المساعدة عند الحاجة» beside «وحدي» or «أحتاج إلى مساعدة» contradicts itself; a frequency fits every row.
+    for (const c of [...cells('arabic', 'self-peer'), ...cells('english', 'self-peer')]) {
+      for (const l of c.levels!) assert.doesNotMatch(l, /وحدي|بنفسي|مساعدة|alone|own|help/i, `${c.text}: ${l}`);
+      assert.match(c.text, /^(أ|I )/);
+      assert.doesNotMatch(c.text, /^(أنجزت|I (understood|finished|asked|listened|checked))/);
+    }
+    const [arabic] = cells('arabic', 'self-peer');
+    assert.deepEqual(arabic!.levels, ['أفعل ذلك دائمًا', 'أفعله غالبًا', 'أفعله أحيانًا', 'لم أبدأ بعد']);
+  });
+  it('the teacher\'s Arabic descriptors agree with masculine and feminine criteria alike', () => {
+    // «دقة المحتوى» is feminine and «وضوح العبارة» masculine, so no cell may take its verb from the criterion.
+    for (const id of ['oral', 'performance'] as const) {
+      for (const c of cells('arabic', id)) for (const l of c.levels!) assert.match(l, /^(بشكل |لم يظهر ذلك )/, l);
+    }
+  });
+  it('a model answer asks for an example only where the question does', () => {
+    for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
+      for (const grade of ['الصف العاشر', 'الصف الأول']) for (let v = 0; v <= 7; v++) {
+        for (const i of buildOfflineAssessmentSheet(req(m.id, language, { grade }), v).task.items) {
+          if (/مثال|example/i.test(i.modelAnswer ?? '')) assert.match(i.text, /مثال|example/i, i.modelAnswer);
+        }
+      }
+    }
+  });
   it('«الطالب/ة» is never followed by a masculine-only word', () => {
     for (const m of METHODS) for (const v of [0, 1, 2, 3]) {
       for (const text of strings(buildOfflineAssessmentSheet(req(m.id, 'arabic'), v))) {
