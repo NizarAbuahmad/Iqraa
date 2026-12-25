@@ -1,6 +1,7 @@
 /**
  * The teacher's side of a live game: create it, watch it on the projector,
- * step it through its states, remove a player.
+ * step it through its states, remove a player. In team mode it also deals the
+ * teams (`/teams`, lobby only).
  *
  * Authenticated and teacher-only, with the guard path-scoped to `/live-host`.
  * Mounted at the API root alongside many other routers, so a bare
@@ -20,7 +21,8 @@ import { createRateLimiter } from "../lib/rateLimit";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { generateShareCode } from "../modules/assessment/studentView";
 import { hostView, isEnded, nextState, replayQuestions, validateCreate, type CreateInput } from "../modules/live/rules.ts";
-import { loadAllAnswers, loadAnswersFor, loadScoreboard } from "../modules/live/store.ts";
+import { dealTeams, maxTeamsFor, teamSizes, teamsReady, validTeamCount } from "../modules/live/teams.ts";
+import { loadAllAnswers, loadAnswersFor, loadScoreboard, loadTeamIndexes } from "../modules/live/store.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
 const router = Router();
@@ -58,6 +60,14 @@ const createLimiter = createRateLimiter({
   windowMs: 60 * 60 * 1000,
   max: 30,
   name: "live-create",
+  key: (req: Request) => (req as AuthenticatedRequest).user?.id ?? req.ip ?? "unknown",
+});
+
+// Dealing is a button a teacher may press a few times; 30 a minute per teacher is far above that.
+const teamsLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  name: "live-teams",
   key: (req: Request) => (req as AuthenticatedRequest).user?.id ?? req.ip ?? "unknown",
 });
 
@@ -156,6 +166,67 @@ router.post("/live-host/games/:id/replay", createLimiter, async (req: Authentica
   }
 });
 
+/**
+ * Deal the joined players into teams (`count` 2 to 6), or turn teams off (`count`
+ * null). Lobby only. It takes the same row lock the join route takes, so a child
+ * joining at that moment is either in the deal or placed after it, never missed.
+ * Pressing it again reshuffles: every call deals from scratch.
+ */
+router.post("/live-host/games/:id/teams", teamsLimiter, async (req: AuthenticatedRequest, res) => {
+  try {
+    const game = await hostedGame(req, req.params["id"]);
+    if (!game) return void notFound(res);
+
+    const count: unknown = req.body?.count;
+    if (count !== null && !validTeamCount(count)) {
+      res.status(400).json({ error: "count must be an integer from 2 to 6, or null", code: "invalid" });
+      return;
+    }
+
+    const outcome = await db.transaction(async tx => {
+      await tx.execute(sql`SELECT 1 FROM live_games WHERE id = ${game.id} FOR UPDATE`);
+      // Read under the lock: the state may have moved since `hostedGame`.
+      const [fresh] = await tx.select().from(liveGames).where(eq(liveGames.id, game.id)).limit(1);
+      if (!fresh || fresh.state !== "lobby" || isEnded(fresh, new Date())) return "bad_transition" as const;
+
+      const live = await tx
+        .select({ id: livePlayers.id })
+        .from(livePlayers)
+        .where(and(eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)));
+
+      if (count === null) {
+        await tx.update(livePlayers).set({ teamIndex: null }).where(eq(livePlayers.gameId, game.id));
+        await tx.update(liveGames).set({ teamCount: null }).where(eq(liveGames.id, game.id));
+        return "ok" as const;
+      }
+      if (live.length < count * 2 || maxTeamsFor(live.length) < count) return "too_few_players" as const;
+
+      const dealt = dealTeams(live.map(p => p.id), count, Math.random);
+      // A kicked child keeps no team; everyone else gets this deal's.
+      await tx.update(livePlayers).set({ teamIndex: null }).where(eq(livePlayers.gameId, game.id));
+      for (const d of dealt) {
+        await tx.update(livePlayers).set({ teamIndex: d.teamIndex }).where(eq(livePlayers.id, d.id));
+      }
+      await tx.update(liveGames).set({ teamCount: count }).where(eq(liveGames.id, game.id));
+      return "ok" as const;
+    });
+
+    if (outcome === "bad_transition") {
+      res.status(409).json({ error: "Teams can only be dealt in the lobby", code: "bad_transition" });
+      return;
+    }
+    if (outcome === "too_few_players") {
+      res.status(409).json({ error: "Each team needs at least two players", code: "too_few_players" });
+      return;
+    }
+    const [updated] = await db.select().from(liveGames).where(eq(liveGames.id, game.id)).limit(1);
+    await sendView(res, updated ?? game);
+  } catch (err) {
+    logger.error({ err }, "deal live teams failed");
+    res.status(500).json({ error: "Failed to deal the teams" });
+  }
+});
+
 router.get("/live-host/games/:id", async (req: AuthenticatedRequest, res) => {
   try {
     const game = await hostedGame(req, req.params["id"]);
@@ -184,6 +255,15 @@ router.post("/live-host/games/:id/advance", async (req: AuthenticatedRequest, re
     if (!next) {
       res.status(409).json({ error: "That step is not available now", code: "bad_transition" });
       return;
+    }
+
+    // In team mode the game may start only when every team has two children; a kick in the lobby can break it.
+    if (action === "start" && game.teamCount !== null) {
+      const sizes = teamSizes(await loadTeamIndexes(game.id), game.teamCount);
+      if (!teamsReady(sizes)) {
+        res.status(409).json({ error: "Every team needs at least two players", code: "teams_not_ready" });
+        return;
+      }
     }
 
     // Conditional on the state we read, so two presses of "next" cannot skip a question.

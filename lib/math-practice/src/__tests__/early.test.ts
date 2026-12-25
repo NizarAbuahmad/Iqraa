@@ -910,8 +910,10 @@ describe('shapes, fractions, patterns: answers recomputed', () => {
     for (const item of draws('angle_measure', 300)) {
       const p = item.promptAr!, n = nums(p), a = Number(item.answer.replace('°', ''));
       // the protractor kinds (since 2026-11-21) recompute their keys in grade4SecondPass.test.ts
+      assert.ok(!has(p, 'على مستقيم'), `angles on a line are Grade 5's lesson: ${p}`);
+      assert.ok(!has(p, 'تتمم'), `the angle that makes up a right angle is not this lesson's: ${p}`);
       if (has(p, 'المنقلة')) continue;
-      if (has(p, 'متجاورتان')) assert.equal(a, n[0]! + n[1]!); else if (has(p, 'على مستقيم')) assert.equal(a, 180 - n[0]!); else if (has(p, 'تتمم')) assert.equal(a, 90 - n[0]!); else assert.equal(a, n[0]! - n[1]!);
+      if (has(p, 'متجاورتان')) assert.equal(a, n[0]! + n[1]!); else assert.equal(a, n[0]! - n[1]!);
       assert.ok(a > 0);
     }
     const pat = new Set<string>();

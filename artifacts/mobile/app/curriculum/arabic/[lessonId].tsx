@@ -2,7 +2,7 @@
  * One lesson's activities, one after another. Each activity reports its stars once it is done; the best is kept
  * (`recordStars`) and a lower score on a retry never replaces it. «التالي» appears only after the activity is done.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useArabicProgress } from '@/hooks/useArabicProgress';
 import { getLessonById } from '@/services/knowledgeBase';
+import { prefetchArabicLesson } from '@/services/arabicAudio';
 import type { Stars } from '@/services/music/taps';
 import { CornerFrame } from '@/components/corners/CornerFrame';
 import { ActionButton } from '@/components/music/ActionButton';
@@ -26,6 +27,7 @@ export default function ArabicLessonScreen() {
   const { t, lang } = useLanguage();
   const { ready, record } = useArabicProgress();
   const activities = useMemo(() => activitiesForLesson(String(lessonId)), [lessonId]);
+  useEffect(() => prefetchArabicLesson(String(lessonId)), [lessonId]);
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(false);
   const kb = getLessonById(String(lessonId));

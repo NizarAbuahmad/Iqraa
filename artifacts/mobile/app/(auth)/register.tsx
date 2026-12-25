@@ -84,10 +84,11 @@ export default function RegisterScreen() {
   // One gate per way to sign up. Google never waits for the parent-approval switch (a slow API left it dim and
   // unexplained for up to ~49 s; the server refuses what is missing and the screen re-reads the switch); the
   // password form does, and its hint says so. See signupReadiness.
-  const readiness = signupReadiness({ termsAccepted, ageConfirmed, parentOk, plan, optionsLoading: featuresLoading });
+  const readiness = signupReadiness({ termsAccepted, ageConfirmed, parentOk, plan, optionsLoading: featuresLoading, roleChosen: chosenRole !== null });
   // The boxes sit directly above both buttons, so every hint points up.
   const hintKey = (m: SignupMissing | 'config' | null) =>
-    m === 'terms' ? 'registerAcceptTermsFirst'
+    m === 'role' ? 'pickRoleFirst'
+      : m === 'terms' ? 'registerAcceptTermsFirst'
       : m === 'parent' ? 'registerParentEmailFirst'
         : m === 'age' ? 'ageConfirmFirst'
           : m === 'config' ? 'signupLoadingOptions'
@@ -106,6 +107,12 @@ export default function RegisterScreen() {
 
   const handleGoogleCredential = async (credential: string) => {
     setError('');
+    // Same backstop for the role: with none picked the server used to make a
+    // teacher of whoever tapped this, and now answers `role_required`.
+    if (!chosenRole) {
+      setError(t('pickRoleFirst'));
+      return;
+    }
     // The button is blocked until the box is ticked; this is the backstop for
     // a credential that arrives anyway. The server refuses it too.
     if (!termsAccepted) {
@@ -122,10 +129,11 @@ export default function RegisterScreen() {
     }
     setGoogleLoading(true);
     try {
-      // Same role the manual form below would send when a pill was picked.
-      // With none picked the server defaults to teacher and the mandatory
-      // /setup-subjects screen asks the role again — the same path Google
-      // from the login screen already takes. No roster code here either: a
+      // Same role the manual form below would send. One is always picked by
+      // here (the guard above, and the button waits for it); a new Google
+      // account with none is refused by the server (`role_required`), and the
+      // login screen's Google button, which sends none, gets that refusal for
+      // an address with no account. No roster code here either: a
       // parent/student claims one afterwards, on the mandatory screen the
       // routing gate sends them to.
       await loginWithGoogle(credential, {
