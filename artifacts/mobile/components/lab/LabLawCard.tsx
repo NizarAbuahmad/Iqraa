@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { LabLawItem } from '@workspace/curriculum/lab';
+import { lawEquations, type LabLawItem } from '@workspace/curriculum/lab';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -23,7 +23,9 @@ export function LabLawCard({ item }: { item: LabLawItem }) {
         {t('labFormula')}
       </Text>
       <View style={[styles.formulaBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.formula, { color: colors.primary, fontFamily: 'ReadexPro_700Bold' }]}>{item.formula}</Text>
+        {lawEquations(item.formula).map(eq => (
+          <Text key={eq} style={[styles.formula, { color: colors.primary, fontFamily: 'ReadexPro_700Bold' }]}>{eq}</Text>
+        ))}
       </View>
 
       <Text style={[styles.label, { color: colors.mutedForeground, textAlign: align, fontFamily: 'ReadexPro_500Medium' }]}>

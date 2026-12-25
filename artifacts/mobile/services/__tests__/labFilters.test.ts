@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { LabItem } from '@workspace/curriculum/lab';
-import { initialLabGrade, keepLabSubject, labGradeIds, labSubjectIds } from '../labFilters.ts';
+import { initialLabGrade, keepLabKind, keepLabSubject, labGradeIds, labKindIds, labSubjectIds } from '../labFilters.ts';
 
 const item = (id: string, gradeId: string, subjectId: string): LabItem => ({
   id,
@@ -67,5 +67,53 @@ describe('keepLabSubject', () => {
   });
   it('keeps all subjects as all subjects', () => {
     assert.equal(keepLabSubject(null, ['science']), null);
+  });
+});
+
+const law = (id: string, gradeId: string, subjectId: string): LabItem => ({
+  id,
+  kind: 'law',
+  origin: 'original',
+  gradeId,
+  subjectId,
+  lessonId: `kbl-${id}`,
+  titleAr: id,
+  titleEn: id,
+  formula: 'F = m × a',
+  quantities: [{ symbol: 'F', nameEn: 'Force', unit: 'N' }],
+  termsAr: [id],
+});
+
+const MIXED: LabItem[] = [
+  law('g9-law', 'grade-9', 'physics'),
+  item('g10-ext', 'grade-10', 'physics'),
+  law('g10-law', 'grade-10', 'chemistry'),
+];
+
+describe('labKindIds', () => {
+  it('offers only the kinds the grade has', () => {
+    assert.deepEqual(labKindIds(MIXED, 'grade-9', null), ['law']);
+  });
+  it('narrows by subject inside the grade', () => {
+    assert.deepEqual(labKindIds(MIXED, 'grade-10', 'physics'), ['external']);
+    assert.deepEqual(labKindIds(MIXED, 'grade-10', null), ['external', 'law']);
+  });
+  it('offers every kind, once each, in manifest order, for all grades and subjects', () => {
+    assert.deepEqual(labKindIds(MIXED, null, null), ['law', 'external']);
+  });
+  it('is empty for a grade with no items', () => {
+    assert.deepEqual(labKindIds(MIXED, 'grade-5', null), []);
+  });
+});
+
+describe('keepLabKind', () => {
+  it('keeps a kind still offered', () => {
+    assert.equal(keepLabKind('law', ['law', 'external']), 'law');
+  });
+  it('falls back to all kinds when it is no longer offered', () => {
+    assert.equal(keepLabKind('interactive', ['law']), null);
+  });
+  it('keeps all kinds as all kinds', () => {
+    assert.equal(keepLabKind(null, ['law']), null);
   });
 });
