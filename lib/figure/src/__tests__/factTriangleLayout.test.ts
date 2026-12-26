@@ -37,7 +37,7 @@ describe('layoutFactTriangle: what is printed', () => {
   });
   it('digits are Arabic-Indic in Arabic and the sign is never mirrored', () => {
     const raw = layoutFactTriangle(mk(), BOX, 'ar').prims.flatMap(p => (p.t === 'text' ? [p.s] : []));
-    assert.ok(raw.some(s => /[٤٥]/.test(s)));
+    assert.ok(raw.some(s => /[45]/.test(s)) && !raw.some(s => /[٠-٩]/.test(s)));
     assert.ok(raw.includes('+'));
   });
   it('keeps every box inside the drawing, across sizes', () => {

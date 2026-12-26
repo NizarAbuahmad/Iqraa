@@ -78,7 +78,8 @@ const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-vi
 const svgTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(t => t[1]!.replace(BIDI, '')));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
-const toArabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
+/** Figures print digits 0-9 in Arabic too. */
+const figureDigits = (n: number | string) => String(n);
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 const latinNumbersIn = (s: string): string[] => numbersIn(s).map(toLatin);
 
@@ -110,11 +111,11 @@ describe('every number-line and counters fixture prints on a worksheet and a qui
 
             assert.ok(texts.length > 0, `${kind}: a number line prints its labels`);
             if (isAr) {
-              assert.ok(!/[0-9]/.test(all), `${kind}: no Latin digit in the Arabic svg text: ${all}`);
+              assert.ok(!/[٠-٩]/.test(all), `${kind}: no Arabic-Indic digit in the Arabic svg text: ${all}`);
               assert.ok(!/[xX]/.test(all), `${kind}: no Latin letter`);
               // Exactly the given labels, in Arabic-Indic digits.
               assert.deepEqual(latinNumbersIn(all).sort(), fx.printed.map(String).sort(), `${kind}: printed numbers: ${all}`);
-              for (const p of fx.printed) assert.ok(texts.includes(toArabicDigits(p)), `${kind}: ${p} as «${toArabicDigits(p)}»: ${all}`);
+              for (const p of fx.printed) assert.ok(texts.includes(figureDigits(p)), `${kind}: ${p} as «${figureDigits(p)}»: ${all}`);
               if (fx.unknown !== null) assert.ok(texts.includes('؟'), `${kind}: the unknown prints «؟»: ${all}`);
             } else {
               assert.ok(!/[٠-٩]/.test(all) && !/[؀-ۿ]/.test(all), `${kind}: no Arabic in the English svg text: ${all}`);
@@ -149,7 +150,7 @@ describe('every number-line and counters fixture prints on a worksheet and a qui
         const html = questionVisualHTML(line, isAr);
         assert.equal(drawings(html).length, 1, `seed ${seed}`);
         const all = svgTexts(html).join(' ');
-        assert.ok(isAr ? !/[0-9]/.test(all) : !/[٠-٩؀-ۿ]/.test(all), `seed ${seed} ${isAr ? 'ar' : 'en'}: wrong digit set: ${all}`);
+        assert.ok(isAr ? !/[٠-٩]/.test(all) : !/[٠-٩؀-ۿ]/.test(all), `seed ${seed} ${isAr ? 'ar' : 'en'}: wrong digit set: ${all}`);
         if (unknown !== undefined) {
           assert.ok(!latinNumbersIn(all).includes(String(unknown)), `seed ${seed}: the unknown ${unknown} is printed: ${all}`);
           assert.ok(!latinNumbersIn(figureAltText(line, isAr ? 'ar' : 'en')).includes(String(unknown)), `seed ${seed}: alt states the unknown`);

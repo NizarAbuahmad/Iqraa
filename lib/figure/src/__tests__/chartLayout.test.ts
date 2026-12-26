@@ -327,11 +327,11 @@ describe('layoutBar', () => {
       assert.equal(texts(d).filter(t => t.anchor !== 'end').length, 6);
     }
   });
-  it('Arabic digits in Arabic and Latin digits in English, and the names go through mathText (an isolate around them in Arabic)', () => {
+  it('digits 0-9 in Arabic too, and the names go through mathText (an isolate around them in Arabic)', () => {
     const ar = layoutChart(FRUIT, { w: 300, h: 238 }, 'ar');
     const en = layoutChart(FRUIT, { w: 300, h: 238 }, 'en');
     const scaleAr = texts(ar).filter(t => t.anchor === 'end').map(t => strip(t.s));
-    assert.ok(scaleAr.every(s => /^[٠-٩]+$/.test(s)), scaleAr.join());
+    assert.ok(scaleAr.every(s => /^[0-9]+$/.test(s)), scaleAr.join());
     assert.ok(texts(en).filter(t => t.anchor === 'end').every(t => /^[0-9]+$/.test(t.s)));
     for (const t of texts(ar).filter(t => t.anchor !== 'end')) assert.ok(/^[⁦⁧].*⁩$/.test(t.s), 'an isolate');
     assert.deepEqual(texts(en).filter(t => t.anchor !== 'end').map(t => t.s), BAR_FRUIT.items.map(i => i.name));
@@ -406,10 +406,10 @@ describe('layoutPicto', () => {
       }
     }
   });
-  it('the key line is «symbol = each» in Arabic digits in Arabic and Latin in English', () => {
-    assert.ok(/٢/.test(key(layoutChart(PETS, { w: 300, h: 238 }, 'ar'))[0]!.s));
+  it('the key line is «symbol = each» in digits 0-9 in Arabic too', () => {
+    assert.ok(/2/.test(key(layoutChart(PETS, { w: 300, h: 238 }, 'ar'))[0]!.s));
     assert.equal(key(layoutChart(PETS, { w: 300, h: 238 }, 'en'))[0]!.s, '= 2');
-    assert.equal(strip(key(layoutChart(PETS, { w: 300, h: 238 }, 'ar'))[0]!.s), '= ٢');
+    assert.equal(strip(key(layoutChart(PETS, { w: 300, h: 238 }, 'ar'))[0]!.s), '= 2');
   });
   it('is the same picture in both languages except the digits and name wrappers: nothing is mirrored', () => {
     for (const f of [PETS, TWO]) {
@@ -521,10 +521,10 @@ describe('layoutDot', () => {
       }
     }
   });
-  it('Arabic digits in Arabic, Latin in English, and the picture is the same in both (nothing is mirrored)', () => {
+  it('digits 0-9 in Arabic too, and the picture is the same in both (nothing is mirrored)', () => {
     const ar = layoutChart(QUIZ, { w: 300, h: 238 }, 'ar');
     const en = layoutChart(QUIZ, { w: 300, h: 238 }, 'en');
-    assert.ok(texts(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))));
+    assert.ok(texts(ar).every(t => /^[0-9]+$/.test(strip(t.s))));
     assert.ok(texts(en).every(t => /^[0-9]+$/.test(t.s)));
     assert.deepEqual(ar.prims.filter(p => p.t !== 'text'), en.prims.filter(p => p.t !== 'text'));
     assert.deepEqual(texts(ar).map(t => t.at), texts(en).map(t => t.at));
@@ -634,7 +634,7 @@ describe('layoutStemLeaf', () => {
       assert.deepEqual(texts(a).filter(t => !t.bold).map(t => t.at), texts(e).filter(t => !t.bold).map(t => t.at));
     }
     const ar = layoutChart(AGES, { w: 300, h: 238 }, 'ar');
-    assert.ok(stemsOf(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))) && leavesOf(ar).every(t => /^[٠-٩]$/.test(strip(t.s))));
+    assert.ok(stemsOf(ar).every(t => /^[0-9]+$/.test(strip(t.s))) && leavesOf(ar).every(t => /^[0-9]$/.test(strip(t.s))));
     const en = layoutChart(AGES, { w: 300, h: 238 }, 'en');
     assert.ok(stemsOf(en).every(t => /^[0-9]+$/.test(t.s)) && leavesOf(en).every(t => /^[0-9]$/.test(t.s)));
   });
@@ -891,10 +891,10 @@ describe('layoutLine', () => {
       }
     }
   });
-  it('Arabic digits in Arabic and Latin digits in English, names through mathText, and the picture is the same in both languages', () => {
+  it('digits 0-9 in Arabic too, names through mathText, and the picture is the same in both languages', () => {
     const ar = layoutChart(TEMP, { w: 300, h: 238 }, 'ar');
     const en = layoutChart(TEMP, { w: 300, h: 238 }, 'en');
-    assert.ok(scaleOf(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))));
+    assert.ok(scaleOf(ar).every(t => /^[0-9]+$/.test(strip(t.s))));
     assert.ok(scaleOf(en).every(t => /^[0-9]+$/.test(t.s)));
     for (const t of namesOf(ar)) assert.ok(/^[⁦⁧].*⁩$/.test(t.s), 'an isolate');
     assert.deepEqual(ar.prims.filter(p => p.t !== 'text'), en.prims.filter(p => p.t !== 'text'));
@@ -1054,10 +1054,10 @@ describe('layoutDoubleBar', () => {
       }
     }
   });
-  it('Arabic digits in Arabic and Latin in English; names and the legend through mathText; the picture is the same in both languages', () => {
+  it('digits 0-9 in Arabic too; names and the legend through mathText; the picture is the same in both languages', () => {
     const ar = layoutChart(SPORTS, { w: 300, h: 238 }, 'ar');
     const en = layoutChart(SPORTS, { w: 300, h: 238 }, 'en');
-    assert.ok(scaleOf(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))));
+    assert.ok(scaleOf(ar).every(t => /^[0-9]+$/.test(strip(t.s))));
     assert.ok(scaleOf(en).every(t => /^[0-9]+$/.test(t.s)));
     for (const t of [...namesOf(ar), ...legendOf(ar)]) assert.ok(/^[⁦⁧].*⁩$/.test(t.s), 'an isolate');
     assert.deepEqual(ar.prims.filter(p => p.t !== 'text'), en.prims.filter(p => p.t !== 'text'));
@@ -1069,7 +1069,7 @@ describe('layoutDoubleBar', () => {
 });
 
 describe('figureSvg for the new charts', () => {
-  it('writes direction="ltr" on the root, Arabic digits in Arabic and Latin in English, and no NaN, for every mode', () => {
+  it('writes direction="ltr" on the root, digits 0-9 in Arabic too, and no NaN, for every mode', () => {
     for (const f of [CARS, TALLY_EDGE, TEMP, FLAT, SPORTS, TIGHT]) {
       for (const lang of ['ar', 'en'] as const) {
         const svg = figureSvg(f, { lang, width: 300, height: 240 });
@@ -1077,8 +1077,8 @@ describe('figureSvg for the new charts', () => {
         assert.ok(!/NaN|Infinity|undefined/.test(svg));
         const printed = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]!);
         if (f.mode !== 'tally') {
-          assert.ok(printed.some(s => (lang === 'ar' ? /[٠-٩]/ : /[0-9]/).test(s)), `${f.mode} ${lang}: the scale is printed`);
-          assert.ok(!printed.some(s => (lang === 'ar' ? /[0-9]/ : /[٠-٩]/).test(s)), `${f.mode} ${lang}: the other script is not`);
+          assert.ok(printed.some(s => (/[0-9]/).test(s)), `${f.mode} ${lang}: the scale is printed`);
+          assert.ok(!printed.some(s => (/[٠-٩]/).test(s)), `${f.mode} ${lang}: the other script is not`);
         } else {
           assert.ok(!printed.some(s => /[0-9٠-٩]/.test(s)), 'a tally chart prints no number at all');
         }
@@ -1090,7 +1090,7 @@ describe('figureSvg for the new charts', () => {
 /* ---------- slice 4b: pie, histogram, box ---------- */
 
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
-const arDigits = (v: number) => String(v).replace(/[0-9]/g, d => AR_D[Number(d)]!);
+const arDigits = (v: number) => String(v);
 type Sector = { cx: number; cy: number; r: number; from: number; to: number; span: number; large: number; sweep: number; start: { x: number; y: number }; end: { x: number; y: number } };
 const NUM = '(-?[0-9]+(?:\\.[0-9]+)?)';
 const SECTOR = new RegExp(`^M ${NUM} ${NUM} L ${NUM} ${NUM} A ${NUM} ${NUM} 0 ([01]) ([01]) ${NUM} ${NUM} L ${NUM} ${NUM}$`);
@@ -1236,7 +1236,7 @@ describe('layoutPie', () => {
       const d = layoutPie(DEG_PIE, { w: 262, h: 238 }, lang);
       const cap = texts(d).filter(t => strip(t.s).includes(lang === 'ar' ? 'المجموع' : 'Total'));
       assert.equal(cap.length, 1);
-      assert.equal(strip(cap[0]!.s), lang === 'ar' ? 'المجموع: ٧٢' : 'Total: 72');
+      assert.equal(strip(cap[0]!.s), lang === 'ar' ? 'المجموع: 72' : 'Total: 72');
       const s = sectorsOf(d)[0]!;
       assert.ok(rectOf(cap[0]!).y0 >= s.cy + s.r, 'under the pie');
       assert.equal(texts(layoutPie(SPORT_PIE, { w: 262, h: 238 }, lang)).filter(t => /المجموع|Total/.test(t.s)).length, 0);
@@ -1341,7 +1341,7 @@ describe('layoutPie', () => {
   });
 });
 
-/** The label of a class, as a reader sees it: «30–39» (Arabic digits in Arabic, in a left-to-right override so the two numbers keep their order). */
+/** The label of a class, as a reader sees it: «30–39» (0-9 in both languages; a left-to-right isolate in Arabic). */
 const classLabel = (lo: number, hi: number, lang: 'ar' | 'en'): string => {
   const one = (v: number) => (lang === 'ar' ? arDigits(v) : String(v));
   return lo === hi ? one(lo) : `${one(lo)}–${one(hi)}`;
@@ -1412,12 +1412,12 @@ describe('layoutHistogram', () => {
     const labels = texts(d).filter(t => t.s.includes('–'));
     assert.equal(labels.length, 5);
     for (const t of labels) {
-      assert.ok(t.s.startsWith('‭') && t.s.endsWith('‬'), JSON.stringify(t.s));
+      assert.ok(t.s.startsWith('⁦') && t.s.endsWith('⁩'), JSON.stringify(t.s));
       assert.ok(!/[ء-ي]/.test(t.s));
-      assert.ok(/^‭[٠-٩]+–[٠-٩]+‬$/.test(t.s), JSON.stringify(t.s));
+      assert.ok(/^⁦[0-9]+–[0-9]+⁩$/.test(t.s), JSON.stringify(t.s));
     }
-    assert.equal(strip(labels[0]!.s), '١٤٠–١٤٩');
-    assert.equal(strip(labels[4]!.s), '١٨٠–١٨٩');
+    assert.equal(strip(labels[0]!.s), '140–149');
+    assert.equal(strip(labels[4]!.s), '180–189');
   });
   it('the scale prints at every gridline (0 up to one step above the tallest) on the y axis, and NO count is printed on or above a bar', () => {
     for (const [name, f] of HISTS) {
@@ -1440,7 +1440,7 @@ describe('layoutHistogram', () => {
     for (const [, f] of HISTS) {
       const ar = texts(layoutHistogram(f, { w: 320, h: 238 }, 'ar')).map(t => t.s);
       const en = texts(layoutHistogram(f, { w: 320, h: 238 }, 'en')).map(t => t.s);
-      assert.ok(ar.every(s => !/[0-9]/.test(s)) && ar.some(s => /[٠-٩]/.test(s)));
+      assert.ok(ar.every(s => !/[٠-٩]/.test(s)) && ar.some(s => /[0-9]/.test(s)));
       assert.ok(en.every(s => !/[٠-٩]/.test(s)) && en.some(s => /[0-9]/.test(s)));
     }
   });
@@ -1535,7 +1535,7 @@ describe('layoutBox', () => {
     for (const f of [MARKS, NARROW]) {
       const ar = texts(layoutBox(f, { w: 262, h: 238 }, 'ar')).map(t => t.s);
       const en = texts(layoutBox(f, { w: 262, h: 238 }, 'en')).map(t => t.s);
-      assert.ok(ar.every(s => !/[0-9]/.test(s) && /[٠-٩]/.test(s)));
+      assert.ok(ar.every(s => !/[٠-٩]/.test(s) && /[0-9]/.test(s)));
       assert.ok(en.every(s => !/[٠-٩]/.test(s) && /[0-9]/.test(s)));
     }
   });
@@ -1581,21 +1581,21 @@ describe('layoutBox', () => {
 });
 
 describe('figureSvg for pie, histogram and box', () => {
-  it('writes direction="ltr", Arabic digits in Arabic and Latin in English, and no NaN', () => {
+  it('writes direction="ltr", digits 0-9 in Arabic too, and no NaN', () => {
     for (const f of [SPORT_PIE, DEG_PIE, HEIGHTS, EDGE_HIST, MARKS, NARROW]) {
       for (const lang of ['ar', 'en'] as const) {
         const svg = figureSvg(f, { lang, width: 300, height: 240 });
         assert.ok(/^<svg [^>]*direction="ltr"/.test(svg), `${f.mode} ${lang}`);
         assert.ok(!/NaN|Infinity|undefined/.test(svg));
         const printed = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]!);
-        assert.ok(printed.some(s => (lang === 'ar' ? /[٠-٩]/ : /[0-9]/).test(s)), `${f.mode} ${lang}`);
-        assert.ok(!printed.some(s => (lang === 'ar' ? /[0-9]/ : /[٠-٩]/).test(s)), `${f.mode} ${lang}: the other script is not printed`);
+        assert.ok(printed.some(s => (/[0-9]/).test(s)), `${f.mode} ${lang}`);
+        assert.ok(!printed.some(s => (/[٠-٩]/).test(s)), `${f.mode} ${lang}: the other script is not printed`);
       }
     }
   });
-  it('a histogram’s Arabic class labels keep their override characters in the SVG text', () => {
+  it('a histogram’s Arabic class labels keep their isolate characters in the SVG text', () => {
     const svg = figureSvg(HEIGHTS, { lang: 'ar', width: 320, height: 240 });
-    assert.ok(svg.includes('‭١٤٠–١٤٩‬'));
+    assert.ok(svg.includes('⁦140–149⁩'));
     assert.ok(figureSvg(HEIGHTS, { lang: 'en', width: 320, height: 240 }).includes('>140–149<'));
   });
 });

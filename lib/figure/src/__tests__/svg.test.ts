@@ -43,7 +43,7 @@ describe('figureSvg for a shape', () => {
     assert.ok(svg.includes('>8 cm<') && svg.includes('>x<'));
     assert.ok(svg.includes('aria-label="Rectangle'));
     assert.ok(!svg.includes('>5 cm<') && !/NaN|Infinity/.test(svg));
-    assert.ok(figureSvg(rect, { lang: 'ar' }).includes('٨ سم'));
+    assert.ok(figureSvg(rect, { lang: 'ar' }).includes('8 سم'));
   });
   it('draws a circle as one path', () => {
     const svg = figureSvg(resolveFigure({ kind: 'shape', shape: 'circle', unit: 'cm', measure: 'radius', len: { value: 7, show: 'given' } })!, { lang: 'en' });
@@ -65,9 +65,9 @@ describe('figureSvg for a number line', () => {
   });
   it('prints Arabic-Indic digits and «؟» in Arabic, and never the unknown’s value', () => {
     const svg = figureSvg(add, { lang: 'ar' });
-    assert.ok(svg.includes('٢٠') && svg.includes('٦') && svg.includes('؟'));
+    assert.ok(svg.includes('20') && svg.includes('6') && svg.includes('؟'));
     const printed = (svg.match(/>[^<]+</g) ?? []).join('');
-    assert.ok(!printed.includes('١١') && !printed.includes('11'), printed);
+    assert.ok(!printed.includes('11') && !/[٠-٩]/.test(printed), printed);
   });
   it('a count line draws every given point and no unknown', () => {
     const svg = figureSvg(resolveFigure(LINE_COUNT_JUMPS)!, { lang: 'en' });
@@ -132,7 +132,7 @@ describe('figureSvg for a chart', () => {
     assert.ok(textsOf(stem).includes('Stem') && textsOf(stem).includes('Leaf'));
     const ar = figureSvg(resolveFigure(STEM_AGES)!, { lang: 'ar', width: 400, height: 240 });
     assert.ok(textsOf(ar).includes('الساق') && textsOf(ar).includes('الورقة'));
-    assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
+    assert.ok(!textsOf(ar).some(t => /[٠-٩]/.test(t)));
   });
   it('a chart svg is drawn left to right whatever the page around it says: its end- and start-anchored labels sit on the side the layout chose', () => {
     // Found by looking at an Arabic print (`dir="rtl"` on the page): Chrome reads `text-anchor` start/end through the
@@ -157,14 +157,14 @@ describe('figureSvg for a chart', () => {
       }
     }
   });
-  it('a bar chart prints its scale in the language’s digits and a name under each column, and draws one path a column', () => {
+  it('a bar chart prints its scale in digits 0-9 and a name under each column, and draws one path a column', () => {
     const en = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'en', width: 400, height: 240 });
     assert.deepEqual(textsOf(en).filter(t => /^\d+$/.test(t)).sort((a, b) => Number(a) - Number(b)), ['0', '2', '4', '6', '8', '10', '12']);
     assert.ok(['تفاح', 'موز', 'برتقال', 'عنب'].every(n => textsOf(en).includes(n)));
     assert.equal((en.match(/<path /g) ?? []).length, 4);
     const ar = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'ar', width: 400, height: 240 });
-    assert.deepEqual(textsOf(ar).filter(t => /^[٠-٩]+$/.test(t)).length, 7);
-    assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
+    assert.deepEqual(textsOf(ar).filter(t => /^[0-9]+$/.test(t)).length, 7);
+    assert.ok(!textsOf(ar).some(t => /[٠-٩]/.test(t)));
   });
   it('a picture graph draws one symbol a unit and one key line: 12 stars and a key, or 10 dots and a key', () => {
     const stars = figureSvg(resolveFigure(PICTO_PETS)!, { lang: 'en', width: 400, height: 240 });
@@ -172,7 +172,7 @@ describe('figureSvg for a chart', () => {
     assert.deepEqual(textsOf(stars).filter(t => /\d/.test(t)), ['= 2']);
     const dots = figureSvg(resolveFigure(PICTO_TWO)!, { lang: 'ar', width: 400, height: 240 });
     assert.equal((dots.match(/<circle /g) ?? []).length, 10 + 1);
-    assert.deepEqual(textsOf(dots).filter(t => /[\d٠-٩]/.test(t)), ['= ١']);
+    assert.deepEqual(textsOf(dots).filter(t => /[\d0-9]/.test(t)), ['= 1']);
   });
   it('200 random charts: every svg is finite and never prints a column’s value unless it is on the scale', () => {
     for (let seed = 1; seed <= 100; seed++) {

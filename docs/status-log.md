@@ -10,6 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Figure labels use 0-9 in Arabic too — 2026-12-26
+
+Every label, scale and alt text `lib/figure` draws now prints digits 0-9 in Arabic, variable or not («8 سم»). Arabic runs
+keep their bidi isolate; class ranges use the same isolate instead of a left-to-right override. «؟» and «٪» are unchanged.
+Not checked in a browser or on a device.
+
 ## Maths notation follows the book — 2026-12-26
 
 The NCCD maths books print x, y, sin/cos/tan and digits 0-9. Generated papers already asked for that, but the maths

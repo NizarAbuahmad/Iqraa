@@ -52,7 +52,7 @@ function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
       const m = t.angles?.[k];
       if (!m) return;
       if (m.right) parts.push(ar ? `الزاوية ${v[i]} قائمة` : `angle ${v[i]} is a right angle`);
-      else if (m.given !== undefined) parts.push(ar ? `الزاوية ${v[i]} قياسها ${num(m.given, lang)}°` : `angle ${v[i]} measures ${m.given}°`);
+      else if (m.given !== undefined) parts.push(ar ? `الزاوية ${v[i]} قياسها ${m.given}°` : `angle ${v[i]} measures ${m.given}°`);
       else if (m.unknown !== undefined) {
         const u = m.unknown === '?' ? (ar ? '؟' : '?') : m.unknown;
         parts.push(ar ? `الزاوية ${v[i]} مجهولة ويُرمز لها بـ ${u}` : `angle ${v[i]} is unknown and marked ${u}`);
@@ -61,7 +61,7 @@ function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
     const ends: Record<'ab' | 'bc' | 'ca', string> = { ab: `${a}${b}`, bc: `${b}${c}`, ca: `${c}${a}` };
     (['ab', 'bc', 'ca'] as const).forEach(k => {
       const m = t.sides?.[k];
-      if (m?.given !== undefined) parts.push(ar ? `الضلع ${ends[k]} طوله ${num(m.given, lang)} ${unit}` : `side ${ends[k]} is ${m.given} ${unit}`);
+      if (m?.given !== undefined) parts.push(ar ? `الضلع ${ends[k]} طوله ${m.given} ${unit}` : `side ${ends[k]} is ${m.given} ${unit}`);
     });
     // Equal marks, grouped by count.
     const eq = (label: (k: string) => string, marks: [string, number | undefined][]) => {
@@ -80,9 +80,6 @@ function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
   return ar ? `رسم ${f.triangles.length === 1 ? 'مثلث' : 'مثلثين'}: ${each.join('؛ ')}` : `Drawing of ${f.triangles.length === 1 ? 'a triangle' : 'two triangles'}: ${each.join('; ')}`;
 }
 
-const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-/** A number as the alt text says it: Arabic-Indic in Arabic, Latin in English. No bidi isolate — a screen reader does not need one. */
-const num = (v: number, lang: 'ar' | 'en'): string => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => AR_DIGITS[Number(d)]!) : String(v));
 /**
  * A number line's alt: the range, the given points, that there are jumps and which way, and that an unknown point exists.
  * It NEVER states how many jumps there are (not in digits, not in words, not by singular or dual): for «how many jumps?» that is the answer.
@@ -90,7 +87,7 @@ const num = (v: number, lang: 'ar' | 'en'): string => (lang === 'ar' ? String(v)
  */
 function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
-  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => num(p.at, lang));
+  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => String(p.at));
   const parts: string[] = [];
   if (given.length > 0) {
     const list = given.join(ar ? ' و' : ' and ');
@@ -102,7 +99,7 @@ function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
     parts.push(ar ? `قفزات ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `jumps towards ${up ? 'larger' : 'smaller'} numbers`);
   }
   if ((f.points ?? []).some(p => p.show === 'unknown')) parts.push(ar ? 'نقطة مجهولة' : 'an unknown point');
-  const head = ar ? `خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Number line from ${f.from} to ${f.to}`;
+  const head = ar ? `خط أعداد من ${f.from} إلى ${f.to}` : `Number line from ${f.from} to ${f.to}`;
   if (parts.length === 0) return head;
   return ar ? `${head}، عليه ${parts.join('، و')}` : `${head}, with ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ', and ' : ''}${parts[parts.length - 1]}`;
 }
@@ -136,14 +133,14 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
   // A dot plot states its axis (the numbers it is read against) and a stem-and-leaf plot how many stems it has, as its header
   // does; neither says a dot count, a leaf, or a datum.
-  if (f.mode === 'dot') return ar ? `مخطط نقاط على خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Dot plot on a number line from ${f.from} to ${f.to}`;
-  if (f.mode === 'stem-leaf') return ar ? `مخطط الساق والورقة؛ عدد السيقان ${num(f.rows.length, lang)}` : `Stem-and-leaf plot; the number of stems is ${f.rows.length}`;
+  if (f.mode === 'dot') return ar ? `مخطط نقاط على خط أعداد من ${f.from} إلى ${f.to}` : `Dot plot on a number line from ${f.from} to ${f.to}`;
+  if (f.mode === 'stem-leaf') return ar ? `مخطط الساق والورقة؛ عدد السيقان ${f.rows.length}` : `Stem-and-leaf plot; the number of stems is ${f.rows.length}`;
   // A histogram states the span of its classes (from the first lower bound to the last upper one) and its vertical scale, never a count,
   // the number of classes or their width; a box plot states only how its axis is marked, never its ends (an end can be a mark).
   if (f.mode === 'histogram') {
     const last = f.from + f.counts.length * f.width - 1;
     return ar
-      ? `مدرج تكراري للفئات من ${num(f.from, lang)} إلى ${num(last, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
+      ? `مدرج تكراري للفئات من ${f.from} إلى ${last}. تدريج المحور الرأسي ${f.step}`
       : `Histogram of the classes from ${f.from} to ${last}. The vertical scale goes up in steps of ${f.step}`;
   }
   // A cumulative frequency curve states its axis (the first lower and the last upper boundary) and its vertical scale, never a
@@ -151,7 +148,7 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   if (f.mode === 'ogive') {
     const end = f.from + f.cum.length * f.width;
     return ar
-      ? `منحنى تكراري تراكمي على محور من ${num(f.from, lang)} إلى ${num(end, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
+      ? `منحنى تكراري تراكمي على محور من ${f.from} إلى ${end}. تدريج المحور الرأسي ${f.step}`
       : `Cumulative frequency curve on an axis from ${f.from} to ${end}. The vertical scale goes up in steps of ${f.step}`;
   }
   // A density histogram says it draws frequency density over unequal classes, its axis span and its density scale; never a density,
@@ -160,10 +157,10 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
     const a = f.edges[0]!;
     const b = f.edges[f.edges.length - 1]!;
     return ar
-      ? `مدرج تكراري بالكثافة التكرارية لفئات غير متساوية الطول على محور من ${num(a, lang)} إلى ${num(b, lang)}. تدريج الكثافة ${num(f.step, lang)}`
+      ? `مدرج تكراري بالكثافة التكرارية لفئات غير متساوية الطول على محور من ${a} إلى ${b}. تدريج الكثافة ${f.step}`
       : `Frequency density histogram of unequal classes on an axis from ${a} to ${b}. The density scale goes up in steps of ${f.step}`;
   }
-  if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
+  if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${f.tick}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
   // A pie names its sectors, which one is unknown, and its printed total (a given the caption prints: «المجموع ٧٢», not an answer); it
   // states no share and no count (a share is the answer to «what is it?»).
@@ -172,22 +169,22 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
     const head = ar ? `مخطط دائري للقطاعات: ${names}` : `Pie chart of the sectors: ${names}`;
     const parts = [head];
     if (unknown) parts.push(ar ? `القطاع المجهول: ${unknown}` : `The unknown sector is ${unknown}`);
-    if (f.total !== undefined) parts.push(ar ? `المجموع ${num(f.total, lang)}` : `Total ${f.total}`);
+    if (f.total !== undefined) parts.push(ar ? `المجموع ${f.total}` : `Total ${f.total}`);
     return parts.join('. ');
   }
   if (f.mode === 'tally') return ar ? `تمثيل بجدول الإشارات للفئات: ${names}` : `Tally chart of the categories: ${names}`;
-  if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${num(f.step, lang)}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${f.step}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${f.step}`;
   if (f.mode === 'double-bar') {
     const [a, b] = f.series;
     return ar
-      ? `تمثيل بالأعمدة المزدوجة للفئات: ${names}. مفتاح الرسم: ${a} و${b}. تدريج الأعمدة ${num(f.step, lang)}`
-      : `Double bar graph of the categories: ${names}. The key: ${a} and ${b}. The scale goes up in steps of ${num(f.step, lang)}`;
+      ? `تمثيل بالأعمدة المزدوجة للفئات: ${names}. مفتاح الرسم: ${a} و${b}. تدريج الأعمدة ${f.step}`
+      : `Double bar graph of the categories: ${names}. The key: ${a} and ${b}. The scale goes up in steps of ${f.step}`;
   }
-  if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${num(f.step, lang)}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${f.step}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${f.step}`;
   const sym = CHART_SYMBOL[f.symbol][lang];
   // The verb agrees with the noun: «مربع» is masculine, «نجمة» and «دائرة» are feminine.
   const verb = f.symbol === 'square' ? 'يمثل' : 'تمثل';
-  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} ${verb} ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
+  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} ${verb} ${f.each}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${f.each}`;
 }
 
 /**
@@ -214,7 +211,7 @@ function factTriangleAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'a
   const pos = TRIANGLE_POS[lang];
   const given = (['top', 'left', 'right'] as const).filter(c => c !== f.hidden);
   const op = f.op === 'mul' ? (lang === 'ar' ? 'للضرب' : 'for multiplication') : lang === 'ar' ? 'للجمع' : 'for addition';
-  const printed = given.map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${num(f[c], lang)}` : `the ${pos[c]} corner holds ${num(f[c], lang)}`));
+  const printed = given.map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${f[c]}` : `the ${pos[c]} corner holds ${f[c]}`));
   return lang === 'ar'
     ? `مثلث حقائق ${op}: ${printed.join('، ')}، والزاوية ${pos[f.hidden]} فارغة`
     : `A fact triangle ${op}: ${printed.join(', ')}, and the ${pos[f.hidden]} corner is empty`;
@@ -222,7 +219,7 @@ function factTriangleAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'a
 
 /** The key's copy of a hundred chart: the blank cells are named, because on the teacher's page they ARE the answer. */
 function hundredChartAnswerAlt(f: Extract<Figure, { kind: 'hundred-chart' }>, lang: 'ar' | 'en'): string {
-  const filled = [...f.hidden].sort((a, b) => a - b).map(c => num(c, lang));
+  const filled = [...f.hidden].sort((a, b) => a - b).map(c => String(c));
   return lang === 'ar'
     ? `لوحة أعداد في صفوف من عشرة، وقد كُتبت الأعداد في الخانات التي كانت فارغة: ${filled.join(' و')}`
     : `Number chart in rows of ten, with the blank cells filled in: ${filled.join(', ')}`;
@@ -232,7 +229,7 @@ function hundredChartAnswerAlt(f: Extract<Figure, { kind: 'hundred-chart' }>, la
 function factTriangleAnswerAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'ar' | 'en'): string {
   const pos = TRIANGLE_POS[lang];
   const op = f.op === 'mul' ? (lang === 'ar' ? 'للضرب' : 'for multiplication') : lang === 'ar' ? 'للجمع' : 'for addition';
-  const corners = (['top', 'left', 'right'] as const).map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${num(f[c], lang)}` : `the ${pos[c]} corner holds ${num(f[c], lang)}`));
+  const corners = (['top', 'left', 'right'] as const).map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${f[c]}` : `the ${pos[c]} corner holds ${f[c]}`));
   return lang === 'ar'
     ? `مثلث حقائق ${op}: ${corners.join('، ')}، والزاوية ${pos[f.hidden]} هي المطلوبة`
     : `A fact triangle ${op}: ${corners.join(', ')}, the ${pos[f.hidden]} corner being the one asked`;

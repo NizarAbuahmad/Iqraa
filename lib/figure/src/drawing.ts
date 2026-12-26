@@ -16,33 +16,21 @@ export type Prim =
   | { t: 'dot'; at: Pt; r: number; tone: Tone };
 export type Drawing = { w: number; h: number; prims: Prim[] };
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
- * A value printed in a drawing. An expression in `x` is written as the NCCD books write it, in both languages:
- * Latin `x` and digits 0-9. Any other value takes Arabic-Indic digits in Arabic, wrapped in a
- * left-to-right isolate, because «٥٠°» next to an operator otherwise scrambles (see CLAUDE.md,
- * *Arabic-Indic digits next to operators*). This is the only place that decides it. If the isolate
- * characters show as boxes on a device, change them here and nowhere else.
+ * A value printed in a drawing, with digits 0-9 in Arabic too, as the NCCD books write them. In Arabic the run is
+ * isolated so the bidi algorithm keeps its order next to the text around it. This is the only place that decides it.
+ * If the isolate characters show as boxes on a device, change them here and nowhere else.
  */
 export function mathText(s: string, lang: 'ar' | 'en'): string {
   if (lang !== 'ar') return s;
-  const t = /(?<![A-Za-z])x(?![A-Za-z])/.test(s) ? s : s.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!);
-  // A run holding an Arabic letter (the unit in «٥ م») is Arabic text: an RTL isolate mirrors its parentheses and puts
-  // «°» at the left end. Everything else keeps the LTR isolate. Arabic-Indic digits (U+0660-0669) are outside ء-ي.
-  return /[ء-ي]/.test(t) ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
+  // A run holding an Arabic letter (the unit in «8 م») is Arabic text: an RTL isolate mirrors its parentheses and puts
+  // «°» at the left end. Everything else keeps the LTR isolate.
+  return /[ء-ي]/.test(s) ? `\u2067${s}\u2069` : `\u2066${s}\u2069`;
 }
 
-/**
- * A range of two whole numbers, «a–b» (a histogram's class label). In English it is the plain text. In Arabic it is NOT `mathText`:
- * Arabic-Indic digits are bidi type AN, so «٣٠–٣٩» inside a left-to-right ISOLATE (what `mathText` writes) is laid out as «٣٩–٣٠», the
- * upper bound first (the operator between two AN runs takes the right-to-left direction; CLAUDE.md, *Arabic-Indic digits next to
- * operators*). A left-to-right OVERRIDE (U+202D … U+202C) puts every character in order, and is safe here because the run holds only
- * digits and the dash, never an Arabic letter (an override would reverse letters). One text, no second prim. `lo == hi` is one number.
- */
+/** A range of two whole numbers, «30–39» (a histogram's class label), lower bound first in both languages. `lo == hi` is one number. */
 export function rangeText(lo: number, hi: number, lang: 'ar' | 'en'): string {
-  const one = (v: number) => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!) : String(v));
-  if (lo === hi) return mathText(String(lo), lang);
-  return lang === 'ar' ? `\u202D${one(lo)}\u2013${one(hi)}\u202C` : `${lo}\u2013${hi}`;
+  return mathText(lo === hi ? String(lo) : `${lo}\u2013${hi}`, lang);
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;

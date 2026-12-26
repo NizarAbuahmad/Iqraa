@@ -84,8 +84,8 @@ describe('figureAltText for a number line', () => {
     assert.ok(/given point at 6/.test(en) && /jumps towards larger numbers/.test(en) && /larger/.test(en) && /an unknown point/.test(en), en);
     assert.deepEqual(runs(en), ['0', '20', '6'], en);
     const ar = figureAltText(add, 'ar');
-    assert.ok(ar.startsWith('خط أعداد من ٠ إلى ٢٠'), ar);
-    assert.ok(ar.includes('نقطة معلومة عند ٦') && ar.includes('قفزات نحو الأعداد الأكبر') && ar.includes('الأكبر') && ar.includes('نقطة مجهولة'), ar);
+    assert.ok(ar.startsWith('خط أعداد من 0 إلى 20'), ar);
+    assert.ok(ar.includes('نقطة معلومة عند 6') && ar.includes('قفزات نحو الأعداد الأكبر') && ar.includes('الأكبر') && ar.includes('نقطة مجهولة'), ar);
     assert.deepEqual(runs(ar), ['0', '20', '6'], ar);
   });
   it('a subtraction line says its jumps go towards smaller numbers', () => {
@@ -102,7 +102,7 @@ describe('figureAltText for a number line', () => {
   });
   it('several given points are listed, and a line with no unknown says nothing of one', () => {
     assert.ok(figureAltText(count, 'en').includes('given points at 4 and 9'), figureAltText(count, 'en'));
-    assert.ok(figureAltText(count, 'ar').includes('عند ٤ و٩'), figureAltText(count, 'ar'));
+    assert.ok(figureAltText(count, 'ar').includes('عند 4 و9'), figureAltText(count, 'ar'));
     for (const lang of ['ar', 'en'] as const) assert.ok(!/unknown|مجهولة/.test(figureAltText(count, lang)), figureAltText(count, lang));
   });
   it('never states how many jumps there are: no count word in either language, for any fixture or 200 random lines', () => {
@@ -161,16 +161,16 @@ describe('figureAltText for a chart', () => {
   });
   it('a bar chart says what it is, lists the categories, and states the scale — and the scale is the only number', () => {
     assert.equal(figureAltText(fruit, 'en'), 'Bar chart of the categories: تفاح, موز, برتقال, عنب. The scale goes up in steps of 2');
-    assert.equal(figureAltText(fruit, 'ar'), 'تمثيل بالأعمدة للفئات: تفاح، موز، برتقال، عنب. تدريج الأعمدة ٢');
+    assert.equal(figureAltText(fruit, 'ar'), 'تمثيل بالأعمدة للفئات: تفاح، موز، برتقال، عنب. تدريج الأعمدة 2');
     assert.deepEqual(digits(figureAltText(sparse, 'en')), [10]);
     assert.deepEqual(digits(figureAltText(sparse, 'ar')), [10]);
-    assert.ok(figureAltText(sparse, 'ar').includes('١٠'));
+    assert.ok(figureAltText(sparse, 'ar').includes('10'));
   });
   it('a picture graph says what it is, lists the categories, and states the key — and the key is the only number', () => {
     assert.equal(figureAltText(pets, 'en'), 'Picture graph of the categories: قطط, كلاب, طيور. Each star stands for 2');
-    assert.equal(figureAltText(pets, 'ar'), 'تمثيل بالصور للفئات: قطط، كلاب، طيور. كل نجمة تمثل ٢');
+    assert.equal(figureAltText(pets, 'ar'), 'تمثيل بالصور للفئات: قطط، كلاب، طيور. كل نجمة تمثل 2');
     // The verb agrees with the noun: «مربع» is masculine («يمثل»), «نجمة» and «دائرة» feminine («تمثل»).
-    for (const [symbol, phrase] of [['star', 'كل نجمة تمثل ٢'], ['circle', 'كل دائرة تمثل ٢'], ['square', 'كل مربع يمثل ٢']] as const) {
+    for (const [symbol, phrase] of [['star', 'كل نجمة تمثل 2'], ['circle', 'كل دائرة تمثل 2'], ['square', 'كل مربع يمثل 2']] as const) {
       assert.ok(figureAltText(resolveFigure({ ...PICTO_PETS, symbol })!, 'ar').endsWith(phrase), symbol);
     }
     assert.equal(figureAltText(two, 'en'), 'Picture graph of the categories: ولد, بنت. Each circle stands for 1');
@@ -190,14 +190,14 @@ describe('figureAltText for a chart', () => {
   it('a dot plot says what it is and states the axis range — and the range is the only number', () => {
     const quiz = resolveFigure(DOT_QUIZ)!;
     assert.equal(figureAltText(quiz, 'en'), 'Dot plot on a number line from 4 to 10');
-    assert.equal(figureAltText(quiz, 'ar'), 'مخطط نقاط على خط أعداد من ٤ إلى ١٠');
+    assert.equal(figureAltText(quiz, 'ar'), 'مخطط نقاط على خط أعداد من 4 إلى 10');
     assert.deepEqual(digits(figureAltText(resolveFigure(DOT_SPARSE)!, 'en')), [1, 5]);
     assert.deepEqual(digits(figureAltText(resolveFigure(DOT_SPARSE)!, 'ar')), [1, 5]);
   });
   it('a stem-and-leaf plot says what it is and states the number of stems — and that is the only number: no leaf, no count of leaves, no value', () => {
     const ages = resolveFigure(STEM_AGES)!;
     assert.equal(figureAltText(ages, 'en'), 'Stem-and-leaf plot; the number of stems is 4');
-    assert.equal(figureAltText(ages, 'ar'), 'مخطط الساق والورقة؛ عدد السيقان ٤');
+    assert.equal(figureAltText(ages, 'ar'), 'مخطط الساق والورقة؛ عدد السيقان 4');
     assert.deepEqual(digits(figureAltText(resolveFigure(STEM_EMPTY_ROW)!, 'en')), [4]);
   });
   it('the giveaway rule for dot and stem-and-leaf: across 300 random figures the alt carries only the axis range or the number of stems, never a count or a leaf, and no count word', () => {
@@ -249,13 +249,13 @@ describe('figureAltText for tally, line and double-bar charts', () => {
   });
   it('a line graph says what it is, lists the points, and states the scale — and the scale is the only number', () => {
     assert.equal(figureAltText(temp, 'en'), 'Line graph of the categories: الأحد, الاثنين, الثلاثاء, الأربعاء, الخميس. The scale goes up in steps of 5');
-    assert.equal(figureAltText(temp, 'ar'), 'تمثيل بالخطوط للفئات: الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس. تدريج الخط ٥');
+    assert.equal(figureAltText(temp, 'ar'), 'تمثيل بالخطوط للفئات: الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس. تدريج الخط 5');
     assert.deepEqual(digits(figureAltText(flat, 'en')), [1]);
     assert.deepEqual(digits(figureAltText(flat, 'ar')), [1]);
   });
   it('a double bar graph says what it is, lists the categories, names the legend, and states the scale — and the scale is the only number', () => {
     assert.equal(figureAltText(sports, 'en'), 'Double bar graph of the categories: كرة, سباحة, جري. The key: أولاد and بنات. The scale goes up in steps of 5');
-    assert.equal(figureAltText(sports, 'ar'), 'تمثيل بالأعمدة المزدوجة للفئات: كرة، سباحة، جري. مفتاح الرسم: أولاد وبنات. تدريج الأعمدة ٥');
+    assert.equal(figureAltText(sports, 'ar'), 'تمثيل بالأعمدة المزدوجة للفئات: كرة، سباحة، جري. مفتاح الرسم: أولاد وبنات. تدريج الأعمدة 5');
     assert.deepEqual(digits(figureAltText(tight, 'en')), [10]);
     assert.deepEqual(digits(figureAltText(tight, 'ar')), [10]);
     assert.ok(figureAltText(tight, 'en').includes('This month') && figureAltText(tight, 'en').includes('Last month'));
@@ -325,7 +325,7 @@ describe('figureAltText for pie charts, histograms and box plots', () => {
     assert.equal(figureAltText(sports, 'en'), 'Pie chart of the sectors: كرة, سباحة, جري, تنس. The unknown sector is جري');
     assert.equal(figureAltText(sports, 'ar'), 'مخطط دائري للقطاعات: كرة، سباحة، جري، تنس. القطاع المجهول: جري');
     assert.equal(figureAltText(degrees, 'en'), 'Pie chart of the sectors: Maths, Science, Art, Music, Sport. The unknown sector is Art. Total 72');
-    assert.equal(figureAltText(degrees, 'ar'), 'مخطط دائري للقطاعات: Maths، Science، Art، Music، Sport. القطاع المجهول: Art. المجموع ٧٢');
+    assert.equal(figureAltText(degrees, 'ar'), 'مخطط دائري للقطاعات: Maths، Science، Art، Music، Sport. القطاع المجهول: Art. المجموع 72');
     assert.equal(figureAltText(two, 'en'), 'Pie chart of the sectors: نعم, لا');
     assert.equal(figureAltText(two, 'ar'), 'مخطط دائري للقطاعات: نعم، لا');
     assert.deepEqual(digits(figureAltText(sports, 'ar')), []);
@@ -347,7 +347,7 @@ describe('figureAltText for pie charts, histograms and box plots', () => {
         assert.equal(alt.includes(lang === 'ar' ? 'المجموع' : 'Total'), f.total !== undefined);
         if (f.unknown !== undefined) assert.ok(alt.includes(`${lang === 'ar' ? 'القطاع المجهول: ' : 'The unknown sector is '}${f.items[f.unknown]!.name}`));
         // the digit script of the language: Arabic-Indic in Arabic, Latin in English
-        if (f.total !== undefined) assert.ok(lang === 'ar' ? /[٠-٩]/.test(alt) && !/[0-9]/.test(alt) : /[0-9]/.test(alt) && !/[٠-٩]/.test(alt), `${lang}: «${alt}»`);
+        if (f.total !== undefined) assert.ok(/[0-9]/.test(alt) && !/[٠-٩]/.test(alt), `${lang}: «${alt}»`);
         if (f.total !== undefined) withTotal++;
       }
     }
@@ -359,12 +359,12 @@ describe('figureAltText for pie charts, histograms and box plots', () => {
     const b = resolveFigure({ ...PIE_SPORTS, total: 80 })!;
     for (const lang of ['ar', 'en'] as const) {
       for (const g of [a, c]) assert.equal(figureAltText(g, lang), figureAltText(sports, lang));
-      assert.equal(figureAltText(b, lang), `${figureAltText(sports, lang)}. ${lang === 'ar' ? 'المجموع ٨٠' : 'Total 80'}`);
+      assert.equal(figureAltText(b, lang), `${figureAltText(sports, lang)}. ${lang === 'ar' ? 'المجموع 80' : 'Total 80'}`);
     }
   });
   it('a histogram says what it is and states the axis it spans and the vertical scale — and those are the only numbers', () => {
     assert.equal(figureAltText(heights, 'en'), 'Histogram of the classes from 140 to 189. The vertical scale goes up in steps of 5');
-    assert.equal(figureAltText(heights, 'ar'), 'مدرج تكراري للفئات من ١٤٠ إلى ١٨٩. تدريج المحور الرأسي ٥');
+    assert.equal(figureAltText(heights, 'ar'), 'مدرج تكراري للفئات من 140 إلى 189. تدريج المحور الرأسي 5');
     assert.deepEqual(digits(figureAltText(edge, 'en')), [900, 995, 2]);
     assert.deepEqual(digits(figureAltText(edge, 'ar')), [900, 995, 2]);
   });
@@ -385,7 +385,7 @@ describe('figureAltText for pie charts, histograms and box plots', () => {
   });
   it('a box plot says what it is and states the scale of its axis — the tick is the only number, no mark and no axis end', () => {
     assert.equal(figureAltText(marks, 'en'), 'Box-and-whisker plot on an axis marked in steps of 5');
-    assert.equal(figureAltText(marks, 'ar'), 'مخطط الصندوق والعارضتين على محور تدريجه ٥');
+    assert.equal(figureAltText(marks, 'ar'), 'مخطط الصندوق والعارضتين على محور تدريجه 5');
     assert.deepEqual(digits(figureAltText(narrow, 'en')), [1]);
     assert.deepEqual(digits(figureAltText(narrow, 'ar')), [1]);
   });
