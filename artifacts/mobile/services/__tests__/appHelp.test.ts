@@ -2817,3 +2817,15 @@ describe('«اقترح طريقة تدريس» is found by what a teacher calls 
     assert.equal(top('where is the lesson plan'), 'tool:lesson-plan');
   });
 });
+
+describe('howRemedialPlan answer', () => {
+  const text = (lang: 'ar' | 'en') => (translations[lang] as unknown as Record<string, string>).howRemedialPlan!;
+  it('says the button appears only when some objective is under 60%', () => {
+    assert.match(text('ar'), /«خطة العلاج».*(?:فقط|إلا).*60|60.*فقط/s);
+    assert.match(text('en'), /only.*(?:under|below) 60%/is);
+  });
+  it('names the print button and the formats it offers', () => {
+    assert.match(text('ar'), /«طباعة الخطة».*PDF.*Word/s);
+    assert.match(text('en'), /"Print the plan".*PDF.*Word/s);
+  });
+});

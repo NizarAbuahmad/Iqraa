@@ -68,7 +68,7 @@ export function buildPlanDocx(model: PlanModel, isAr: boolean, docx: typeof Docx
       ...(c.lessonTitle ? [para(c.lessonTitle, { size: 20, color: '6B7280', after: 60, keepNext: true })] : []),
       para(`${c.percentLine} • ${c.gapLine}`, { bold: true, after: 60, keepNext: true }),
       ...(c.names.length
-        ? [para(`${L('الطلبة', 'Students')}: ${c.names.map(n => `${n.name} (${n.percent})`).join('، ')}`, { after: 60, keepNext: true })]
+        ? [para(`${L('الطلبة', 'Students')}: ${c.names.map(n => `${n.name} (${n.percent})`).join(isAr ? '، ' : ', ')}`, { after: 60, keepNext: true })]
         : []),
       ...c.reteach.map(r => para(`• ${r}`, { indent: 240, after: 40, keepNext: true })),
       para(c.recheck, { after: 100, keepNext: true }),

@@ -13,7 +13,7 @@ const model = (over: Partial<PlanModel> = {}): PlanModel => ({
     names: [{ name: 'أحمد', percent: '10%' }, { name: 'ليلى', percent: '40%' }],
     reteach: ['أعد شرح الهدف من البداية.', 'اختار معظمهم «٣» في: سؤال'],
     recheck: 'تحقق بعد التدريس: ثلاثة أسئلة قصيرة للمجموعة نفسها.',
-    worksheet: null, canWarmup: false,
+    patterns: [], worksheet: null, canWarmup: false,
   }],
   emptyLine: 'لا حاجة لخطة علاج.', empty: false, ...over,
 });
@@ -66,5 +66,53 @@ describe('plan exports', () => {
     assert.match(body, /أحمد/);
     assert.match(body, /تم/);
     assert.ok(!/<w:jc w:val="right"\/>/.test(body));
+  });
+
+  // The builders wrap foreign runs in bidi isolates; strip those to read the escaped text.
+  const noBidi = (x: string) => x.replace(/[\u2066-\u2069\u200E\u200F]/g, '');
+  const nasty = '<b>&"x"';
+  const nastyModel = () => {
+    const m = model({ paperLine: `p ${nasty}`, leftOutLine: `l ${nasty}` });
+    const c = m.cards[0]!;
+    return { ...m, cards: [{ ...c, lessonTitle: `lt ${nasty}`, names: [{ name: `n ${nasty}`, percent: '10%' }], reteach: [`rt ${nasty}`], recheck: `rc ${nasty}` }] };
+  };
+
+  it('HTML escapes the lesson title, names, reteach, re-check, paper line and left-out line', () => {
+    const h = noBidi(buildPlanHTML(nastyModel(), true));
+    assert.ok(!h.includes('<b>&"x"'));
+    for (const prefix of ['lt', 'n', 'rt', 'rc', 'p', 'l']) assert.ok(h.includes(`${prefix} &lt;b&gt;&amp;`), prefix);
+  });
+
+  it('Word escapes the same fields (the XML stays well formed and carries them as text)', async () => {
+    const docx = await import('docx');
+    const body = noBidi(documentXmlOf(Buffer.from(await docx.Packer.toBuffer(buildPlanDocx(nastyModel(), true, docx)))));
+    assert.ok(!body.includes('<b>&"x"'));
+    for (const prefix of ['lt', 'n', 'rt', 'rc', 'p', 'l']) assert.ok(body.includes(`${prefix} &lt;b&gt;&amp;`), prefix);
+  });
+
+  it('names are joined with the Arabic comma in Arabic and ", " in English, in all three exports', async () => {
+    const docx = await import('docx');
+    const wordBody = async (isAr: boolean) => documentXmlOf(Buffer.from(await docx.Packer.toBuffer(buildPlanDocx(model(), isAr, docx))));
+    assert.match(formatPlanText(model(), true), /أحمد \(10%\)، ليلى/);
+    assert.match(buildPlanHTML(model(), true), /أحمد \(10%\)، ليلى/);
+    assert.match(await wordBody(true), /أحمد \(10%\)، ليلى/);
+    assert.match(formatPlanText(model(), false), /أحمد \(10%\), ليلى/);
+    assert.match(buildPlanHTML(model(), false), /أحمد \(10%\), ليلى/);
+    assert.match(await wordBody(false), /أحمد \(10%\), ليلى/);
+  });
+
+  it('an empty plan: HTML and Word carry the empty line and no objective table or done cell', async () => {
+    const empty = model({ cards: [], empty: true });
+    const h = buildPlanHTML(empty, true);
+    assert.match(h, /لا حاجة لخطة علاج/);
+    assert.ok(!/<div class="section plan-card"/.test(h));
+    assert.ok(!/<table/.test(h));
+    const docx = await import('docx');
+    let tables = 0;
+    const RealTable = docx.Table;
+    const spy = { ...docx, Table: class extends RealTable { constructor(o: any) { tables++; super(o); } } };
+    const body = documentXmlOf(Buffer.from(await docx.Packer.toBuffer(buildPlanDocx(empty, true, spy as typeof docx))));
+    assert.equal(tables, 0);
+    assert.match(body, /لا حاجة لخطة علاج/);
   });
 });

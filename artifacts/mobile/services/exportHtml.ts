@@ -765,7 +765,7 @@ export function buildPlanHTML(model: PlanModel, isRTL: boolean, style: PrintStyl
         <div class="section-title">${i + 1}. ${esc(c.title)}</div>
         ${c.lessonTitle ? `<div class="doc-meta">${esc(c.lessonTitle)}</div>` : ''}
         <p class="body-text"><strong>${esc(c.percentLine)}</strong> · ${esc(c.gapLine)}</p>
-        ${c.names.length ? `<p class="body-text">${L('الطلبة', 'Students')}: ${c.names.map(n => `${esc(n.name)} (${esc(n.percent)})`).join('، ')}</p>` : ''}
+        ${c.names.length ? `<p class="body-text">${L('الطلبة', 'Students')}: ${c.names.map(n => `${esc(n.name)} (${esc(n.percent)})`).join(isRTL ? '، ' : ', ')}</p>` : ''}
         <ul>${c.reteach.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <p class="body-text">${esc(c.recheck)}</p>
         <table class="marks-table plan-table"><thead><tr><th>${L('الخطوة', 'Step')}</th><th class="plan-done">${L('تم', 'Done')}</th></tr></thead>

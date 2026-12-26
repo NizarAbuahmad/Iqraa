@@ -12,7 +12,7 @@ export function formatPlanText(model: PlanModel, isAr: boolean): string {
     lines.push(`${i + 1}. ${c.title}`);
     if (c.lessonTitle) lines.push(c.lessonTitle);
     lines.push(`${c.percentLine} — ${c.gapLine}`);
-    if (c.names.length) lines.push(`${L('الطلبة', 'Students')}: ${c.names.map(n => `${n.name} (${n.percent})`).join('، ')}`);
+    if (c.names.length) lines.push(`${L('الطلبة', 'Students')}: ${c.names.map(n => `${n.name} (${n.percent})`).join(isAr ? '، ' : ', ')}`);
     for (const r of c.reteach) lines.push(`- ${r}`);
     lines.push(c.recheck, '');
   });

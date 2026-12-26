@@ -25,7 +25,21 @@ describe('remedial plan screen', () => {
   });
   it('uses colours from the hook, never the palette or a hand-written hex', () => {
     assert.ok(!/from '@\/constants\/colors'/.test(screen) || !/\bpalette\b/.test(screen));
-    assert.ok(!/#[0-9a-fA-F]{6}\b/.test(screen));
+    // The one allowed literal is the white-on-band constant the other hero bands use (school-settings, ManagerPage).
+    assert.deepEqual(screen.match(/#[0-9a-fA-F]{6}\b/g), ['#FFFFFF']);
+    assert.match(screen, /const ON_BAND = '#FFFFFF';/);
+  });
+  it('the hero band carries white text, never primaryForeground (1.74:1 on the dark band)', () => {
+    const band = screen.slice(screen.indexOf('<Band '), screen.indexOf('</Band>'));
+    assert.ok(band.length > 0);
+    assert.ok(!/primaryForeground/.test(band));
+    assert.match(band, /ON_BAND/);
+  });
+  it('the exam\'s own choice and stem are set left to right, and a failed refetch does not hide loaded data', () => {
+    assert.match(screen, /displayLtr\(p\.stem\)/);
+    assert.match(screen, /displayLtr\(p\.choice\)/);
+    assert.match(screen, /\) : !model \? \(/);
+    assert.ok(!/isError \|\| !model/.test(screen));
   });
   it('has no KeyboardAvoidingView (the root Stack already does that)', () => {
     assert.ok(!/KeyboardAvoidingView/.test(screen));

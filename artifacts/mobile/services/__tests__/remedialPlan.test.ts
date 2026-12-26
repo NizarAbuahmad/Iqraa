@@ -5,6 +5,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPlanModel, RETEACH_PERCENT } from '../remedialPlan.ts';
 import { getObjectivesForLesson } from '../curriculumData.ts';
+import { parseRemedialParam } from '../remedialFacts.ts';
+import { resolveLessonPrepContext } from '../lessonPrep.ts';
 import type { ClassDistractors, QuestionTally, Recommendation, RemedialPlanResponse } from '../evaluations.ts';
 
 const row = (id: string, pct: number, over: Record<string, unknown> = {}) => ({
@@ -34,7 +36,7 @@ describe('buildPlanModel', () => {
     assert.equal(m.cards.length, 1);
     assert.equal(m.cards[0]!.title, 'هدف oA');
     assert.match(m.cards[0]!.percentLine, /42/);
-    assert.match(m.cards[0]!.gapLine, /2/);
+    assert.match(m.cards[0]!.gapLine, /^طالبان من 5 طلبة/);
     assert.match(m.cards[0]!.gapLine, /5/);
     assert.deepEqual(m.cards[0]!.names.map(n => n.name), ['أحمد', 'ليلى']);
   });
@@ -69,7 +71,8 @@ describe('buildPlanModel', () => {
     const noLesson = buildPlanModel({ plan: plan([row('oA', 30)]), recommendations: [], distractors: undefined, ...base });
     assert.equal(noLesson.cards[0]!.worksheet, null);
     assert.equal(noLesson.cards[0]!.canWarmup, false);
-    const withLesson = buildPlanModel({ plan: plan([row('oA', 30, { lessonId: 'kbl-x' })]), recommendations: [], distractors: undefined, ...base });
+    const objective = getObjectivesForLesson('kbl-math-s1-nccd-u1_l1')[0]!;
+    const withLesson = buildPlanModel({ plan: plan([row(objective.id, 30, { lessonId: objective.lessonId })]), recommendations: [], distractors: undefined, ...base });
     assert.equal(withLesson.cards[0]!.canWarmup, true);
   });
 
@@ -98,7 +101,7 @@ describe('buildPlanModel', () => {
 
   it('says how many unfinished papers were left out', () => {
     const m = buildPlanModel({ plan: plan([row('oA', 42)], { leftOut: 2 }), recommendations: [], distractors: undefined, ...base });
-    assert.match(m.leftOutLine, /2/);
+    assert.match(m.leftOutLine, /ورقتان/);
     assert.equal(buildPlanModel({ plan: plan([row('oA', 42)]), recommendations: [], distractors: undefined, ...base }).leftOutLine, '');
   });
 
@@ -112,5 +115,110 @@ describe('buildPlanModel', () => {
     const all = JSON.stringify(m);
     for (const bad of ['طلاب', 'تم التحقق', 'منزلي']) assert.ok(!all.includes(bad), bad);
     assert.ok(!/اقرأ(?!ً)/.test(all.replace(/اقرَأ/g, '')));
+  });
+
+  it('plain fallback worksheet carries the objective\'s own lessonId (a repeated title must not open another lesson)', () => {
+    const objective = getObjectivesForLesson('kbl-math-s1-nccd-u1_l1')[0]!;
+    const m = buildPlanModel({ plan: plan([row(objective.id, 30, { lessonId: objective.lessonId })]), recommendations: [], distractors: undefined, ...base });
+    assert.equal(m.cards[0]!.worksheet!.params.lessonId, objective.lessonId);
+  });
+
+  it('the pattern line never claims "most picked": a 3-of-10 tally says "most common wrong answer"', () => {
+    const tally = q('1', { sat: 10, correct: 2, topDistractor: { id: 'b', text: 'الخيار ب', count: 3, isKey: false } });
+    const ar = buildPlanModel({ plan: plan([row('oA', 30)]), recommendations: [], distractors: dist([tally]), ...base });
+    const line = ar.cards[0]!.reteach[1]!;
+    assert.ok(!line.includes('اختار معظمهم'));
+    assert.match(line, /^أكثر إجابة خاطئة اختيارًا: «الخيار ب» في: /);
+    const en = buildPlanModel({ plan: plan([row('oA', 30)]), recommendations: [], distractors: dist([tally]), lang: 'en', examTitle: 'x' });
+    assert.match(en.cards[0]!.reteach[1]!, /^Most common wrong answer: “الخيار ب” in: /);
+    const noChoice = buildPlanModel({ plan: plan([row('oA', 30)]), recommendations: [], distractors: dist([q('2', { candidate: false })]), ...base });
+    assert.match(noChoice.cards[0]!.reteach[1]!, /^أخطأ معظمهم في: /);
+  });
+
+  it('the remedial worksheet gets every fact (up to 4); only the displayed lines are capped at two', () => {
+    const objective = getObjectivesForLesson('kbl-math-s1-nccd-u1_l1')[0]!;
+    const qs = ['1', '2', '3', '4'].map(n => q(n, { objectiveId: objective.id }));
+    const m = buildPlanModel({
+      plan: plan([row(objective.id, 30, { lessonId: objective.lessonId })]), recommendations: [],
+      distractors: dist(qs, true, objective.id), ...base,
+    });
+    assert.equal(m.cards[0]!.reteach.length, 3); // advice + 2 lines
+    assert.equal(parseRemedialParam(m.cards[0]!.worksheet!.params.remedial).length, 4);
+  });
+
+  it('gap line count grammar, Arabic: 1, 2, 3-10, 11+', () => {
+    const gap = (below: number, total: number) => buildPlanModel({
+      plan: plan([row('oA', 30, { studentsBelowGap: below, studentCount: total })]), recommendations: [], distractors: undefined, ...base,
+    }).cards[0]!.gapLine;
+    assert.equal(gap(1, 1), 'طالب واحد من طالب واحد دون الخط');
+    assert.equal(gap(1, 2), 'طالب واحد من طالبين دون الخط');
+    assert.equal(gap(2, 5), 'طالبان من 5 طلبة دون الخط');
+    assert.equal(gap(3, 10), '3 طلبة من 10 طلبة دون الخط');
+    assert.equal(gap(11, 12), '11 طالبًا من 12 طالبًا دون الخط');
+  });
+
+  it('gap line English: singular vs plural', () => {
+    const gap = (below: number, total: number) => buildPlanModel({
+      plan: plan([row('oA', 30, { studentsBelowGap: below, studentCount: total })]), recommendations: [], distractors: undefined, lang: 'en', examTitle: 'x',
+    }).cards[0]!.gapLine;
+    assert.equal(gap(1, 1), '1 of 1 student below the line');
+    assert.equal(gap(2, 5), '2 of 5 students below the line');
+  });
+
+  it('left-out line count grammar, Arabic and English', () => {
+    const left = (n: number, lang: 'ar' | 'en') => buildPlanModel({ plan: plan([row('oA', 42)], { leftOut: n }), recommendations: [], distractors: undefined, lang, examTitle: 'x' }).leftOutLine;
+    assert.match(left(1, 'ar'), /^ورقة واحدة لم/);
+    assert.match(left(2, 'ar'), /^ورقتان لم/);
+    assert.match(left(3, 'ar'), /^3 أوراق لم/);
+    assert.match(left(11, 'ar'), /^11 ورقة لم/);
+    assert.match(left(1, 'en'), /^1 paper still being marked was not counted/);
+    assert.match(left(2, 'en'), /^2 papers still being marked were not counted/);
+  });
+
+  it('English card shows the lesson title in English', () => {
+    const objective = getObjectivesForLesson('kbl-math-s1-nccd-u1_l1')[0]!;
+    const r = row(objective.id, 30, { lessonId: objective.lessonId, lessonTitleAr: 'عنوان عربي' });
+    const en = buildPlanModel({ plan: plan([r]), recommendations: [], distractors: undefined, lang: 'en', examTitle: 'x' });
+    assert.equal(en.cards[0]!.lessonTitle, resolveLessonPrepContext(objective.lessonId, 'en')!.topic);
+    const ar = buildPlanModel({ plan: plan([r]), recommendations: [], distractors: undefined, ...base });
+    assert.equal(ar.cards[0]!.lessonTitle, 'عنوان عربي');
+    const noLesson = buildPlanModel({ plan: plan([row('oA', 30, { lessonTitleAr: 'درس' })]), recommendations: [], distractors: undefined, lang: 'en', examTitle: 'x' });
+    assert.equal(noLesson.cards[0]!.lessonTitle, 'درس');
+  });
+
+  it('with no fully marked paper the empty line does not claim the class is above the line', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const none = buildPlanModel({ plan: plan([], { paperCount: 0 }), recommendations: [], distractors: undefined, lang, examTitle: 'x' });
+      const some = buildPlanModel({ plan: plan([]), recommendations: [], distractors: undefined, lang, examTitle: 'x' });
+      assert.equal(none.empty, true);
+      assert.notEqual(none.emptyLine, some.emptyLine);
+      assert.ok(!/فوق الخط|above the line/.test(none.emptyLine));
+    }
+  });
+
+  it('the class percent is printed as the gaps panel does (59.6 stays 59.6) and a student is floored', () => {
+    const m = buildPlanModel({
+      plan: plan([row('oA', 59.6, { students: [{ studentId: 's1', displayName: 'أحمد', percent: 59.9 }] })]),
+      recommendations: [], distractors: undefined, ...base,
+    });
+    assert.match(m.cards[0]!.percentLine, /59\.6/);
+    assert.equal(m.cards[0]!.names[0]!.percent, '59%');
+  });
+
+  it('canWarmup follows buildGapWarmupRequest, not just a lesson id', () => {
+    const objective = getObjectivesForLesson('kbl-math-s1-nccd-u1_l1')[0]!;
+    const real = buildPlanModel({ plan: plan([row(objective.id, 30, { lessonId: objective.lessonId })]), recommendations: [], distractors: undefined, ...base });
+    assert.equal(real.cards[0]!.canWarmup, true);
+    const fake = buildPlanModel({ plan: plan([row('oA', 30, { lessonId: 'kbl-x' })]), recommendations: [], distractors: undefined, ...base });
+    assert.equal(fake.cards[0]!.canWarmup, false);
+  });
+
+  it('pattern parts rebuild exactly the printed reteach lines', () => {
+    const m = buildPlanModel({ plan: plan([row('oA', 30)]), recommendations: [], distractors: dist([q('1'), q('2', { candidate: false })]), ...base });
+    const c = m.cards[0]!;
+    assert.equal(c.patterns.length, 2);
+    assert.deepEqual(c.patterns.map(p => `${p.lead}${p.choice ?? ''}${p.mid}${p.stem}`), c.reteach.slice(1));
+    assert.equal(c.patterns[0]!.choice, 'الخيار ب');
+    assert.equal(c.patterns[1]!.choice, null);
   });
 });

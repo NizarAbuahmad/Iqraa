@@ -27,6 +27,7 @@ import { exportFilename } from '@/services/exportFilename';
 import { shareToastKey } from '@/services/shareText';
 import { readableOn } from '@/services/readableColor';
 import { buildGapWarmupRequest } from '@/services/lessonPrep';
+import { displayLtr } from '@/services/mathCalc';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { BackButton } from '@/components/ui/BackButton';
@@ -37,6 +38,8 @@ import { ExportMenu } from '@/components/ui/ExportMenu';
 import { Toast } from '@/components/ui/Toast';
 
 const STALE_MS = 60_000;
+/** White on the hero band, in both modes (`primaryForeground` is light-on-light in dark mode). As in school-settings. */
+const ON_BAND = '#FFFFFF';
 
 export default function RemedialPlanScreen() {
   const colors = useColors();
@@ -51,7 +54,7 @@ export default function RemedialPlanScreen() {
   const accent = readableOn(colors.primary, colors.card);
   useLightStatusBar();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['remedial-plan', id],
     queryFn: async () => {
       const [{ evaluation }, plan, view] = await Promise.all([
@@ -133,26 +136,26 @@ export default function RemedialPlanScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Band color={colors.hero} motif="leaf" style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={[styles.headerTop, { flexDirection: row }]}>
-          <BackButton color={colors.primaryForeground} />
+          <BackButton color={ON_BAND} />
           {model && !model.empty ? (
             <Pressable
               onPress={() => setShowExport(true)}
               accessibilityRole="button"
               accessibilityLabel={t('remedialPlanPrint')}
-              style={[styles.printBtn, { flexDirection: row, borderColor: colors.primaryForeground }]}
+              style={[styles.printBtn, { flexDirection: row, borderColor: ON_BAND }]}
             >
-              <Ionicons name="print-outline" size={ICON.md} color={colors.primaryForeground} />
-              <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
+              <Ionicons name="print-outline" size={ICON.md} color={ON_BAND} />
+              <Text style={{ color: ON_BAND, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
                 {t('remedialPlanPrint')}
               </Text>
             </Pressable>
           ) : null}
         </View>
-        <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }} numberOfLines={1}>
+        <Text style={{ color: ON_BAND, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }} numberOfLines={1}>
           {t('remedialPlanTitle')}
         </Text>
         {model ? (
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }} numberOfLines={1}>
+          <Text style={{ color: ON_BAND, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }} numberOfLines={1}>
             {model.examTitle}
           </Text>
         ) : null}
@@ -160,7 +163,7 @@ export default function RemedialPlanScreen() {
 
       {isLoading ? (
         <View style={styles.center}><ActivityIndicator color={accent} /></View>
-      ) : isError || !model ? (
+      ) : !model ? (
         <View style={[styles.center, { padding: 24, gap: 12 }]}>
           <Ionicons name="alert-circle" size={ICON.xl} color={colors.destructive} />
           <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center' }}>
@@ -222,9 +225,12 @@ export default function RemedialPlanScreen() {
                   <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, textAlign: align }}>
                     {t('remedialPlanReteach')}
                   </Text>
-                  {card.reteach.map((line, k) => (
+                  <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
+                    • {card.reteach[0]}
+                  </Text>
+                  {card.patterns.map((p, k) => (
                     <Text key={k} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
-                      • {line}
+                      • {p.lead}{p.choice !== null ? displayLtr(p.choice) : ''}{p.mid}{displayLtr(p.stem)}
                     </Text>
                   ))}
                 </View>
