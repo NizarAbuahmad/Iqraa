@@ -19,6 +19,7 @@ import { LetterFindView } from '@/components/arabic/LetterFindView';
 import { PositionView } from '@/components/arabic/PositionView';
 import { SyllableView } from '@/components/arabic/SyllableView';
 import { WordPickView } from '@/components/arabic/WordPickView';
+import { ShaddaView } from '@/components/arabic/ShaddaView';
 import { TYPE } from '@/constants/theme';
 
 export default function ArabicLessonScreen() {
@@ -61,6 +62,7 @@ export default function ArabicLessonScreen() {
               {activity!.kind === 'position' ? <PositionView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'syllable' ? <SyllableView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'word-pick' ? <WordPickView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
+              {activity!.kind === 'shadda-pick' ? <ShaddaView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
             </View>
             {done ? (
               <ActionButton

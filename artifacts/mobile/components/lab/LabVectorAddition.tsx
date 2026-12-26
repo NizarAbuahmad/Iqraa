@@ -41,10 +41,32 @@ export function LabVectorAddition() {
         <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', textAlign: isRTL ? 'right' : 'left' }}>
           {t('labVecResultant')}
         </Text>
-        <Text style={{ color: colors.foreground, fontSize: 22, fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }}>
-          {formatLabNumber(resultant.magnitude, lang)} @ {formatLabNumber(resultant.angleDeg, lang, 1)}°
-        </Text>
+        {/* One number per Text: two Arabic-Indic numbers on a line swap places on web (see `forceLtr`). */}
+        <Reading label={t('labVecMagnitude')} value={formatLabNumber(resultant.magnitude, lang)} colors={colors} isRTL={isRTL} />
+        <Reading label={t('labVecAngle')} value={formatLabNumber(resultant.angleDeg, lang, 1)} colors={colors} isRTL={isRTL} />
       </View>
+    </View>
+  );
+}
+
+/** A labelled result value; the unit is in the label, as in the steppers above. */
+function Reading({
+  label,
+  value,
+  colors,
+  isRTL,
+}: {
+  label: string;
+  value: string;
+  colors: { foreground: string; mutedForeground: string };
+  isRTL: boolean;
+}) {
+  return (
+    <View style={[styles.reading, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+      <Text style={{ flex: 1, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }}>
+        {label}
+      </Text>
+      <Text style={{ color: colors.foreground, fontSize: 22, fontFamily: 'ReadexPro_700Bold' }}>{value}</Text>
     </View>
   );
 }
@@ -165,5 +187,6 @@ const styles = StyleSheet.create({
   stepper: { alignItems: 'center', gap: 10 },
   stepBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 24, lineHeight: 32 },
+  reading: { alignItems: 'center', gap: 10 },
   result: { borderWidth: 2, borderRadius: 14, padding: 14, gap: 4 },
 });
