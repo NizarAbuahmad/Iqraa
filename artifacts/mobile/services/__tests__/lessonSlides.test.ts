@@ -1346,6 +1346,26 @@ describe('a lesson with no figure shows its own book pages', () => {
   });
 });
 
+describe('a lesson with its own text keeps the book to one page', () => {
+  const [id] = Object.entries((pageLinks as { lessons: Record<string, { startPage: number; endPage: number }> }).lessons)
+    .find(([k, v]) => figuresForLesson(k).length === 0 && v.endPage - v.startPage >= 2)!;
+  const pageSlides = (lesson: KBLesson) =>
+    buildLessonDeck('درس', true, { lesson, bookPages: true }).slides.filter(s => /\/book-pages\//.test(s.mediaUrl ?? ''));
+
+  it('a lesson with no rule or example still shows its pages — they are all it has', () => {
+    assert.ok(pageSlides({ ...LESSON, id, rulesAr: [], examplesAr: [] }).length >= 2);
+  });
+
+  it('a rule or worked examples become slides and the book shrinks to one page', () => {
+    assert.equal(pageSlides({ ...LESSON, id, rulesAr: ['العدد السالب أقل من الصفر.'], examplesAr: [] }).length, 1);
+    const deck = buildLessonDeck('درس', true, {
+      lesson: { ...LESSON, id, rulesAr: [], examplesAr: ['ما العدد السالب الأصغر: -3 أم -5؟ الجواب: -5'] }, bookPages: true,
+    });
+    assert.equal(deck.slides.filter(s => /\/book-pages\//.test(s.mediaUrl ?? '')).length, 1);
+    assert.ok(deck.slides.some(s => s.type === 'challenge' && s.answer === '-5'));
+  });
+});
+
 describe('book pictures never make a run of slides with one title', () => {
   // The report: a whole deck read as the same slide repeated once book images came in.
   // Measured before the fix: 1,213 of the 3,318 lesson decks carried a run of «من كتاب الطالب».

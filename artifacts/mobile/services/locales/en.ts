@@ -3774,6 +3774,8 @@ export const en = {
   whatsNewDrawOnPaperBody: 'The drawing option on worksheets now works for the Grade 7 lesson “Angle relations”: students draw an angle or complete a figure on the paper, and the finished drawing is in the answer key when you print or export.',
   whatsNewInsideOutsideTitle: 'New activity: inside-outside circles',
   whatsNewInsideOutsideBody: 'The Activity tool has a new type: students stand in two circles facing each other, each circle with a different card. Each asks their partner and answers aloud with nothing written, then the inner circle moves so every student has a new partner, under the rule: say something your last partner did not.',
+  whatsNewBookSlidesTitle: 'Grade 5 slides: a rule and examples, not book photos',
+  whatsNewBookSlidesBody: 'Lesson slides for Grade 5 maths, semester 1, now open with the terms and the rule, then worked examples whose answers appear on tap, with one book page to refer to instead of three photographed pages.',
   whatsNewExportRevealTitle: 'Exported slides keep the answer for the next slide',
   whatsNewExportRevealBody: 'The PowerPoint and PDF files from Lesson slides now show each question and worked example without its answer, then the same slide again with the answer, as the in-app presenter does. When you show the file to your class, move to the next slide whenever you want to reveal the answer.',
   whatsNewSolutionChainTitle: 'New activity: solution chain',

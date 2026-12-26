@@ -920,8 +920,15 @@ export function buildLessonDeck(
   // the deck is exactly what it was.
   for (const slide of numberedBookTitles(figures, isAr)) push(slide);
   // A lesson with no figure of its own shows its book pages instead (opt-in).
+  //
+  // Three full pages are the deck's whole substance only when the lesson has no
+  // text of its own. Once it carries a rule or worked examples those become the
+  // slides, and the book contributes one page as the reference to hold up — a
+  // deck of mostly photographs reads as «images, not slides» from the back row.
   if (opts.bookPages && !ruleFigure && figures.length === 0) {
-    for (const slide of bookPageSlides(lesson?.id, isAr)) push(slide);
+    const hasOwnText = rules.length > 0
+      || bullets(pickLang(lesson?.examplesAr, lesson?.examplesEn, isAr), 1).length > 0;
+    for (const slide of bookPageSlides(lesson?.id, isAr, hasOwnText ? 1 : BOOK_PAGE_SLIDE_MAX)) push(slide);
   }
 
   // ── 6b. Live graph — the concept made draggable ─────────────────────────

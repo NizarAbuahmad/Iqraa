@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
+
+A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
+Cause: 3,351 of 3,381 lessons carry no rules, no examples and no defined terms, so `buildLessonDeck` had nothing to build from and
+fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of its 25 lessons):
+
+- `lib/curriculum`: `iqra_curriculum_g5_math_sem1.json` now holds `definition_ar` per vocabulary term, `rules_ar` and `examples_ar`
+  («problem الجواب: answer»), read from the student-book page images and passed through `nccdCatalog.ts` as `keyTerms[].definitionAr`,
+  `rulesAr`, `examplesAr`. Examples split on the label, so each answer stays behind the reveal.
+- `lessonSlides.ts`: a lesson with its own rules or examples shows one reference book page instead of three.
+- Tests: `g5MathContent.test.ts`; one block in `lessonSlides.test.ts`.
+
+**Not verified / limits.** About half the answers were computed while transcribing, not printed in the book (u1_l1, u1_l4, u2_l4
+estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examples read from charts (u5_l3, u5_l4) were dropped.
+Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
+page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
+curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
 ## The classroom builder opens on today's lesson — 2026-12-26
 
 «غلق الدرس» on Create's tools grid sends today's lesson with it (`topic`, `gradeIdx`,
