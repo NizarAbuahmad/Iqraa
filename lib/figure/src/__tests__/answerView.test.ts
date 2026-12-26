@@ -61,13 +61,13 @@ describe('the hundred chart key', () => {
     assert.deepEqual(a.filter(t => !q.includes(t)).sort(), ['46', '57']);
     assert.ok(layoutHundredChart(f, BOX, 'en', 'answer').prims.some(p => p.t === 'text' && p.tone === 'accent' && plain(p.s) === '46'));
   });
-  it('writes them in Arabic-Indic digits in Arabic, and keeps every other primitive where it was', () => {
+  it('writes them in digits 0-9 in Arabic too, and keeps every other primitive where it was', () => {
     const f = chart();
     const q = layoutHundredChart(f, BOX, 'ar', 'question').prims;
     const a = layoutHundredChart(f, BOX, 'ar', 'answer').prims;
     const added = a.filter(p => !q.some(x => JSON.stringify(x) === JSON.stringify(p)));
     assert.equal(added.length, 2);
-    for (const p of added) assert.ok(p.t === 'text' && /[٠-٩]/.test(p.s), JSON.stringify(p));
+    for (const p of added) assert.ok(p.t === 'text' && /[0-9]/.test(p.s) && !/[٠-٩]/.test(p.s), JSON.stringify(p));
     for (const p of q) assert.ok(a.some(x => JSON.stringify(x) === JSON.stringify(p)), JSON.stringify(p));
   });
   it('the question svg names no blank number anywhere (alt text included), the answer svg does', () => {

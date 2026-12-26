@@ -179,10 +179,20 @@ const DURING_CLASS_ALL: ToolDef[] = [
     ...look('games'),
     route: '/play',
   },
-  // «غلق الدرس» has been one of the classroom builder's activity cards all
-  // along; this card opens the builder already on it, the last minutes of the
-  // lesson being when a teacher wants it. Last in the section, so it does not
-  // move the tools Today and the chat menu take from the front of the list.
+  // «تحقق سريع» and «غلق الدرس» have been two of the classroom builder's
+  // activity cards all along; each card opens the builder already on its
+  // activity — the quick check for the middle of the lesson, the exit ticket
+  // for its last minutes, in the order a lesson reaches them. Last in the
+  // section, so they do not move the tools Today and the chat menu take from
+  // the front of the list.
+  {
+    id: 'quick-check',
+    titleKey: 'toolQuickCheckTitle',
+    descKey: 'toolQuickCheckDesc',
+    ...look('quick-check'),
+    route: '/ai-tools/classroom/builder',
+    routeParams: { activityType: 'quick-check' },
+  },
   {
     id: 'exit-ticket',
     titleKey: 'toolExitTicketTitle',

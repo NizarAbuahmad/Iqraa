@@ -122,9 +122,9 @@ describe('the giveaway rule: an unknown’s value is never printed', () => {
       assert.ok(checked > 240);
     });
   }
-  it('prints each unknown letter, «س» for x in Arabic and «؟» for ?', () => {
+  it('prints each unknown letter, x as the book writes it and «؟» for ?', () => {
     const ar = layoutShape(resolveShape(TRI)!, { w: 300, h: 200 }, 'ar').prims.flatMap(p => (p.t === 'text' ? [p.s.replace(/[⁦⁧⁩]/g, '')] : []));
-    assert.ok(ar.includes('س'), ar.join('|'));
+    assert.ok(ar.includes('x'), ar.join('|'));
     const q = layoutShape(resolveShape({ ...TRI, height: { value: 6, show: 'unknown', letter: '?' } })!, { w: 300, h: 200 }, 'ar').prims.flatMap(p => (p.t === 'text' ? [p.s.replace(/[⁦⁧⁩]/g, '')] : []));
     assert.ok(q.includes('؟'), q.join('|'));
     const en = layoutShape(resolveShape(TRI)!, { w: 300, h: 200 }, 'en').prims.flatMap(p => (p.t === 'text' ? [p.s] : []));

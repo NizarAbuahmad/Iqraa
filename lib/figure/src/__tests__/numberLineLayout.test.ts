@@ -231,10 +231,10 @@ describe('layoutNumberLine', () => {
     assert.ok(num(sub.d)[0]! > num(sub.d)[4]!, 'a decreasing jump goes left, in Arabic too');
   });
 
-  it('prints digits as Arabic-Indic in Arabic and Latin in English', () => {
+  it('prints digits 0-9 in Arabic too', () => {
     const ar = texts(layoutNumberLine(COUNT, { w: 400, h: 180 }, 'ar')).map(t => strip(t.s));
-    assert.ok(ar.includes('٢٠') && ar.includes('٤') && ar.includes('٩'), ar.join('|'));
-    assert.ok(!ar.some(s => /[0-9]/.test(s)));
+    assert.ok(ar.includes('20') && ar.includes('4') && ar.includes('9'), ar.join('|'));
+    assert.ok(!ar.some(s => /[٠-٩]/.test(s)));
     const en = texts(layoutNumberLine(COUNT, { w: 400, h: 180 }, 'en')).map(t => t.s);
     assert.ok(en.includes('20') && en.includes('4') && en.includes('9'), en.join('|'));
   });
