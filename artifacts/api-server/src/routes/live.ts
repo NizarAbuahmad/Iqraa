@@ -137,7 +137,7 @@ router.post("/live/:code/join", joinLimiter, joinHourlyLimiter, async (req, res)
         await tx.execute(sql`SELECT 1 FROM live_games WHERE id = ${game.id} FOR UPDATE`);
         // Read under the lock: the host may have dealt teams since `gameByCode`.
         const [locked] = await tx
-          .select({ teamCount: liveGames.teamCount })
+          .select({ teamCount: liveGames.teamCount, state: liveGames.state })
           .from(liveGames)
           .where(eq(liveGames.id, game.id))
           .limit(1);
@@ -147,9 +147,12 @@ router.post("/live/:code/join", joinLimiter, joinHourlyLimiter, async (req, res)
           .where(and(eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)));
         if (!hasRoom(members.length)) return null;
         // A game in team mode puts a late joiner in the smallest team; a game without teams leaves it null.
+        // Once the game is running, a team a kick emptied is dead: skip it, or the joiner would be alone there.
         const teamCount = locked?.teamCount ?? null;
         const teamIndex =
-          teamCount === null ? null : smallestTeam(teamSizes(members.map(m => m.teamIndex), teamCount));
+          teamCount === null
+            ? null
+            : smallestTeam(teamSizes(members.map(m => m.teamIndex), teamCount), locked?.state !== "lobby");
         const [created] = await tx
           .insert(livePlayers)
           .values({ gameId: game.id, name: name.name, nameKey: name.key, userId, tokenHash: hash, teamIndex })

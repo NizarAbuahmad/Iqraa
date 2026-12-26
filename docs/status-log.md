@@ -10,6 +10,36 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
+
+**What was wrong.** The known limit of the team-mode entry. `POST /live-host/games/:id/kick` only set `kicked_at`. In a
+running team game, kicking one of two children left the other alone in a team, and that team's score, shown to the whole
+class, was that single child's own score: the "teams only, no individual ranking" promise broken. A late joiner into the
+game could also be put alone in a team a kick had emptied.
+
+**What changed.** The kick now runs in one transaction under the game row lock the join and deal routes already take. In
+a running team game (state `question` or `reveal`, not ended), if the kick leaves a child alone in a team, that child is
+moved to the smallest other team that has members, the lowest index on a tie (`rebalanceAfterKick` in
+`modules/live/teams.ts`, pure). Two children left alone pair up with each other, because the smallest team is chosen
+afresh after each move. Their points count towards the new team from then on, and the emptied team leaves the standings.
+A late joiner into a running game skips an emptied team (`smallestTeam(sizes, skipEmpty)`, used by `routes/live.ts`).
+The lobby is unchanged: the start gate (`teams_not_ready`) and the lobby card's re-deal already handle it, and a finished
+game's standings are never touched. A game without teams is unchanged. No client change: the host list and each child's
+screen read their team from the server on every poll. No schema change.
+
+**Verified.** `teams.test.ts` (22): the move, the tie-break, two lone children, a chain, no destination, no move into an
+empty team, input untouched, `smallestTeam` skipping an emptied team. `live.db.test.ts` (42, against a local Postgres 16, REQUIRE_DB_TESTS=true):
+a kick in a running game moves the stranded child and nobody else; a kick that keeps every team at two moves nobody; a
+lobby kick moves nobody and the start gate still refuses; a finished game keeps its final teams; a game without teams is
+untouched; a repeat or foreign kick is still 404; a later joiner lands in a live team. The existing «plays a team game»
+test pinned the old behaviour (a kick left team 0 as a team of one scoring 900) and now expects team 1 to take the child:
+(600 + 0 + 900) / 3 = 500, team 0 gone.
+
+**Not verified.** Not on a phone. Limits that remain: with two teams of two, one kick leaves a single team of three, a
+one-team race; if every other team is empty the last child stays alone (nowhere to go); moving a child changes both
+teams' averages mid-game, as a late joiner already does; the moved child is not told, their screen just shows the new
+team's colour on the next poll. No «ما الجديد» entry: a rule behind the scenes, nothing a teacher or student chooses.
+
 ## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
 
 **What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on
