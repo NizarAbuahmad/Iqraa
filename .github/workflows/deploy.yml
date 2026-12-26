@@ -281,6 +281,11 @@ jobs:
       # never reaches it; past it, requests queue instead of costing more.
       # Raise it here if the run's "Container instances" graph ever sits at 10.
       #
+      # BOOK_ITEMS_LIVE=true (2026-12-26): exams, worksheets, homework and quizzes
+      # take the lesson's maths book questions first. Turned on before the
+      # `computed` items were compared with the printed books. Set it to false here
+      # to switch it off; deleting the entry leaves the service's value as it was.
+      #
       # SITE_BOT_BUDGET_USD_DAILY=0.3 (2026-11-03, cost): the iqrra.com assistant
       # was set by hand to 1 a day, up to ~$30 a month of anonymous visitor
       # questions. The three starter questions are answered from fixed text and
@@ -318,7 +323,7 @@ jobs:
             --timeout 300 \
             --min-instances 1 \
             --max-instances 10 \
-            --update-env-vars "GIT_SHA=${GITHUB_SHA::7},AI_USER_BUDGET_USD=1,AI_STUDENT_BUDGET_USD=0.20,AI_MODEL_CHAT=gpt-5.4-mini,PASSWORD_HASH_WORKERS=1,SITE_BOT_BUDGET_USD_DAILY=0.3"
+            --update-env-vars "GIT_SHA=${GITHUB_SHA::7},AI_USER_BUDGET_USD=1,AI_STUDENT_BUDGET_USD=0.20,AI_MODEL_CHAT=gpt-5.4-mini,PASSWORD_HASH_WORKERS=1,SITE_BOT_BUDGET_USD_DAILY=0.3,BOOK_ITEMS_LIVE=true"
 
       # gcloud reporting success is not evidence the new code is serving. It
       # has printed a success line while traffic stayed pinned to an older

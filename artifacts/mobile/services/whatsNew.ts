@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'grade-10-book-questions',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookQuestionsTitle',
+    bodyKey: 'whatsNewBookQuestionsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
     id: 'maths-written-as-the-book',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-26',
