@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { getT } from '@/services/i18n';
-import { contentLang } from '@/services/contentLanguage';
+import { contentLang, topicInLang } from '@/services/contentLanguage';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PillSelector } from '@/components/ui/PillSelector';
@@ -23,7 +23,8 @@ import { isolateForeignRuns } from '@/services/mathRender';
 import { regenerationFields } from '@/services/ai/regeneration';
 import { groundingRequestFields, resolveGeneratorGrounding } from '@/services/kbContext';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
-import { groundedSubjectConflict, scopeWithoutCurriculum, subjectPickerLabels } from '@/services/lessonPrep';
+import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topicForScope, subjectPickerLabels } from '@/services/lessonPrep';
+import { carriedLessonTopic } from '@/services/pickedLesson';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { aiErrorText, isAbortError } from '@/services/ai/aiProvenance';
 import { GenerationStatus } from '@/components/ui/GenerationStatus';
@@ -50,7 +51,12 @@ export default function ClassroomBuilderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang: uiLang } = useLanguage();
-  const params = useLocalSearchParams<{ activityType?: string }>();
+  const params = useLocalSearchParams<{
+    activityType?: string;
+    // Today's lesson, when a card that carries it opens this screen (the Create
+    // tools grid's «غلق الدرس»). The classroom hub's cards carry none.
+    topic?: string; gradeIdx?: string; subjectIdx?: string; lessonId?: string;
+  }>();
   // Header reflects the card the teacher picked (falls back to escape-challenge).
   const selectedCard = ACTIVITY_CARDS.find(c => c.id === resolveActivityType(params));
   const scrollRef = useRef<ScrollView>(null);
@@ -61,7 +67,10 @@ export default function ClassroomBuilderScreen() {
 
   // Only the grades/subjects this teacher picked on /setup-subjects are offered.
   const teacherScope = useTeacherScope();
-  const [gradeIdx, setGradeIdx] = useState(teacherScope.defaultScope.gradeIdx);
+  // An index the picker list cannot honour is NOT index 0 — see `scopeFromParams`.
+  // With no lesson in the route this is the teacher's own default scope.
+  const [initialScope] = useState(() => scopeFromParams(params, uiLang, teacherScope.defaultScope, teacherScope));
+  const [gradeIdx, setGradeIdx] = useState(initialScope.gradeIdx);
   // Index-aligned flags rather than a pre-filtered `subjects`: these positions
   // are persisted as subjectIdx, so entries are dropped at render time only.
   const subjectHidden = teacherScope.subjectHiddenFor(grades[gradeIdx].id);
@@ -69,15 +78,24 @@ export default function ClassroomBuilderScreen() {
   // it, so it must not be offered under the combined name. Same index
   // alignment as the mask above.
   const subjectNames = subjectPickerLabels(grades[gradeIdx].id, uiLang);
-  const [subjectIdx, setSubjectIdx] = useState(teacherScope.defaultScope.subjectIdx);
+  const [subjectIdx, setSubjectIdx] = useState(initialScope.subjectIdx);
   // The picked subject's material language — English is taught in English.
   const lang = contentLang(subjects[subjectIdx].id, uiLang);
-  const [topic, setTopic] = useState('');
-  // The lesson tapped in the picker, by id — a title cannot tell one unit's
-  // "Vocabulary & Grammar" from the next (see `usePickedLesson`). Nothing routes
-  // here with a lesson, so there is no id to carry in.
+  // A carried lesson opens with its own title in the material's language; a bare
+  // topic is translated the way the other generator screens do (activity.tsx).
+  const [topic, setTopic] = useState(() => {
+    const initial = topicForScope(params, uiLang, teacherScope.defaultScope, teacherScope);
+    const initialLang = contentLang(subjects[initialScope.subjectIdx].id, uiLang);
+    return (initial.trim() && carriedLessonTopic(params.lessonId, initialLang)) || topicInLang(
+      initial, uiLang, initialLang,
+      { gradeId: grades[initialScope.gradeIdx].id, subjectId: subjects[initialScope.subjectIdx].id },
+    );
+  });
+  // The lesson by id — a title cannot tell one unit's "Vocabulary & Grammar"
+  // from the next (see `usePickedLesson`). The route's id holds until the
+  // teacher picks another lesson.
   const kbScope = { gradeId: grades[gradeIdx].id, subjectId: subjects[subjectIdx].id };
-  const pickedLesson = usePickedLesson(undefined, topic, kbScope);
+  const pickedLesson = usePickedLesson(params.lessonId, topic, kbScope);
   // The structured scope the topic picker reports. This screen opens from the
   // activity cards with no saved scope, so it starts empty; the pickers are
   // passed so a scope left over from another grade or subject reads as not wide.
@@ -282,6 +300,7 @@ export default function ClassroomBuilderScreen() {
           value={topic}
           onChange={v => { setTopic(v); setError(''); }}
           onSelectionDetail={pickedLesson.onSelectionDetail}
+          initialLessonId={params.lessonId}
           allowedKinds={['lesson', 'unit', 'semester', 'book']}
           onScopeChange={wideScope.setScopeSel}
           offlineWideScope
