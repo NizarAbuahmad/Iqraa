@@ -780,7 +780,7 @@ export function buildQuizHTML(
       return `<div class="q-card">
       <div class="q-head">
         <span class="q-num">${i + 1}</span>
-        <span class="q-text">${esc(q.text)}</span>
+        <span class="q-text">${escLines(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
       ${questionVisualHTML(q.visual, isAr)}
@@ -1535,7 +1535,7 @@ export function buildQuizSlidesHTML(
           <span class="type-badge">${typeLabel(q.type)}</span>
           <span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span>
         </div>
-        <div class="q-text">${e(q.text)}</div>
+        <div class="q-text">${escLines(q.text)}</div>
         ${questionVisualHTML(q.visual, isAr)}
         ${opts}
       </div>`;
