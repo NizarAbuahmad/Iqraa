@@ -76,6 +76,13 @@ stubbed API: the card opens the builder on «الفصل الثاني · الاق
 **No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
 says to open the tool and pick the lesson; the lesson is now picked for the teacher.
 
+## Book questions switched on in production — 2026-12-26
+
+`deploy.yml` now sets `BOOK_ITEMS_LIVE=true` on iqraa-api, at the owner's request: live maths exams, worksheets,
+homework and quizzes for the 15 Grade 10 lessons with items take book questions first. **Not verified:** the
+`computed` items (143 of 263) have not been compared with the printed books, and no paper has been generated with
+the flag on. Switch off by setting it to `false` in the same line.
+
 ## Book questions first on worksheets, homework and quizzes (Grade 10 maths) — 2026-12-26
 
 For a lesson with book items, `/generate/worksheet|homework|quiz` now replaces the model's short-answer and
