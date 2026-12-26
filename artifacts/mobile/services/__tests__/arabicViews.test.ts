@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dir = join(root, 'components', 'arabic');
-const views = ['LetterFindView', 'PositionView', 'SyllableView', 'WordPickView'];
+const views = ['LetterFindView', 'PositionView', 'SyllableView', 'WordPickView', 'ShaddaView'];
 
 test('the four views exist and finish once through ChoiceFrame', () => {
   const files = readdirSync(dir);
@@ -34,9 +34,9 @@ test('no view imports palette or draws a hand-written hex', () => {
   }
 });
 
-test('the lesson screen routes all four kinds', () => {
+test('the lesson screen routes all five kinds', () => {
   const src = readFileSync(join(root, 'app', 'curriculum', 'arabic', '[lessonId].tsx'), 'utf8');
-  for (const k of ['letter-find', 'position', 'syllable', 'word-pick']) assert.match(src, new RegExp(`'${k}'`), `lesson screen lacks ${k}`);
+  for (const k of ['letter-find', 'position', 'syllable', 'word-pick', 'shadda-pick']) assert.match(src, new RegExp(`'${k}'`), `lesson screen lacks ${k}`);
 });
 
 const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
@@ -61,6 +61,12 @@ test('SyllableView picks tanween prompts by the lesson rule', () => {
     assert.match(src, new RegExp(`arabicAskSyllable${k}`), `arabicAskSyllable${k} is not referenced`);
   }
   assert.match(src, /kind === 'tanween'/, 'SyllableView does not tell tanween lessons by their row');
+});
+
+test('ShaddaView asks the shadda question', () => {
+  const src = read('components', 'arabic', 'ShaddaView.tsx');
+  assert.match(src, /arabicAskShadda/);
+  assert.match(src, /choiceSlugs=/);
 });
 
 test('ListenButton returns null only after the audibility check', () => {

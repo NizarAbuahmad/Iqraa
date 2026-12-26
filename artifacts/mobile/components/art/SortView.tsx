@@ -18,7 +18,7 @@ const ITEM = 128;
  */
 export function SortView({ activity, onDone }: { activity: SortActivity; onDone: (stars: Stars) => void }) {
   const colors = useColors();
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const [index, setIndex] = useState(0);
   const [, setWrongCount] = useState(0);
   const [lastWrong, setLastWrong] = useState(false);
@@ -73,7 +73,7 @@ export function SortView({ activity, onDone }: { activity: SortActivity; onDone:
         <ArtFigure figure={item} width={ITEM} />
         {colour ? <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }}>{t(colourKey(colour) as TranslationKey)}</Text> : null}
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: SPACE.md }}>
+      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'center', gap: SPACE.md }}>
         {([0, 1] as const).map(bin => (
           <Pressable
             key={bin}
