@@ -439,6 +439,19 @@ function ClassGaps({
         );
       })}
 
+      {insights.objectiveScores.some(o => o.percent < 60) ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/evaluations/[id]/plan', params: { id: evaluationId } })}
+          accessibilityRole="button"
+          style={[styles.classGapBtn, { borderColor: ACCENT, minHeight: 44, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          <Ionicons name="medkit-outline" size={16} color={ACCENT} />
+          <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>
+            {t('remedialPlanButton')}
+          </Text>
+        </Pressable>
+      ) : null}
+
       {worksheetParams ? (
         <Pressable
           onPress={() =>

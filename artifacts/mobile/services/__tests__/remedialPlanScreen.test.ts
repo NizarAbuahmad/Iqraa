@@ -1,0 +1,50 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const screen = read('app/evaluations/[id]/plan.tsx');
+const results = read('app/evaluations/[id]/results.tsx');
+const layout = read('app/_layout.tsx');
+const ar = read('services/locales/ar.ts');
+const en = read('services/locales/en.ts');
+const KEYS = ['remedialPlanButton', 'remedialPlanTitle', 'remedialPlanLoadFailed', 'remedialPlanWorksheet', 'remedialPlanWarmup', 'remedialPlanNames', 'remedialPlanReteach', 'remedialPlanPrint'];
+
+describe('remedial plan screen', () => {
+  it('is routed, and every key exists in both languages', () => {
+    assert.match(layout, /name="evaluations\/\[id\]\/plan"/);
+    for (const k of KEYS) { assert.match(ar, new RegExp(`\\b${k}:`)); assert.match(en, new RegExp(`\\b${k}:`)); }
+  });
+  it('loads the plan and the insights, and assembles through the pure model', () => {
+    assert.match(screen, /getRemedialPlan\(/);
+    assert.match(screen, /getClassInsights\(/);
+    assert.match(screen, /buildPlanModel\(/);
+  });
+  it('uses colours from the hook, never the palette or a hand-written hex', () => {
+    assert.ok(!/from '@\/constants\/colors'/.test(screen) || !/\bpalette\b/.test(screen));
+    assert.ok(!/#[0-9a-fA-F]{6}\b/.test(screen));
+  });
+  it('has no KeyboardAvoidingView (the root Stack already does that)', () => {
+    assert.ok(!/KeyboardAvoidingView/.test(screen));
+  });
+  it('per-objective buttons: worksheet route from the model and the shared warm-up hook', () => {
+    assert.match(screen, /useGapWarmup\(/);
+    assert.match(screen, /card\.worksheet/);
+    assert.match(screen, /accessibilityRole="button"/);
+  });
+  it('every warm-up button is disabled while one is being made', () => {
+    assert.match(screen, /disabled=\{busy\}/);
+    assert.match(screen, /const busy = warm\.busyId !== null/);
+  });
+  it('the results screen opens the plan only when there is a weak objective', () => {
+    assert.match(results, /evaluations\/\[id\]\/plan/);
+    assert.match(results, /remedialPlanButton/);
+    assert.match(results, /objectiveScores\.some\(o => o\.percent < 60\)/);
+  });
+  it('targets are at least 44 points', () => {
+    assert.match(screen, /minHeight:\s*44/);
+  });
+});
