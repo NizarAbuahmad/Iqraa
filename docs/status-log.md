@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Figure labels use 0-9 in Arabic too — 2026-12-26
+
+Every label, scale and alt text `lib/figure` draws now prints digits 0-9 in Arabic, variable or not («8 سم»). Arabic runs
+keep their bidi isolate; class ranges use the same isolate instead of a left-to-right override. «؟» and «٪» are unchanged.
+Not checked in a browser or on a device.
+
+## Maths notation follows the book — 2026-12-26
+
+The NCCD maths books print x, y, sin/cos/tan and digits 0-9. Generated papers already asked for that, but the maths
+corner (calculator, grapher, sketchpad, unit converter, graph grid), figure labels, printed graph grids, the built-in
+«find the mistake» and equation decks, the derivative item display, whiteboard hints and one activity line still wrote
+«س», «ص», «جا» and Arabic-Indic digits. They now write what the book writes. The chat and style prompts say the same,
+and two examples in the exam prompt changed (exam-gen-10 / 11). Input still accepts «ق(س)».
+
+**Not changed:** counts, scores, page numbers and practice-sheet tallies keep Arabic-Indic digits (figure labels
+changed afterwards, see the entry above). The private teacher worksheets in the curriculum data write
+س and ص and are left as they are. **Not verified:** not driven in a browser or on a device.
+
 ## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
 
 **What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on

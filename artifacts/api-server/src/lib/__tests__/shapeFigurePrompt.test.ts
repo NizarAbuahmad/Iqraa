@@ -64,7 +64,8 @@ describe("the shape format the model is told", () => {
     assert.match(ar, /الكتاب/);
     assert.match(ar, /"unknown"/);
     assert.match(ar, /نص السؤال/);
-    assert.match(ar, /«س»/);
+    assert.doesNotMatch(ar, /«س»/);
+    assert.match(ar, /الحرف x/);
   });
   it("does not touch the angles clause", () => {
     assert.ok(!shapeFormatEn().includes(anglesFormatEn()));

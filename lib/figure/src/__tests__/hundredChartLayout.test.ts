@@ -31,9 +31,9 @@ describe('layoutHundredChart: what is printed', () => {
   it('a shaded cell still prints its number', () => {
     assert.ok(texts(mk({ shaded: [51] })).includes('51'));
   });
-  it('writes Arabic-Indic digits in Arabic and Latin digits in English', () => {
+  it('writes digits 0-9 in Arabic too and Latin digits in English', () => {
     const ar = layoutHundredChart(mk(), BOX, 'ar').prims.filter(p => p.t === 'text');
-    assert.ok(ar.length > 0 && ar.every(p => p.t === 'text' && /[٠-٩]/.test(p.s) && !/[0-9]/.test(p.s)));
+    assert.ok(ar.length > 0 && ar.every(p => p.t === 'text' && /[0-9]/.test(p.s) && !/[٠-٩]/.test(p.s)));
     const en = layoutHundredChart(mk(), BOX, 'en').prims.filter(p => p.t === 'text');
     assert.ok(en.every(p => p.t === 'text' && /^[0-9]+$/.test(p.s)));
   });

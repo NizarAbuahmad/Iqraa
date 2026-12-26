@@ -46,16 +46,17 @@ describe('format print HTML', () => {
     assert.match(paper, /<svg/);
     assert.ok(!/<path|<polyline/.test(paper), 'no curve on the student copy');
     assert.match(formatKeyExtraHTML(f, true), /<polyline|<path/);
-    assert.match(gridSvg(WIN, { isAr: true }), /٤/);
+    assert.match(gridSvg(WIN, { isAr: true }), />4</);
   });
-  it('grid uses latin digits and x/y on an English paper, Arabic digits and س/ص on Arabic', () => {
+  it('grid uses latin digits and x/y on an English paper, the same on Arabic, as the book draws it', () => {
     const en = gridSvg(WIN, { isAr: false });
     assert.match(en, />4</);
     assert.ok(!/[٠-٩]/.test(en));
     assert.match(en, />x</);
     const ar = gridSvg(WIN, { isAr: true });
-    assert.match(ar, />س</);
-    assert.match(ar, />ص</);
+    assert.match(ar, />x</);
+    assert.match(ar, />y</);
+    assert.ok(!/[٠-٩]/.test(ar));
   });
   it('a constant expression is drawn as a flat line', () => {
     const k = formatKeyExtraHTML({ kind: 'graph', stem: 's', exprs: ['0'], window: WIN }, true);

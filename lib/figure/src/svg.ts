@@ -65,8 +65,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   const labelX = Math.min(w - 28, Math.max(4, (axisX ?? 0) + 5));
   for (const t of xs) if (t.value !== 0) out.push(text({ x: t.px, y: labelY }, String(t.value), '#6b7280', 10, 'middle'));
   for (const t of ys) if (t.value !== 0) out.push(text({ x: labelX, y: t.px - 3 }, String(t.value), '#6b7280', 10));
-  if (axisY !== null) out.push(text({ x: w - 14, y: axisY - 5 }, lang === 'ar' ? 'س' : 'x', '#374151'));
-  if (axisX !== null) out.push(text({ x: axisX + 6, y: 14 }, lang === 'ar' ? 'ص' : 'y', '#374151'));
+  if (axisY !== null) out.push(text({ x: w - 14, y: axisY - 5 }, 'x', '#374151'));
+  if (axisX !== null) out.push(text({ x: axisX + 6, y: 14 }, 'y', '#374151'));
 
   for (const c of lay.curves) {
     for (const s of c.segments) {

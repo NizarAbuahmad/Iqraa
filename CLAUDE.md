@@ -125,8 +125,9 @@ Shipping to production: [`docs/deploying.md`](./docs/deploying.md).
   tools grid (and the Tools screen's) and in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
   by any way in, since the root watches the path (`useClearNewToolOnVisit`) — or
   30 days pass (`NEW_TOOL_DAYS`). A tool's fixed `badgeKey` wins over it.
-- Arabic is the product language; the UI is RTL-first. Compute maths in latin
-  `x` and convert to `س` / Arabic digits **only at display time**.
+- Arabic is the product language; the UI is RTL-first. **Maths is written as the
+  NCCD books write it** — `x`, `y`, `sin`/`cos`/`tan` and digits `0-9`, in Arabic
+  too. Never convert to `س` / `ص` / `جا` for display.
 - `DEMO_MODE = true` in `artifacts/mobile/services/ai/demoMode.ts` mocks all
   prose generation. Do not flip the code default without a decision — see
   STATUS.md («Production right now») and the log's «Strategy» section. Every
