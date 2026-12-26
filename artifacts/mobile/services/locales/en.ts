@@ -3731,6 +3731,8 @@ export const en = {
   whatsNewBoardRedoTitle: 'Whiteboard: redo and more colours',
   whatsNewBoardRedoBody: 'The whiteboard has a Redo button beside Undo, to bring back what you just undid, and four new pen colours: blue, green, orange and purple. A board you open from Today or Tools is now saved with its lesson’s grade and subject, so it turns up under that lesson in My files.',
   whatsNewWhiteboardTitle: 'The whiteboard is now in Tools',
+  whatsNewBookQuestionsTitle: 'Questions from the Grade 10 maths book',
+  whatsNewBookQuestionsBody: 'Worksheets, homework, quizzes and exams for some Grade 10 maths lessons now start with the book\'s own questions. Check the answers before you hand them out.',
   whatsNewBookNotationTitle: 'Maths is written as in the book',
   whatsNewBookNotationBody: 'Equations, figures and the maths tools now use x, y, sin, cos, tan and the digits 0-9, as the maths books do.',
   whatsNewExitTicketTitle: 'The exit ticket is now in Tools',
