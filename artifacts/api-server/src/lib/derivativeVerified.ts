@@ -3,7 +3,7 @@
  * 1) Template a·x^n (no AI) — answer computed in code
  * 2) AI + SymPy check — never return unverified items
  *
- * Compute in latin x; convert to س / Arabic digits only at display time.
+ * Compute and show in latin x with digits 0-9, as the NCCD books write it.
  */
 
 // Explicit extension: this module is loaded directly by node --test as well as
@@ -66,32 +66,10 @@ export function isVerifierUnreachable(error: string | null | undefined): boolean
 /** Injectable so tests can drive the verifier-down path without a live service. */
 export type VerifyFn = typeof verifyDerivative;
 
-const ARABIC_DIGITS: Record<string, string> = {
-  "0": "٠",
-  "1": "١",
-  "2": "٢",
-  "3": "٣",
-  "4": "٤",
-  "5": "٥",
-  "6": "٦",
-  "7": "٧",
-  "8": "٨",
-  "9": "٩",
-};
-
-export function toArabicDisplay(expr: string): string {
-  return expr
-    .replace(/x/g, "س")
-    .replace(/[0-9]/g, (d) => ARABIC_DIGITS[d] ?? d);
-}
-
 function withDisplay(item: Omit<DerivativeItem, "display">): DerivativeItem {
   return {
     ...item,
-    display: {
-      question: toArabicDisplay(item.question),
-      answer: toArabicDisplay(item.answer),
-    },
+    display: { question: item.question, answer: item.answer },
   };
 }
 
