@@ -39,7 +39,7 @@ import {
 
 const OFFERED_TOOLS = [
   'slides', 'lesson-plan', 'teaching-methods',                              // before
-  'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games', 'exit-ticket', // during
+  'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games', 'quick-check', 'exit-ticket', // during
   'quiz', 'evaluations', 'parent-msg', 'teaching-strategies',             // after
 ];
 
@@ -47,6 +47,18 @@ const OFFERED_TOOLS = [
 const PARKED_TOOLS = [
   'lesson-flow', 'geogebra', 'homework', 'prompt-slides',
 ];
+
+// Cards that open a screen inside another tool's — the classroom builder on one
+// of its activities. Each is an owner's decision, written here with its reason.
+const ALLOWED_PRESETS: Record<string, string> = {
+  // 2026-11-27, asked for as «a lesson exit ticket tool»: the exit ticket is
+  // one of five activities behind the classroom card, and the end of the
+  // lesson is when a teacher reaches for it.
+  'exit-ticket': 'classroom',
+  // 2026-12-26, picked as «the next new tool»: the quick check is another of
+  // those activities, the one a teacher wants in the middle of the lesson.
+  'quick-check': 'classroom',
+};
 
 describe('toolCatalog — the offered surface', () => {
   it('offers exactly the agreed tools, in workflow order', () => {
@@ -91,25 +103,23 @@ describe('toolCatalog — the offered surface', () => {
     // How «تبسيط الشرح» shipped for three weeks: a mode flag on the lesson
     // plan's screen, presented as a tool of its own. A second card pointing at
     // a route another card already owns is not a tool, it is a preset.
+    // The one exception is the owner's: the allowed presets (ALLOWED_PRESETS) share the
+    // classroom builder, each on its own activity, so they count by route and
+    // activity together.
     const byRoute = new Map<string, string>();
     for (const tool of ALL_TOOLS) {
       if (!tool.route) continue;
-      const owner = byRoute.get(tool.route);
+      const key = tool.id in ALLOWED_PRESETS ? `${tool.route}?activityType=${tool.routeParams?.activityType}` : tool.route;
+      const owner = byRoute.get(key);
       assert.equal(owner, undefined, `${tool.id} shares ${tool.route} with ${owner}`);
-      byRoute.set(tool.route, tool.id);
+      byRoute.set(key, tool.id);
     }
   });
 
   it('never offers a card for a screen inside another tool, unless the owner decided to', () => {
     // The same preset by a longer address: a card on `/ai-tools/classroom/builder`
     // is the classroom tool opened on one of its activities. Each one is an owner's
-    // decision, written here with its reason; anything else fails.
-    const ALLOWED_PRESETS: Record<string, string> = {
-      // 2026-11-27, asked for as «a lesson exit ticket tool»: the exit ticket is
-      // one of five activities behind the classroom card, and the end of the
-      // lesson is when a teacher reaches for it.
-      'exit-ticket': 'classroom',
-    };
+    // decision, listed in ALLOWED_PRESETS with its reason; anything else fails.
     const presets: Record<string, string> = {};
     for (const tool of ALL_TOOLS) {
       if (!tool.route) continue;

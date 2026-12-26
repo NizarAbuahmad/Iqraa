@@ -10,6 +10,39 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «تحقق سريع» is a card in Create → Tools — 2026-12-26
+
+The quick check has always been one of the classroom builder's activities, reachable only
+from inside «الحصة التفاعلية». It now has its own card in «أثناء الحصة», just before
+«غلق الدرس», opening `/ai-tools/classroom/builder` with `activityType=quick-check` — the same
+pattern as the exit ticket (2026-12-21), asked for as "the next new tool". No new generator,
+prompt or screen: the offline quick check (`generators.ts`, four multiple-choice questions
+from the concrete bank, misconception distractors) and the live one (`classroomPrompts.ts`)
+are unchanged. Since the builder change of the same day the card opens on today's lesson.
+
+- Concept `quick-check` (`hand-left-outline`, dark umber `#4A281C`, hue 16°, outside the
+  amber band), picked by searching the colour space against the icon test's own checks:
+  ΔE2000 at least 14.3 from every Tools-tab concept on the light and the dark card, 18.5 from
+  every concept, 17.4 from every shelf, lesson-flow and saved-material colour; white on it 13:1.
+- «ما الجديد» entry `quick-check-in-tools` (teachers, `toolId: 'quick-check'`), so the card
+  wears «جديد» until opened. Opening the builder on the quick check does not clear the exit
+  ticket's badge, or the reverse (`toolIdsForPath` matches `routeParams`).
+- `toolCatalog.test.ts`: `ALLOWED_PRESETS` moves to the file's top and gains `quick-check`, with
+  its reason; the shared-screen rule now lets the allowed presets share the builder, keyed by
+  route and `activityType`, so a third card on the builder without an entry there still fails.
+
+**Verified:** the catalog, «ما الجديد», icon, classroom-routing, generator-screen, glyph and
+tour suites (247 pass, 0 fail); the full mobile suite (11,315 tests: 11,305 pass, 0 fail, 10
+skipped) and the typecheck. In Chromium against a demo web build (fake teacher, stubbed API),
+phone and desktop, light and dark: the card sits before «غلق الدرس» wearing «جديد»; tapping it
+opens the builder with `activityType=quick-check` on today's lesson («الفصل الثاني ·
+الاقترانات» → «تركيب الاقترانات», no «اختر الوحدة»); «جهّز النشاط» made «تحقق سريع – تركيب
+الاقترانات»; no page errors. With the tour's device switch cleared (the demo seed sets it, and
+the dialog honours it) the «ما الجديد» dialog opens with this entry first, and Profile →
+«ما الجديد» lists it first.
+
+**Not verified:** on a phone; a live generation of the quick check from the card.
+
 ## The classroom builder opens on today's lesson — 2026-12-26
 
 «غلق الدرس» on Create's tools grid sends today's lesson with it (`topic`, `gradeIdx`,
