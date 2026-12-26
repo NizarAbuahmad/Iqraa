@@ -84,6 +84,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arts',
   },
   {
+    id: 'solve-graphically-plane',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolvePlaneTitle',
+    bodyKey: 'whatsNewSolvePlaneBody',
+    route: '/ai-tools/quiz',
+  },
+  {
     id: 'exit-ticket-in-tools',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-21',
