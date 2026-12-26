@@ -58,6 +58,8 @@ Read all of them; the figure may be on only some.
 | Charts, slice 4 | G1–G2 pictographs, G3–G4 bar graphs, G4 dot plots, G7 stem-and-leaf | no value on a bar, no count under a row, no worked value on a leaf |
 | Charts, slice 4b | G2 tally, G5 line graph, G5 double bar, G6 pie chart, G8 box plot, G9 histogram | the six new modes; each lesson is offered only its own mode |
 | Charts, slice 4c | G6 «الجداول والمخططات التكرارية ذات الفئات», G9 «المدرجات التكرارية» (both its modes), G10 «المنحنى التكراري التراكمي» | an ogive key must be a point, the total or one class (never a median read off the curve); a density key must be a frequency (density × width) or the densest class, never a density |
+| Triangles | G8 «تطابق المثلثات (SSS, SAS, HL)» and «تطابق المثلثات (ASA, AAS)» | the lesson a teacher showed with no figure (2026-12-20): check a drawing appears at all, that vertices are Latin A B C, and that marks agree with the key |
+| Function graph (slice 5) | G8 «حلّ نظام من معادلتين خطّيّتين بيانيًّا», «ميل المستقيم», «معادلة المستقيم بصيغة الميل والمقطع», «معادلة المستقيم بصيغة الميل ونقطة», «المستقيمات المتوازية والمتعامدة» | equations are in the stem in Latin x and y; the intersection, an intercept or an asked value is never marked; each drawn line is the stem's own equation; no vertical line |
 
 **Arguable titles** — the harakat fold draws a figure for these, and whether a figure
 *suits* the lesson is a judgement only a person can make. Generate one paper each and
@@ -154,6 +156,8 @@ Record the result here, in the PR that turns the flag on, not in chat.
 | Charts (slice 4) |  |  |  |  |  |  |  |
 | Charts (slice 4b) |  |  |  |  |  |  |  |
 | Charts (slice 4c) |  |  |  |  |  |  |  |
+| Triangles |  |  |  |  |  |  |  |
+| Function graph (slice 5) |  |  |  |  |  |  |  |
 | Arguable titles |  |  |  |  |  |  |  |
 
 ## Not covered by this read (still true after it)
