@@ -1589,6 +1589,8 @@ describe('chat, homework, results and sign-in (fifteenth live pass)', () => {
     ['كيف أرى معدل الشعبة في الامتحان؟', 'howClassAverage'],
     ['كيف أسمح للطالب بإعادة الامتحان؟', 'howExamRetake'],
     ['how do i let a student retake the exam', 'howExamRetake'],
+    ['كيف اعمل خطة علاج بعد الاختبار', 'howRemedialPlan'],
+    ['how do i make a remedial plan after the exam', 'howRemedialPlan'],
     ['how are open-ended answers graded', 'howOpenGrading'],
     ['كيف تُصحَّح الأسئلة المقالية في التطبيق؟', 'howOpenGrading'],
     ['كيف أشارك الدرس مع زميل؟', 'howShareMaterial'],
