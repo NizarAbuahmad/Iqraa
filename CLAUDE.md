@@ -412,7 +412,10 @@ sweep in your staged files.
   `BOOK_ITEMS_LIVE=true` (off by default, read per request; production runs
   `AI_LIVE_MODE=true`, so no live paper has them until someone sets the flag —
   `generationParams.bookItems` says which state a paper was made in). The mobile
-  offline generators and `routes/generate.ts` ignore them, so a paper differs by
+  offline generators ignore them. Worksheets, homework and quizzes in
+  `routes/generate.ts` fill their short-answer and multiple-choice slots with a
+  lesson's items, book first, behind the same flag (`lib/bookPractice.ts`,
+  applied on the way out, never pooled; Arabic only). So a paper differs by
   which path made it — add a family to the script's `TABLE`, never to a
   generator. On the live path the model's surplus is cut before the book
   questions are appended (`assembleLivePaper`); the finished paper is put into

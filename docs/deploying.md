@@ -350,7 +350,9 @@ request (no rebuild; a new revision from `--update-env-vars` is enough), and
 `deploy.yml` does not set it. Turn it on only after a person has compared the 25
 `computed` served items (`lib/curriculum/src/data/book-items/`) with the printed
 books (the 5 `verified` ones were cross-checked against the book's own printed
-answers). Its
+answers). The same flag
+makes worksheets, homework and quizzes fill their short-answer and multiple-choice
+slots with the lesson's book questions first. Its
 effect is visible on the paper itself: `generationParams.bookItems` is
 `{ enabled, planned, supplied, drawn, ids }` on every live maths evaluation, so an
 unset flag reads `enabled: false` rather than looking like a bug. A paper made
