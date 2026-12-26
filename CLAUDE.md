@@ -409,10 +409,12 @@ sweep in your staged files.
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
   that decides what a paper may draw. Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
-  `BOOK_ITEMS_LIVE=true` (off by default, read per request; production runs
-  `AI_LIVE_MODE=true`, so no live paper has them until someone sets the flag —
-  `generationParams.bookItems` says which state a paper was made in). The mobile
-  offline generators and `routes/generate.ts` ignore them, so a paper differs by
+  `BOOK_ITEMS_LIVE=true` (read per request; off unless set, and `deploy.yml` sets
+  it on production since 2026-12-26 — `generationParams.bookItems` says which state a paper was made in). The mobile
+  offline generators ignore them. Worksheets, homework and quizzes in
+  `routes/generate.ts` fill their short-answer and multiple-choice slots with a
+  lesson's items, book first, behind the same flag (`lib/bookPractice.ts`,
+  applied on the way out, never pooled; Arabic only). So a paper differs by
   which path made it — add a family to the script's `TABLE`, never to a
   generator. On the live path the model's surplus is cut before the book
   questions are appended (`assembleLivePaper`); the finished paper is put into
