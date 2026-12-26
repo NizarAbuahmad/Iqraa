@@ -19,9 +19,9 @@ describe('figureSvg', () => {
     assert.equal((svg.match(/<polygon /g) ?? []).length, 1);
     assert.ok(svg.includes('stroke-dasharray'));
   });
-  it('escapes text and names the axes for the language', () => {
+  it('escapes text and names the axes x as the book does, in both languages', () => {
     const f = resolveFigure({ kind: 'function-graph', functions: [{ expr: 'x' }], x: [-2, 2] })!;
-    assert.ok(figureSvg(f, { lang: 'ar' }).includes('>س<'));
+    assert.ok(figureSvg(f, { lang: 'ar' }).includes('>x<'));
     assert.ok(figureSvg(f, { lang: 'en' }).includes('>x<'));
     assert.ok(!figureSvg(f).includes('<script'));
   });

@@ -18,17 +18,17 @@ export type Drawing = { w: number; h: number; prims: Prim[] };
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
- * A value printed in a drawing. In Arabic: `x` → «س», digits Arabic-Indic, and the whole run wrapped in a
+ * A value printed in a drawing. An expression in `x` is written as the NCCD books write it, in both languages:
+ * Latin `x` and digits 0-9. Any other value takes Arabic-Indic digits in Arabic, wrapped in a
  * left-to-right isolate, because «٥٠°» next to an operator otherwise scrambles (see CLAUDE.md,
  * *Arabic-Indic digits next to operators*). This is the only place that decides it. If the isolate
  * characters show as boxes on a device, change them here and nowhere else.
  */
 export function mathText(s: string, lang: 'ar' | 'en'): string {
   if (lang !== 'ar') return s;
-  const t = s.replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'س').replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!);
-  // A run holding «س» (or any Arabic letter, such as the unit in «٥ م») is Arabic text: an RTL isolate mirrors its
-  // parentheses and puts «°» at the left end, so «(٣س+٥)°» reads right to left as written. A digits-only run keeps
-  // the LTR isolate. Arabic-Indic digits (U+0660-0669) are outside ء-ي, so they never trip this.
+  const t = /(?<![A-Za-z])x(?![A-Za-z])/.test(s) ? s : s.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!);
+  // A run holding an Arabic letter (the unit in «٥ م») is Arabic text: an RTL isolate mirrors its parentheses and puts
+  // «°» at the left end. Everything else keeps the LTR isolate. Arabic-Indic digits (U+0660-0669) are outside ء-ي.
   return /[ء-ي]/.test(t) ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
 }
 
@@ -90,7 +90,7 @@ function placeText(cands: Pt[], w: number, sp: Space): Pt {
 function arcText(a: AngleArc, lang: 'ar' | 'en'): string | null {
   if (a.given !== undefined) return mathText(`${a.given}°`, lang);
   if (a.expr !== undefined) return mathText(`(${a.expr})°`, lang);
-  if (a.unknown !== undefined) return a.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : lang === 'ar' ? a.unknown.replace(/^x$/, 'س') : a.unknown;
+  if (a.unknown !== undefined) return a.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : a.unknown;
   return null;
 }
 

@@ -1,10 +1,6 @@
 import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
 
-/** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
-const show = (expr: string, lang: 'ar' | 'en'): string =>
-  lang === 'ar' ? expr.replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'س') : expr;
-
 const pt = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
 
 const UNIT_WORD = { ar: { cm: 'سم', m: 'م' }, en: { cm: 'cm', m: 'm' } } as const;
@@ -13,7 +9,7 @@ const UNIT_WORD = { ar: { cm: 'سم', m: 'م' }, en: { cm: 'cm', m: 'm' } } as c
 function lenPhrase(name: string, len: Len, unit: 'cm' | 'm', lang: 'ar' | 'en'): string | null {
   if (len.show === 'given') return lang === 'ar' ? `${name} ${len.value} ${UNIT_WORD.ar[unit]}` : `${name} ${len.value} ${UNIT_WORD.en[unit]}`;
   if (len.show === 'none') return null;
-  const l = len.letter === '?' ? (lang === 'ar' ? '؟' : '?') : show(len.letter ?? '?', lang);
+  const l = len.letter === '?' ? (lang === 'ar' ? '؟' : '?') : len.letter ?? '?';
   return lang === 'ar' ? `${name} مجهول ويُرمز له بـ ${l}` : `${name} is unknown and marked ${l}`;
 }
 
@@ -58,7 +54,7 @@ function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
       if (m.right) parts.push(ar ? `الزاوية ${v[i]} قائمة` : `angle ${v[i]} is a right angle`);
       else if (m.given !== undefined) parts.push(ar ? `الزاوية ${v[i]} قياسها ${num(m.given, lang)}°` : `angle ${v[i]} measures ${m.given}°`);
       else if (m.unknown !== undefined) {
-        const u = m.unknown === '?' ? (ar ? '؟' : '?') : show(m.unknown, lang);
+        const u = m.unknown === '?' ? (ar ? '؟' : '?') : m.unknown;
         parts.push(ar ? `الزاوية ${v[i]} مجهولة ويُرمز لها بـ ${u}` : `angle ${v[i]} is unknown and marked ${u}`);
       }
     });
@@ -271,10 +267,10 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSid
       if (a.right) return lang === 'ar' ? `${between} قائمة` : `${between} is a right angle`;
       if (a.given !== undefined) return lang === 'ar' ? `${between} قياسها ${a.given}°` : `${between} measures ${a.given}°`;
       if (a.expr !== undefined) {
-        const e = show(a.expr, lang);
+        const e = a.expr;
         return lang === 'ar' ? `${between} قياسها (${e})°` : `${between} measures (${e})°`;
       }
-      const u = a.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : show(a.unknown ?? '?', lang);
+      const u = a.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : a.unknown ?? '?';
       return lang === 'ar' ? `${between} مجهولة ويُرمز لها بـ ${u}` : `${between} is unknown and marked ${u}`;
     });
     return lang === 'ar'
@@ -282,7 +278,7 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSid
       : `Angles at ${where}: ${parts.join('; ')}`;
   }
   if (figure.kind === 'function-graph') {
-    const list = figure.functions.map(f => `${f.label ? `${f.label}: ` : ''}${show(f.expr, lang)}`).join(lang === 'ar' ? '، ' : ', ');
+    const list = figure.functions.map(f => `${f.label ? `${f.label}: ` : ''}${f.expr}`).join(lang === 'ar' ? '، ' : ', ');
     return lang === 'ar' ? `رسم بياني للاقتران: ${list}` : `Graph of: ${list}`;
   }
   const list = figure.vectors

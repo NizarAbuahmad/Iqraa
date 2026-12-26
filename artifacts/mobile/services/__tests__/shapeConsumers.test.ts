@@ -93,7 +93,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
             if (isAr) {
               assert.match(all, /سم/, `${kind}: Arabic unit`);
               assert.ok(!/[0-9]/.test(all), `${kind}: no Latin digit in the Arabic svg text: ${all}`);
-              assert.ok(!/\bcm\b|\bm\b/.test(all) && !/[xX]/.test(all), `${kind}: no Latin unit or x`);
+              assert.ok(!/\bcm\b|\bm\b/.test(all), `${kind}: no Latin unit`);
               // Exactly the given lengths, in Arabic-Indic digits: the unknown's value is not among them.
               assert.deepEqual(numbersIn(all).map(toLatin).sort(), fx.given.map(String).sort(), `${kind}: printed numbers: ${all}`);
               for (const g of fx.given) assert.ok(texts.some(t => t.includes(`${toArabicDigits(g)} سم`)), `${kind}: ${g} as «${toArabicDigits(g)} سم»: ${all}`);
@@ -106,7 +106,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
             }
             if (fx.unknown !== null) {
               // The unknown prints as a letter and its value appears in no text node and not in the alt text.
-              assert.ok(texts.some(t => (isAr ? t === 'س' : t === 'x')), `${kind}: the unknown's letter`);
+              assert.ok(texts.some(t => t === 'x'), `${kind}: the unknown's letter`);
               assert.ok(!numbersIn(texts.join(' ')).map(toLatin).includes(String(fx.unknown)), `${kind}: the unknown's value is printed: ${all}`);
               assert.ok(!numbersIn(alt).map(toLatin).includes(String(fx.unknown)), 'alt text states the unknown');
             }

@@ -10,6 +10,18 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Maths notation follows the book — 2026-12-26
+
+The NCCD maths books print x, y, sin/cos/tan and digits 0-9. Generated papers already asked for that, but the maths
+corner (calculator, grapher, sketchpad, unit converter, graph grid), figure labels, printed graph grids, the built-in
+«find the mistake» and equation decks, the derivative item display, whiteboard hints and one activity line still wrote
+«س», «ص», «جا» and Arabic-Indic digits. They now write what the book writes. The chat and style prompts say the same,
+and two examples in the exam prompt changed (exam-gen-10 / 11). Input still accepts «ق(س)».
+
+**Not changed:** counts, scores, page numbers and practice-sheet tallies keep Arabic-Indic digits; so do figure labels
+that hold no variable (lengths, angles, number lines). The private teacher worksheets in the curriculum data write
+س and ص and are left as they are. **Not verified:** not driven in a browser or on a device.
+
 ## Eight fixes from the 2026-11-27 app review — 2026-12-25
 
 A read-only review of the whole app on 2026-11-27 (five parallel reviews: teacher tools, classroom and assessment,

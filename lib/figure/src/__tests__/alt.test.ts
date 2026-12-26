@@ -14,10 +14,10 @@ const g = resolveFigure({ kind: 'function-graph', functions: [{ expr: 'x^2 - 4',
 const v = resolveFigure({ kind: 'vectors', vectors: [{ from: [0, 0], to: [3, 2], label: 'u' }, { from: [1, 1], to: [-1, 2.5] }] })!;
 
 describe('figureAltText', () => {
-  it('describes a graph and shows the variable as س in Arabic only', () => {
+  it('describes a graph and keeps the variable x in Arabic too, as the book does', () => {
     const ar = figureAltText(g, 'ar');
-    assert.ok(ar.includes('س^2 - 4') && ar.includes('sin(س)'), ar);
-    assert.ok(!/\bx\b/.test(ar), ar);
+    assert.ok(ar.includes('x^2 - 4') && ar.includes('sin(x)'), ar);
+    assert.ok(!ar.includes('س^'), ar);
     const en = figureAltText(g, 'en');
     assert.ok(en.includes('x^2 - 4') && en.includes('f:'), en);
   });
@@ -50,8 +50,8 @@ describe('figureAltText for a shape', () => {
     assert.ok(/unknown/.test(en) && /marked x/.test(en), en);
     assert.ok(!/\b5\b/.test(en), `the unknown's value must not be in the alt: ${en}`);
     const ar = figureAltText(rect, 'ar');
-    assert.ok(ar.includes('مستطيل') && ar.includes('8 سم') && ar.includes('مجهول') && ar.includes('س'), ar);
-    assert.ok(!/\bx\b/.test(ar) && !/cm/.test(ar) && !/\b5\b/.test(ar), ar);
+    assert.ok(ar.includes('مستطيل') && ar.includes('8 سم') && ar.includes('مجهول') && ar.includes('x'), ar);
+    assert.ok(!/cm/.test(ar) && !/\b5\b/.test(ar), ar);
   });
   it('a rectangle names its sides by where they are drawn, never «length»/«width», which would be wrong for a tall one', () => {
     const tall = resolveFigure({ kind: 'shape', shape: 'rectangle', unit: 'cm', w: { value: 3, show: 'given' }, h: { value: 9, show: 'given' } })!;
