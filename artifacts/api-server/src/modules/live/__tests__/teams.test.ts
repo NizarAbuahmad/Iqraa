@@ -6,6 +6,7 @@ import {
   MIN_TEAMS,
   dealTeams,
   maxTeamsFor,
+  rebalanceAfterKick,
   smallestTeam,
   teamScore,
   teamSizes,
@@ -130,11 +131,73 @@ describe("teamSizes / smallestTeam / teamsReady", () => {
     assert.equal(smallestTeam([4, 4, 1, 1]), 2);
   });
 
+  it("can skip an emptied team, so a late joiner in a running game is never alone in one", () => {
+    assert.equal(smallestTeam([0, 2, 3], true), 1, "team 0 was emptied by a kick");
+    assert.equal(smallestTeam([0, 2, 3], false), 0, "in the lobby an empty team is still the one to fill");
+    assert.equal(smallestTeam([0, 0], true), 0, "every team empty: fall back to the lowest");
+    assert.equal(smallestTeam([2, 0, 2, 0], true), 0);
+  });
+
   it("is ready only when every team has at least two members", () => {
     assert.ok(teamsReady([2, 2]));
     assert.ok(teamsReady([3, 2, 2]));
     assert.ok(!teamsReady([2, 1]));
     assert.ok(!teamsReady([2, 0, 2]));
     assert.ok(!teamsReady([]));
+  });
+});
+
+describe("rebalanceAfterKick", () => {
+  const m = (...teams: (number | null)[]) => teams.map((teamIndex, i) => ({ id: `p${i}`, teamIndex }));
+  /** Apply the moves and return the team sizes, so a test reads the outcome and not the plumbing. */
+  const after = (members: { id: string; teamIndex: number | null }[], count: number) => {
+    const moved = new Map(rebalanceAfterKick(members, count).map(x => [x.id, x.teamIndex]));
+    return teamSizes(members.map(x => (moved.has(x.id) ? moved.get(x.id)! : x.teamIndex)), count);
+  };
+
+  it("moves nobody when every team still has two or more", () => {
+    assert.deepEqual(rebalanceAfterKick(m(0, 0, 1, 1, 2, 2, 2), 3), []);
+    assert.deepEqual(rebalanceAfterKick([], 3), []);
+  });
+
+  it("moves a child left alone into the smallest other team", () => {
+    // sizes [1, 2, 3]: the lone child of team 0 joins team 1, not the big one.
+    const moves = rebalanceAfterKick(m(0, 1, 1, 2, 2, 2), 3);
+    assert.deepEqual(moves, [{ id: "p0", teamIndex: 1 }]);
+    assert.deepEqual(after(m(0, 1, 1, 2, 2, 2), 3), [0, 3, 3]);
+  });
+
+  it("takes the lowest index among equally small teams", () => {
+    // sizes [2, 1, 2, 2]: the lone child of team 1 goes to team 0.
+    assert.deepEqual(rebalanceAfterKick(m(0, 0, 1, 2, 2, 3, 3), 4), [{ id: "p2", teamIndex: 0 }]);
+  });
+
+  it("pairs two lone children with each other rather than piling onto a big team", () => {
+    // sizes [1, 1, 4]: team 0's child joins team 1, making a pair; team 2 is untouched.
+    assert.deepEqual(after(m(0, 1, 2, 2, 2, 2), 3), [0, 2, 4]);
+  });
+
+  it("settles a chain: a child moved into a team that was itself a lone team is not moved twice", () => {
+    // sizes [1, 1, 1, 3]: 0 -> 1 makes [0, 2, 1, 3]; then 2 -> the smallest other populated team (1 or 3 -> 1).
+    const sizes = after(m(0, 1, 2, 3, 3, 3), 4);
+    assert.deepEqual(sizes, [0, 3, 0, 3]);
+    assert.ok(sizes.every(n => n === 0 || n >= 2), "no team of one remains");
+  });
+
+  it("leaves the last child alone when there is no other team to join", () => {
+    assert.deepEqual(rebalanceAfterKick(m(1), 3), []);
+    assert.deepEqual(rebalanceAfterKick(m(0, null), 2), [], "a player with no team is never a team");
+  });
+
+  it("does not move a child into a team that has no members", () => {
+    // sizes [1, 0, 3]: team 1 is empty and is not a destination.
+    assert.deepEqual(after(m(0, 2, 2, 2), 3), [0, 0, 4]);
+  });
+
+  it("does not touch its input", () => {
+    const members = m(0, 1, 1);
+    const copy = JSON.stringify(members);
+    rebalanceAfterKick(members, 2);
+    assert.equal(JSON.stringify(members), copy);
   });
 });

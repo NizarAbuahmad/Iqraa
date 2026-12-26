@@ -82,13 +82,55 @@ export function teamSizes(teamIndexes: readonly (number | null)[], count: number
   return sizes;
 }
 
-/** The team a late joiner goes to: the fewest members, the lowest index on a tie. */
-export function smallestTeam(sizes: readonly number[]): number {
-  let best = 0;
+/**
+ * The team a late joiner goes to: the fewest members, the lowest index on a tie.
+ *
+ * In a running game a team a kick emptied is dead, and a child put there would
+ * be a team of one, so `skipEmpty` passes over teams with no members. If every
+ * team is empty there is nothing to skip to and the lowest index is used.
+ */
+export function smallestTeam(sizes: readonly number[], skipEmpty = false): number {
+  let best = -1;
   sizes.forEach((n, i) => {
-    if (n < sizes[best]!) best = i;
+    if (skipEmpty && n === 0) return;
+    if (best === -1 || n < sizes[best]!) best = i;
   });
-  return best;
+  return best === -1 ? 0 : best;
+}
+
+/**
+ * After a kick in a running game: a child left alone in a team joins the
+ * smallest other team that has members (the lowest index on a tie), so no team
+ * is shown with one child's own score as its score. Two children left alone
+ * pair up with each other rather than piling onto a big team, because the
+ * smallest team is chosen afresh after each move.
+ *
+ * `members` are the children still in the game. Returns only the moves, as the
+ * team each moved child ends in; a child is never moved twice. When no other
+ * team has members, the last child stays alone: there is nowhere to go. Does
+ * not touch its input.
+ */
+export function rebalanceAfterKick(
+  members: readonly { id: string; teamIndex: number | null }[],
+  count: number,
+): { id: string; teamIndex: number }[] {
+  const team = new Map<string, number | null>(members.map(m => [m.id, m.teamIndex]));
+  const moves = new Map<string, number>();
+  for (;;) {
+    const sizes = teamSizes([...team.values()], count);
+    const lone = sizes.indexOf(1);
+    if (lone === -1) break;
+    let dest = -1;
+    sizes.forEach((n, i) => {
+      if (i === lone || n === 0) return;
+      if (dest === -1 || n < sizes[dest]!) dest = i;
+    });
+    if (dest === -1) break;
+    const id = [...team].find(([, t]) => t === lone)![0];
+    team.set(id, dest);
+    moves.set(id, dest);
+  }
+  return [...moves].map(([id, teamIndex]) => ({ id, teamIndex }));
 }
 
 /** Whether the game may start: at least one team, and every team has two members. */

@@ -21,7 +21,7 @@ import { createRateLimiter } from "../lib/rateLimit";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { generateShareCode } from "../modules/assessment/studentView";
 import { hostView, isEnded, nextState, replayQuestions, validateCreate, type CreateInput } from "../modules/live/rules.ts";
-import { dealTeams, maxTeamsFor, teamSizes, teamsReady, validTeamCount } from "../modules/live/teams.ts";
+import { dealTeams, maxTeamsFor, rebalanceAfterKick, teamSizes, teamsReady, validTeamCount } from "../modules/live/teams.ts";
 import { loadAllAnswers, loadAnswersFor, loadScoreboard, loadTeamIndexes } from "../modules/live/store.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
@@ -304,12 +304,32 @@ router.post("/live-host/games/:id/kick", async (req: AuthenticatedRequest, res) 
       res.status(404).json({ error: "Player not found", code: "player_not_found" });
       return;
     }
-    const kicked = await db
-      .update(livePlayers)
-      .set({ kickedAt: new Date() })
-      .where(and(eq(livePlayers.id, playerId), eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)))
-      .returning({ id: livePlayers.id });
-    if (kicked.length === 0) {
+    // Under the same row lock the join and deal routes take, so a kick cannot interleave with either.
+    const found = await db.transaction(async tx => {
+      await tx.execute(sql`SELECT 1 FROM live_games WHERE id = ${game.id} FOR UPDATE`);
+      const kicked = await tx
+        .update(livePlayers)
+        .set({ kickedAt: new Date() })
+        .where(and(eq(livePlayers.id, playerId), eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)))
+        .returning({ id: livePlayers.id });
+      if (kicked.length === 0) return false;
+
+      // A kick in a running team game can leave one child alone in a team, whose score would then be
+      // that child's own. Move them to the smallest other team. The lobby is left to the start gate and
+      // a re-deal, and a finished game's standings are not touched.
+      const [fresh] = await tx.select().from(liveGames).where(eq(liveGames.id, game.id)).limit(1);
+      if (fresh && fresh.teamCount !== null && fresh.state !== "lobby" && !isEnded(fresh, new Date())) {
+        const members = await tx
+          .select({ id: livePlayers.id, teamIndex: livePlayers.teamIndex })
+          .from(livePlayers)
+          .where(and(eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)));
+        for (const move of rebalanceAfterKick(members, fresh.teamCount)) {
+          await tx.update(livePlayers).set({ teamIndex: move.teamIndex }).where(eq(livePlayers.id, move.id));
+        }
+      }
+      return true;
+    });
+    if (!found) {
       res.status(404).json({ error: "Player not found", code: "player_not_found" });
       return;
     }
