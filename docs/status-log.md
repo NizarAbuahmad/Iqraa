@@ -43,6 +43,15 @@ stubbed API: the card opens the builder on «الفصل الثاني · الاق
 **No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
 says to open the tool and pick the lesson; the lesson is now picked for the teacher.
 
+## Book questions first on worksheets, homework and quizzes (Grade 10 maths) — 2026-12-26
+
+For a lesson with book items, `/generate/worksheet|homework|quiz` now replaces the model's short-answer and
+multiple-choice questions with the book's, keeping each slot's marks; the source goes in the teacher's key. It is
+**off** unless `BOOK_ITEMS_LIVE=true`, which also turns on book items in exams. Printed quizzes keep line breaks.
+15 of the 37 Grade 10 lessons have items; the other 22, lesson plans, slides, activities and the offline generators
+are unchanged. **Not verified:** not run against a live model or in a browser; the items marked `computed` have not
+been compared with the printed books. No «ما الجديد» entry: nothing changes for users while the flag is off.
+
 ## Figure labels use 0-9 in Arabic too — 2026-12-26
 
 Every label, scale and alt text `lib/figure` draws now prints digits 0-9 in Arabic, variable or not («8 سم»). Arabic runs
