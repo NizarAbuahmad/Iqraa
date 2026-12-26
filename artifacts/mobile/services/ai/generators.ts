@@ -1,4 +1,5 @@
 import { plainActivity, plainLessonPlan } from './activityText.ts';
+import { mockLatencyMs } from './mockLatency.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
 import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
@@ -1454,7 +1455,8 @@ function lessonPlanSections(p: LessonPlanOutput): string[] {
 
 export class MockAIService extends AIService {
   private async delay() {
-    await new Promise(r => setTimeout(r, 1000 + Math.random() * 1000));
+    const ms = mockLatencyMs();
+    if (ms > 0) await new Promise(r => setTimeout(r, ms));
   }
 
   async generateLessonPlan(req: AIRequest): Promise<LessonPlanOutput> {
