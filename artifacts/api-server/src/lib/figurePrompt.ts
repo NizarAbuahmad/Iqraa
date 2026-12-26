@@ -3,7 +3,7 @@
  * Every number comes from `FIGURE_LIMITS`, so the prompt cannot drift from the
  * gate; the examples are tested against the gate.
  */
-import { FIGURE_LIMITS as L, SLIDE_FIGURE_KINDS, type SlideFigureKind } from "@workspace/figure";
+import { FIGURE_LIMITS as L, PICTURE_KINDS, SLIDE_FIGURE_KINDS, type SlideFigureKind } from "@workspace/figure";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { chartMoreFormatAr, chartMoreFormatEn, moreChartModesIn } from "./chartMorePrompt.ts";
 
@@ -204,6 +204,10 @@ function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
 /** Where a slide drawing is asked for: the lesson explanation (a lesson title picks the kinds) or a teacher's own deck. */
 export type SlideFigureSource = "lesson-teaching" | "prompt-slides";
 
+// The picture kinds (clock, coins, fraction...) are drawn from book packs on the client; the model is not told about them.
+type PromptedSlideKind = Exclude<SlideFigureKind, (typeof PICTURE_KINDS)[number]>;
+const PROMPTED_SLIDE_KINDS = SLIDE_FIGURE_KINDS.filter((k): k is PromptedSlideKind => !(PICTURE_KINDS as readonly string[]).includes(k));
+
 /**
  * Which of the four early drawings (number line, counters, hundred chart, fact triangle) may a SLIDE carry?
  * Empty unless the env flag is on, the request is maths and the grade reads as 1-3, so with the flag off (the
@@ -215,16 +219,16 @@ export type SlideFigureSource = "lesson-teaching" | "prompt-slides";
  * (matching words in prose would fire on any «الجمع»), so it is offered every drawing its grade has, and the gate
  * and the teacher, who reads the deck before projecting it, decide which stay.
  */
-export function slideFigureKindsFor(source: SlideFigureSource, b: FigureBody): SlideFigureKind[] {
+export function slideFigureKindsFor(source: SlideFigureSource, b: FigureBody): PromptedSlideKind[] {
   if (!b || !isQuestionFiguresLiveOn()) return [];
   if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return [];
   if (source === "lesson-teaching") {
     const kinds = figureKindsFor({ ...b, figures: true });
-    return SLIDE_FIGURE_KINDS.filter(k => kinds.includes(k));
+    return PROMPTED_SLIDE_KINDS.filter(k => kinds.includes(k));
   }
   const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
   const lowGrades = isFirstGrade(grade) || isSecondGrade(grade);
-  return SLIDE_FIGURE_KINDS.filter(k => (k === "fact-triangle" ? lowGrades || isThirdGrade(grade) : lowGrades));
+  return PROMPTED_SLIDE_KINDS.filter(k => (k === "fact-triangle" ? lowGrades || isThirdGrade(grade) : lowGrades));
 }
 
 /** The most slide drawings a deck keeps (a deck of drawings is not the deck asked for). */
@@ -236,7 +240,7 @@ export const MAX_SLIDE_FIGURES = 4;
  * «slide» for «question»; the two rules that are the slide's own are that an explanation draws nothing to find, and
  * that the drawing never goes in the slide's text.
  */
-export function slideFigureBlockAr(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+export function slideFigureBlockAr(kinds: readonly PromptedSlideKind[], source: SlideFigureSource): string {
   if (kinds.length === 0) return "";
   const where = source === "lesson-teaching"
     ? 'يجوز أن يحمل "concept" أو "workedExample" الحقل "visual" واحدًا من هذه الرسوم أيضًا (ضمن الحدّ الأقصى نفسه للرسوم في القسم كله)'
@@ -251,7 +255,7 @@ export function slideFigureBlockAr(kinds: readonly SlideFigureKind[], source: Sl
   ].join("\n");
 }
 
-export function slideFigureBlockEn(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+export function slideFigureBlockEn(kinds: readonly PromptedSlideKind[], source: SlideFigureSource): string {
   if (kinds.length === 0) return "";
   const where = source === "lesson-teaching"
     ? 'A "concept" or the "workedExample" may also carry one of these as its "visual" (within the same limit on drawings for the whole section)'

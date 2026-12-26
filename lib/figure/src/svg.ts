@@ -12,6 +12,7 @@ import { layoutFactTriangle } from './factTriangleLayout.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutHundredChart } from './hundredChartLayout.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
+import { isPictureFigure, layoutPicture } from './pictures.ts';
 import { layoutShape } from './shapeLayout.ts';
 import { layoutTriangles } from './trianglesLayout.ts';
 import type { Figure } from './types.ts';
@@ -38,6 +39,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   // Left to right in Arabic too: the numbers of a chart increase along the row.
   if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
   if (figure.kind === 'fact-triangle') return drawingSvg(layoutFactTriangle(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
+  // The layout places Arabic reading order itself, so the SVG stays left to right.
+  if (isPictureFigure(figure)) return drawingSvg(layoutPicture(figure, { w, h }, lang), figureAltText(figure, lang), true);
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);

@@ -15,6 +15,7 @@
  * (rather than folded into share.ts) because pptxgenjs is a meaningfully
  * larger dependency than docx and this way it only loads when exported.
  */
+import { figureSvg } from '@workspace/figure';
 import { fetchWithTimeout } from './fetchWithTimeout';
 import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
@@ -200,9 +201,18 @@ function addBlobs(s: PptxSlide, blobHex: string): void {
  */
 function addPlotChart(
   s: PptxSlide,
-  plot: Exclude<VisualBlock, { kind: 'figure' }>,
+  plot: VisualBlock,
   box: { x: number; y: number; w: number; h: number },
+  lang: 'ar' | 'en' = 'ar',
 ): void {
+  // A built-in drawing goes in as the same SVG the screen and the PDF draw.
+  if (plot.kind === 'figure') {
+    const w = Math.round(box.w * 96);
+    const h = Math.round(box.h * 96);
+    const svg = figureSvg(plot.figure, { lang, width: w, height: h });
+    s.addImage({ data: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`, ...box });
+    return;
+  }
   // A check may carry a data chart rather than a curve («according to the
   // chart…»); it sits in the same box above the options.
   if (plot.kind === 'chart') {
@@ -697,8 +707,14 @@ export async function exportDeckAsPptx(
     const isCheck = slide.type === 'question' || slide.type === 'challenge';
     const slidePlot = (slideVisual?.kind === 'plot' && slideVisual.series.length)
       || (isCheck && slideVisual?.kind === 'chart' && slideVisual.categories.length)
+      || (isCheck && slideVisual?.kind === 'figure')
       ? slideVisual
       : null;
+    if (!isCheck && slideVisual?.kind === 'figure') {
+      s.addText(slide.content, { x: 0.8, y: 1.15, w: 8.4, h: 1.1, align: 'center', fontSize: 14, color: P.text, fit: 'shrink' });
+      addPlotChart(s, slideVisual, { x: 2.2, y: 2.35, w: 5.6, h: 2.9 }, isAr ? 'ar' : 'en');
+      continue;
+    }
     if (!isCheck && slideVisual?.kind === 'chart' && slideVisual.categories.length) {
       const [context] = slide.content.split('\n\n');
       if (context) {
@@ -824,7 +840,7 @@ export async function exportDeckAsPptx(
         align: 'center', valign: 'middle',
         fontSize: slidePlot ? 18 : 22, color: P.text, bold: true,
       });
-      if (slidePlot) addPlotChart(s, slidePlot, { x: 2.4, y: 1.85, w: 5.2, h: 1.7 });
+      if (slidePlot) addPlotChart(s, slidePlot, { x: 2.4, y: 1.85, w: 5.2, h: 1.7 }, isAr ? 'ar' : 'en');
       const answerTop = slidePlot ? 3.65 : 2.4;
       // The ask slide stops at the stem; the answer card is on the next one.
       if (slide.answer && showAnswer) {
@@ -887,7 +903,7 @@ export async function exportDeckAsPptx(
         align: 'center', valign: 'middle',
         fontSize: slidePlot ? 17 : 20, color: P.text, bold: true,
       });
-      if (slidePlot) addPlotChart(s, slidePlot, { x: 2.6, y: 1.65, w: 4.8, h: 1.5 });
+      if (slidePlot) addPlotChart(s, slidePlot, { x: 2.6, y: 1.65, w: 4.8, h: 1.5 }, isAr ? 'ar' : 'en');
       // Option rows shrink to make room for the curve. Five short rows still
       // clear the bottom edge; four is the usual case.
       const rowH = slidePlot ? (options.length > 4 ? 0.36 : 0.44) : 0.62;

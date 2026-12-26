@@ -8,6 +8,7 @@
  * fetched only to fill what the book does not hold (hook, practice, closure),
  * and the screen says which of the two the deck came from.
  */
+import { bookDeck, bookLessonFor, isMathRequest } from '@/services/ai/bookFirst';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -606,8 +607,16 @@ export default function SlidesScreen() {
     // outline the teacher reads first is book content either way.
     let prelim: ClassroomActivity | null = null;
     try {
+      // Book first (`bookFirst.ts`): the lesson's pack goes into a maths deck and every other slide is labelled.
+      const bookReq = {
+        subject: subjects[subjectIdx].name,
+        lessonId: wide ? undefined : grounding.lesson?.id,
+        language: isAr ? 'arabic' as const : 'english' as const,
+      };
+      const pack = await bookLessonFor(bookReq.lessonId);
+      const withBook = (d: ClassroomActivity) => (isMathRequest(bookReq) ? bookDeck(d, pack, bookReq) : d);
       if (grounding.lesson) {
-        const base = buildLessonDeck(trimmed, isAr, {
+        const base = withBook(buildLessonDeck(trimmed, isAr, {
           lesson: grounding.lesson,
           subject: isAr ? subjects[subjectIdx].nameAr : subjects[subjectIdx].name,
           grade: isAr ? grades[gradeIdx].nameAr : grades[gradeIdx].name,
@@ -622,7 +631,7 @@ export default function SlidesScreen() {
           ].join(' \n ')),
           figureUri: bookFigureUri,
           bookPages: true,
-        });
+        }));
         prelim = {
           ...base,
           slides: insertLabSlides(
@@ -677,7 +686,7 @@ export default function SlidesScreen() {
         // verbatim); `form.subjectName` stays English — it feeds isMathContext.
         lessonPlan = await aiService.generateLessonPlan(
           slidesPlanRequest(form, lessonFields, wide?.fields ?? null),
-          { signal: controller.signal },
+          { signal: controller.signal, plain: true },
         );
       } catch (e) {
         // This screen deliberately survives a failed plan — the curriculum book
@@ -740,7 +749,7 @@ export default function SlidesScreen() {
         lessonPlan?.guidedPractice ?? '',
         ...checks.map(c => c.content ?? ''),
       ].join(' \n '));
-      const builtBase = wide
+      const builtBase = withBook(wide
         // A unit / semester / book deck: the plan's introduction, a round per
         // unit (with up to three of its book figures), the checks and the
         // closure — no lesson, so no vocabulary, rules or worked examples
@@ -769,7 +778,7 @@ export default function SlidesScreen() {
         teaching,
         figureUri: bookFigureUri,
           bookPages: true,
-      });
+      }));
       // The teacher's own resources go in before anything is shown, unlike
       // the searched media which arrives later — they are local, so there is
       // nothing to wait for and no reason to make the deck flicker.
