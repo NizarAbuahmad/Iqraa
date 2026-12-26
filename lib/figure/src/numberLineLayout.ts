@@ -4,7 +4,7 @@
  *
  * The line is to scale on a margin-padded stretch of the box; a tick is a short vertical line every `step`; a
  * jump is one quadratic arc above the line with a small arrowhead at its `to`. Numbers always increase from left to
- * right, in Arabic too: only the digits are Arabic-Indic (`mathText`), the order is not mirrored.
+ * right, in Arabic too: digits are 0-9 (`mathText`), the order is not mirrored.
  *
  * What is printed is decided here and nowhere else: the ends and the given points (or every tick, or only the
  * given points) print their value; an unknown point prints only «؟» (or «?») above its dot, and its tick is never

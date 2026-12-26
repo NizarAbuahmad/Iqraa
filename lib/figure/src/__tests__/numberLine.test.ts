@@ -272,7 +272,7 @@ describe('lineLeaksAnswer', () => {
     assert.equal(lineAnswerAgrees(f, '10'), true, 'the landing is a quantity the line produces');
     assert.equal(lineLeaksAnswer(f, '10'), true);
     assert.equal(figureLeaksAnswer(f, '10'), true);
-    for (const lang of ['ar', 'en'] as const) assert.ok(figureAltText(f, lang).includes(lang === 'ar' ? '١٠' : '10'));
+    for (const lang of ['ar', 'en'] as const) assert.ok(figureAltText(f, lang).includes(lang === 'ar' ? '10' : '10'));
   });
   it('a line with every tick labelled prints every tick', () => {
     const f = resolveNumberLine({ ...clone(LINE_COUNT_JUMPS), labels: 'every' })!;

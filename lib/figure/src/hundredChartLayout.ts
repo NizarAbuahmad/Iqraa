@@ -8,7 +8,7 @@
  *
  * The ANSWER side (`side === 'answer'`, the teacher's key only) writes each blank's number into its outline; nothing else changes.
  *
- * Numbers increase from left to right in Arabic too (nothing is mirrored); only the digits are Arabic-Indic (`mathText`).
+ * Numbers increase from left to right in Arabic too (nothing is mirrored); digits are 0-9 (`mathText`).
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';

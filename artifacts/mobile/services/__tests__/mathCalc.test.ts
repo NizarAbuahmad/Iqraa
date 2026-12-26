@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   displayLtr,
   entriesToDisplay,
-  entriesToSegments,
   entriesToSource,
   formatCalcNumber,
   initialCalcState,
@@ -142,17 +141,17 @@ describe('recall', () => {
 describe('entriesToDisplay', () => {
   const entries = ['sin(', '3', '0', ')', '*', '2', '-', '1', '.', '5', '/', 'pi'];
   it('English keeps latin digits and uses × ÷ − π', () => {
-    assert.equal(entriesToDisplay(entries, 'en'), 'sin(30)×2−1.5÷π');
+    assert.equal(entriesToDisplay(entries), 'sin(30)×2−1.5÷π');
   });
-  it('Arabic uses Arabic-Indic digits, ٫, and the book names', () => {
-    assert.equal(entriesToDisplay(entries, 'ar'), 'جا(٣٠)×٢−١٫٥÷π');
+  it('Arabic writes the expression as the book does: sin, 30, a Latin point', () => {
+    assert.equal(entriesToDisplay(entries), 'sin(30)×2−1.5÷π');
   });
   it('maps the other function keys', () => {
-    assert.equal(entriesToDisplay(['sqrt(', '9', ')'], 'en'), '√(9)');
-    assert.equal(entriesToDisplay(['cos(', '6', '0', ')'], 'ar'), 'جتا(٦٠)');
-    assert.equal(entriesToDisplay(['tan(', '4', '5', ')'], 'ar'), 'ظا(٤٥)');
-    assert.equal(entriesToDisplay(['asin(', '1', ')'], 'en'), 'sin⁻¹(1)');
-    assert.equal(entriesToDisplay(['5', '^2'], 'en'), '5²');
+    assert.equal(entriesToDisplay(['sqrt(', '9', ')']), '√(9)');
+    assert.equal(entriesToDisplay(['cos(', '6', '0', ')']), 'cos(60)');
+    assert.equal(entriesToDisplay(['tan(', '4', '5', ')']), 'tan(45)');
+    assert.equal(entriesToDisplay(['asin(', '1', ')']), 'sin⁻¹(1)');
+    assert.equal(entriesToDisplay(['5', '^2']), '5²');
   });
   it('the source side stays latin whatever the language', () => {
     assert.equal(entriesToSource(entries), 'sin(30)*2-1.5/pi');
@@ -163,11 +162,11 @@ describe('formatCalcNumber', () => {
   it('prints ordinary numbers plainly', () => {
     assert.deepEqual(formatCalcNumber(0.3, 'en'), { text: '0.3', exponent: null });
     assert.deepEqual(formatCalcNumber(0, 'en'), { text: '0', exponent: null });
-    assert.deepEqual(formatCalcNumber(12.5, 'ar'), { text: '١٢٫٥', exponent: null });
+    assert.deepEqual(formatCalcNumber(12.5, 'ar'), { text: '12.5', exponent: null });
   });
   it('uses a real minus sign', () => {
     assert.equal(formatCalcNumber(-5, 'en').text, '−5');
-    assert.equal(formatCalcNumber(-5, 'ar').text, '−٥');
+    assert.equal(formatCalcNumber(-5, 'ar').text, '−5');
   });
   it('trims binary noise to 10 significant digits', () => {
     assert.equal(formatCalcNumber(1 / 3, 'en').text, '0.3333333333');
@@ -176,7 +175,7 @@ describe('formatCalcNumber', () => {
     assert.deepEqual(formatCalcNumber(1e-7, 'en'), { text: '1 × 10', exponent: '−7' });
     assert.deepEqual(formatCalcNumber(1e21, 'en'), { text: '1 × 10', exponent: '21' });
     assert.deepEqual(formatCalcNumber(123456789012, 'en'), { text: '1.23456789 × 10', exponent: '11' });
-    assert.deepEqual(formatCalcNumber(1e-7, 'ar'), { text: '١ × ١٠', exponent: '−٧' });
+    assert.deepEqual(formatCalcNumber(1e-7, 'ar'), { text: '1 × 10', exponent: '−7' });
   });
   it('a negative scientific value keeps its sign on the mantissa', () => {
     assert.equal(formatCalcNumber(-1e-7, 'en').text, '−1 × 10');
@@ -209,38 +208,3 @@ describe('displayLtr', () => {
   });
 });
 
-describe('entriesToSegments', () => {
-  const entries = ['sin(', '3', '0', ')', '*', '2'];
-  it('English is one plain run', () => {
-    assert.deepEqual(entriesToSegments(entries, 'en'), [{ text: 'sin(30)×2', word: false }]);
-  });
-  it('Arabic puts each function word on its own, so layout (not bidi) orders it', () => {
-    assert.deepEqual(entriesToSegments(entries, 'ar'), [
-      { text: 'جا', word: true },
-      { text: '(٣٠)×٢', word: false },
-    ]);
-  });
-  it('splits an inverse function into its word and its bracket', () => {
-    assert.deepEqual(entriesToSegments(['asin(', '1', ')'], 'ar'), [
-      { text: 'جا⁻¹', word: true },
-      { text: '(١)', word: false },
-    ]);
-  });
-  it('several words alternate with the runs between them, in typed order', () => {
-    assert.deepEqual(entriesToSegments(['sin(', '3', '0', ')', '+', 'cos(', '6', '0', ')'], 'ar'), [
-      { text: 'جا', word: true },
-      { text: '(٣٠)+', word: false },
-      { text: 'جتا', word: true },
-      { text: '(٦٠)', word: false },
-    ]);
-  });
-  it('the segments rejoin to exactly entriesToDisplay', () => {
-    for (const lang of ['ar', 'en'] as const) {
-      const e = ['tan(', '4', '5', ')', '/', 'pi', '^2'];
-      assert.equal(entriesToSegments(e, lang).map(x => x.text).join(''), entriesToDisplay(e, lang));
-    }
-  });
-  it('an empty line has no segments', () => {
-    assert.deepEqual(entriesToSegments([], 'ar'), []);
-  });
-});

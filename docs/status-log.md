@@ -27,6 +27,57 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## The classroom builder opens on today's lesson — 2026-12-26
+
+«غلق الدرس» on Create's tools grid sends today's lesson with it (`topic`, `gradeIdx`,
+`subjectIdx`, `lessonId`, as every tool card does), but `app/ai-tools/classroom/builder.tsx`
+read only `activityType`: the teacher landed on «اختر الوحدة» and had to pick the lesson
+they had just been looking at. The builder now reads those four the way `activity.tsx`
+does: `scopeFromParams` for the grade and subject, the carried lesson's own title for the
+topic (`carriedLessonTopic`, else `topicForScope` / `topicInLang`), and
+`usePickedLesson(params.lessonId, …)`, so the lesson is held by id and never re-derived from
+its title. With no lesson in the route (the classroom hub's cards) nothing changes: the
+teacher's default scope and an empty topic, as before.
+
+Holding the topic was not enough to be seen: `TopicSelector` showed «اختر الوحدة» over any
+topic it had not picked itself (the old «ponytail» note in it). It now takes an optional
+`initialLessonId` and, on mount and only while a topic arrived with it, opens its unit and
+lesson pickers on that lesson (`initialTopicSelection` in `services/pickedLesson.ts`: the
+lesson's own unit, only if this grade and subject's pickers list it). The builder passes it;
+the five ported generator screens hide the pickers inside a closed `LessonCard` and do not.
+A bare title still opens the pickers empty, since a by-title lookup is what drifts.
+
+**Verified:** six tests in `classroomRouting.test.ts` (the card's launch params carry the
+lesson; those params resolve to Grade 10 maths and «تركيب الاقترانات»; the builder's source
+seeds its pickers, topic and lesson id from the route, and fails on the old builder;
+`initialTopicSelection` returns the lesson's unit, and null for another subject or grade, no
+id or an unknown id; `TopicSelector` seeds from it only with a topic); the full mobile suite;
+`pnpm run typecheck`; a demo-mode web build driven in Chromium with a fake teacher and
+stubbed API: the card opens the builder on «الفصل الثاني · الاقترانات» → «تركيب الاقترانات»,
+«جهّز النشاط» makes «غلق الدرس – تركيب الاقترانات» with no page errors, and the bare
+`?activityType=exit-ticket` route still opens on «اختر الوحدة».
+**Not verified:** on a phone; a live generation from the prefilled lesson.
+**No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
+says to open the tool and pick the lesson; the lesson is now picked for the teacher.
+
+## Figure labels use 0-9 in Arabic too — 2026-12-26
+
+Every label, scale and alt text `lib/figure` draws now prints digits 0-9 in Arabic, variable or not («8 سم»). Arabic runs
+keep their bidi isolate; class ranges use the same isolate instead of a left-to-right override. «؟» and «٪» are unchanged.
+Not checked in a browser or on a device.
+
+## Maths notation follows the book — 2026-12-26
+
+The NCCD maths books print x, y, sin/cos/tan and digits 0-9. Generated papers already asked for that, but the maths
+corner (calculator, grapher, sketchpad, unit converter, graph grid), figure labels, printed graph grids, the built-in
+«find the mistake» and equation decks, the derivative item display, whiteboard hints and one activity line still wrote
+«س», «ص», «جا» and Arabic-Indic digits. They now write what the book writes. The chat and style prompts say the same,
+and two examples in the exam prompt changed (exam-gen-10 / 11). Input still accepts «ق(س)».
+
+**Not changed:** counts, scores, page numbers and practice-sheet tallies keep Arabic-Indic digits (figure labels
+changed afterwards, see the entry above). The private teacher worksheets in the curriculum data write
+س and ص and are left as they are. **Not verified:** not driven in a browser or on a device.
+
 ## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
 
 **What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on

@@ -3731,6 +3731,8 @@ export const en = {
   whatsNewBoardRedoTitle: 'Whiteboard: redo and more colours',
   whatsNewBoardRedoBody: 'The whiteboard has a Redo button beside Undo, to bring back what you just undid, and four new pen colours: blue, green, orange and purple. A board you open from Today or Tools is now saved with its lesson’s grade and subject, so it turns up under that lesson in My files.',
   whatsNewWhiteboardTitle: 'The whiteboard is now in Tools',
+  whatsNewBookNotationTitle: 'Maths is written as in the book',
+  whatsNewBookNotationBody: 'Equations, figures and the maths tools now use x, y, sin, cos, tan and the digits 0-9, as the maths books do.',
   whatsNewExitTicketTitle: 'The exit ticket is now in Tools',
   whatsNewExitTicketBody: 'Open “Exit ticket” from Create → Tools → During class and pick the lesson: three short questions (recall, apply, reflect) that each student answers on a slip at the end of class and hands in on the way out, so you know what the class understood before the next lesson.',
   whatsNewWhiteboardBody: 'Open the whiteboard straight from Tools → During class, or from “Quick tools for this lesson” on the home screen, without starting a presentation first. Write with the pen, add pages, then save the board to My files or export it as a PDF.',

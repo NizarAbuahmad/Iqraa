@@ -100,6 +100,8 @@ function shapeOf(q: TallyQuestion): Shape | null {
       return { id, text: str(r["text"]), count: 0, isKey: keys.has(id) };
     });
     if (options.length === 0 || options.some(o => !o.id)) return null;
+    // No option matches the stored key: we cannot say which choices are wrong.
+    if (!options.some(o => o.isKey)) return null;
     return { type: "multiple_choice", stem: str(q.body["stem"]), options };
   }
   return null;

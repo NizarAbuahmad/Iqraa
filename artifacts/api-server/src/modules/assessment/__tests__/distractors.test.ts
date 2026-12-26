@@ -111,6 +111,12 @@ describe("tallyClass", () => {
     const res = tallyClass([bad, tf("t", "o1", true)], [], 8);
     assert.deepEqual(res.byObjective["o1"]!.map(q => q.questionId), ["t"]);
   });
+
+  it("skips a multiple-choice question whose stored key matches no option", () => {
+    const keyless = mc("k", "o1", "zzz"); // key id is not one of a/b/c
+    const res = tallyClass([keyless, tf("t", "o1", true)], picks("k", { a: 5, b: 3 }), 8);
+    assert.deepEqual(res.byObjective["o1"]!.map(q => q.questionId), ["t"]);
+  });
 });
 
 describe("the pattern rule", () => {

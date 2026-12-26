@@ -105,7 +105,7 @@ describe("generateTemplateItem", () => {
     assert.ok(item.question.length > 0);
     assert.ok(item.answer.length > 0);
     assert.ok(item.distractors.length > 0);
-    assert.ok(item.display.question.includes("س"));
+    assert.ok(item.display.question.includes("x") && !item.display.question.includes("س"));
   });
 
   it("gives up rather than serve a key the verifier rejected", async () => {
