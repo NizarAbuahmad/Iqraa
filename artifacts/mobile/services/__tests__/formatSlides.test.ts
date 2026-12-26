@@ -165,7 +165,7 @@ describe('formats on the projector', () => {
 
 describe('grid origin label', () => {
   it('draws the zero only when 0 is inside both ranges', () => {
-    const zero = '>٠<';
+    const zero = '>0<';
     assert.ok(gridSvg(WIN, { isAr: true }).includes(zero));
     assert.ok(!gridSvg({ xMin: 1, xMax: 6, yMin: -3, yMax: 3 }, { isAr: true }).includes(zero), 'x range excludes 0');
     assert.ok(!gridSvg({ xMin: -3, xMax: 3, yMin: 2, yMax: 8 }, { isAr: true }).includes(zero), 'y range excludes 0');

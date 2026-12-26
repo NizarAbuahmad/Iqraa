@@ -68,7 +68,8 @@ const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-vi
 const svgTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(t => t[1]!.replace(BIDI, '')));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
-const toArabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
+/** Figures print digits 0-9 in Arabic too. */
+const figureDigits = (n: number | string) => String(n);
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 
 describe('every shape fixture prints on a worksheet and a quiz', () => {
@@ -92,11 +93,11 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
             const all = texts.join(' ');
             if (isAr) {
               assert.match(all, /سم/, `${kind}: Arabic unit`);
-              assert.ok(!/[0-9]/.test(all), `${kind}: no Latin digit in the Arabic svg text: ${all}`);
-              assert.ok(!/\bcm\b|\bm\b/.test(all) && !/[xX]/.test(all), `${kind}: no Latin unit or x`);
+              assert.ok(!/[٠-٩]/.test(all), `${kind}: no Arabic-Indic digit in the Arabic svg text: ${all}`);
+              assert.ok(!/\bcm\b|\bm\b/.test(all), `${kind}: no Latin unit`);
               // Exactly the given lengths, in Arabic-Indic digits: the unknown's value is not among them.
               assert.deepEqual(numbersIn(all).map(toLatin).sort(), fx.given.map(String).sort(), `${kind}: printed numbers: ${all}`);
-              for (const g of fx.given) assert.ok(texts.some(t => t.includes(`${toArabicDigits(g)} سم`)), `${kind}: ${g} as «${toArabicDigits(g)} سم»: ${all}`);
+              for (const g of fx.given) assert.ok(texts.some(t => t.includes(`${figureDigits(g)} سم`)), `${kind}: ${g} as «${figureDigits(g)} سم»: ${all}`);
             } else {
               assert.match(all, /\bm\b|\bcm\b/, `${kind}: Latin unit`);
               assert.ok(!/[٠-٩]/.test(all) && !/[؀-ۿ]/.test(all), `${kind}: no Arabic in the English svg text: ${all}`);
@@ -106,7 +107,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
             }
             if (fx.unknown !== null) {
               // The unknown prints as a letter and its value appears in no text node and not in the alt text.
-              assert.ok(texts.some(t => (isAr ? t === 'س' : t === 'x')), `${kind}: the unknown's letter`);
+              assert.ok(texts.some(t => t === 'x'), `${kind}: the unknown's letter`);
               assert.ok(!numbersIn(texts.join(' ')).map(toLatin).includes(String(fx.unknown)), `${kind}: the unknown's value is printed: ${all}`);
               assert.ok(!numbersIn(alt).map(toLatin).includes(String(fx.unknown)), 'alt text states the unknown');
             }
@@ -123,7 +124,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
     const en = svgTexts(questionVisualHTML(fig, false));
     assert.ok(ar.includes('؟'), ar.join('|'));
     assert.ok(en.includes('?'), en.join('|'));
-    assert.ok(!numbersIn(ar.join(' ')).includes('٤') && !numbersIn(en.join(' ')).includes('4'));
+    assert.ok(!numbersIn(ar.join(' ')).includes('4') && !numbersIn(en.join(' ')).includes('4'));
     assert.match(ar.join(' '), /م/, 'metres in Arabic');
   });
 
@@ -133,7 +134,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
     for (const isAr of [true, false]) {
       const texts = svgTexts(questionVisualHTML(fig, isAr));
       assert.equal(texts.length, 1, `only the given length is printed: ${texts.join('|')}`);
-      assert.deepEqual(numbersIn(texts.join(' ')), [isAr ? '٨' : '8'], 'the given length is printed, in the paper\'s digits');
+      assert.deepEqual(numbersIn(texts.join(' ')), ['8'], 'the given length is printed, in the paper\'s digits');
       assert.ok(!numbersIn(texts.join(' ')).map(toLatin).includes('5'));
     }
   });
