@@ -4499,19 +4499,44 @@ const SCORE_STOPWORDS = new Set([
 ]);
 
 /**
+ * A string lowercased and tokenised for `scoreFieldRaw`, remembered.
+ *
+ * One scan scores ~30 fields of each of 3,300+ lessons, and used to lowercase
+ * and tokenise the field AND the query afresh every time: ~100 ms a search, of
+ * which most was redoing the same work on the same strings. The fields are
+ * static bundled data (about 19,000 distinct strings, twice that once a scoped
+ * search folds harakat) and the query is one string per scan, so the result
+ * never changes. Measured 2026-12-26 under Node: a search across all grades
+ * went from 76 to 32 ms, a grade-scoped one from 116 to 47 ms, for ~8 MB of
+ * heap, with the same results. Cleared, not evicted, past the cap, like
+ * `coverageTokenCache`: the cap sits well above the KB's own strings, so only
+ * a very long session of distinct queries ever reaches it.
+ */
+const preparedTextCache = new Map<string, { lower: string; tokens: string[] }>();
+const PREPARED_TEXT_MAX = 60000;
+function preparedText(text: string): { lower: string; tokens: string[] } {
+  const hit = preparedTextCache.get(text);
+  if (hit) return hit;
+  const prepared = { lower: text.toLowerCase(), tokens: normalizeTokens(text) };
+  if (preparedTextCache.size >= PREPARED_TEXT_MAX) preparedTextCache.clear();
+  preparedTextCache.set(text, prepared);
+  return prepared;
+}
+
+/**
  * Score a single query against a single field string.
  * Exact full-string match = 2× the per-token score.
  * Token exact match = full weight; token substring (≥3 chars each) = half weight.
  * Stopwords and single/double-char tokens are skipped to avoid false positives.
  */
 function scoreFieldRaw(query: string, field: string, weight: number): number {
-  const fieldLower = field.toLowerCase();
-  const queryLower = query.toLowerCase();
+  const f = preparedText(field);
+  const q = preparedText(query);
 
-  if (fieldLower.includes(queryLower)) return weight * 2;
+  if (f.lower.includes(q.lower)) return weight * 2;
 
-  const qTokens = normalizeTokens(query);
-  const fTokens = normalizeTokens(field);
+  const qTokens = q.tokens;
+  const fTokens = f.tokens;
   if (qTokens.length === 0 || fTokens.length === 0) return 0;
 
   let score = 0;
