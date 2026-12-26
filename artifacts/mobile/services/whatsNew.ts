@@ -49,6 +49,24 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/slides',
   },
   {
+    id: 'exam-close-collects',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewCloseCollectTitle',
+    bodyKey: 'whatsNewCloseCollectBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'arabic-corner-semester-2',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicSem2Title',
+    bodyKey: 'whatsNewArabicSem2Body',
+    route: '/curriculum/arabic',
+  },
+  {
     id: 'lab-physics-laws',
     date: '2026-12-25',
     roles: ['teacher', 'student'],

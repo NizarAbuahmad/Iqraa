@@ -27,6 +27,112 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Eight fixes from the 2026-11-27 app review — 2026-12-25
+
+A read-only review of the whole app on 2026-11-27 (five parallel reviews: teacher tools, classroom and assessment,
+students and parents, curriculum and admin, platform) listed eight small items that were bugs or risks rather than
+features. Seven ship in this PR (#1580), each its own commit.
+
+**1. The privacy policy is not in this PR.** It does not name Anthropic (Claude writes lesson plans, worksheets,
+quizzes, slides and student explanations since 2026-11-21, and either provider backs the other up), Firebase
+Crashlytics (Android, since 1.5.0), or that a teacher's photo of a marked paper or a printed exam goes to the model.
+That text was split into its own draft PR on 2026-12-18 so it can wait for a lawyer and the Play Console data-safety
+form without holding the code fixes back.
+
+**2. Saved materials are filed under the lesson they were grounded on.** Quiz, worksheet/homework, lesson plan and
+activity saved no `lessonId`, so `saveItem` re-derived it from the title with no grade or subject — a repeated title
+filed the material under another grade's lesson (wrong ticks on Today's prep board, wrong lesson on reopen or send).
+Each `handleSave` now stores `scope.lesson.id` (frozen at generation); a wide paper stores none, as slides already
+did. `withLessonId`'s fallback for old callers resolves inside the formState's grade and subject
+(`formStateKbScope`); that cannot separate titles repeated inside one book (Grade 1 and Grade 10 English), so a new
+generator screen must store its id. Old saves are not migrated. Pinned by `generatorScreens.test.ts` and
+`materialLessonId.test.ts`.
+
+**3. Closing an exam hands in and marks unfinished papers.** `POST /evaluations/:id/close` only flipped the status,
+so a student who saved answers and closed the tab stayed `in_progress` for ever. After the flip,
+`collectOpenAttempts` (`modules/assessment/attemptGrading.ts`, on `systemDb` after the ownership check) hands in
+every `student_link` sitting still in progress with at least one saved answer, under the attempt's row lock and
+through `gradeSubmission` — the same steps as `POST /take/attempt/submit` — and the response carries `collected`.
+Left alone: sittings with nothing saved, `teacher_entry` papers, anything already in. A collected paper is not marked
+as forced (there is no column). A failure in the collection is logged and does not undo the close. The close dialog,
+the «كيف أغلق الامتحان؟» help answer and a count line on the exam screen say so; «ما الجديد» `exam-close-collects`.
+Verified by `evaluationCloseCollect.db.test.ts` against a real Postgres 16 (including a student submitting at the
+same moment). Not done: a sweep for sittings that run out of time.
+
+**4. Exam answer saves retry on their own** (`services/answerSaveQueue.ts`). A failed save waited for the student to
+tap «أعد المحاولة». Each failed question now retries with capped backoff (2 s doubling to 30 s, ±20% jitter) while the
+sitting is open, and at once on the web `online` event or when the app returns to the foreground (no NetInfo added,
+so `app.json` `version` is unchanged). 4xx other than 408/429 (time up, exam closed, token gone) is not retried.
+
+**5. Admins are told about reports.** The artifact-report notification is awaited through `pushWithin` before the
+response (it ran after `res.json`). `POST /messaging/reports` now notifies every `system_admin` by push and email —
+fixed wording, no message text or names — at most once per reporter per 10 minutes (`lib/messageReportAlert.ts`).
+
+**6. The intro ends on sign-up and drops the chat slide.** `app/onboarding.tsx` ended on sign-in, on a fresh install
+where the person almost certainly has no account, and its second slide advertised «اسأل إقرأ», hidden since
+2026-11-23; it is now shown only while `IQRA_CHAT_ENABLED` is on (`onboardingIntro.test.ts`).
+
+**7. Uploaded photos drop their EXIF and GPS** (`services/photoEncode.ts`, `photoMetadata.ts`, `imageDownscale.ts`).
+JPEG and HEIC (and a photo of unknown type) are now always re-encoded — `expo-image-manipulator` on a phone, a canvas on
+the web; both write pixels only (read from the manipulator's 14.0.8 source: `UIImage.jpegData`, `Bitmap.compress`).
+PNG, GIF and WebP are re-encoded only when too big, so transparency and animation survive. A JPEG/HEIC that cannot
+be re-encoded is not sent (callers read it as a cancelled pick, with no message) rather than sent with its location.
+**Not covered:** `pickTeachingImages` and the `image/*` option of `pickTeachingDocuments`
+(`services/documents/pick.ts`) still pass raw files; since #1716 and its follow-up the API strips their metadata
+before storing them («Uploaded photos lose their location metadata before they are stored»).
+
+**8. Admins are alerted when live AI breaks or its budget runs low** (`lib/aiAlerts.ts`, `lib/providerFallback.ts`,
+`lib/aiBudget.ts`). The 2026-11-20 OpenAI credit outage alerted nobody. A provider account error (401/402/403/404,
+`insufficient_quota`, a credit-balance 400) now alerts every `system_admin` by push and email, once per provider per
+6 hours, whether the other provider took over or not; it runs while the backup request is in flight, so it adds no
+latency, and it carries only the provider, whether it switched and the HTTP status — never the error text. Spend at
+80% and at 100% of `AI_BUDGET_USD` alerts once per monthly period. All three alert kinds are deduplicated across
+Cloud Run instances through `rate_limit_buckets` (`lib/adminAlertGate.ts`, no migration); if that table cannot be
+read, the limit falls back to once per instance. Tapped, the pushes open `/admin/moderation` and `/admin/ai-costs`
+(`notificationDeepLink.ts`).
+
+**Verified.** Root `pnpm run typecheck`; api-server `pnpm build` and `pnpm test`; mobile `pnpm test`; the new tests
+(`adminAlertGate`, `aiAlerts`, `messageReportAlert`, `providerFallback`, `evaluationCloseCollect.db`,
+`answerSaveQueue`, `photoMetadata`, `photoEncode`, `materialLessonId`, `generatorScreens`, `onboardingIntro`,
+`notificationDeepLink`).
+
+**Not verified.** Nothing was opened in a browser or on a phone. No real push or email was sent; the alert dedupe
+was exercised against fakes, not `rate_limit_buckets`. EXIF removal and Android orientation after the re-encode were
+not checked on a geotagged photo. Retry timing was not tried on bad wifi.
+
+
+## Art room polish: a check on the right choice, the sort mirrored in Arabic (2026-12-25)
+
+**What.** Two follow-ups from the art room's review, in `artifacts/mobile/components/art/` only. (1) `SolvedMark` is a
+check-circle badge on the corner of the choice that was right, drawn by `PickFigureView` and `ColourMixView` once an
+activity is solved; the choice also carries `aria-selected`, so the answer is no longer shown by the border colour alone.
+(2) `SortView`'s two group buttons follow the reading direction: under Arabic the first group («دافئ», «أساسي») sits on the
+right. No schema, API, native module or string changed; a «ما الجديد» entry is not needed for a polish like this.
+
+**Verified.** Root typecheck clean; `designScale`, `cornerTheme`, `iconSystem`, `typeFloor` and `artRouteKinds` pass (69).
+In a real browser (390×844, deviceScaleFactor 2) the lessons Grade 1 lesson 2 (pick), Grade 2 lesson 4 (colour-mix and a
+primary/secondary sort) and Grade 3 lesson 5 (warm/cool sort) were played, wrong choice first, in light-English,
+dark-Arabic, dark-English and light-Arabic, and the screenshots were looked at: the badge sits on the right choice only,
+is not clipped, and reads on both the light and the dark card; the sort's buttons are mirrored in Arabic and not in
+English, and a wrong touch still keeps the item. 0 console errors.
+
+**Not verified / known limits.** The badge sits on the physical top-right corner in both directions (it is not mirrored
+under Arabic). Desktop width was not looked at for these changes. Still open from the art room's review, because they need
+edits to the shared hub (`app/curriculum/arts/index.tsx`) that the music work is also changing: switching rooms resets the
+picked grade, and «back» after a deep-linked art lesson lands on the music room. Also open: the art header still draws
+the music staff, and two React prop warnings on `/curriculum/resources` that were never checked on `main`.
+
+## The Arabic corner, slice 4: semester 2 letters and shadda (لغتي) — 2026-12-21
+
+**What.** Eight new Grade 1 lessons in the Arabic corner: the seven new letters of unit 6 (خ ذ غ ث هـ ظ ء) and the shadda lesson of unit 7 (`u7_l3`), six activities each (216 activities, 36 lessons in all). The shadda has its own activity, `shadda-pick` (`ShaddaView`): pick the word that has a shadda. 44 spoken clips were voiced with the slice 2 voice, slowed 15% and processed. Semester 1 questions no longer draw semester 2 words (`semesterOf` in `build.ts`), and `arabic.test.ts` pins the 168 semester 1 activities by hash.
+
+**Where.** `lib/curriculum/src/arabic/{letters,types,build,audioPlan}.ts`, `components/arabic/ShaddaView.tsx`, `app/curriculum/arabic/[lessonId].tsx`, `public/arabic-audio/`, `services/whatsNew.ts` (`arabic-corner-semester-2`).
+
+**Verified.** Curriculum `pnpm test` 1059 pass, `pnpm run verify` 0 errors; mobile suite 11187 tests, 11177 pass, 0 fail; root typecheck clean. Clips: 51 needed, 6 first takes rejected by the speech-loss rule and re-voiced once, all 44 kept. A mocked-API browser check showed units 6 and 7 in the hub and the shadda prompt working.
+
+**Not verified.** Anything on a real phone. The example words against the printed book (a teacher's job). Dark mode and RTL of the new screen. Playback on a real device. The owner listened to all 44 clips and approved them (`arabic-audio-apply`, 184 reviewed, 1 plan clip unvoiced).
+
+**Known limits.** The new lessons speak: the 44 clips are on the reviewed list. مَعْطَفٌ still has no clip. Units 6–10's listening, speaking, fluency, writing and grammar lessons and Grades 2–3 are not built.
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
@@ -62,6 +168,21 @@ terms, book figures). That first pass showed the lever's formula wrapping mid-eq
 the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
 Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
 English (`nameEn` only); an Arabic name field would be a later change.
+
+## Live game: the yellow team's lobby asks for dark status-bar icons — 2026-12-25
+
+**What.** The known limit of the team-mode entry: on the yellow team's waiting screen in a dark system theme the status-bar
+icons stayed light, on a light fill, because `useLightStatusBar` can only ask for light and "default" is light icons in a dark
+theme. `createBarStyleRequests` now also holds a *dark* request (`requestDark`, hook `useDarkStatusBar`); a light request
+outranks it, so a dark band is never left with dark icons. The player's lobby asks for light icons when the team's label is white
+and for dark ones otherwise (only yellow). No other screen is changed.
+
+**Verified.** `statusBar.test.ts` (the request counter: dark sets `dark-content`, light outranks it and the dark one is still held
+when the light lets go, each release counts once, the hook is a no-op on web, the lobby calls both hooks) and `liveTeams.test.ts`:
+21/21; root typecheck clean. The existing light-request behaviour is unchanged (the old tests pass as they were).
+
+**Not verified.** Not seen on a phone: that the icons really are dark on yellow in a dark theme on Android and iOS, and that
+they return to the system default when the game ends or the child leaves the screen.
 
 ## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
 
