@@ -6,11 +6,12 @@
  * against the checklist's seven checks. It never opens the database and never stores anything: nothing here can reach the shared pool.
  *
  *   cd artifacts/api-server
- *   node --env-file=../../.env --experimental-strip-types scripts/sample-figure-papers.ts            # all 7 lessons, ar + en, worksheet + quiz
- *   node --env-file=../../.env --experimental-strip-types scripts/sample-figure-papers.ts --only=بيانيًّا --langs=ar --kinds=quiz
- *   node --experimental-strip-types scripts/sample-figure-papers.ts --dry                            # no model call: prints what each prompt offers
+ *   node scripts/sample-figure-papers.mjs --env-file=<a .env with your REAL model key>                 # all 7 lessons, ar + en, worksheet + quiz
+ *   node scripts/sample-figure-papers.mjs --env-file=<...> --only=بيانيًّا --langs=ar --kinds=quiz   # one paper first
+ *   node scripts/sample-figure-papers.mjs --dry                                                       # no model call: prints what each prompt offers
  *
- * `--env-file` hands the model key to the process; the script never reads or prints it. 28 papers is 28 model calls (the real cost);
+ * The `.mjs` wrapper bundles this file with esbuild first (the model client's package needs it) and runs the bundle. `--env-file` hands the
+ * model key to the process; the script never reads or prints it, and a placeholder key fails with a 401. 28 papers is 28 model calls (the real cost);
  * use `--only` / `--langs` / `--kinds` to start smaller. Output goes to `.figure-samples/<time>/` (index.md first).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
