@@ -34,6 +34,48 @@ lesson flow's exit ticket can repeat a worksheet question. Grade 10's server-sid
 recognised by their stem, so they are not repeated or labelled. The drawings are redrawn from the book's page, not the
 book's own pictures.
 
+## CI's required job had outgrown its 20-minute limit — 2026-12-26
+
+`typecheck + tests` (the check `main` requires) ran 17–20 minutes on 2026-12-26, and
+PR #1776's run passed every step at 19:59 and was then cancelled at the limit, which stalled
+auto-merge until a re-run. The mobile suite was 12 min 36 s of it.
+
+Most of that was sleep. `MockAIService` waits 1–2 s before each offline generation so loading
+states look real, and the suite makes hundreds of them: run alone at four files at a time,
+`activityBlueprints.test.ts` took 505 s and burned ~2 s of CPU. The whole suite used 1.4 of
+4 cores. 22 files already stubbed `delay` by hand; now a test preload turns the latency off
+for every file (`services/ai/mockLatency.ts`, a leaf module, and
+`scripts/preloadNoMockLatency.mjs`, added to `pnpm test`). The app still waits.
+
+The second-longest file, `materialLessonId.test.ts` (280 s), was real work: its `describe` body
+grounds all 3,381 picker lessons by title across the whole KB, ~100 ms a search, because
+`scoreFieldRaw` lowercased and tokenised the same static field and the same query again for
+every one of ~30 fields of every lesson. `preparedText` in `knowledgeBase.ts` now remembers
+that (capped at 60,000 strings, cleared past it like `coverageTokenCache`). Under Node a search
+across all grades went from 76 to 32 ms and a grade-scoped one from 116 to 47 ms, for ~8 MB of
+heap and the same results on the 300 titles compared. The test grounds each of the 2,792
+distinct titles once instead of once per lesson. The app's generator screens and chat
+grounding get the same speed-up (the API does not use this file).
+
+The job's `timeout-minutes` goes from 20 to 30 as well, for headroom. Its name is unchanged.
+
+| Mobile suite, 4-core container | Before | After |
+| --- | --- | --- |
+| Wall time | 11 min 12 s | 4 min 0 s |
+| CPU (user) | 16 min 10 s | 12 min 39 s |
+| `activityBlueprints.test.ts` (4 files at once) | 505 s | 4 s |
+| `materialLessonId.test.ts` | 280 s | 157 s |
+| `questionDifficulty.test.ts` | 116 s | 2 s |
+
+**Verified:** the full mobile suite before and after: 11,317 tests, 11,307 pass, 10 skipped,
+0 fail, both times; each of the 600 files also passes run on its own; `pnpm run typecheck`.
+A fourth test worker (`--test-concurrency=4`) saved 8 s, so concurrency stays at Node's default.
+On CI (this PR's first run) the mobile step took 4 min 51 s instead of 12 min 36 s and the
+whole job 10 min 51 s. **Not done:** no test is
+skipped and the glob is unchanged; the job is not split, so branch protection needs no edit.
+`mathLessonKinds.test.ts` (~87 s, not search-bound) is now the longest file after
+`materialLessonId`.
+
 ## «تحقق سريع» is a card in Create → Tools — 2026-12-26
 
 The quick check has always been one of the classroom builder's activities, reachable only

@@ -31,9 +31,16 @@ concurrency:
 
 jobs:
   workspace:
+    # The name is the check `main`'s branch protection requires: renaming
+    # this job blocks every merge until the protection is edited to match.
     name: typecheck + tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Was 20. On 2026-12-26 the job ran 17-20 min and one PR run (#1776) passed
+    # every step at 19:59, was cancelled at the limit, and stalled auto-merge.
+    # Most of that was the mobile suite asleep in the offline generators'
+    # simulated latency, which tests now turn off (services/ai/mockLatency.ts).
+    # 30 leaves room for the suite to keep growing.
+    timeout-minutes: 30
     # DB-backed API tests (src/test-support) create their own iqraa_test_*
     # databases on this server; they only use the `postgres` database as the
     # admin connection for CREATE/DROP DATABASE and never store data in it.
