@@ -136,6 +136,28 @@ change; no env var; no flag (teacher-only screen behind an exam with marked pape
   its existing tests green.
 - Browser check as for the assessment tool: phone and desktop, Arabic and English, light and dark, print HTML.
 
+## Amendments after reading the code (binding; they override the text above where they differ)
+
+1. **A recommendation has no text.** `Recommendation` (`services/evaluations.ts`) carries a `kind` (`review` | `practice` |
+   `activity` | `reassess`) and a payload (titles, percent, marks lost) — the app renders no sentence from it. So the reteach
+   lines are **fixed, bilingual one-line sentences per kind**, written in the pure assembler: `review` (class under 30%:
+   «أعد شرح الهدف من البداية»), `practice` (30–59%: «تدريب موجّه على الأسئلة التي أخطأ فيها الصف»), and a fallback by percent
+   when no recommendation exists for the objective (the rule gives at most 3 gap recommendations, the plan shows up to 4).
+   The 30% mirror of `RETEACH_PERCENT` (`recommend.ts`) is a named constant with a test pinning it to the API's value by
+   source scan. These sentences are teaching advice, not maths content.
+2. **Provisional papers are NOT counted.** `/evaluations/:id/insights` aggregates `finishedAttempts` (provisional papers
+   excluded, because their denominator covers only what the machine could mark). The plan's endpoint does the same, so its
+   weak list always agrees with the gaps panel. The «provisional» line in "Errors and limits" is replaced by: the plan page
+   says how many papers it counts and how many were left out as unfinished.
+3. **The warm-up logic lives inside `ClassGaps`** (state + `aiService.generateActivity` + `saveItem` + router push). It moves
+   to a hook `hooks/useGapWarmup.ts` that both `ClassGaps` and the plan screen use; `ClassGaps` keeps its single button and
+   its behaviour.
+4. **Data the plan screen needs** (`insights`, `recommendations`, `scope`, `distractors`) already comes from
+   `getClassInsights`; the screen fetches it and the new `getRemedialPlan` in parallel with react-query, as the results
+   screen does.
+5. **Objective facts for the new route** come from `getObjectiveById` (lesson id and title) and `objectiveTitles` (titles,
+   including readiness-check `prior:` ids, which have no lesson and therefore no worksheet or warm-up button).
+
 ## PR 2 (not part of this plan's first PR)
 
 The group-check creation screen: from a plan card (and the class page's support group), pick the objective and the named
