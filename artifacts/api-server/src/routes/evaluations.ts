@@ -98,6 +98,7 @@ import { parseQuizRequest } from "../modules/assessment/quizRequest.ts";
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
+import { buildRemedialPlan } from "../modules/assessment/remedialPlan.ts";
 import { generateShareCode } from "../modules/assessment/studentView";
 import {
   generateWithModel,
@@ -2900,6 +2901,58 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+/**
+ * The remedial plan: this exam's weak objectives and who is under the line on each. Names go only to the exam's teacher
+ * (`ownedEvaluation`). The reteach text is not built here — the app joins the insights it already holds.
+ */
+router.get("/evaluations/:id/remedial-plan", async (req: AuthenticatedRequest, res) => {
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+
+    const rows = await db
+      .select({
+        studentId: attempts.studentId,
+        displayName: students.displayName,
+        objectiveScores: attemptResults.objectiveScores,
+        isProvisional: attemptResults.isProvisional,
+      })
+      .from(attemptResults)
+      .innerJoin(attempts, eq(attempts.id, attemptResults.attemptId))
+      .innerJoin(students, eq(students.id, attempts.studentId))
+      .where(eq(attempts.evaluationId, evaluation.id));
+
+    const papers = rows.map(r => ({
+      studentId: r.studentId,
+      displayName: r.displayName,
+      isProvisional: r.isProvisional === true,
+      objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
+    }));
+
+    // Titles for curriculum objectives and a readiness check's `prior:` ids alike; the lesson only for the former.
+    const ids = [...new Set(papers.flatMap(p => p.objectiveScores.map(s => s.objectiveId)))];
+    const titles = objectiveTitles(ids);
+    const plan = buildRemedialPlan(papers, id => {
+      const t = titles.get(id);
+      const obj = getObjectiveById(id);
+      return {
+        title: t?.title ?? "",
+        titleAr: t?.titleAr ?? "",
+        lessonId: obj?.lessonId ?? null,
+        lessonTitleAr: obj ? obj.lessonTitleAr || obj.lessonTitle || "" : "",
+      };
+    });
+
+    res.json({ evaluationId: evaluation.id, ...plan });
+  } catch (err) {
+    logger.error({ err }, "remedial plan failed");
+    res.status(500).json({ error: "Failed to load the remedial plan" });
   }
 });
 
