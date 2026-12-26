@@ -345,12 +345,15 @@ hashing is back on the main thread.
 `BOOK_ITEMS_LIVE` is one such flag on `iqraa-api`: it lets the live model path
 add real NCCD maths book questions to an evaluation (at most half the requested
 count).
-**Off by default** — only the exact string `true` turns it on, it is read per
-request (no rebuild; a new revision from `--update-env-vars` is enough), and
-`deploy.yml` does not set it. Turn it on only after a person has compared the 25
-`computed` served items (`lib/curriculum/src/data/book-items/`) with the printed
-books (the 5 `verified` ones were cross-checked against the book's own printed
-answers). Its
+Only the exact string `true` turns it on, it is read per request, and
+**`deploy.yml` sets it to `true` (since 2026-12-26)**. To switch it off, set it
+to `false` there; removing the entry leaves the service's value as it was. It was
+turned on before the `computed` served items (`lib/curriculum/src/data/book-items/`)
+had been compared with the printed books, so that check is still owed (the
+`verified` ones were matched against the book's own printed
+answers). The same flag
+makes worksheets, homework and quizzes fill their short-answer and multiple-choice
+slots with the lesson's book questions first. Its
 effect is visible on the paper itself: `generationParams.bookItems` is
 `{ enabled, planned, supplied, drawn, ids }` on every live maths evaluation, so an
 unset flag reads `enabled: false` rather than looking like a bug. A paper made

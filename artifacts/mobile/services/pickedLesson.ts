@@ -13,7 +13,7 @@
  * Free of react-native.
  */
 import type { Lang } from './i18n.ts';
-import { getBookForLesson, getLessonById, type KbScope } from './knowledgeBase.ts';
+import { getBookForLesson, getLessonById, getLessonsForUnit, getUnitsForSubjectGrade, type KbScope } from './knowledgeBase.ts';
 
 export type PickedLesson = { lessonId: string; topic: string } | null;
 
@@ -43,4 +43,23 @@ export function carriedLessonTopic(lessonId: string | undefined, lang: Lang): st
   const lesson = lessonId ? getLessonById(lessonId) : undefined;
   if (!lesson) return undefined;
   return lang === 'ar' ? lesson.titleAr : lesson.titleEn;
+}
+
+/**
+ * The unit and lesson TopicSelector should open on when a screen carries a lesson
+ * id in (a tool card with today's lesson, a lesson page), so its two pickers show
+ * the lesson instead of «اختر الوحدة» over a topic they did not pick. Only a
+ * lesson its own pickers would offer: one in this grade and subject's units,
+ * listed under its unit. Anything else is null and the pickers open empty.
+ */
+export function initialTopicSelection(
+  lessonId: string | null | undefined,
+  gradeId: string,
+  subjectId: string,
+): { unitId: string; lessonId: string } | null {
+  const lesson = lessonId ? getLessonById(lessonId) : undefined;
+  if (!lesson) return null;
+  if (!getUnitsForSubjectGrade(subjectId, gradeId).some(u => u.id === lesson.unitId)) return null;
+  if (!getLessonsForUnit(lesson.unitId).some(l => l.id === lesson.id)) return null;
+  return { unitId: lesson.unitId, lessonId: lesson.id };
 }

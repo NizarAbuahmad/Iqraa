@@ -16,11 +16,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import type { TranslationKey } from '@/services/i18n';
 import type { AngleMode } from '@/services/mathExpr';
 import { MATH_ERROR_KEY } from './mathErrors';
-import { toArabicDigits } from '@/services/labFormat';
 import {
   displayLtr,
   entriesToDisplay,
-  entriesToSegments,
   forceLtr,
   formatCalcNumber,
   initialCalcState,
@@ -38,15 +36,15 @@ const k = (key: CalcKey, label: string, kind: KeyKind, arLabel?: string): KeyDef
 const d = (n: string): KeyDef => k(n as CalcKey, n, 'digit');
 
 const SCI_ROW: KeyDef[] = [
-  k('sin', 'sin', 'fn', 'جا'),
-  k('cos', 'cos', 'fn', 'جتا'),
-  k('tan', 'tan', 'fn', 'ظا'),
+  k('sin', 'sin', 'fn'),
+  k('cos', 'cos', 'fn'),
+  k('tan', 'tan', 'fn'),
   k('sqrt', '√', 'fn'),
-  k('x2', 'x²', 'fn', 'س²'),
+  k('x2', 'x²', 'fn'),
 ];
 
 const MORE_ROWS: KeyDef[][] = [
-  [k('asin', 'sin⁻¹', 'fn', 'جا⁻¹'), k('acos', 'cos⁻¹', 'fn', 'جتا⁻¹'), k('atan', 'tan⁻¹', 'fn', 'ظا⁻¹'), k('^', 'xʸ', 'fn'), k('!', 'n!', 'fn')],
+  [k('asin', 'sin⁻¹', 'fn'), k('acos', 'cos⁻¹', 'fn'), k('atan', 'tan⁻¹', 'fn'), k('^', 'xʸ', 'fn'), k('!', 'n!', 'fn')],
   [k('ln', 'ln', 'fn'), k('log', 'log', 'fn'), k('exp', 'eˣ', 'fn'), k('cbrt', '∛', 'fn'), k('abs', '|x|', 'fn')],
   [k('nCr', 'nCr', 'fn'), k('nPr', 'nPr', 'fn'), k('%', '%', 'fn'), k('pi', 'π', 'fn'), k('e', 'e', 'fn')],
 ];
@@ -59,11 +57,8 @@ const MAIN_ROWS: KeyDef[][] = [
 ];
 
 function keyLabel(def: KeyDef, lang: 'ar' | 'en'): string {
-  if (lang === 'ar') {
-    if (def.arLabel) return def.arLabel;
-    if (def.kind === 'digit') return toArabicDigits(def.label);
-  }
-  return def.label;
+  // Only punctuation differs by language (the Arabic comma); maths is written as the book writes it.
+  return lang === 'ar' && def.arLabel ? def.arLabel : def.label;
 }
 
 type Colors = ReturnType<typeof useColors>;
@@ -123,35 +118,20 @@ function Key({
   );
 }
 
-/**
- * The typed line. Arabic function words are their own `Text` and everything
- * else is one forced-LTR run (see `entriesToSegments`), laid out in a row so
- * the order is the typed order whatever the bidi algorithm would have done.
- */
+/** The typed line, as one forced-LTR run so the bidi algorithm cannot reorder it. */
 function ExprText({
   entries,
-  lang,
   label,
   style,
 }: {
   entries: string[];
-  lang: 'ar' | 'en';
   label: string;
   style: StyleProp<TextStyle>;
 }) {
-  const segments = entriesToSegments(entries, lang);
+  const shown = entriesToDisplay(entries);
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label}: ${entriesToDisplay(entries, lang)}`}
-      style={styles.exprRow}
-    >
-      {segments.length === 0 ? <Text style={style}>{' '}</Text> : null}
-      {segments.map((seg, i) => (
-        <Text key={i} style={[style, styles.exprRun]}>
-          {seg.word ? seg.text : forceLtr(seg.text)}
-        </Text>
-      ))}
+    <View accessible accessibilityLabel={`${label}: ${shown}`} style={styles.exprRow}>
+      <Text style={[style, styles.exprRun]}>{shown ? forceLtr(shown) : ' '}</Text>
     </View>
   );
 }
@@ -222,7 +202,6 @@ export function MathCalculator() {
       <View style={[styles.display, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <ExprText
           entries={state.entries}
-          lang={lang}
           label={t('mathCalcExpression')}
           style={[styles.expr, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}
         />
@@ -285,7 +264,6 @@ export function MathCalculator() {
             >
               <ExprText
                 entries={item.entries}
-                lang={lang}
                 label={t('mathCalcExpression')}
                 style={[styles.historyExpr, { color: colors.mutedForeground }]}
               />

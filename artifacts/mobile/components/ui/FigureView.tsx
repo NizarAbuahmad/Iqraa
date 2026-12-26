@@ -51,7 +51,7 @@ function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang
 
   const origin = layout ? toPx(layout.viewport, 0, 0) : null;
   const axisName = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, fill: colors.foreground };
-  // The axis names must not sit on a tick number. «س» is above the x axis (the numbers are below it) and ends
+  // The axis names must not sit on a tick number. «x» is above the x axis (the numbers are below it) and ends
   // inside the box whatever the glyph's width. «ص» goes left of the y axis (its numbers are on the right); only
   // when the axis is at the left edge does it take the right side, and then only if no tick number is there.
   const yNameLeft = origin !== null && origin.x >= 24;
@@ -83,10 +83,10 @@ function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang
           <G clipPath={`url(#${clipId})`}>
             <PlaneGrid vp={layout.viewport} lang={lang} colors={colors} />
             {origin && origin.y >= 14 && origin.y <= H ? (
-              <SvgText x={W - 6} y={origin.y - 5} textAnchor="end" {...axisName}>{lang === 'ar' ? 'س' : 'x'}</SvgText>
+              <SvgText x={W - 6} y={origin.y - 5} textAnchor="end" {...axisName}>x</SvgText>
             ) : null}
             {yNameFree && origin ? (
-              <SvgText x={yNameLeft ? origin.x - 6 : origin.x + 6} y={14} textAnchor={yNameLeft ? 'end' : 'start'} {...axisName}>{lang === 'ar' ? 'ص' : 'y'}</SvgText>
+              <SvgText x={yNameLeft ? origin.x - 6 : origin.x + 6} y={14} textAnchor={yNameLeft ? 'end' : 'start'} {...axisName}>y</SvgText>
             ) : null}
             {layout.curves.map((c, i) => (
               <React.Fragment key={`c${i}`}>

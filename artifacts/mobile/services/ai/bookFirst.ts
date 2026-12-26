@@ -53,8 +53,8 @@ const figureOf = (visual: BookVisual | undefined): Figure | undefined => (visual
 export async function bookLessonFor(lessonId: string | null | undefined): Promise<BookLesson | null> {
   const pack = await loadBookLesson(lessonId);
   if (pack) return pack;
-  // A quarantined or choice item needs the exam generator's own handling.
-  const items = bookItemsForLesson(lessonId).filter(i => i.kind !== 'unit-test-mcq');
+  // A choice item needs its key among its options.
+  const items = bookItemsForLesson(lessonId).filter(i => i.kind !== 'unit-test-mcq' || (i.options ?? []).includes(i.computedAnswer));
   if (!lessonId || items.length === 0) return null;
   return {
     lessonId,
@@ -63,8 +63,12 @@ export async function bookLessonFor(lessonId: string | null | undefined): Promis
     activities: [],
     questions: items.map(i => ({
       id: i.id,
-      type: 'short_answer' as const,
-      stem: `${i.instruction}\n${displayMath(i.stem)}`,
+      // The server fills live Grade 10 papers from these items (`lib/bookPractice.ts`): the stem is written the same
+      // way here, so one it already placed is recognised, not repeated or labelled external.
+      ...(i.kind === 'unit-test-mcq'
+        ? { type: 'multiple_choice' as const, options: i.options!.map(displayMath) }
+        : { type: 'short_answer' as const }),
+      stem: displayMath(`${i.instruction}\n${i.stem}`),
       // Never `printedAnswer`: that is the PDF text layer, which flattens exponents and fractions.
       answer: displayMath(i.computedAnswer),
       cite: { ar: bookCitation(i, 'ar'), en: bookCitation(i, 'en') },

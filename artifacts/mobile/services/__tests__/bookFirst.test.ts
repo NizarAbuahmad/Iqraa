@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadBookLesson, packKey, type BookPackFile } from '@workspace/curriculum/book-lessons';
+import { bookItemsForLesson, displayMath } from '@workspace/curriculum/bookItems';
 import { getLessonById } from '../knowledgeBase.ts';
 import { classifyVerifiableTopic } from '@workspace/math-verify';
 import { figureAnswerAgrees, resolveFigure } from '@workspace/figure';
@@ -129,6 +130,18 @@ test('the note is added once', () => {
 test('grade 10 lessons get their committed book items', async () => {
   const found = await bookLessonFor('kbl-math-s2-nccd-u6_l1');
   assert.ok(found && found.questions.length > 0);
+});
+
+test('a grade 10 question the server already filled from the book is neither repeated nor labelled external', async () => {
+  const id = 'kbl-math-s2-nccd-u6_l1';
+  const pack = await bookLessonFor(id);
+  const item = bookItemsForLesson(id)[0]!;
+  // As `api-server/src/lib/bookPractice.ts` writes it.
+  const text = displayMath(`${item.instruction}\n${item.stem}`);
+  const out: QuizOutput = { title: 't', duration: 10, totalPoints: 1, questions: [{ id: 'q', type: 'short_answer', text, correctAnswer: 'x', points: 1, explanation: '' }] };
+  const got = bookQuiz(out, pack, { ...req, lessonId: id, numQuestions: 20 });
+  assert.equal(got.questions.filter(q => q.text.includes(text)).length, 1);
+  assert.ok(!got.questions.some(q => q.text.includes(EXTERNAL_NOTE.ar) || q.text.includes('مصدر خارجي')));
 });
 
 test('end to end: the five offline tools on a Grade 1 lesson carry the book and label the rest', async () => {

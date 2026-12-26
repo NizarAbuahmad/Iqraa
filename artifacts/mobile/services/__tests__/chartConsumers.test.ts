@@ -104,7 +104,8 @@ const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-vi
 const svgTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(t => t[1]!.replace(BIDI, '')));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
-const toArabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
+/** Figures print digits 0-9 in Arabic too. */
+const figureDigits = (n: number | string) => String(n);
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 const latinNumbersIn = (s: string): string[] => numbersIn(s).map(toLatin);
 const sortedNums = (xs: number[]): string[] => xs.map(String).sort();
@@ -114,13 +115,13 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
   const texts = svgTexts(html);
   const all = texts.join(' ');
   assert.ok(texts.length > 0, `${where}: a chart prints text`);
-  if (isAr) assert.ok(!/[0-9]/.test(all), `${where}: no Latin digit in the Arabic svg text: ${all}`);
+  if (isAr) assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the Arabic svg text: ${all}`);
   else assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the English svg text: ${all}`);
   // EXACTLY the scale / key / axis / stems and leaves: any other number (an item value, a count, a composed value) fails.
   assert.deepEqual(latinNumbersIn(all).sort(), sortedNums(printedNumbers(raw)), `${where}: printed numbers: ${all}`);
   for (const nm of namesOf(raw)) assert.ok(texts.some(t => t.includes(nm)), `${where}: the category «${nm}» appears: ${all}`);
 
-  const digitsOf = (n: number) => (isAr ? toArabicDigits(n) : String(n));
+  const digitsOf = (n: number) => (isAr ? figureDigits(n) : String(n));
   if (raw.mode === 'bar') {
     // Each gridline's number is its own text node; the topmost is above every column (the scale alone never says the maximum).
     const scale = printedNumbers(raw);

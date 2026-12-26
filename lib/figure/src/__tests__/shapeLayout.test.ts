@@ -134,10 +134,10 @@ describe('layoutShape', () => {
     assert.ok(en.includes('8 cm') && en.includes('5 cm'), en.join('|'));
     for (const v of ['A', 'B', 'C', 'D']) assert.ok(en.includes(v));
     const ar = texts(layoutShape(named, { w: 300, h: 200 }, 'ar')).map(t => strip(t.s));
-    assert.ok(ar.includes('٨ سم') && ar.includes('٥ سم'), ar.join('|'));
+    assert.ok(ar.includes('8 سم') && ar.includes('5 سم'), ar.join('|'));
     assert.ok(!ar.some(s => /cm/.test(s)), 'no Latin unit in an Arabic drawing');
     const m = resolveShape({ kind: 'shape', shape: 'rectangle', unit: 'm', w: { value: 8, show: 'given' }, h: { value: 5, show: 'given' } })!;
-    assert.ok(texts(layoutShape(m, { w: 300, h: 200 }, 'ar')).map(t => strip(t.s)).includes('٨ م'));
+    assert.ok(texts(layoutShape(m, { w: 300, h: 200 }, 'ar')).map(t => strip(t.s)).includes('8 م'));
     assert.ok(texts(layoutShape(m, { w: 300, h: 200 }, 'en')).map(t => t.s).includes('8 m'));
   });
 

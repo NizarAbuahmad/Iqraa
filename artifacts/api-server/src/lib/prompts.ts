@@ -43,8 +43,7 @@ const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع"
  * questions that still showed no graph. Verified before writing this: latin
  * «y = 2x + 1 و y = -x + 4» extracts both curves; the س form extracts zero.
  *
- * Display-time conversion to س is unaffected — that happens in the app, well
- * after extraction, per the repo's compute-in-latin convention.
+ * The app shows the same Latin letters: it no longer turns x into س.
  */
 const FIGURE_RULE_AR = `قاعدة الرسوم والأشكال: لا تكتب سؤالًا يشير إلى رسم بياني أو شكل («يمثل الرسم البياني…»، «في الشكل المجاور…»، «الرسم الظاهر») إلا إذا ذكرتَ في نص السؤال نفسه معادلات ذلك الرسم.
 يرسم التطبيق المنحنيات من المعادلات الواردة في النص فقط، فإن أشرتَ إلى رسم بلا معادلات لن يرى الطلبة شيئًا ويُحذف السؤال.
@@ -145,7 +144,7 @@ const VISUAL_RULE_EN = `Make the content projectable rather than a wall of prose
  * "quote its wording" is the one rule that covers all of them; a hardcoded
  * glossary here would only ever cover the subjects someone thought to list.
  */
-const STYLE_RULE_AR = `الالتزام بلغة الكتاب: إن ورد أدناه "سياق الكتاب المدرسي"، استعمل مصطلحاته وتراكيبه وأسلوبه بالحرف — لا تستبدلها بمرادفات عامة أو ترجمة حرة، ولا تُدخل مفاهيم أو مصطلحات غير واردة فيه ولو كانت صحيحة علميًا. الرموز والمتغيرات في النص العادي (كـ س، ص، ع) تتبع ما ورد في السياق؛ الاستثناء الوحيد معادلات الرسوم البيانية التي تبقى بالحرفين اللاتينيين x وy وفق قاعدة الرسوم أدناه.`;
+const STYLE_RULE_AR = `الالتزام بلغة الكتاب: إن ورد أدناه "سياق الكتاب المدرسي"، استعمل مصطلحاته وتراكيبه وأسلوبه بالحرف — لا تستبدلها بمرادفات عامة أو ترجمة حرة، ولا تُدخل مفاهيم أو مصطلحات غير واردة فيه ولو كانت صحيحة علميًا. أما المتغيرات فاكتبها x و y دائمًا كما في كتب الرياضيات الرسمية، في النص العادي والمعادلات والرسوم، حتى لو استعمل السياق (كورقة معلم) غير ذلك.`;
 
 const STYLE_RULE_EN = `Match the textbook's own language: if an "additional context" / textbook passage is supplied below, reuse its exact terms, phrasing and style rather than generic paraphrasing or free translation, and do not introduce concepts or terms it does not contain, even if scientifically valid. This does not override the figures rule below — graph equations still stay in latin x/y.`;
 

@@ -124,10 +124,6 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
 
 const f1 = (v: number) => Math.round(v * 10) / 10;
 const P = (x: number, y: number): Pt => ({ x: f1(x), y: f1(y) });
-const digits = (v: string | number, lang: 'ar' | 'en') => {
-  const s = String(v);
-  return lang === 'ar' ? s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!).replace(/\./g, '٫') : s;
-};
 const text = (at: Pt, s: string, tone: Tone = 'ink', size = 14, bold = false): Prim => ({ t: 'text', at, s, tone, anchor: 'middle', size, ...(bold ? { bold } : {}) });
 const poly = (pts: Pt[], tone: Tone, fill?: Tone, closed = true): Prim =>
   ({ t: 'path', d: pts.map((p, i) => `${i ? 'L' : 'M'} ${f1(p.x)} ${f1(p.y)}`).join(' ') + (closed ? ' Z' : ''), tone, ...(fill ? { fill } : {}) });
@@ -182,7 +178,7 @@ function clock(f: ClockFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   for (let i = 0; i < 60; i++) prims.push(line(polar(c, r - (i % 5 === 0 ? 8 : 4), i * 6), polar(c, r, i * 6), i % 5 === 0 ? 'ink' : 'muted'));
   for (let h = 1; h <= 12; h++) {
     const at = polar(c, r - 22, h * 30);
-    prims.push(text(P(at.x, at.y + 5), digits(h, lang), 'ink', Math.max(10, Math.min(16, r / 7)), true));
+    prims.push(text(P(at.x, at.y + 5), String(h), 'ink', Math.max(10, Math.min(16, r / 7)), true));
   }
   if (!f.blank) {
     prims.push(line(c, polar(c, r * 0.48, f.hour * 30 + f.minute / 2), 'accent'));
@@ -194,16 +190,16 @@ function clock(f: ClockFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
 }
 
 const COIN_LABEL: Record<number, { ar: [string, string]; en: [string, string] }> = {
-  1: { ar: ['١', 'قرش'], en: ['1', 'qirsh'] },
-  5: { ar: ['٥', 'قروش'], en: ['5', 'qirsh'] },
-  10: { ar: ['١٠', 'قروش'], en: ['10', 'qirsh'] },
-  25: { ar: ['٢٥', 'قرشًا'], en: ['25', 'qirsh'] },
-  50: { ar: ['٥٠', 'قرشًا'], en: ['50', 'qirsh'] },
-  100: { ar: ['١', 'دينار'], en: ['1', 'dinar'] },
-  500: { ar: ['٥', 'دنانير'], en: ['5', 'dinars'] },
-  1000: { ar: ['١٠', 'دنانير'], en: ['10', 'dinars'] },
-  2000: { ar: ['٢٠', 'دينارًا'], en: ['20', 'dinars'] },
-  5000: { ar: ['٥٠', 'دينارًا'], en: ['50', 'dinars'] },
+  1: { ar: ['1', 'قرش'], en: ['1', 'qirsh'] },
+  5: { ar: ['5', 'قروش'], en: ['5', 'qirsh'] },
+  10: { ar: ['10', 'قروش'], en: ['10', 'qirsh'] },
+  25: { ar: ['25', 'قرشًا'], en: ['25', 'qirsh'] },
+  50: { ar: ['50', 'قرشًا'], en: ['50', 'qirsh'] },
+  100: { ar: ['1', 'دينار'], en: ['1', 'dinar'] },
+  500: { ar: ['5', 'دنانير'], en: ['5', 'dinars'] },
+  1000: { ar: ['10', 'دنانير'], en: ['10', 'dinars'] },
+  2000: { ar: ['20', 'دينارًا'], en: ['20', 'dinars'] },
+  5000: { ar: ['50', 'دينارًا'], en: ['50', 'dinars'] },
 };
 
 /** `n` equal cells, `per` to a row, centred in the box. */
@@ -281,7 +277,7 @@ function row(f: ShapesFigure | SolidsFigure, box: Box, lang: 'ar' | 'en'): Prim[
     const u = s * 0.34;
     if (f.kind === 'shapes') prims.push(flat(f.items[i]!, at, u));
     else prims.push(...solid(f.items[i]!, at, u));
-    if (f.numbered) prims.push(text(P(c.x, c.y + s * 0.44), digits(i + 1, lang), 'ink', 14, true));
+    if (f.numbered) prims.push(text(P(c.x, c.y + s * 0.44), String(i + 1), 'ink', 14, true));
   });
   return prims;
 }
@@ -325,7 +321,7 @@ function venn(f: VennFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     const rows = Math.ceil(values.length / per);
     values.forEach((v, i) => {
       const inRow = Math.min(per, values.length - Math.floor(i / per) * per);
-      prims.push(text(P(x + ((i % per) - (inRow - 1) / 2) * 24, y + (Math.floor(i / per) - (rows - 1) / 2) * 18 + 5), digits(v, lang)));
+      prims.push(text(P(x + ((i % per) - (inRow - 1) / 2) * 24, y + (Math.floor(i / per) - (rows - 1) / 2) * 18 + 5), String(v)));
     });
   };
   fill(f.a, ax + dir * r * 0.4, cy);
@@ -351,7 +347,7 @@ function table(f: TableFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
       if (v === null) return;
       // Column 0 is the first read: on the right in Arabic.
       const col = lang === 'ar' ? cols - 1 - j : j;
-      prims.push(text(P(x0 + (col + 0.5) * cw, y0 + (i + 0.5) * rh + 5), typeof v === 'number' ? digits(v, lang) : v, 'ink', Math.min(14, rh * 0.55), i === 0));
+      prims.push(text(P(x0 + (col + 0.5) * cw, y0 + (i + 0.5) * rh + 5), typeof v === 'number' ? String(v) : v, 'ink', Math.min(14, rh * 0.55), i === 0));
     });
   });
   return prims;
@@ -372,9 +368,9 @@ function plane(f: PlaneFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   for (let y = y0; y <= y1; y++) prims.push(line(q([x0, y]), q([x1, y]), 'muted', true));
   prims.push(line(q([x0, ay]), q([x1, ay])), line(q([ax, y0]), q([ax, y1])));
   const every = x1 - x0 > 12 || y1 - y0 > 12 ? 2 : 1;
-  for (let x = x0; x <= x1; x++) if (x !== ax && x % every === 0) prims.push(text(P(q([x, ay]).x, q([x, ay]).y + 13), digits(x, lang), 'ink', 10));
-  for (let y = y0; y <= y1; y++) if (y !== ay && y % every === 0) prims.push(text(P(q([ax, y]).x - 10, q([ax, y]).y + 4), digits(y, lang), 'ink', 10));
-  prims.push(text(P(q([x1, ay]).x + 8, q([x1, ay]).y - 5), lang === 'ar' ? 'س' : 'x'), text(P(q([ax, y1]).x + 9, q([ax, y1]).y), lang === 'ar' ? 'ص' : 'y'));
+  for (let x = x0; x <= x1; x++) if (x !== ax && x % every === 0) prims.push(text(P(q([x, ay]).x, q([x, ay]).y + 13), String(x), 'ink', 10));
+  for (let y = y0; y <= y1; y++) if (y !== ay && y % every === 0) prims.push(text(P(q([ax, y]).x - 10, q([ax, y]).y + 4), String(y), 'ink', 10));
+  prims.push(text(P(q([x1, ay]).x + 8, q([x1, ay]).y - 5), 'x'), text(P(q([ax, y1]).x + 9, q([ax, y1]).y), 'y'));
   for (const s of f.shapes ?? []) {
     const pts = s.points.map(q);
     const edges = pts.slice(1).map((p, i) => [pts[i]!, p] as const);

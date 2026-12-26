@@ -48,6 +48,34 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewBookMathBody',
   },
   {
+    id: 'quick-check-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuickCheckTitle',
+    bodyKey: 'whatsNewQuickCheckBody',
+    route: '/ai-tools/classroom/builder?activityType=quick-check',
+    toolId: 'quick-check',
+  },
+  {
+    id: 'grade-10-book-questions',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookQuestionsTitle',
+    bodyKey: 'whatsNewBookQuestionsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'maths-written-as-the-book',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewBookNotationTitle',
+    bodyKey: 'whatsNewBookNotationBody',
+    route: '/curriculum/math',
+  },
+  {
     id: 'exam-close-collects',
     // The day it merges — re-date it if the merge is another day.
     date: '2026-12-25',
