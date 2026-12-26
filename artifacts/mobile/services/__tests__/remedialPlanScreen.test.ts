@@ -39,6 +39,16 @@ describe('remedial plan screen', () => {
     assert.match(screen, /disabled=\{busy\}/);
     assert.match(screen, /const busy = warm\.busyId !== null/);
   });
+  it('the share row is labelled honestly: text, not a link', () => {
+    for (const k of ['remedialPlanShareText', 'remedialPlanShareTextSub']) {
+      assert.match(ar, new RegExp(`\\b${k}:`)); assert.match(en, new RegExp(`\\b${k}:`));
+      assert.match(screen, new RegExp(`t\\('${k}'\\)`));
+    }
+    assert.ok(!/exportShare/.test(screen));
+  });
+  it('a stale warm-up error cannot sit under a newly tapped card', () => {
+    assert.match(screen, /if \(!buildGapWarmupRequest\(objectiveId, language\)\) \{ setWarmFor\(null\); return; \}/);
+  });
   it('the results screen opens the plan only when there is a weak objective', () => {
     assert.match(results, /evaluations\/\[id\]\/plan/);
     assert.match(results, /remedialPlanButton/);

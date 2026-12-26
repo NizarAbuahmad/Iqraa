@@ -3506,6 +3506,8 @@ export const en = {
   remedialPlanNames: 'Students under the line',
   remedialPlanReteach: 'What to reteach',
   remedialPlanPrint: 'Print the plan',
+  remedialPlanShareText: 'Share as text',
+  remedialPlanShareTextSub: 'Sends the plan as text you can paste or edit',
   classAverageLabel: 'Class average',
   levelDistributionLabel: 'Level distribution',
   gradedCountLabel: (n: number, total: number) => `${n} of ${total} students marked`,

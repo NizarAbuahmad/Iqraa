@@ -26,6 +26,7 @@ import { buildPlanDocx, buildPlanHTML, copyToClipboard, exportAsPDF, exportBuilt
 import { exportFilename } from '@/services/exportFilename';
 import { shareToastKey } from '@/services/shareText';
 import { readableOn } from '@/services/readableColor';
+import { buildGapWarmupRequest } from '@/services/lessonPrep';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { BackButton } from '@/components/ui/BackButton';
@@ -67,7 +68,12 @@ export default function RemedialPlanScreen() {
   const warm = useGapWarmup(language, t('generationFailed'));
   // The objective whose warm-up was last started, so a failure sits under its own card.
   const [warmFor, setWarmFor] = useState<string | null>(null);
-  const startWarmup = (objectiveId: string) => { setWarmFor(objectiveId); void warm.start(objectiveId); };
+  const startWarmup = (objectiveId: string) => {
+    // No lesson to build on: start() would return silently, leaving an older error to show under this card.
+    if (!buildGapWarmupRequest(objectiveId, language)) { setWarmFor(null); return; }
+    setWarmFor(objectiveId);
+    void warm.start(objectiveId);
+  };
 
   const model = useMemo(() => (data
     ? buildPlanModel({
@@ -114,7 +120,7 @@ export default function RemedialPlanScreen() {
   };
   const exportLabels = {
     title: t('exportTitle'),
-    shareLabel: t('exportShare'), shareSub: t('exportShareSub'),
+    shareLabel: t('remedialPlanShareText'), shareSub: t('remedialPlanShareTextSub'),
     copyLabel: t('exportCopy'), copySub: t('exportCopySub'),
     pdfLabel: t('exportPDF'), pdfSub: t('exportPDFSub'),
     wordLabel: t('exportWord'), wordSub: t('exportWordSub'),

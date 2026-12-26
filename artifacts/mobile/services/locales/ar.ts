@@ -3651,6 +3651,8 @@ export const ar = {
   remedialPlanNames: 'الطلبة دون الخط',
   remedialPlanReteach: 'ماذا أعيد تدريسه',
   remedialPlanPrint: 'طباعة الخطة',
+  remedialPlanShareText: 'مشاركة كنص',
+  remedialPlanShareTextSub: 'يُرسل نص الخطة كما هي لتلصقه أو تعدّله',
   classAverageLabel: 'المتوسط العام',
   levelDistributionLabel: 'توزيع المستويات',
   gradedCountLabel: (n: number, total: number) => `قُيِّم ${n} من ${arCountStudents(total)}`,
