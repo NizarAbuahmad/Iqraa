@@ -65,7 +65,9 @@ Checked 2026-10-22:
   `users.ai_budget_usd`, optionally ending after `ai_budget_until`; deploys do not reset it; two of the owner's
   accounts have $20 since 2026-11-20); `STUDENT_ACCOUNTS=true`; `MASTERY_GATE=true`. **These caps are the app's own
   tracking, not money:** the OpenAI account must hold the credit. On 2026-11-20 its balance ran out and every live
-  call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
+  call failed while the app showed sample content (see «OpenAI credit ran out» in the log). Since the
+  2026-11-27 review fixes, a provider account error and spend at 80%/100% of `AI_BUDGET_USD` push and email
+  every `system_admin` (deduplicated across instances); no real alert has been sent yet.
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:
   [`docs/deploying.md`](./docs/deploying.md), «Rotating a secret».
 - **Mobile:** `app.json` version `1.7.0` (bumped 2026-12-06 for `@react-native-firebase/analytics`'s native
@@ -178,7 +180,7 @@ Checked 2026-10-22:
   «Parent approval for email students — server (PR A)».
 - **A student can sign up with an email and no teacher's code (PR #1226, merged 2026-10-24) — the
   legal wording still needs a person to read it.** The privacy policy §5 and terms §1
-  (`constants/legal.ts`, since `LEGAL_VERSION` 2026-10-23; 2026-10-31.d now) say a student may join with an email after
+  (`constants/legal.ts`, since `LEGAL_VERSION` 2026-10-23; 2026-12-16 now) say a student may join with an email after
   confirming they are an adult or have a guardian's agreement. They were drafted, not reviewed by
   a lawyer, and nothing in the repo records a review since. Merging deploys, and from then new
   sign-ups record that version; existing accounts are not asked again (there is no re-acceptance
@@ -219,6 +221,9 @@ Checked 2026-10-22:
   and what is not (reworded 2026-12-16, in a draft PR until the owner has read it). Entries: «Uploaded photos
   lose their location metadata before they are stored» and «WebP and HEIC uploads lose their metadata
   too» in the log.
+  The app also re-encodes JPEG/HEIC photos before upload (PR #1580, «Eight fixes from the
+  2026-11-27 app review» in the log), except `pickTeachingImages` and the `image/*` option of
+  `pickTeachingDocuments` (`services/documents/pick.ts`), which the server strip still covers.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
   CU, scale to zero on: about $10 a month expected, about $39 at most (estimates; read Neon's
   Usage page weekly for a month). Check `pooled` on `GET /api/healthz/pool` (admin key) once this
@@ -277,6 +282,8 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
+- 2026-12-21 — «غلق الدرس» is a card in Create → Tools
+- 2026-11-27 — Grade 8 grammar (Semester 1) in the English corner — built, shown to nobody yet
 - 2026-11-01 — «جديد» on a new tool's card, from its «ما الجديد» entry
 - 2026-11-01 — «ما الجديد»: existing users are told about new features, once, in the app
 - 2026-11-01 — Grammar sheets stop mentioning pictures in the grades that have none
@@ -304,11 +311,10 @@ The 30 newest dated entries, titles only; the text of each is in the [log](./doc
 - 2026-10-24 — English audio: voice register fixed, clips trimmed and levelled, and an audit that needs no keys
 - 2026-10-24 — Tests for the code-only account routes
 - 2026-10-24 — Printed grammar forms fit the page, sign-off no longer covers rows, and True or false says right or wrong without pictures
-- 2026-10-24 — Grade 10 grammar (Semester 1) in the English corner — built, shown to nobody yet
 
 ## Finding older detail, and recording new work
 
-- The log has 422 sections. Anything cited elsewhere as
+- The log has 423 sections. Anything cited elsewhere as
   «see STATUS.md «X»» means the entry titled X in [`docs/status-log.md`](./docs/status-log.md).
 - **A PR adds its write-up to the top of the log** and edits **this page only when a line above
   stops being true** (a flag flips, a service moves, an open item closes). Re-verify a line

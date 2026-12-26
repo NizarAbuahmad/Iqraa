@@ -68,6 +68,8 @@ import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAc
 import { toastLift } from '@/services/dockedBar';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { GeneratorLayout, useIsDesktopGenerator } from '@/components/generator/GeneratorLayout';
+import { MethodHandoffCard } from '@/components/generator/MethodHandoffCard';
+import { methodHandoff, METHOD_GOALS, SESSION_MINUTES, type MethodGoal } from '@/services/teachingMethods';
 import { PaperPreview } from '@/components/generator/PaperPreview';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
@@ -117,6 +119,8 @@ export default function LessonPlanScreen() {
   const params = useLocalSearchParams<{
     topic?: string; savedId?: string;
     gradeIdx?: string; subjectIdx?: string; durationIdx?: string; styleIdx?: string; styleBlend?: string; objectives?: string;
+    // From the teaching-methods advisor: the method chosen and the goal / length it was picked for.
+    method?: string; mGoal?: string; mMin?: string;
     adaptations?: string;
     priorTopicsNotes?: string;
    includePriorReview?: string;
@@ -458,6 +462,10 @@ export default function LessonPlanScreen() {
       // text typed before the switch to a wide scope is not saved with the plan.
       priorTopicsNotes: wideFrozen ? '' : priorTopicsNotes,
       includePriorReview: includePriorReview ? '1' : '0',
+      // The lesson it was grounded on, so the save is filed under it and not under
+      // whatever its title grounds to (`withLessonId` keeps an id it is given).
+      // A wide plan has no single lesson and gets none.
+      ...(!wideFrozen && scope.lesson ? { lessonId: scope.lesson.id } : {}),
       // From the frozen scope, not the live picker (a teacher can move it after generating).
       // `distribution` is written by the shared helper and ignored by this tool.
       ...scopeFormState(wideFrozen, 'balanced'),
@@ -672,8 +680,20 @@ export default function LessonPlanScreen() {
     />
   );
 
+  // Arrived from «اقترح طريقة تدريس»: say which method, and offer its other picks (hidden once the preset is changed).
+  const methodCard = methodHandoff(params, { tool: 'lesson-plan', style: STYLE_IDS[styleIdx]!, blended: !!blend });
+  const methodBase: Record<string, string> = {};
+  for (const k of ['lessonId', 'topic', 'gradeIdx', 'subjectIdx'] as const) {
+    const v = params[k];
+    if (typeof v === 'string' && v) methodBase[k] = v;
+  }
+  const methodAdvisor = (METHOD_GOALS as readonly string[]).includes(params.mGoal ?? '') && (SESSION_MINUTES as readonly number[]).includes(Number(params.mMin))
+    ? { goal: params.mGoal as MethodGoal, minutes: Number(params.mMin) }
+    : undefined;
+
   const form = (
     <>
+      {methodCard ? <MethodHandoffCard handoff={methodCard} accent={ACCENT} base={methodBase} advisor={methodAdvisor} tool="lesson-plan" /> : null}
       <LessonCard
         gradeLabel={gradeNames[gradeIdx]!}
         subjectLabel={subjectNames[subjectIdx]!}

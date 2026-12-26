@@ -95,10 +95,10 @@ export default {
     // Not filmed: the report button sits under the paper, which the frames above keep out of view. Says so, once, on a clean
     // frame of the form (not the paper's lines).
     { caption: `لم يُصوَّر هنا: «${t('reportArtifactBtn')}». اقرَأ الخطوة 4 أدناه.`, hold: 3200, run: async (rec) => {
-      // A little lower than the header, so this step's image is not a copy of step 1.
-      await rec.page.mouse.move(195, 400);
-      await rec.page.mouse.wheel(0, 300);
-      await rec.wait(800);
+      // A little lower than the header, so this step's image is not a copy of step 1. The bottom dock (its top is at about
+      // 772) must fall in the gap between two cards, or it cuts a line of the paper's text in half: the worksheet card ends
+      // at about 765 and the next card starts at about 778 when the card's centre is at 740.
+      await placeAt(rec, rec.page.getByText(/^ورقة عمل صفية/).first(), 740);
       await park(rec);
       await rec.show();
     } },

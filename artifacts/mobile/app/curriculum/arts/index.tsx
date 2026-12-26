@@ -19,6 +19,8 @@ import { getLessonById } from '@/services/knowledgeBase';
 import { lessonStars } from '@/services/music/progress';
 import { CornerFrame } from '@/components/corners/CornerFrame';
 import { CornerGrid } from '@/components/corners/CornerGrid';
+import { ArtRoom } from '@/components/art/ArtRoom';
+import { RoomSwitch, type ArtsRoom } from '@/components/art/RoomSwitch';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
 import { TYPE } from '@/constants/theme';
@@ -73,7 +75,7 @@ function LessonRow({ lesson, earned, possible }: { lesson: MusicLesson; earned: 
   );
 }
 
-export default function MusicRoomScreen() {
+function MusicHub({ switcher }: { switcher: React.ReactNode }) {
   const colors = useColors();
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
@@ -93,6 +95,7 @@ export default function MusicRoomScreen() {
 
   return (
     <CornerFrame title={t('musicTitle')} subtitle={t('musicIntro')}>
+      {switcher}
       <View style={[styles.chips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         {GRADE_IDS.map(id => (
           <Chip key={id} label={gradeName(id)} on={gradeId === id} onPress={() => setPicked(id)} />
@@ -117,3 +120,10 @@ const styles = StyleSheet.create({
   row: { flexGrow: 1, alignItems: 'center', gap: 12, padding: 12 },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** The arts corner's front door: a switch between its two rooms, music (the original hub) and art. */
+export default function ArtsCornerScreen() {
+  const [room, setRoom] = useState<ArtsRoom>('music');
+  const switcher = <RoomSwitch room={room} onChange={setRoom} />;
+  return room === 'art' ? <ArtRoom switcher={switcher} /> : <MusicHub switcher={switcher} />;
+}

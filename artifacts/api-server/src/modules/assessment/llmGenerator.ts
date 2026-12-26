@@ -328,8 +328,10 @@ export function buildGenerationPrompt(req: LlmGenerationRequest): {
     `You write exam questions for the Jordanian national curriculum${gradeClause(req.gradeId)}.`,
     arabic
       ? "Every question you write is in Modern Standard Arabic, as a Jordanian teacher would phrase it "
-        + "for their own class. Use Arabic mathematical notation and Arabic-Indic digits where a teacher "
-        + "would — in the text a student reads. The \"check\" field described below is never shown to a "
+        + "for their own class. Write every mathematical expression exactly as the Jordanian textbook "
+        + "prints it: Latin variables (x, y, a, b, c, n) and Western digits (0-9), never the Arabic letters "
+        + "س ص أ ب ج and never Arabic-Indic digits. Option labels may be Arabic, the maths inside them may not. "
+        + "Surrounding prose stays Arabic. The \"check\" field described below is never shown to a "
         + "student: it is read by a computer algebra system, and it is always Latin."
       : "Write in clear English.",
     "",
@@ -495,8 +497,8 @@ export function buildGenerationPrompt(req: LlmGenerationRequest): {
         "verifier reads in the same object:",
         '{"type":"short_answer","objectiveId":"<one of the ids above>","competencyKey":"application",'
           + '"marks":3,"skill":"اشتقاق كثيرة حدود",'
-          + '"body":{"prompt":"أوجد مشتقة الاقتران ق(س) = س³ − ٤س"},'
-          + '"expectedAnswer":{"modelAnswer":"المشتقة هي ٣س² − ٤","keyConcepts":["المشتقة","كثيرة الحدود"]},'
+          + '"body":{"prompt":"أوجد مشتقة الاقتران f(x) = x^3 - 4x"},'
+          + '"expectedAnswer":{"modelAnswer":"المشتقة هي 3x^2 - 4","keyConcepts":["المشتقة","كثيرة الحدود"]},'
           + '"rubric":{"criteria":[{"label":"صحة الاشتقاق","marks":3}]},'
           + '"check":{"topic":"derivative_polynomial","question":"x^3 - 4x","answer":"3x^2 - 4"}}',
       ]

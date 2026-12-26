@@ -54,6 +54,13 @@ export const CONCEPTS = {
   /** The public games hub. */
   games: { icon: 'game-controller-outline', color: '#15803D', glyph: 'games' },
   classroom: { icon: 'grid-outline', color: '#3F6212' },
+  /**
+   * «غلق الدرس»: the classroom builder opened on its exit-ticket activity. Muted sage: the first pick, plum
+   * #702459, sat 6.7 from teaching-strategies #4C1D3D on the dark card once that arrived, and stone was the
+   * document shelf's own colour. ΔE2000 at least 15.4 from every concept on both cards, 12.3 from every shelf
+   * and lesson-flow colour of its own, outside the amber hues.
+   */
+  'exit-ticket': { icon: 'ticket-outline', color: '#405040' },
   /** The board tool and a saved board (`MATERIAL_CONCEPT.board`): slate, the neutral. */
   whiteboard: { icon: 'easel-outline', color: '#475569' },
   'parent-msg': { icon: 'mail-outline', color: '#A21CAF' },
