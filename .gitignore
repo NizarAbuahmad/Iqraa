@@ -146,3 +146,6 @@ artifacts/mobile/pregen-review*.json
 
 # local agent scratch (review pages, plans)
 .superpowers/
+
+# real-model figure reads (scripts/sample-figure-papers.ts)
+.figure-samples/
