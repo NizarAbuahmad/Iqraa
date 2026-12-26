@@ -374,16 +374,18 @@ describe('visibleActivityCards — the hero card is dropped only while the hero 
 describe('the builder opens on the lesson its route carries', () => {
   const LESSON = 'kbl-math-s2-nccd-u5_l3'; // Grade 10 maths, «تركيب الاقترانات»
 
-  it('the exit-ticket card hands the builder the lesson and its activity', async () => {
-    const { toolLaunchParams } = await import('../toolLaunch.ts');
-    const { ALL_TOOLS } = await import('../toolCatalog.ts');
-    const tool = ALL_TOOLS.find(t => t.id === 'exit-ticket')!;
-    const lessonParams = { topic: 'تركيب الاقترانات', gradeIdx: '0', subjectIdx: '0', lessonId: LESSON };
-    const params = toolLaunchParams({ routeParams: tool.routeParams, forClass: null, lessonParams, pickParams: {} });
-    assert.equal(params.activityType, 'exit-ticket');
-    assert.equal(params.lessonId, LESSON);
-    assert.equal(params.topic, 'تركيب الاقترانات');
-  });
+  for (const id of ['exit-ticket', 'quick-check']) {
+    it(`the ${id} card hands the builder the lesson and its activity`, async () => {
+      const { toolLaunchParams } = await import('../toolLaunch.ts');
+      const { ALL_TOOLS } = await import('../toolCatalog.ts');
+      const tool = ALL_TOOLS.find(t => t.id === id)!;
+      const lessonParams = { topic: 'تركيب الاقترانات', gradeIdx: '0', subjectIdx: '0', lessonId: LESSON };
+      const params = toolLaunchParams({ routeParams: tool.routeParams, forClass: null, lessonParams, pickParams: {} });
+      assert.equal(params.activityType, id);
+      assert.equal(params.lessonId, LESSON);
+      assert.equal(params.topic, 'تركيب الاقترانات');
+    });
+  }
 
   it('those params resolve to the lesson\'s own grade, subject and title', async () => {
     const { scopeFromParams, topicForScope } = await import('../lessonPrep.ts');

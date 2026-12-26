@@ -40,6 +40,16 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'quick-check-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuickCheckTitle',
+    bodyKey: 'whatsNewQuickCheckBody',
+    route: '/ai-tools/classroom/builder?activityType=quick-check',
+    toolId: 'quick-check',
+  },
+  {
     id: 'grade-10-book-questions',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-26',
