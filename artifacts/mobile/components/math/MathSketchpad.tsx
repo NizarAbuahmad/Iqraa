@@ -20,7 +20,6 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import type { TranslationKey } from '@/services/i18n';
-import { toArabicDigits } from '@/services/labFormat';
 import { forceLtr, formatCalcNumber } from '@/services/mathCalc';
 import {
   MAX_POINTS,
@@ -73,10 +72,9 @@ function fmt(n: number, lang: Lang, dp = 2): string {
   return formatCalcNumber(Number(n.toFixed(dp)), lang).text;
 }
 
-/** The equation as the book writes it: س and ص in Arabic, with Arabic-Indic digits. */
-function equationFor(m: Extract<Measure, { kind: 'circle' }>, lang: Lang): string {
-  const latin = circleEquationText(m.a, m.b, m.r2);
-  return lang === 'ar' ? toArabicDigits(latin.replace(/x/g, 'س').replace(/y/g, 'ص')) : latin;
+/** The equation as the book writes it: x and y, in both languages. */
+function equationFor(m: Extract<Measure, { kind: 'circle' }>): string {
+  return circleEquationText(m.a, m.b, m.r2);
 }
 
 // ---------------------------------------------------------------------------
@@ -295,7 +293,7 @@ export function MathSketchpad() {
 
   const scene = history.present;
   const measures = useMemo(() => measure(scene), [scene]);
-  const n = (i: number) => (lang === 'ar' ? toArabicDigits(String(i)) : String(i));
+  const n = (i: number) => String(i);
 
   // -- view ----------------------------------------------------------------
   const onLayout = (e: LayoutChangeEvent) => {
@@ -464,7 +462,7 @@ export function MathSketchpad() {
           {valueRow(t('mathSketchCircumference'), fmt(m.circumference, lang))}
           {valueRow(t('mathSketchArea'), fmt(m.area, lang))}
           {heading(t('mathSketchEquation'))}
-          <Text style={[styles.equation, { color: colors.foreground, textAlign: align }]}>{forceLtr(equationFor(m, lang))}</Text>
+          <Text style={[styles.equation, { color: colors.foreground, textAlign: align }]}>{forceLtr(equationFor(m))}</Text>
         </View>
       );
     }

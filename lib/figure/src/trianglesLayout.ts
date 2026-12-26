@@ -107,7 +107,7 @@ function drawTriangle(t: TriangleSpec, cell: Box, ox: number, fig: TrianglesFigu
     }
 
     const text = m?.given !== undefined ? mathText(`${m.given}°`, lang)
-      : m?.unknown !== undefined ? (m.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : lang === 'ar' ? m.unknown.replace(/^x$/, 'س') : m.unknown)
+      : m?.unknown !== undefined ? (m.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : m.unknown)
         : null;
     // The vertex letter sits outside the corner, straight away from the opposite side.
     const out = { x: -bis.x, y: -bis.y };

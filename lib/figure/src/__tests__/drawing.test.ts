@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { arcSpan, figureAltText, figureSvg, layoutAngles, mathText, resolveFigure, type AnglesFigure, type Drawing } from '../index.ts';
+import { rangeText } from '../drawing.ts';
 import { distToLines } from '../geometry.ts';
 
 const mk = (f: object) => resolveFigure(f) as AnglesFigure;
@@ -60,15 +61,15 @@ describe('layoutAngles', () => {
 
   it('prints a given with its degree sign, digits Arabic in Arabic, and the unknown as a bare letter', () => {
     const ar = texts(layoutAngles(STRAIGHT, { w: 480, h: 320 }, 'ar')).map(t => t.s);
-    assert.ok(ar.some(s => s.includes('٥٠°')), ar.join('|'));
-    assert.ok(ar.includes('س'), ar.join('|'));
+    assert.ok(ar.some(s => s.includes('50°')), ar.join('|'));
+    assert.ok(ar.includes('x'), ar.join('|'));
     const en = texts(layoutAngles(STRAIGHT, { w: 480, h: 320 }, 'en')).map(t => t.s);
     assert.ok(en.includes('50°') && en.includes('x'), en.join('|'));
   });
 
-  it('prints an expression as (3x+5)° — x becomes س in Arabic, nothing is evaluated', () => {
+  it('prints an expression as (3x+5)° — x and its digits stay as the book writes them, nothing is evaluated', () => {
     const ar = texts(layoutAngles(EXPR, { w: 480, h: 320 }, 'ar')).map(t => t.s.replace(/[\u2066\u2067\u2069]/g, ''));
-    assert.ok(ar.includes('(٣س+٥)°'), ar.join('|'));
+    assert.ok(ar.includes('(3x+5)°'), ar.join('|'));
     const en = texts(layoutAngles(EXPR, { w: 480, h: 320 }, 'en')).map(t => t.s);
     assert.ok(en.includes('(3x+5)°'), en.join('|'));
   });
@@ -88,11 +89,13 @@ describe('layoutAngles', () => {
     }
   });
 
-  it('mathText isolates digit-only Arabic left-to-right, an expression with س right-to-left, and leaves English alone', () => {
+  it('writes digits 0-9 in Arabic too, isolating a run so bidi keeps its order', () => {
     assert.equal(mathText('50°', 'en'), '50°');
-    assert.equal(mathText('50°', 'ar'), '\u2066٥٠°\u2069');
-    assert.equal(mathText('(3x+5)°', 'ar'), '\u2067(٣س+٥)°\u2069');
-    assert.equal(mathText('(x+115)°', 'ar'), '\u2067(س+١١٥)°\u2069');
+    assert.equal(mathText('50°', 'ar'), '\u206650°\u2069');
+    assert.equal(mathText('8 سم', 'ar'), '\u20678 سم\u2069');
+    assert.equal(mathText('(3x+5)°', 'ar'), '\u2066(3x+5)°\u2069');
+    assert.equal(rangeText(30, 39, 'ar'), '\u206630–39\u2069');
+    assert.equal(rangeText(30, 39, 'en'), '30–39');
   });
 });
 
@@ -120,7 +123,7 @@ describe('figureAltText for angles', () => {
   });
   it('reads an expression and a right angle', () => {
     assert.match(figureAltText(EXPR, 'en'), /\(3x\+5\)°/);
-    assert.match(figureAltText(EXPR, 'ar'), /\(3س\+5\)/);
+    assert.match(figureAltText(EXPR, 'ar'), /\(3x\+5\)/);
     assert.match(figureAltText(RIGHT, 'en'), /right angle/);
     assert.match(figureAltText(RIGHT, 'ar'), /قائمة/);
   });

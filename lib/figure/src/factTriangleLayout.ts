@@ -6,7 +6,7 @@
  * outline with NO text, and the operation's sign sits between the two bottom corners, above the base line (the line runs
  * through both boxes and would strike the sign out). The ANSWER side (`side === 'answer'`, the teacher's key only) writes the
  * hidden corner's number into its outline; nothing else changes. Numbers are never mirrored (the SVG is left to right in Arabic too);
- * only the digits are Arabic-Indic (`mathText`).
+ * digits are 0-9 (`mathText`).
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';

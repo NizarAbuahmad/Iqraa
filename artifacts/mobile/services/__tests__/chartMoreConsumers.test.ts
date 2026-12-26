@@ -188,13 +188,14 @@ const rawTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.m
 const svgTexts = (html: string): string[] => rawTexts(html).map(t => t.replace(BIDI, ''));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
-const toArabicDigits = (n: number | string) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
+/** Figures print digits 0-9 in Arabic too. */
+const figureDigits = (n: number | string) => String(n);
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 const latinNumbersIn = (s: string): string[] => numbersIn(s).map(toLatin);
 const sortedNums = (xs: number[]): string[] => xs.map(String).sort();
 /** A drawing's alt text and its aria-label are in the paper's digits: Arabic-Indic in Arabic, Latin in English, never both. */
 function assertDigitScript(text: string, isAr: boolean, where: string): void {
-  if (isAr) assert.ok(!/[0-9]/.test(text), `${where}: a Latin digit in the Arabic alt text: ${text}`);
+  if (isAr) assert.ok(!/[٠-٩]/.test(text), `${where}: an Arabic-Indic digit in the Arabic alt text: ${text}`);
   else assert.ok(!/[٠-٩]/.test(text), `${where}: an Arabic-Indic digit in the English alt text: ${text}`);
 }
 
@@ -203,10 +204,10 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
   const texts = svgTexts(html);
   const raws = rawTexts(html);
   const all = texts.join(' ');
-  const digitsOf = (n: number) => (isAr ? toArabicDigits(n) : String(n));
+  const digitsOf = (n: number) => (isAr ? figureDigits(n) : String(n));
   // The root is drawn left to right, so `text-anchor` and the scale read the same inside an Arabic page.
   assert.match(drawings(html)[0]!, /^<div class="q-visual">\s*<svg [^>]*direction="ltr"/, `${where}: the svg root carries direction="ltr"`);
-  if (isAr) assert.ok(!/[0-9]/.test(all), `${where}: no Latin digit in the Arabic svg text: ${all}`);
+  if (isAr) assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the Arabic svg text: ${all}`);
   else assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the English svg text: ${all}`);
   // EXACTLY the scale / axis / class labels / shares: any other number (a value on a point or bar, a mark, an unknown's value) fails.
   assertNumbersPrinted(raw, all, drawings(html)[0]!, where);
@@ -258,14 +259,14 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
       assert.deepEqual(texts.filter(t => !/^[0-9٠-٩]+$/.test(t) && !labels.includes(t)), [], `${where}: a histogram prints nothing but the scale and the class labels`);
       if (raw.width > 1) {
         // In Arabic the label is ONE text node inside a left-to-right override (U+202D … U+202C): isolating the digits would
-        // lay «٣٠–٣٩» out as «٣٩–٣٠». An override is safe only because the run holds digits and the dash and no letter.
+        // lay «٣٠–٣٩» out as «٣٩–٣٠». With digits 0-9 a left-to-right isolate keeps the order.
         for (const [lo, hi] of classBounds(raw)) {
-          const w = isAr ? `\u202D${toArabicDigits(lo)}–${toArabicDigits(hi)}\u202C` : `${lo}–${hi}`;
+          const w = isAr ? `\u2066${lo}–${hi}\u2069` : `${lo}–${hi}`;
           assert.equal(raws.filter(t => t === w).length, 1, `${where}: the class «${lo}–${hi}» is written as one node: ${JSON.stringify(raws)}`);
         }
         for (const t of raws.filter(t => t.includes('–'))) {
           assert.ok(!/[ء-ي]/.test(t), `${where}: no Arabic letter inside the override: ${t}`);
-          assert.equal(/\u202D/.test(t), isAr, `${where}: the override is for Arabic only`);
+          assert.equal(/\u2066/.test(t), isAr, `${where}: the isolate is for Arabic only`);
         }
       }
       break;
@@ -350,7 +351,7 @@ describe('a histogram\'s class labels agree with the question\'s options written
         const html = questionVisualHTML(fig, isAr);
         const texts = svgTexts(html);
         for (const o of options) {
-          assert.ok(texts.includes(isAr ? toArabicDigits(o) : o), `the option «${o}» is a label of the drawing: ${texts.join(' | ')}`);
+          assert.ok(texts.includes(isAr ? figureDigits(o) : o), `the option «${o}» is a label of the drawing: ${texts.join(' | ')}`);
           // The label's own digits, converted back, are the option and nothing else.
           const own = texts.find(t => toLatin(t) === o)!;
           assert.equal(toLatin(own), o);

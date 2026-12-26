@@ -92,9 +92,9 @@ export const FORMAT_CSS = `
     .fmt-swatch { display: inline-block; flex-shrink: 0; }
     .fmt-key, .answer-row.ak-graph { break-inside: avoid; page-break-inside: avoid; }`;
 
-function fmtNum(n: number, isAr: boolean): string {
-  const s = String(n).replace('-', '−');
-  return isAr ? toArabicDigits(s) : s;
+function fmtNum(n: number): string {
+  // Graph ticks: 0-9 as the book's graphs print them.
+  return String(n).replace('-', '−');
 }
 
 function validWindow(w: Win): Win {
@@ -186,19 +186,19 @@ export function gridSvg(
   };
   for (let x = x0; x <= x1; x++) {
     if (x === 0 || x % stepX !== 0) continue;
-    label(f.px(x), Math.min(axisY + 11, bottom + 12), 'middle', fmtNum(x, isAr));
+    label(f.px(x), Math.min(axisY + 11, bottom + 12), 'middle', fmtNum(x));
   }
   for (let y = y0; y <= y1; y++) {
     if (y === 0 || y % stepY !== 0) continue;
-    label(Math.max(axisX - 4, left - 3), f.py(y) + 3, 'end', fmtNum(y, isAr));
+    label(Math.max(axisX - 4, left - 3), f.py(y) + 3, 'end', fmtNum(y));
   }
   // The origin only exists when 0 is inside both ranges; otherwise the axes sit
   // on the window's edge and a «٠» there would label a point that is not 0.
   if (win.xMin <= 0 && win.xMax >= 0 && win.yMin <= 0 && win.yMax >= 0) {
-    label(axisX - 4, axisY + 11, 'end', fmtNum(0, isAr));
+    label(axisX - 4, axisY + 11, 'end', fmtNum(0));
   }
-  label(right + 3, axisY + 3, 'start', isAr ? 'س' : 'x');
-  label(axisX + 5, top - 2, 'start', isAr ? 'ص' : 'y');
+  label(right + 3, axisY + 3, 'start', 'x');
+  label(axisX + 5, top - 2, 'start', 'y');
 
   const svg = `<svg class="fmt-grid" xmlns="http://www.w3.org/2000/svg" width="${f.width}" height="${f.height}" viewBox="0 0 ${f.width} ${f.height}">${parts.join('')}</svg>`;
   return `<div class="fmt-grid-wrap" dir="ltr" style="width:${f.width}px">${svg}${labels.join('')}</div>`;
