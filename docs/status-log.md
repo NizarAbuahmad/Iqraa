@@ -46,7 +46,8 @@ The job's `timeout-minutes` goes from 20 to 30 as well, for headroom. Its name i
 **Verified:** the full mobile suite before and after: 11,317 tests, 11,307 pass, 10 skipped,
 0 fail, both times; each of the 600 files also passes run on its own; `pnpm run typecheck`.
 A fourth test worker (`--test-concurrency=4`) saved 8 s, so concurrency stays at Node's default.
-**Not verified:** the CI timings, which come from this PR's own run. **Not done:** no test is
+On CI (this PR's first run) the mobile step took 4 min 51 s instead of 12 min 36 s and the
+whole job 10 min 51 s. **Not done:** no test is
 skipped and the glob is unchanged; the job is not split, so branch protection needs no edit.
 `mathLessonKinds.test.ts` (~87 s, not search-bound) is now the longest file after
 `materialLessonId`.
