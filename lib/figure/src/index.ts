@@ -26,3 +26,4 @@ export * from './alt.ts';
 export * from './svg.ts';
 export * from './slide.ts';
 export * from './answerView.ts';
+export * from './graphIntersection.ts';

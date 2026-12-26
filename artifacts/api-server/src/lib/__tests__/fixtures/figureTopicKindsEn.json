@@ -194,6 +194,18 @@
  "8|The Pythagorean Theorem": [
   "shape"
  ],
+ "8|Slope of a Line": [
+  "function-graph"
+ ],
+ "8|Equation of a Line in Slope-Intercept Form": [
+  "function-graph"
+ ],
+ "8|Equation of a Line in Point-Slope Form": [
+  "function-graph"
+ ],
+ "8|Parallel and Perpendicular Lines": [
+  "function-graph"
+ ],
  "8|Congruent Triangles (SSS, SAS, HL)": [
   "shape",
   "triangles"
@@ -205,6 +217,9 @@
  "8|Isosceles and Equilateral Triangles": [
   "shape",
   "triangles"
+ ],
+ "8|Solving a System of Two Linear Equations by Graphing": [
+  "function-graph"
  ],
  "8|Similar Triangles": [
   "shape"
