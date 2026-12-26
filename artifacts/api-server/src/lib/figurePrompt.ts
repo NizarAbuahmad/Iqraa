@@ -45,7 +45,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "triangles" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
+export type FigureKind = "angles" | "shape" | "triangles" | "function-graph" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -63,6 +63,9 @@ type FigureBody = {
 const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
 // The Jordanian books say «متطابق الضلعين» for isosceles and «متطابق الأضلاع» for equilateral; «حساب المثلثات» (trigonometry) is not a triangle drawing.
 const TRIANGLES_TOPIC = /تطابق المثلثات|المثلثات المتطابق|مجموع زوايا المثلث|زوايا المثلث|congruent triangles|isosceles|equilateral triangle|angles? (?:of|in) a triangle|triangle angle sum/i;
+// The Grade 8 lessons about lines on the coordinate plane: solving a system by GRAPHING (not by substitution or elimination), slope, the two
+// line-equation forms, and parallel / perpendicular lines. Tested against the real titles (`figureTopicKinds.test.ts`), folded of harakat.
+const GRAPH_TOPIC = /نظام.*معادلتين.*بيانيا|ميل المستقيم|معادلة المستقيم بصيغة|المستقيمات المتوازية والمتعامدة|system of two linear equations by graphing|slope of a line|equation of a line in|parallel and perpendicular lines/i;
 const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
 // Lessons whose title carries a shape word that is not a drawable shape: the square OF A NUMBER and the square root (not a square), and
 // volumes and prisms (a solid, which the shape kind cannot draw). They are tested against the real Grade 1-10 titles (`figureTopicKinds.test.ts`).
@@ -121,6 +124,7 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
   if (SHAPE_TOPIC.test(topic) && !NOT_SHAPE_TOPIC.test(topic)) kinds.push("shape");
   if (TRIANGLES_TOPIC.test(topic)) kinds.push("triangles");
+  if (GRAPH_TOPIC.test(topic)) kinds.push("function-graph");
   const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
   if (isFirstGrade(grade) || isSecondGrade(grade)) {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
@@ -181,6 +185,7 @@ function clausesByKindAr(kinds: readonly FigureKind[], topic: unknown): string {
     (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
     (kinds.includes("triangles") ? `\n${trianglesFormatAr()}` : "") +
+    (kinds.includes("function-graph") ? `\n${graphFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
@@ -193,6 +198,7 @@ function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
     (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
     (kinds.includes("triangles") ? `\n${trianglesFormatEn()}` : "") +
+    (kinds.includes("function-graph") ? `\n${graphFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
@@ -341,6 +347,35 @@ export const TRIANGLES_EXAMPLES = [
   '{"kind":"triangles","triangles":[{"vertices":["A","B","C"],"sides":{"ab":{"ticks":1},"ca":{"ticks":1}},"angles":{"a":{"unknown":"x"},"b":{"given":65},"c":{"arcs":1}}}]}',
   '{"kind":"triangles","unit":"cm","triangles":[{"vertices":["A","B","C"],"sides":{"ab":{"ticks":1,"given":5},"bc":{"ticks":2},"ca":{"ticks":3,"given":4}}},{"vertices":["D","E","F"],"sides":{"ab":{"ticks":1,"given":5},"bc":{"ticks":2},"ca":{"ticks":3}}}]}',
 ];
+
+/** A system of two lines (the intersection is the answer, so it is never marked) and one line with a given point. */
+export const GRAPH_EXAMPLES = [
+  '{"kind":"function-graph","functions":[{"expr":"x - 1","label":"f"},{"expr":"-2*x + 5","label":"g"}],"x":[-2,6]}',
+  '{"kind":"function-graph","functions":[{"expr":"0.5*x + 2","label":"f"}],"x":[-4,4],"y":[-3,6],"points":[{"at":0,"label":"A","on":0}]}',
+];
+
+// The "function-graph" bullet is the one the exam prompt already states (second line of `figureFormatEn/Ar`), so the two cannot drift.
+export function graphFormatEn(): string {
+  return [
+    'A question about lines on the coordinate plane (graphing a line, a slope, the equation of a line, parallel or perpendicular lines, solving a system of two linear equations by graphing) may carry ONE drawing of its lines, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    figureFormatEn().split("\n")[1]!,
+    'Write each equation in the question itself, in Latin x and y (y = 2x + 1), because the student works from the equation and the drawing only shows it. "expr" is that same line solved for y, written with * for multiplication ("-2*x + 5"). A vertical line (x = 3) cannot be drawn, so do not draw one. Choose "x" (and "y") so every line, and for a system the point where the lines meet, falls inside the window.',
+    'The drawing is shown to the student and must not give the answer away: never mark the point where the lines meet, an intercept or any value the question asks for. "points" may carry only a point the question gives. Your answer key must agree with the drawing.',
+    "Examples:",
+    ...GRAPH_EXAMPLES,
+  ].join("\n");
+}
+
+export function graphFormatAr(): string {
+  return [
+    'يجوز أن يحمل السؤال عن المستقيمات في المستوى الإحداثي (تمثيل مستقيم، الميل، معادلة المستقيم، المستقيمان المتوازيان أو المتعامدان، حلّ نظام من معادلتين خطيتين بيانيًّا) رسمًا واحدًا لمستقيماته في الحقل "visual" على ذلك السؤال (لا داخل نصه، ولا يسمّي شكلًا من الكتاب). الرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    figureFormatAr().split("\n")[1]!,
+    'اكتب كل معادلة في نص السؤال نفسه بالحرفين اللاتينيين x و y (y = 2x + 1)، فالطالب يعمل من المعادلة ولا يفعل الرسم سوى أن يُريه إياها. و"expr" هو المستقيم نفسه محلولًا بدلالة y ومكتوبًا بالرمز * للضرب ("-2*x + 5"). المستقيم الرأسي (x = 3) لا يُرسم فلا ترسمه. اختر "x" (و"y") بحيث يقع كل مستقيم داخل النافذة، وفي النظام تقع فيها نقطة تقاطع المستقيمين.',
+    'يُعرض الرسم على الطالب ويجب ألّا يكشف الإجابة: لا تعلّم نقطة التقاطع ولا مقطعًا ولا أي قيمة يطلبها السؤال، و"points" لا تحمل إلا نقطة يعطيها السؤال. ويجب أن يتفق مفتاح الإجابة مع الرسم.',
+    "أمثلة:",
+    ...GRAPH_EXAMPLES,
+  ].join("\n");
+}
 
 export function trianglesFormatEn(): string {
   return [

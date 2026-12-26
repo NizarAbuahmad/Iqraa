@@ -28,7 +28,7 @@
  */
 
 import { stemFrame } from "@workspace/math-practice";
-import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
+import { figureAnswerAgrees, figureLeaksAnswer, graphMarksIntersection, resolveFigure } from "@workspace/figure";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
 export type GenerationKind =
@@ -639,6 +639,8 @@ function gatedVisual(q: unknown, answer: unknown, allowed: boolean, chartModes?:
   // A chart of a mode the topic's lesson does not draw is dropped (a Grade 5 line-graph paper whose model returns a pie): the clause told the
   // model only the modes of its lesson (`chartModesFor`). Without a list every mode the gate knows is kept, as before.
   if (figure.kind === "chart" && chartModes !== undefined && !chartModes.includes(figure.mode)) return rest;
+  // A graph that prints the point where its lines meet answers a «solve the system by graphing» question on the page.
+  if (graphMarksIntersection(figure)) return rest;
   // A JSON-number key (`40`) is judged like its string; anything else (words, absent) cannot be judged.
   const key = typeof answer === "number" && Number.isFinite(answer) ? String(answer) : answer;
   if (typeof key === "string" && (!figureAnswerAgrees(figure, key) || figureLeaksAnswer(figure, key))) return rest;

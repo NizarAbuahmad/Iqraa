@@ -29,6 +29,36 @@ suites, curriculum `verify` and math-verifier 153/153 pass; mobile
 
 **Not checked.** Android and iOS, dark mode. No «ما الجديد» entry: a display fix, not a feature.
 
+## Question figures, slice 5 — the coordinate plane for the Grade 8 lessons about lines — 2026-12-26
+
+**Why.** An auditor's review of the live app (2026-12-20) found a Grade 8 quiz on «حلّ نظام من معادلتين خطّيّتين بيانيًّا» with no
+plane and no lines: the book asks the student to draw each line and read where they meet, and the generated question gave nothing to
+look at. The figure library already drew a `function-graph`, and the exam generator already offered it, but worksheets and quizzes
+never did: `figureKindsFor` had no kind for these lessons.
+
+**What.** Behind `QUESTION_FIGURES_LIVE`, five Grade 8 lessons take the `function-graph` drawing: «حلّ نظام من معادلتين خطّيّتين بيانيًّا»,
+«ميل المستقيم», the two line-equation forms and «المستقيمات المتوازية والمتعامدة» (and their English titles). The clause (`graphFormatAr/En`,
+`GRAPH_EXAMPLES` in `figurePrompt.ts`) reuses the exam prompt's own `function-graph` bullet, tells the model to write every equation in the
+stem in Latin x and y, to draw only lines it can solve for y, and never to mark the intersection, an intercept or any asked value.
+`graphMarksIntersection` (`lib/figure/src/graphIntersection.ts`) enforces the last rule on the server: `gatedVisual` drops a graph that
+prints a labelled point where two of its own lines meet. A drawing is dropped, never the question. The app already draws a function graph
+(`FigureView`), so no mobile code changed.
+
+**Not drawn on purpose.** Substitution and elimination lessons, the Grade 10 line-and-parabola system and the GeoGebra labs.
+
+**Verified.** `graphFigurePrompt.test.ts` (examples pass the gate unchanged; which titles match, vowelled or plain, Arabic and English;
+the clause in the worksheet and quiz prompts only with the flag on; a marked intersection is dropped, a given point is kept),
+`graphIntersection.test.ts`, and the two full-curriculum fixtures (`figureTopicKinds*.json`), where exactly five Arabic and five English
+titles gained the kind and nothing else changed. `lib/figure` 2036/2036.
+
+**Not verified.** A real model's output for these lessons (the checklist in `docs/question-figures-live-checklist.md` still has to be run
+for them), the flag's state in production, and the drawing on a device or in an export.
+
+**Known limits.** The key shows no figure: the intersection is written in words, as for every other non-chart kind (`answerView.ts`).
+A line the model writes with a typo in `expr` drops the whole drawing. **No «ما الجديد» entry**, on purpose: it would promise teachers a
+drawing the real-model read has not confirmed (the trap the 2026-12-17 entry describes); add it once that read is done.
+
+
 ## Eight fixes from the 2026-11-27 app review — 2026-12-25
 
 A read-only review of the whole app on 2026-11-27 (five parallel reviews: teacher tools, classroom and assessment,
