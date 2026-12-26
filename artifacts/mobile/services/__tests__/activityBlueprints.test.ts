@@ -187,6 +187,15 @@ describe('each format carries the structure that defines it', () => {
     assert.match(proof, /الإجابات:/, 'the teacher gets the check keys');
   });
 
+  // A draw mixes question kinds; with too few items no card found a same-kind
+  // check and the teacher got no keys in about half the runs.
+  it('peer-teaching: the draw yields check keys every time, not by luck', async () => {
+    for (let i = 0; i < 25; i++) {
+      const a = await aiService.generateActivity({ ...req, activityType: 'peer-teaching' } as AIRequest);
+      assert.match(a.steps[4]!.description, /الإجابات:/, `run ${i}`);
+    }
+  });
+
   it('peer-teaching with no item bank teaches lesson concepts and checks by teach-back', async () => {
     const a = await aiService.generateActivity({
       ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic', activityType: 'peer-teaching',

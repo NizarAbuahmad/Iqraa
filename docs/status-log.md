@@ -10,6 +10,19 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Quiz, worksheet and homework difficulty levels (2026-12-26)
+
+Audit of the offline generators: every maths and chemistry lesson, quiz and worksheet, at easy, medium and hard.
+
+- 44 maths generators ignored `diff`, so easy and hard were the same paper; each level now asks its own kinds (`levelsDiffer.test.ts`). The Grade 5 and 6 fraction and decimal drills differ too.
+- Offline homework ignored the picker; the worksheet word problem was always medium. Both follow the level now.
+- Chemistry: 13 recall items relabelled from hard, 12 new hard items, three flawed options or stems fixed.
+- Maths bank: options where only the right answer carried a label, and six difficulty labels.
+- Live quiz prompt: easy and hard no longer get the rule asking for a spread of cognitive demand. Only easy and hard quiz pool keys move (`QUIZ_LEVEL_CLAUSE_VERSION`).
+- Offline peer teaching draws eight items and pairs same-kind ones: with one kind set per level, a draw of four often left the teacher with no check keys.
+
+**Not done / not verified:** live model output was not generated or read; new questions were not compared with the book pages; 68 Grade 10 bank items still show Arabic options on English papers; the Grade 10 GeoGebra systems lab has only 8 bank items, so it stays short and the same at every level.
+
 ## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
 
 **What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on

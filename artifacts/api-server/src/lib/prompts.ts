@@ -695,6 +695,29 @@ const QUIZ_VARIETY_RULE_EN = `Vary the questions (a real school exam, not a list
 - Cover different parts of the lesson; never ask the same idea twice in two wordings.
 - Content and terminology come from the textbook; the question text never refers to "the lesson", "the paragraph" or "the video".`;
 
+/**
+ * The variety rule's first line asks for a spread of cognitive demand, which is
+ * the opposite of what an easy or a hard quiz was picked for. Those two keep the
+ * variety inside their level; medium and mixed keep the spread.
+ */
+function quizVarietyRule(rule: string, b: any, levelLine: Record<"easy" | "hard", string>): string {
+  const key = difficultyKey(b);
+  if (key !== "easy" && key !== "hard") return rule;
+  const lines = rule.split("\n");
+  lines[1] = levelLine[key];
+  return lines.join("\n");
+}
+
+const QUIZ_LEVEL_LINE_AR = {
+  easy: "- أسئلة الاختبار كلها بالمستوى السهل: استرجاع وفهم وتطبيق مباشر بخطوة واحدة، ولا تضع سؤال تحليل.",
+  hard: "- أسئلة الاختبار كلها بالمستوى الصعب: تطبيق متعدد الخطوات وتحليل ومقارنة، ولا تضع سؤال استرجاع مباشر.",
+};
+
+const QUIZ_LEVEL_LINE_EN = {
+  easy: "- Every question is at the easy level: recall, comprehension and one-step application; include no analysis item.",
+  hard: "- Every question is at the hard level: multi-step application, analysis and comparison; include no direct recall item.",
+};
+
 export function quizPromptAr(b: any): string {
   const n = b.numQuestions ?? 10;
   const marks = b.totalMarks ?? 20;
@@ -710,7 +733,7 @@ ${quizDifficultyClauseAr(b)}
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_AR[t]}`).join("\n")}
 العلامات: مجموع "points" لكل الأسئلة يساوي ${marks} بالضبط؛ أسئلة الاختيار وصح/خطأ وأكمل علامة أو علامتان للسؤال، والأسئلة المفتوحة أكثر.
 
-${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
+${quizVarietyRule(QUIZ_VARIETY_RULE_AR, b, QUIZ_LEVEL_LINE_AR)}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
@@ -746,7 +769,7 @@ The JSON shape of each type:
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_EN[t]}`).join("\n")}
 Marks: the "points" of all questions sum to exactly ${marks}; choice, true/false and fill-blank items carry one or two marks each, open questions more.
 
-${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
+${quizVarietyRule(QUIZ_VARIETY_RULE_EN, b, QUIZ_LEVEL_LINE_EN)}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 Return JSON in this exact shape:
 {
