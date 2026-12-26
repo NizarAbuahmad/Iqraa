@@ -2920,6 +2920,7 @@ router.get("/evaluations/:id/remedial-plan", async (req: AuthenticatedRequest, r
       .select({
         studentId: attempts.studentId,
         displayName: students.displayName,
+        archived: students.archivedAt,
         objectiveScores: attemptResults.objectiveScores,
         isProvisional: attemptResults.isProvisional,
       })
@@ -2928,9 +2929,12 @@ router.get("/evaluations/:id/remedial-plan", async (req: AuthenticatedRequest, r
       .innerJoin(students, eq(students.id, attempts.studentId))
       .where(eq(attempts.evaluationId, evaluation.id));
 
+    // Archived students are NOT filtered here: their papers stay in the class percent (as on the gaps panel); the plan only
+    // declines to name them.
     const papers = rows.map(r => ({
       studentId: r.studentId,
       displayName: r.displayName,
+      archived: r.archived != null,
       isProvisional: r.isProvisional === true,
       objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
     }));

@@ -11,8 +11,8 @@ function o(objectiveId: string, earned: number, total: number): ObjectiveScore {
   return { objectiveId, earned, total, percent: total > 0 ? (earned / total) * 100 : 0,
     questionCount: 1, marksLost: total - earned, bloomsRank: 2 };
 }
-const paper = (studentId: string, name: string, scores: ObjectiveScore[], isProvisional = false): PlanPaper =>
-  ({ studentId, displayName: name, isProvisional, objectiveScores: scores });
+const paper = (studentId: string, name: string, scores: ObjectiveScore[], isProvisional = false, archived = false): PlanPaper =>
+  ({ studentId, displayName: name, isProvisional, archived, objectiveScores: scores });
 const info = (id: string) => ({ title: `T ${id}`, titleAr: `هدف ${id}`, lessonId: id === "oX" ? null : `kbl-${id}`, lessonTitleAr: `درس ${id}` });
 
 describe("buildRemedialPlan", () => {
@@ -84,5 +84,20 @@ describe("buildRemedialPlan", () => {
     const a = plan.objectives.find(x => x.objectiveId === "oA")!;
     assert.equal(a.studentCount, 1);
     assert.equal(a.studentsBelowGap, 1);
+  });
+
+  it("an archived student's score stays in the class numbers but the student is never named", () => {
+    const plan = buildRemedialPlan([
+      paper("s1", "أحمد", [o("oA", 0, 10)]),
+      paper("s2", "ليلى", [o("oA", 2, 10)], false, true),
+      paper("s3", "عمر", [o("oA", 9, 10)]),
+    ], info);
+    const a = plan.objectives[0]!;
+    assert.equal(plan.paperCount, 3);
+    assert.equal(a.classPercent, 36.67); // 11/30, rounded by aggregateClass; the archived paper still counts, as on the gaps panel
+    assert.equal(a.studentsBelowGap, 2);
+    assert.equal(a.studentCount, 3);
+    assert.deepEqual(a.students.map(s => s.studentId), ["s1"]); // 2 below the line, 1 named
+    assert.ok(!JSON.stringify(plan).includes("ليلى"));
   });
 });

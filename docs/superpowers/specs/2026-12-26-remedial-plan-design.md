@@ -58,7 +58,7 @@ same cap as `ClassGaps`) — one card:
 2. **Who** — the names of the students under the line on that objective **in this exam**, weakest first, each with their
    percent. (The support groups on the class page span all the class's papers; the plan describes this test.)
 3. **Reteach** — two or three short lines: the objective's rule-based recommendation text (`recommend.ts`), plus, when the
-   exam has 8 or more finished papers, up to two wrong-answer lines from the tally («اختار معظمهم … والصحيح …») built by
+   exam has 8 or more finished papers, up to two wrong-answer lines from the tally («أكثر إجابة خاطئة اختيارًا: «…» في: …», or «أخطأ معظمهم في: …» when no wrong choice stands out) built by
    the same helper the worksheet uses. Under 8 papers there are no pattern lines and the card says nothing about patterns.
 4. **Two buttons now:**
    - **ورقة علاجية** — `remedialWorksheetParams(objectiveId, remedialFactsFor(…), lang)` for **that** objective, falling back to
@@ -157,6 +157,14 @@ change; no env var; no flag (teacher-only screen behind an exam with marked pape
    screen does.
 5. **Objective facts for the new route** come from `getObjectiveById` (lesson id and title) and `objectiveTitles` (titles,
    including readiness-check `prior:` ids, which have no lesson and therefore no worksheet or warm-up button).
+6. **Archived students are not named, but still counted (final review).** The route selects `students.archivedAt` and does
+   NOT filter in SQL: an archived student's paper stays in the class percent and in «n من N دون الخط», so the plan agrees
+   with the gaps panel. `students[]` skips them, so «n of N» may exceed the names listed by the archived students under the
+   line. Known limit: a student "removed from the class but not archived" cannot be told apart for an exam shared by link
+   (no class), so such a student is still named.
+7. **The pattern line does not state the correct answer.** `RemedialItem` carries a stem and the wrong choice only, no key,
+   so the line reads «أكثر إجابة خاطئة اختيارًا: «…» في: …» and never «والصحيح …». It says "most common", not "most": the
+   tally flags a pattern at 3+ students and 25%, which is not a majority.
 
 ## PR 2 (not part of this plan's first PR)
 

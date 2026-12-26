@@ -21,6 +21,11 @@ describe("GET /evaluations/:id/remedial-plan", () => {
   it("fetches the names from the roster, never from the request", () => {
     assert.match(block, /students\.displayName/);
   });
+  it("selects archivedAt but never filters archived students out in SQL (the class percent must match the gaps panel)", () => {
+    assert.match(block, /archived: students\.archivedAt/);
+    assert.match(block, /archived: r\.archived != null/);
+    assert.ok(!/isNull\(students\.archivedAt\)/.test(block));
+  });
   it("returns the evaluation id with the plan and logs failures", () => {
     assert.match(block, /evaluationId: evaluation\.id/);
     assert.match(block, /logger\.error/);

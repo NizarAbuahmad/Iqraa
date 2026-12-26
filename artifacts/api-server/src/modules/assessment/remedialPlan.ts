@@ -19,6 +19,11 @@ export interface PlanPaper {
   studentId: string;
   displayName: string;
   isProvisional: boolean;
+  /**
+   * The roster row is archived. The paper still counts in the class numbers (so the percent keeps agreeing with the gaps
+   * panel, which does not filter by roster state), but the student is never NAMED on the plan.
+   */
+  archived: boolean;
   objectiveScores: ObjectiveScore[];
 }
 
@@ -74,7 +79,10 @@ export function buildRemedialPlan(
     .map(o => {
       const info = describe(o.objectiveId);
       const students: PlanStudent[] = [];
+      // `studentsBelowGap` (from `aggregateClass`) counts every finished paper, archived students included, so «n of N» may
+      // exceed the names listed by exactly the archived students under the line.
       for (const p of finished) {
+        if (p.archived) continue;
         const mine = p.objectiveScores.find(s => s.objectiveId === o.objectiveId);
         if (mine && mine.percent < STUDENT_GAP_PERCENT) {
           students.push({ studentId: p.studentId, displayName: p.displayName, percent: round2(mine.percent) });
