@@ -418,6 +418,17 @@ function check(id: string, item: ConcreteItem): string {
       return 'dot';
     }
     case 'g10_scatter_lab': {
+      if (p.includes('استعمل معادلته')) {
+        const [[x1, y1], [x2, y2]] = pts(p) as [[number, number], [number, number]];
+        const x = Number(p.match(/x = (\d+)/)![1]);
+        close(Number(a), y1 + ((y2 - y1) / (x2 - x1)) * (x - x1), where);
+        return 'predict from two points';
+      }
+      if (p.includes('الفرق بين القيمة الحقيقية')) {
+        const m = p.match(/y = (\d+)x \+ (\d+)، .+x = (\d+) هي (\d+)/)!;
+        close(Number(a), Math.abs(Number(m[4]) - (Number(m[1]) * Number(m[3]) + Number(m[2]))), where);
+        return 'gap';
+      }
       if (p.includes('ما ميله')) {
         const [[x1, y1], [x2, y2]] = pts(p) as [[number, number], [number, number]];
         assert.equal(sn(a), (y2 - y1) / (x2 - x1), where);
@@ -498,7 +509,7 @@ const KINDS: Record<string, string[]> = {
   g10_vectors: ['components', 'direction', 'endpoint', 'magnitude', 'magnitude from points', 'velocity'],
   g10_vector_ops: ['add', 'chain', 'combination', 'journey', 'parallel', 'subtract'],
   g10_dot: ['angle', 'dot', 'from angle', 'perpendicular', 'work'],
-  g10_scatter_lab: ['correlation', 'predict x', 'predict y', 'slope'],
+  g10_scatter_lab: ['correlation', 'gap', 'predict from two points', 'predict x', 'predict y', 'slope'],
   g10_exclusive: ['cards', 'complement', 'intersection', 'neither', 'only', 'union', 'union exclusive'],
   g10_independent: ['conditional', 'conditional die', 'independent', 'two dice', 'with replacement', 'without replacement'],
 };

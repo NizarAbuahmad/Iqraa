@@ -27,6 +27,19 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Quiz, worksheet and homework difficulty levels (2026-12-26)
+
+Audit of the offline generators: every maths and chemistry lesson, quiz and worksheet, at easy, medium and hard.
+
+- 44 maths generators ignored `diff`, so easy and hard were the same paper; each level now asks its own kinds (`levelsDiffer.test.ts`). The Grade 5 and 6 fraction and decimal drills differ too.
+- Offline homework ignored the picker; the worksheet word problem was always medium. Both follow the level now.
+- Chemistry: 13 recall items relabelled from hard, 12 new hard items, three flawed options or stems fixed.
+- Maths bank: options where only the right answer carried a label, and six difficulty labels.
+- Live quiz prompt: easy and hard no longer get the rule asking for a spread of cognitive demand. Only easy and hard quiz pool keys move (`QUIZ_LEVEL_CLAUSE_VERSION`).
+- Offline peer teaching draws eight items and pairs same-kind ones: with one kind set per level, a draw of four often left the teacher with no check keys.
+
+**Not done / not verified:** live model output was not generated or read; new questions were not compared with the book pages; 68 Grade 10 bank items still show Arabic options on English papers; the Grade 10 GeoGebra systems lab has only 8 bank items, so it stays short and the same at every level.
+
 ## CI's required job had outgrown its 20-minute limit — 2026-12-26
 
 `typecheck + tests` (the check `main` requires) ran 17–20 minutes on 2026-12-26, and

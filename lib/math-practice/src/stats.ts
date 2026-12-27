@@ -13,7 +13,7 @@
  * Three-way answers (certain / possible / impossible; mean / median / mode)
  * have two wrong options, yes / no one, the rest three.
  */
-import { gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { kindFor, gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { CHART_FIGURE_P, chartFigureDraft, readDataChartFamilies } from './chartFigure.ts';
 import { chartMoreDraft, readDataMoreFamilies } from './chartFigureMore.ts';
 import { classChartDraft, groupedClassFamilies, OGIVE_FAMILIES } from './chartFigureClasses.ts';
@@ -655,10 +655,36 @@ const SURVEY_QUESTIONS: Array<[string, boolean]> = [
   ['كم عدد إخوتك؟', true], ['كم ساعة تنام في الليلة؟', true], ['كم كتابًا قرأت هذا الشهر؟', true], ['كم عمرك بالسنوات؟', true],
   ['ما لونك المفضل؟', false], ['ما رياضتك المفضلة؟', false], ['كيف تأتي إلى المدرسة؟', false], ['ما مادتك الدراسية المفضلة؟', false],
 ];
-const collectData = T('collect_data_g6', /^جمع البيانات$/, [6, 6], ({ rng }) => {
+const collectData = T('collect_data_g6', /^جمع البيانات$/, [6, 6], ({ rng, diff }) => {
   // 0 categorical / numerical, 1 discrete / continuous, 2 the population or the sample, 3 a size,
-  // 4 the sample that represents the school, 5 the questionnaire question that collects a given type
-  const kind = pick(rng, [0, 1, 2, 3, 4, 5]);
+  // 4 the sample that represents the school, 5 the questionnaire question that collects a given type,
+  // 6 one datum sorted into one of three types, 7 the one true statement about a survey
+  const kind = kindFor(rng, diff, { easy: [0, 2, 3], medium: [1, 5, 6], hard: [4, 6, 7] });
+  if (kind === 6) {
+    const groups = [['بيانات نوعية', CATEGORICAL], ['بيانات عددية منفصلة', DISCRETE], ['بيانات عددية متصلة', CONTINUOUS]] as const;
+    const [ans, list] = pick(rng, groups);
+    const [item, itemEn] = pick(rng, list);
+    return {
+      eq: `sort ${item}`, answer: ans,
+      wrongs: [...groups.filter(g => g[0] !== ans).map(g => g[0]), 'ليست بيانات'],
+      ar: `إلى أيّ نوع من البيانات ينتمي «${item}»؟`,
+      en: `What type of data is «${itemEn}»?`,
+    };
+  }
+  if (kind === 7) {
+    const P = 100 * int(rng, 3, 9), s = 5 * int(rng, 4, 16);
+    const students = (n: number) => `${n} ${tamyiz(n, 'طلاب', 'طالبًا', 'طالب')}`;
+    const truth = pick(rng, [
+      `المجتمع هو طلبة المدرسة جميعهم، وعددهم ${P}`,
+      `العينة هي الطلبة الذين سُئلوا، وعددهم ${s}`,
+    ]);
+    return {
+      eq: `true ${P} ${s} ${truth}`, answer: truth,
+      wrongs: [`المجتمع هو الطلبة الذين سُئلوا، وعددهم ${s}`, `العينة هي طلبة المدرسة جميعهم، وعددهم ${P}`, `حجم العينة ${P - s}`],
+      ar: `أراد مدير مدرسة فيها ${students(P)} معرفة الرياضة المفضلة لديهم، فسأل ${students(s)} منهم اختارهم عشوائيًا. أيّ العبارات الآتية صحيحة؟`,
+      en: `A head teacher of a school with ${P} students asks ${s} of them, chosen at random, their favourite sport. Which statement is true?`,
+    };
+  }
   if (kind === 4) {
     const P = 100 * int(rng, 4, 9), s = 10 * int(rng, 4, 8);
     const fair = `${s} ${tamyiz(s, 'طلاب', 'طالبًا', 'طالب')} يُختارون عشوائيًا من صفوف المدرسة جميعها`;
@@ -898,12 +924,35 @@ const CORR = ['ارتباط طردي (موجب)', 'ارتباط عكسي (سال
  * from the points, use the line of best fit to estimate y or x, and find its
  * slope from two points on it. It used to ask the correlation only.
  */
-const scatter = T('scatter', /^اشكال الانتشار$/, [10, 10], ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const scatter = T('scatter', /^اشكال الانتشار$/, [10, 10], ({ rng, diff }) => {
+  // easy: the kind of correlation, estimate y; medium: estimate x, the slope; hard: two points to a
+  // prediction, and how far a real value is from its estimate
+  const k = kindFor(rng, diff, { easy: [0, 1], medium: [2, 3], hard: [4, 5] });
+  if (k === 4) {
+    const m = pick(rng, [2, 3, 4, -1, -2, -3]), d = int(rng, 2, 5);
+    const x1 = int(rng, 1, 5), y1 = m > 0 ? int(rng, 2, 12) : int(rng, 45, 60);
+    const x2 = x1 + d, y2 = y1 + m * d, x3 = x2 + int(rng, 2, 5), y3 = y1 + m * (x3 - x1);
+    return {
+      eq: `predict ${x1}, ${y1}, ${x2}, ${y2}, ${x3}`, answer: String(y3),
+      wrongs: countOpts(y3, [y2 + m, m * x3, y2 + (y2 - y1), y3 + m]),
+      ar: `يمرّ المستقيم الأفضل مطابقة لشكل انتشار بالنقطتين (${x1}, ${y1}) و (${x2}, ${y2}). استعمل معادلته لتقدير y عندما x = ${x3}.`,
+      en: `The line of best fit for a scatter plot passes through (${x1}, ${y1}) and (${x2}, ${y2}). Use its equation to estimate y when x = ${x3}.`,
+    };
+  }
+  if (k === 5) {
+    const m = pick(rng, [2, 3, 4, 5]), b = int(rng, 3, 12), x = int(rng, 3, 12), gap = int(rng, 2, 9);
+    const real = m * x + b + (rng() < 0.5 ? gap : -gap);
+    return {
+      eq: `gap ${m}, ${b}, ${x}, ${real}`, answer: String(gap),
+      wrongs: countOpts(gap, [m * x + b, real - m * x, gap + b, real - b]),
+      ar: `معادلة المستقيم الأفضل مطابقة لشكل انتشار هي y = ${m}x + ${b}، والقيمة الحقيقية لـ y عندما x = ${x} هي ${real}. ما الفرق بين القيمة الحقيقية والقيمة التقديرية؟`,
+      en: `The line of best fit for a scatter plot is y = ${m}x + ${b}, and the real value of y at x = ${x} is ${real}. How far is the real value from the estimate?`,
+    };
+  }
   if (k === 1 || k === 2) {
     const m = pick(rng, [2, 3, 4, 5, -2, -3]), b = m > 0 ? int(rng, 1, 12) : int(rng, 40, 60);
     const x = int(rng, 2, 12), y = m * x + b;
-    if (y <= 0) return scatter.make({ rng, diff: 'easy', grade: 10 });
+    if (y <= 0) return scatter.make({ rng, diff, grade: 10 });
     const line = `y = ${signed(m)}x + ${b}`;
     if (k === 1) return { eq: `${m}, ${b}, x=${x}`, answer: String(y), wrongs: countOpts(y, [m * x, x + b, m + x + b, y + m]), ar: `معادلة المستقيم الأفضل مطابقة لشكل انتشار هي ${line}. ما القيمة التقديرية لـ y عندما x = ${x}؟`, en: `The line of best fit for a scatter plot is ${line}. Estimate y when x = ${x}.` };
     return { eq: `${m}, ${b}, y=${y}`, answer: String(x), wrongs: countOpts(x, [Math.abs(y - b), y + b, Math.round(y / Math.abs(m)), x + 1]), ar: `معادلة المستقيم الأفضل مطابقة لشكل انتشار هي ${line}. ما القيمة التقديرية لـ x عندما y = ${y}؟`, en: `The line of best fit for a scatter plot is ${line}. Estimate x when y = ${y}.` };
