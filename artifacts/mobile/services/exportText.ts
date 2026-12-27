@@ -137,7 +137,7 @@ export function formatWorksheetText(
     if (workingProvenance(ws).unreviewedKeyLines > 0) lines.push(`⚠ ${keyWorkingNote(isAr)}`);
     ws.answerKey.forEach(item => {
       lines.push(`${item.num}. ${item.answer}`);
-      item.solution?.forEach((step, i) => lines.push(`   ${i + 1}) ${step}`));
+      item.solution?.forEach((step, i) => lines.push(item.fromBook ? `   ${step}` : `   ${i + 1}) ${step}`));
     });
   }
 

@@ -357,12 +357,14 @@ export function isMathContext(
  * الحدود», «مقاييس التشتت» — returns null and is refused, instead of being
  * handed «algebra».
  */
+// Grade 10 semester 1 only, anchored: every book has a unit 1, and a bare «u1_l1»
+// served Grade 10 systems to Grade 3 place value and to Arabic listening.
 const FAMILY_BY_ID: Array<[RegExp, MathFamily]> = [
-  [/u1_l4/i, 'exp_eq'],
-  [/u1_lab/i, 'system_graph'],
-  [/u1_l1/i, 'linear_quad'],
-  [/u1_l2/i, 'quad_system'],
-  [/u1_l3/i, 'simplify_exp'],
+  [/^kbl-math-s1-nccd-u1_l4$/, 'exp_eq'],
+  [/^kbl-math-s1-nccd-u1_lab$/, 'system_graph'],
+  [/^kbl-math-s1-nccd-u1_l1$/, 'linear_quad'],
+  [/^kbl-math-s1-nccd-u1_l2$/, 'quad_system'],
+  [/^kbl-math-s1-nccd-u1_l3$/, 'simplify_exp'],
 ];
 
 const FAMILY_BY_TITLE: Array<[RegExp, MathFamily]> = [
@@ -386,6 +388,8 @@ const FAMILY_BY_TITLE: Array<[RegExp, MathFamily]> = [
 export function matchMathFamily(topic: string, kb: KBLesson | null): MathFamily | null {
   const id = kb?.id ?? '';
   for (const [re, family] of FAMILY_BY_ID) if (re.test(id)) return family;
+  // A digital-skills «GeoGebra» lesson is about the tool, not about systems of equations.
+  if (/-digital-/.test(id)) return null;
   // «قسمة كثيرات الحدود» is polynomial division, which no item practises.
   const titles = [topic, kb?.titleAr ?? '', kb?.titleEn ?? ''].filter(Boolean);
   for (const [re, family] of FAMILY_BY_TITLE) {
