@@ -1,6 +1,6 @@
 /**
- * One lesson's book material ("book pack"): what its pages print, transcribed by
- * a person from the page images. The five teaching tools build from this first
+ * One lesson's book material ("book pack"): what its pages print, transcribed from
+ * the page images (Grade 1 maths by a person, Grade 10 science by AI). The five teaching tools build from this first
  * (`artifacts/mobile/services/ai/bookFirst.ts`); how to add one is
  * `docs/adding-a-math-grade.md`.
  *
@@ -54,12 +54,20 @@ export interface BookPackFile {
  */
 const PACKS: Record<string, () => Promise<{ default: BookPackFile }>> = {
   'g1-math-s1': () => import('./data/book-lessons/g1MathS1.ts'),
+  'g10-biology-s1': () => import('./data/book-lessons/g10BioS1.ts'),
+  'g10-biology-s2': () => import('./data/book-lessons/g10BioS2.ts'),
+  'g10-chem-s1': () => import('./data/book-lessons/g10ChemS1.ts'),
+  'g10-chem-s2': () => import('./data/book-lessons/g10ChemS2.ts'),
+  'g10-earth-science-s1': () => import('./data/book-lessons/g10EarthS1.ts'),
+  'g10-earth-science-s2': () => import('./data/book-lessons/g10EarthS2.ts'),
+  'g10-phys-s1': () => import('./data/book-lessons/g10PhysS1.ts'),
+  'g10-phys-s2': () => import('./data/book-lessons/g10PhysS2.ts'),
 };
 
-/** `kbl-g1-math-s1-nccd-u1_l6` → `g1-math-s1`; Grade 10's ids carry no grade segment. */
+/** `kbl-g1-math-s1-nccd-u1_l6` → `g1-math-s1`; Grade 10's ids carry no grade segment (`g10-chem-s2`). */
 export function packKey(lessonId: string): string | null {
-  const m = /^kbl-(?:(g\d+)-)?math-(s\d)-/.exec(lessonId);
-  return m ? `${m[1] ?? 'g10'}-math-${m[2]}` : null;
+  const m = /^kbl-(?:(g\d+)-)?([a-z]+(?:-[a-z]+)*?)-(s\d)-/.exec(lessonId);
+  return m ? `${m[1] ?? 'g10'}-${m[2]}-${m[3]}` : null;
 }
 
 export async function loadBookLesson(lessonId: string | null | undefined): Promise<BookLesson | null> {

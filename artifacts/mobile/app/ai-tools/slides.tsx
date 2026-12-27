@@ -8,7 +8,7 @@
  * fetched only to fill what the book does not hold (hook, practice, closure),
  * and the screen says which of the two the deck came from.
  */
-import { bookDeck, bookLessonFor, isMathRequest } from '@/services/ai/bookFirst';
+import { bookDeck, bookLessonFor, external, labelExternalSlides } from '@/services/ai/bookFirst';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -607,14 +607,14 @@ export default function SlidesScreen() {
     // outline the teacher reads first is book content either way.
     let prelim: ClassroomActivity | null = null;
     try {
-      // Book first (`bookFirst.ts`): the lesson's pack goes into a maths deck and every other slide is labelled.
+      // Book first (`bookFirst.ts`): the lesson's pack goes into the deck and every other slide is labelled.
       const bookReq = {
         subject: subjects[subjectIdx].name,
         lessonId: wide ? undefined : grounding.lesson?.id,
         language: isAr ? 'arabic' as const : 'english' as const,
       };
       const pack = await bookLessonFor(bookReq.lessonId);
-      const withBook = (d: ClassroomActivity) => (isMathRequest(bookReq) ? bookDeck(d, pack, bookReq) : d);
+      const withBook = (d: ClassroomActivity) => bookDeck(d, pack, bookReq);
       if (grounding.lesson) {
         const base = withBook(buildLessonDeck(trimmed, isAr, {
           lesson: grounding.lesson,
@@ -634,10 +634,10 @@ export default function SlidesScreen() {
         }));
         prelim = {
           ...base,
-          slides: insertLabSlides(
+          slides: labelExternalSlides(insertLabSlides(
             insertLessonResources(base.slides, attachedResources, isAr),
             labSlidesFor(labPicks, isAr),
-          ),
+          ), isAr),
         };
         setDeck(prelim);
         setPreliminary(true);
@@ -786,10 +786,10 @@ export default function SlidesScreen() {
       // wide deck has none, so it takes neither.
       const built = wide ? builtBase : {
         ...builtBase,
-        slides: insertLabSlides(
+        slides: labelExternalSlides(insertLabSlides(
           insertLessonResources(builtBase.slides, attachedResources, isAr),
           labSlidesFor(labPicks, isAr),
-        ),
+        ), isAr),
       };
       builtRef.current = built;
       deckRunRef.current.begin(built);
@@ -950,6 +950,7 @@ export default function SlidesScreen() {
               );
               slides = insertVideoSlide(slides, {
                 ...videoSlide,
+                title: external(videoSlide.title, isAr, true),
                 content: isAr ? 'فيديو خارجي — راجعه قبل العرض' : 'External video — preview before class',
               });
             }
