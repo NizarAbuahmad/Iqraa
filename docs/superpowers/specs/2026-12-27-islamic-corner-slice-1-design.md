@@ -14,7 +14,7 @@ choice is itself a true clause of another lesson, or a single word shown only as
 
 ## Scope
 
-In: the 17 non-surah lessons of Grade 1, both semesters.
+In: the 19 non-surah lessons of Grade 1, both semesters.
 
 - Semester 1: u1_l1 الخالق, u1_l2 الشهادتان, u1_l3 بسم الله أبدأ, u2_l1 كتابي القرآن الكريم, u2_l2 آداب تلاوة القرآن,
   u3_l1 ولادة النبي ﷺ, u3_l2 نسب رسولي ﷺ, u3_l3 آداب الطعام, u4_l2 آداب الاستئذان, u4_l3 نظافتي.
@@ -37,7 +37,7 @@ pictures. Lesson ids come from `g1IslamicSem{1,2}LessonKbId(key)`, never from a 
   words hand-picked from other lessons' clauses that cannot also complete the clause. A test checks `word`
   occurs in the clause, `wrong` do not occur in it, and each wrong word occurs in another lesson.
 
-The 17 rows are written once, by hand, and the owner or a teacher can check them against the printed book
+The 19 rows are written once, by hand, and the owner or a teacher can check them against the printed book
 (the clauses are the book's own sentence, so this is quick). `verify` fails any row that breaks the rules above.
 
 ## Activities (six per lesson, ids `g1-isl-<key>-<kind>-N`)
@@ -78,7 +78,7 @@ the owner's go-ahead. No native change, no schema change, no API change.
 
 ## Testing
 
-Curriculum: row rules (substring, cloze, ordered), builder determinism and uniqueness of ids, 17×6 = 102
+Curriculum: row rules (substring, cloze, ordered), builder determinism and uniqueness of ids, 19×6 = 114
 activities, no activity whose choices repeat, every clip in the plan has a slug without collisions.
 Mobile: view routing, gate, prefetch gap test (only clips with no file), corner guards. A mocked-API browser
 check of the hub and one lesson of each kind.
