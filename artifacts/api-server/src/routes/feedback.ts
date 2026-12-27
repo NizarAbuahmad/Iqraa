@@ -5,7 +5,9 @@ import { authMiddleware, requireRole, type AuthenticatedRequest } from "../middl
 import { logger } from "../lib/logger.js";
 import { parseDateRange, UUID } from "../lib/adminMetrics.js";
 import { isFeedbackRating, parseFeedbackInput } from "../lib/feedbackInput.js";
-import { isIdeaStatus } from "../lib/feedbackReply.js";
+import { ideaReplyChanged, isIdeaStatus, parseIdeaReply, type IdeaStatus } from "../lib/feedbackReply.js";
+import { pushWithin } from "../lib/pushWithin.js";
+import { notifyAuthorOfIdeaReply } from "../lib/ideaReplyNotify.js";
 
 const router = Router();
 
@@ -167,6 +169,50 @@ router.delete("/feedback/:id", authMiddleware, requireRole(...ADMIN_ROLES), asyn
   } catch (err) {
     logger.error({ err }, "delete feedback failed");
     res.status(500).json({ error: "Failed to delete feedback" });
+  }
+});
+
+// PATCH /feedback/:id — admin only. Answer an idea: a status and/or a one-line reply. Only an idea can be answered.
+// Nothing changed → 200 { changed: false }, no write and no push. The author is pushed once per real change, awaited
+// (Cloud Run throttles CPU after the response).
+router.patch("/feedback/:id", authMiddleware, requireRole(...ADMIN_ROLES), async (req: AuthenticatedRequest, res) => {
+  const id = req.params["id"] as string;
+  if (!UUID.test(id)) {
+    res.status(404).json({ error: "Feedback not found" });
+    return;
+  }
+  const parsed = parseIdeaReply(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  try {
+    const [row] = await db.select().from(feedback).where(eq(feedback.id, id)).limit(1);
+    if (!row) {
+      res.status(404).json({ error: "Feedback not found" });
+      return;
+    }
+    if (row.rating !== "idea") {
+      res.status(400).json({ error: "Only ideas can be answered" });
+      return;
+    }
+    if (!ideaReplyChanged(row, parsed.value)) {
+      res.json({ changed: false, status: row.status, reply: row.reply, answeredAt: row.answeredAt });
+      return;
+    }
+    const status = parsed.value.status ?? (row.status as IdeaStatus);
+    const reply = parsed.value.reply ?? row.reply;
+    const [updated] = await db
+      .update(feedback)
+      .set({ status, reply, answeredAt: new Date(), answeredBy: req.user!.id })
+      .where(eq(feedback.id, id))
+      .returning();
+    logger.info({ actorId: req.user!.id, feedbackId: id, status }, "admin answered an idea");
+    await pushWithin("idea reply push", () => notifyAuthorOfIdeaReply({ userId: row.userId, status, reply }));
+    res.json({ changed: true, status: updated!.status, reply: updated!.reply, answeredAt: updated!.answeredAt });
+  } catch (err) {
+    logger.error({ err }, "answer idea failed");
+    res.status(500).json({ error: "Failed to answer the idea" });
   }
 });
 

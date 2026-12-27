@@ -19,6 +19,7 @@ describeDb("idea replies over HTTP, against a real database", () => {
   let t1Answered: string;
   let t1Thumb: string;
   let t2Idea: string;
+  let admin: string;
 
   const insert = async (userId: string, rating: string, comment: string) =>
     (await db.pool.query<{ id: string }>(
@@ -35,6 +36,9 @@ describeDb("idea replies over HTTP, against a real database", () => {
     await db.pool.query(`UPDATE feedback SET status = 'planned', reply = 'قريبًا', answered_at = now() WHERE id = $1`, [t1Answered]);
     t1Thumb = await insert(w.users.t1, "up", "nice");
     t2Idea = await insert(w.users.t2, "idea", "someone else's idea");
+    admin = (await db.pool.query<{ id: string }>(
+      `INSERT INTO users (first_name, last_name, role, email) VALUES ('Ad', 'Min', 'system_admin', 'idea-admin@example.test') RETURNING id`,
+    )).rows[0]!.id;
     on = await startServer({ databaseUrl: db.url });
   });
   after(async () => {
@@ -75,5 +79,46 @@ describeDb("idea replies over HTTP, against a real database", () => {
   it("another teacher's seen call does not touch this one's ideas", async () => {
     await call(on, "POST", "/feedback/mine/seen", w.users.t2);
     assert.deepEqual((await call(on, "GET", "/feedback/mine?summary=1", w.users.t1)).json, { total: 2, unseen: 1 });
+  });
+
+  it("refuses PATCH from a teacher, a bad id, a thumbs row and an empty body", async () => {
+    assert.equal((await call(on, "PATCH", `/feedback/${t1Idea}`, w.users.t1, { status: "built" })).status, 403);
+    assert.equal((await call(on, "PATCH", `/feedback/not-a-uuid`, admin, { status: "built" })).status, 404);
+    assert.equal((await call(on, "PATCH", `/feedback/${t1Thumb}`, admin, { status: "built" })).status, 400);
+    assert.equal((await call(on, "PATCH", `/feedback/${t1Idea}`, admin, {})).status, 400);
+    assert.equal((await call(on, "PATCH", `/feedback/${t1Idea}`, admin, { reply: "للطلاب" })).status, 400);
+  });
+
+  it("answers an idea: stamps who and when, and the author sees it as unseen", async () => {
+    const r = await call(on, "PATCH", `/feedback/${t1Idea}`, admin, { status: "planned", reply: "  سنعمل عليها  " });
+    assert.equal(r.status, 200, on.logs().slice(-1500));
+    assert.equal(r.json.changed, true);
+    assert.equal(r.json.reply, "سنعمل عليها");
+    const row = (await db.pool.query(`SELECT status, reply, answered_by FROM feedback WHERE id = $1`, [t1Idea])).rows[0];
+    assert.equal(row.status, "planned");
+    assert.equal(row.answered_by, admin);
+    const mine = await call(on, "GET", "/feedback/mine", w.users.t1);
+    assert.equal(mine.json.items.find((i: { id: string }) => i.id === t1Idea).unseen, true);
+  });
+
+  it("an unchanged PATCH reports changed: false and does not move answered_at", async () => {
+    const before = (await db.pool.query(`SELECT answered_at FROM feedback WHERE id = $1`, [t1Idea])).rows[0].answered_at;
+    const r = await call(on, "PATCH", `/feedback/${t1Idea}`, admin, { status: "planned", reply: "سنعمل عليها" });
+    assert.equal(r.json.changed, false);
+    const after = (await db.pool.query(`SELECT answered_at FROM feedback WHERE id = $1`, [t1Idea])).rows[0].answered_at;
+    assert.equal(String(after), String(before));
+  });
+
+  it("the admin list carries status and reply, and filters by status", async () => {
+    const r = await call(on, "GET", "/feedback?status=planned", admin);
+    assert.equal(r.status, 200);
+    assert.ok(r.json.items.every((i: { status: string }) => i.status === "planned"));
+    assert.ok(r.json.items.some((i: { id: string; reply: string }) => i.id === t1Idea && i.reply === "سنعمل عليها"));
+  });
+
+  it("deleting an idea removes it from the author's list", async () => {
+    assert.equal((await call(on, "DELETE", `/feedback/${t1Idea}`, admin)).status, 200);
+    const mine = await call(on, "GET", "/feedback/mine", w.users.t1);
+    assert.ok(!mine.json.items.some((i: { id: string }) => i.id === t1Idea));
   });
 });
