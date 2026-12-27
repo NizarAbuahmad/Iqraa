@@ -1416,13 +1416,15 @@ export default function WorksheetScreen() {
                       {pos ? <KeyFigure figure={result.sections[pos.si]?.questions[pos.qi]?.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
-                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
-                            {t('workedSolutionTitle')}
-                          </Text>
+                          {item.fromBook ? null : (
+                            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
+                              {t('workedSolutionTitle')}
+                            </Text>
+                          )}
                           {item.solution.map((line, li) => (
                             <MathParagraph
                               key={li}
-                              text={`${li + 1}) ${line}`}
+                              text={item.fromBook ? line : `${li + 1}) ${line}`}
                               isRTL={isRTL}
                               style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
                             />

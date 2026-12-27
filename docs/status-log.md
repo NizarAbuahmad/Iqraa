@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
+
+Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
+`11, 20, 35`) printed last part first: `escLines` and question stems now lay such a line out left to right. The
+books' composition sign «◦» was missing from the maths run class, so `(f◦g)(x) = −4` split. And a book row's
+citation counted as unreviewed AI working: the API now marks it `fromBook`, which drops the warning and the step
+numbers. **Not checked:** the app's screens in a browser, Word and slide exports, and a sheet from a live model.
+
 ## Worksheet formats: no more Grade 10 maths in other lessons, «ارسم» and «صِل» reach more — 2026-12-27
 
 **What was wrong.** `FAMILY_BY_ID` matched a bare «u1_l1», and every book has a unit 1, so lessons of other grades and subjects (Grade 3 place value, Arabic listening) were routed to Grade 10 systems of equations. «ارسم» was offered only on graph items.
