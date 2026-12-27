@@ -88,8 +88,9 @@ The device store `@iqra_art_v1:<accountId>` gains `made: { mirror: { solved, fir
 counted per toy across grades. `parseArtProgress` treats a store with no `made` as zeros (nothing earned is lost), drops
 a malformed entry, and keeps `unreadable` meaning «show nothing, write nothing». `recordMade(progress, toy, firstTry)`
 increments. A solve counts **once per seed** (a ref guard), so a double tap on Check cannot count twice. First-try means
-no wrong Check on that puzzle. The card reads «حللتَ ٤» («solved 4») and, once there is one, «٣ من أول محاولة»; before any
-solve it invites a try. `artLessonStars` and the hub's star line do not change.
+no wrong Check on that puzzle. The card reads «ما حللته: 4» («solved 4») and, once there is one, «3 من أول محاولة»
+(Latin digits like the rest of the art room, and wording that does not depend on the child's gender); before any solve
+it shows the toy's one-line hint. `artLessonStars` and the hub's star line do not change.
 
 ### 4. Testing and shipping
 
