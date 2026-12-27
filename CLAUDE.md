@@ -407,7 +407,9 @@ sweep in your staged files.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
-  that decides what a paper may draw. Only the API's evaluation generator uses
+  that decides what a paper may draw. Lessons the text layer could not serve (special equations, the
+  circle equation, trigonometry, unit 4, probability) come from `scripts/read_book_items.py`: typed from the exercise books'
+  page images, answers calculated, all `computed`, figure questions left out. Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
   `BOOK_ITEMS_LIVE=true` (read per request; off unless set, and `deploy.yml` sets
   it on production since 2026-12-26 — `generationParams.bookItems` says which state a paper was made in). The mobile
