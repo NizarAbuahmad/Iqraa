@@ -27,6 +27,49 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Live game: the host sees which teams have answered — 2026-12-27
+
+**What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,
+so a teacher could not tell which team was holding up the question. The team standings appear only at the reveal.
+
+**What changed.** During a question in a team game, a chip per team sits above the question: the team's shape and name and
+«أجاب ٣ من ٤» (the same phrase as the class pill). A team where everyone has answered turns solid with a tick; one still
+thinking is outlined in its colour. The chips are in team order, never score order, and carry no points, so the row says who
+is slow and cannot be read as a ranking. A team nobody is in (a kick can empty one) is left out. Client only: the host
+view already sends each child's `teamIndex` and `answeredCurrent`, so `teamAnsweredOf` (`services/liveTeams.ts`, pure)
+counts them in the app. No server change, no schema change, no API deploy; it ships with the next OTA.
+A «ما الجديد» entry (`live-team-answered`, teachers) tells them.
+
+**Verified.** `liveTeams.test.ts` (16): per-team counts in team order, `done` only when every member answered, an emptied
+team and a child with no team left out, an index outside the dealt count ignored, empty without teams. The whole mobile
+suite passes (11,340 pass, 0 fail, 10 skipped). `tsc` reports 58 errors with and without the change, none in these files
+(the `lib` packages are not built in this container).
+
+**Not verified.** How the chips look on a projector or a phone, in a browser or on a device, in RTL and in dark mode;
+whether six teams wrap well on a narrow phone; the yellow team's chip. Not run in `dev:mobile:web`. The device check should
+include a question where one team has all answered and another has not.
+
+**Limits.** Counts are read from the host's poll, so they trail by up to a poll interval. A child who was kicked is not
+counted (the host list already drops them). The row shows during the question only; the reveal keeps the standings.
+
+## Number lists and ratios read in order inside Arabic sentences — 2026-12-27
+
+An electron arrangement «2, 8, 1» in an Arabic stem displayed as «1 ,8 ,2», and a
+ratio «3 : 2» as «2 : 3», on screen and in the printed paper (rendered in Chrome
+before and after). `isolateForeignRuns` now isolates a spaced latin-comma number
+list and a ratio with a space on both sides of its colon. Separately, the option
+marker strippers (`optionLabels.ts`, and `OPTION_MARKER` in the API's
+`fromWorksheet.ts`) read «3 :» as list marker 3, so the option «3 : 2» printed as
+«2»; both now keep it.
+
+**Behaviour change:** a latin-comma list in prose («انظر الصفحات 3, 4») is now
+left to right too. A «،» list is unchanged.
+
+**Not verified:** not run inside the app or on a phone. The screen render is an
+RTL `div` holding the function's real output; the paper is the real
+`buildQuizHTML`. Not covered: lists of letters («C, H, O»), Arabic-Indic digits,
+editable text inputs in the quiz editor.
+
 ## Remedial plan per exam, «خطة العلاج» (2026-12-27)
 
 **What changed.** Workshop item 17 («تحليل الاختبار → خطط علاجية»). After marking, the exam's results screen has a **«خطة العلاج»** button (shown only when some objective is under 60 %). It opens one plan per exam: for each weak objective (class percent under 60, weakest by marks lost first, at most four), the class result, the students under the line **in this exam**, the most common wrong answer where there is enough data, what to reteach, a **ورقة علاجية** button, a **تهيئة** (warm-up) button and a printed re-check line. It prints (colour, ink, large), exports to Word and shares as text.
