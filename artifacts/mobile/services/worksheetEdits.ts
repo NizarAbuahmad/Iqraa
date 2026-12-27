@@ -28,19 +28,22 @@ type FlatItem = {
    * question or answer is worse on a teacher's key than no working.
    */
   solution?: string[];
+  /** `solution` is a book citation — see `WorksheetAnswerKeyItem.fromBook`. */
+  fromBook?: true;
 };
 
 /** Every question paired with its own answer, in on-paper order. */
 function flatten(ws: WorksheetOutput): FlatItem[] {
   const answerByPos = new Map(ws.answerKey.map(a => [a.num, a.answer]));
   const solutionByPos = new Map(ws.answerKey.map(a => [a.num, a.solution]));
+  const fromBook = new Set(ws.answerKey.filter(a => a.fromBook).map(a => a.num));
   const out: FlatItem[] = [];
   let pos = 0;
   ws.sections.forEach((sec, sectionIndex) => {
     sec.questions.forEach((question, questionIndex) => {
       pos += 1;
       const solution = solutionByPos.get(pos);
-      out.push({ sectionIndex, questionIndex, question, answer: answerByPos.get(pos) ?? '', ...(solution ? { solution } : {}) });
+      out.push({ sectionIndex, questionIndex, question, answer: answerByPos.get(pos) ?? '', ...(solution ? { solution } : {}), ...(fromBook.has(pos) ? { fromBook: true as const } : {}) });
     });
   });
   return out;
@@ -60,7 +63,7 @@ function rebuild(ws: WorksheetOutput, flat: FlatItem[]): WorksheetOutput {
       questions: flat.filter(f => f.sectionIndex === sectionIndex).map(f => f.question),
     }))
     .filter(sec => sec.questions.length > 0);
-  const answerKey = flat.map((f, i) => ({ num: i + 1, answer: f.answer, ...(f.solution ? { solution: f.solution } : {}) }));
+  const answerKey = flat.map((f, i) => ({ num: i + 1, answer: f.answer, ...(f.solution ? { solution: f.solution } : {}), ...(f.fromBook ? { fromBook: f.fromBook } : {}) }));
   return { ...ws, sections, answerKey };
 }
 
@@ -75,7 +78,7 @@ export function answerFor(ws: WorksheetOutput, sectionIndex: number, questionInd
 }
 
 /** The same item without its working — see `FlatItem.solution`. */
-const withoutSolution = ({ solution: _solution, ...rest }: FlatItem): FlatItem => rest;
+const withoutSolution = ({ solution: _solution, fromBook: _fromBook, ...rest }: FlatItem): FlatItem => rest;
 
 /**
  * The same question without its structured format. A format (the pairs of a

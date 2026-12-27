@@ -9,7 +9,7 @@ const shorts = () => bookItemsForLesson(LESSON).filter(i => i.kind !== "unit-tes
 const choices = () => bookItemsForLesson(LESSON).filter(i => i.kind === "unit-test-mcq");
 
 type Q = { text: string; points: number; options?: string[] };
-type Sheet = { title: string; sections: { type: string; questions: Q[] }[]; answerKey: { num: number; answer: string; solution?: string[] }[] };
+type Sheet = { title: string; sections: { type: string; questions: Q[] }[]; answerKey: { num: number; answer: string; solution?: string[]; fromBook?: boolean }[] };
 const worksheet = (): Sheet => ({
   title: "ورقة",
   sections: [
@@ -49,6 +49,7 @@ describe("useBookQuestions", () => {
     assert.equal(out.answerKey[1]!.answer, displayMath(item.computedAnswer));
     assert.match(out.answerKey[1]!.solution!.join(" "), /كتاب/);
     assert.ok(mc!.questions[0]!.options!.includes(out.answerKey[0]!.answer));
+    assert.equal(out.answerKey[1]!.fromBook, true);
     assert.equal(out.answerKey[3]!.answer, "صح");
     assert.equal(before.sections[1]!.questions[0]!.text, "s1", "the stored artifact is not changed");
   });

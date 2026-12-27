@@ -31,6 +31,44 @@ Spec: `docs/superpowers/specs/2026-12-26-remedial-plan-design.md` (the amendment
 
 **Limits.** The re-check is a printed line, not a button: the group-check creation screen (`/evaluations/mini`) is not on `main`; that is PR 2. Names under the line come from this exam only. Unfinished papers are left out and counted. An archived student is counted in «n من N» but never named, so the count can exceed the names listed; a student removed from the class but not archived cannot be told apart for link exams. Fewer than 8 papers: no wrong-answer lines. Objectives with no lesson (readiness-check `prior:` ids) get no worksheet or warm-up button. Reteach lines are fixed advice by recommendation kind, not model-written, and add no maths content of their own. The «ما الجديد» date is 2026-12-27; re-date it if this merges on a later day.
 
+## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
+
+**What was wrong.** The known limit of the team-mode entry. `POST /live-host/games/:id/kick` only set `kicked_at`. In a
+running team game, kicking one of two children left the other alone in a team, and that team's score, shown to the whole
+class, was that single child's own score: the "teams only, no individual ranking" promise broken. A late joiner into the
+game could also be put alone in a team a kick had emptied.
+
+**What changed.** The kick now runs in one transaction under the game row lock the join and deal routes already take. In
+a running team game (state `question` or `reveal`, not ended), if the kick leaves a child alone in a team, that child is
+moved to the smallest other team that has members, the lowest index on a tie (`rebalanceAfterKick` in
+`modules/live/teams.ts`, pure). Two children left alone pair up with each other, because the smallest team is chosen
+afresh after each move. Their points count towards the new team from then on, and the emptied team leaves the standings.
+A late joiner into a running game skips an emptied team (`smallestTeam(sizes, skipEmpty)`, used by `routes/live.ts`).
+The lobby is unchanged: the start gate (`teams_not_ready`) and the lobby card's re-deal already handle it, and a finished
+game's standings are never touched. A game without teams is unchanged. No client change: the host list and each child's
+screen read their team from the server on every poll. No schema change.
+
+**Verified.** `teams.test.ts` (22): the move, the tie-break, two lone children, a chain, no destination, no move into an
+empty team, input untouched, `smallestTeam` skipping an emptied team. `live.db.test.ts` (42, against a local Postgres 16, REQUIRE_DB_TESTS=true):
+a kick in a running game moves the stranded child and nobody else; a kick that keeps every team at two moves nobody; a
+lobby kick moves nobody and the start gate still refuses; a finished game keeps its final teams; a game without teams is
+untouched; a repeat or foreign kick is still 404; a later joiner lands in a live team. The existing «plays a team game»
+test pinned the old behaviour (a kick left team 0 as a team of one scoring 900) and now expects team 1 to take the child:
+(600 + 0 + 900) / 3 = 500, team 0 gone.
+
+**Not verified.** Not on a phone. Limits that remain: with two teams of two, one kick leaves a single team of three, a
+one-team race; if every other team is empty the last child stays alone (nowhere to go); moving a child changes both
+teams' averages mid-game, as a late joiner already does; the moved child is not told, their screen just shows the new
+team's colour on the next poll. No «ما الجديد» entry: a rule behind the scenes, nothing a teacher or student chooses.
+
+## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
+
+Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
+`11, 20, 35`) printed last part first: `escLines` and question stems now lay such a line out left to right. The
+books' composition sign «◦» was missing from the maths run class, so `(f◦g)(x) = −4` split. And a book row's
+citation counted as unreviewed AI working: the API now marks it `fromBook`, which drops the warning and the step
+numbers. **Not checked:** the app's screens in a browser, Word and slide exports, and a sheet from a live model.
+
 ## Worksheet formats: no more Grade 10 maths in other lessons, «ارسم» and «صِل» reach more — 2026-12-27
 
 **What was wrong.** `FAMILY_BY_ID` matched a bare «u1_l1», and every book has a unit 1, so lessons of other grades and subjects (Grade 3 place value, Arabic listening) were routed to Grade 10 systems of equations. «ارسم» was offered only on graph items.
