@@ -23,7 +23,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, numberedBookTitles, splitChecks, splitExample,
+  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, isMathLessonId, numberedBookTitles, splitChecks, splitExample,
   splitWarmup, teachingPhotoTargets, usableTeaching, withoutSlide,
 } from '../lessonSlides.ts';
 import { figuresForLesson } from '../bookFigures.ts';
@@ -1309,7 +1309,7 @@ describe('a lesson with no figure shows its own book pages', () => {
   // A lesson whose pages are on file but that the figure index knows nothing of —
   // the Arabic / Islamic / PE / digital / civic books, whose pages were found by title.
   const pageOnly = Object.entries((pageLinks as { lessons: Record<string, { sourceId: string; startPage: number }> }).lessons)
-    .find(([id]) => figuresForLesson(id).length === 0);
+    .find(([id]) => figuresForLesson(id).length === 0 && !isMathLessonId(id));
 
   it('the data has such a lesson', () => {
     assert.ok(pageOnly, 'no lesson with book pages and no figures — the page-only subjects are missing from book-page-links.json');
@@ -1343,6 +1343,35 @@ describe('a lesson with no figure shows its own book pages', () => {
       lesson: { ...LESSON, id: 'kbl-math-s1-nccd-u1_l1' }, figureUri: f => `https://fig/${f.file}`, bookPages: true,
     });
     assert.equal(withFigures.slides.some(s => /\/book-pages\//.test(s.mediaUrl ?? '')), false);
+  });
+});
+
+describe('a maths deck never pastes book pages (auditor, 2026-12-20: Grade 5 «الأعداد الصحيحة» showed pages 20-22 as small pictures)', () => {
+  // The first Grade 5 lesson the auditor's deck came from: its pages are on file (20-23), its figures are not.
+  const NEGATIVES = 'kbl-g5-math-s1-nccd-u1_l4';
+  const mathWithPages = Object.keys((pageLinks as { lessons: Record<string, unknown> }).lessons).filter(id => isMathLessonId(id) && figuresForLesson(id).length === 0);
+
+  it('the data has maths lessons that have pages and no figures, including the auditor\'s', () => {
+    assert.ok(mathWithPages.includes(NEGATIVES));
+    assert.ok(mathWithPages.length > 100, `only ${mathWithPages.length}`);
+  });
+
+  it('recognises a maths lesson id of every grade, and no other subject', () => {
+    for (const id of ['kbl-g5-math-s1-nccd-u1_l4', 'kbl-g9-math-s2-nccd-u3_l1', 'kbl-math-s1-nccd-u1_l1']) assert.equal(isMathLessonId(id), true, id);
+    for (const id of ['kbl-g5-arabic-s1-nccd-u1_l1', 'kbl-eng-s1-nccd-u1_l1', 'kbl-g8-islamic-s1-nccd-u1_l1', 'kbl-g10-chem-s1-nccd-u1_l1', undefined, null, '']) assert.equal(isMathLessonId(id), false, String(id));
+  });
+
+  it('bookPageSlides gives a maths lesson nothing, and a lesson deck built with the flag carries no book page', () => {
+    assert.deepEqual(bookPageSlides(NEGATIVES, true), []);
+    for (const id of mathWithPages) {
+      const deck = buildLessonDeck('درس', true, { lesson: { ...LESSON, id }, bookPages: true });
+      assert.equal(deck.slides.some(s => /\/book-pages\//.test(s.mediaUrl ?? '')), false, id);
+    }
+  });
+
+  it('a subject whose book prints no figure keeps its pages', () => {
+    const arabic = Object.keys((pageLinks as { lessons: Record<string, unknown> }).lessons).find(id => /^kbl-g5-arabic-/.test(id))!;
+    assert.ok(bookPageSlides(arabic, true).length >= 1);
   });
 });
 
