@@ -13,6 +13,7 @@ import {
   liveTeamMinContrast,
   maxTeamsFor,
   playerTeam,
+  teamAnsweredOf,
   teamSizesOf,
   teamsReadyFor,
 } from '../liveTeams.ts';
@@ -79,6 +80,37 @@ describe('playerTeam', () => {
     const teams = [{ index: 0, score: 0, rank: 1, size: 2 }];
     assert.deepEqual(playerTeam({ team: { index: null }, teams }), { teams, standing: null });
     assert.deepEqual(playerTeam({ teams }), { teams, standing: null });
+  });
+});
+
+describe('teamAnsweredOf (the host\'s per-team "who has answered" row)', () => {
+  const p = (teamIndex: number | null | undefined, answeredCurrent: boolean) => ({ teamIndex, answeredCurrent });
+
+  it('counts answers per team, in team order, never in score order', () => {
+    const players = [p(1, true), p(0, false), p(1, false), p(0, true), p(0, true), p(1, true)];
+    assert.deepEqual(teamAnsweredOf(players, 2), [
+      { index: 0, answered: 2, size: 3, done: false },
+      { index: 1, answered: 2, size: 3, done: false },
+    ]);
+  });
+
+  it('marks a team done only when every member has answered', () => {
+    const players = [p(0, true), p(0, true), p(1, true), p(1, false)];
+    assert.deepEqual(teamAnsweredOf(players, 2).map(t => t.done), [true, false]);
+  });
+
+  it('leaves out a team with nobody in it (a kick can empty one) and a child with no team', () => {
+    const players = [p(0, true), p(0, false), p(2, true), p(2, true), p(null, true), p(undefined, true)];
+    assert.deepEqual(teamAnsweredOf(players, 3).map(t => t.index), [0, 2]);
+  });
+
+  it('ignores a team index outside the dealt count rather than showing a ghost team', () => {
+    assert.deepEqual(teamAnsweredOf([p(0, true), p(0, true), p(5, true)], 2), [{ index: 0, answered: 2, size: 2, done: true }]);
+  });
+
+  it('is empty without teams, so a plain game shows no row', () => {
+    assert.deepEqual(teamAnsweredOf([p(null, true)], 0), []);
+    assert.deepEqual(teamAnsweredOf([], 3), []);
   });
 });
 

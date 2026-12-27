@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'live-team-answered',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamAnsweredTitle',
+    bodyKey: 'whatsNewLiveTeamAnsweredBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
     id: 'grade-10-science-book-first',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-27',
@@ -54,6 +63,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     roles: ['teacher'],
     titleKey: 'whatsNewBookMathTitle',
     bodyKey: 'whatsNewBookMathBody',
+  },
+  {
+    id: 'remedial-plan',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialPlanTitle',
+    bodyKey: 'whatsNewRemedialPlanBody',
+    route: '/evaluations',
   },
   {
     id: 'difficulty-levels',
