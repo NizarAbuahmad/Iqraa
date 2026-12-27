@@ -156,8 +156,32 @@ function decimalOf(n: number, d: number): string {
 }
 const coprime = (rng: Rng, d: number) => { for (;;) { const n = int(rng, 1, d - 1); if (gcd(n, d) === 1) return n; } };
 
-const ratToDecG7 = T('rat_to_dec_g7', /^كتابه العدد النسبي بالصوره العشريه$/, 7, ({ rng }) => {
-  const k = pick(rng, [0, 0, 1, 2, 2, 3]);
+const ratToDecG7 = T('rat_to_dec_g7', /^كتابه العدد النسبي بالصوره العشريه$/, 7, ({ rng, diff }) => {
+  // easy: a friendly denominator, or which kind of decimal; medium: any terminating one, a mixed
+  // number, long division; hard: pick out the repeating one, compare a fraction with a decimal
+  const k = pick(rng, diff === 'easy' ? [0, 3] : diff === 'medium' ? [0, 1, 2] : [2, 4, 5]);
+  if (k === 4) {
+    const rd = pick(rng, REPEATING.filter(x => x !== 12 && x !== 15)), answer = `${coprime(rng, rd)}/${rd}`;
+    const ends = new Set<string>();
+    while (ends.size < 3) { const d = pick(rng, TERMINATING); ends.add(`${coprime(rng, d)}/${d}`); }
+    const wrongs = [...ends], at = int(rng, 0, 3);
+    const listed = [...wrongs.slice(0, at), answer, ...wrongs.slice(at)].join(' ، ');
+    return {
+      eq: `which ${listed}`, answer, wrongs,
+      ar: `أيّ الأعداد النسبية الآتية يُكتب كسرًا عشريًّا دوريًّا: ${listed}؟`,
+      en: `Which of these rational numbers is a repeating decimal: ${listed}?`,
+    };
+  }
+  if (k === 5) {
+    const d = pick(rng, REPEATING), n = coprime(rng, d), up = rng() < 0.5;
+    // the decimal cut after two places (smaller), or one hundredth past that (larger)
+    const other = ((Math.floor((n * 100) / d) + (up ? 1 : 0)) / 100).toFixed(2), ans = up ? '<' : '>';
+    return {
+      eq: `${n}/${d} ___ ${other}`, answer: ans, wrongs: ['>', '<', '='].filter(s => s !== ans),
+      ar: `استعمل الصورة العشرية لوضع الإشارة المناسبة (> أو < أو =):\n${n}/${d} ___ ${other}`,
+      en: `Use the decimal form to write the correct sign (>, < or =):\n${n}/${d} ___ ${other}`,
+    };
+  }
   if (k === 3) {
     // which kind of decimal it will be, decided by the denominator
     const d = pick(rng, [...TERMINATING, ...REPEATING, 7, 16]), n = coprime(rng, d);
@@ -169,7 +193,8 @@ const ratToDecG7 = T('rat_to_dec_g7', /^كتابه العدد النسبي با�
     const w = int(rng, 1, 9), d = pick(rng, TERMINATING), n = coprime(rng, d), frac = decimalOf(n, d), ans = `${w}${frac.slice(1)}`;
     return { eq: `${w} ${n}/${d}`, answer: ans, wrongs: wrongsFrom(ans, [`${w}.${n}`, `${w}.${n}${d}`, `${w + 1}${frac.slice(1)}`, `${w}.${d}`]), ar: `اكتب العدد ${w} ${n}/${d} بالصورة العشرية.`, en: `Write ${w} ${n}/${d} as a decimal.` };
   }
-  const d = pick(rng, k === 2 ? REPEATING : TERMINATING), n = coprime(rng, d), neg = rng() < 0.35, sign = neg ? MINUS : '';
+  const friendly = diff === 'easy' ? [2, 4, 5] : TERMINATING;
+  const d = pick(rng, k === 2 ? REPEATING : friendly), n = coprime(rng, d), neg = diff !== 'easy' && rng() < 0.35, sign = neg ? MINUS : '';
   const ans = `${sign}${decimalOf(n, d)}`;
   // the slips a pupil makes: the digits copied (0.8 for 8/11), the fraction turned over (11/8 = 1.375),
   // a repeating decimal cut short (0.72), and the sign lost or added

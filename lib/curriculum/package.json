@@ -36,6 +36,7 @@
     "./englishLinks": "./src/englishLinks.ts",
     "./passages": "./src/passages.ts",
     "./bookItems": "./src/bookItems.ts",
+    "./book-lessons": "./src/bookLessons.ts",
     "./glossary": "./src/glossary.ts",
     "./catalogs/*": "./src/catalogs/*.ts",
     "./validateCurriculum": "./src/validateCurriculum.ts"

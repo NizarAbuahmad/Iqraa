@@ -69,6 +69,7 @@ import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
 import { parseRemedial } from "../lib/remedial.ts";
 import { useBookQuestions } from "../lib/bookPractice.ts";
+import { fitQuizTotal } from "../modules/assessment/marksTotal.ts";
 import { isBookItemsLiveOn } from "../modules/assessment/bookQuestions.ts";
 import { chartModesFor, slideFigureKindsFor, wantsFigures } from "../lib/figurePrompt.ts";
 import { gateTeachingVisuals } from "../lib/slideFigures.ts";
@@ -829,7 +830,11 @@ generateRouter.post("/generate/quiz", async (req: AuthenticatedRequest, res) => 
       kind: "quiz", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
       maxCompletionTokens: quizTokens(body), body, isAr, userId: req.user?.id,
     });
-    const content = useBookQuestions("quiz", result.content, body, isBookItemsLiveOn());
+    // Last, so book questions and quizzes already pooled are covered too.
+    const content = fitQuizTotal(
+      useBookQuestions("quiz", result.content, body, isBookItemsLiveOn()),
+      Number(body.totalMarks ?? 20),
+    );
     res.json(withMeta({ ...result, content }, grounding));
   } catch (err) {
     respondAiError(err, res, "generate quiz");

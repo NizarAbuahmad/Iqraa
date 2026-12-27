@@ -23,6 +23,7 @@ import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import {
@@ -686,6 +687,7 @@ export default function ActivityScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
+          {result.bookVisuals?.map((figure, i) => <DrawnFigure key={i} figure={figure} lang={isRTL ? 'ar' : 'en'} />)}
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}
@@ -850,7 +852,7 @@ function StepCard({ step, colors, isRTL, t }: {
           {isolateForeignRuns(step.title)}
         </Text>
         <Text style={[styles.stepDur, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>
-          {step.durationMin} {t('activityMin')}
+          {step.durationMin ? `${step.durationMin} ${t('activityMin')}` : null}
         </Text>
       </View>
       <Text

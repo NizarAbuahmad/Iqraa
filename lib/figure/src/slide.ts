@@ -8,10 +8,11 @@
  * view yet. The server and the app call this one function, so they cannot disagree about which is which.
  */
 import { resolveFigure } from './gate.ts';
+import { PICTURE_KINDS } from './pictures.ts';
 import type { Figure } from './types.ts';
 
 /** The kinds a slide may draw. Graphs, vectors, angles, shapes and data charts have their own routes in. */
-export const SLIDE_FIGURE_KINDS = ['number-line', 'counters', 'hundred-chart', 'fact-triangle'] as const;
+export const SLIDE_FIGURE_KINDS = ['number-line', 'counters', 'hundred-chart', 'fact-triangle', ...PICTURE_KINDS] as const;
 export type SlideFigureKind = (typeof SLIDE_FIGURE_KINDS)[number];
 
 export const isSlideFigureKind = (kind: unknown): kind is SlideFigureKind =>
