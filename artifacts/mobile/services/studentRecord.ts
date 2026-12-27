@@ -98,7 +98,7 @@ export function worksheetAction(o: Pick<StudentRecordObjective, 'lessonId'>) {
   const picker = lessonPickerParams(o.lessonId, 'ar');
   const context = resolveLessonPrepContext(o.lessonId, 'ar');
   if (!picker || !context) return null;
-  return { pathname: '/ai-tools/worksheet' as const, params: { topic: context.topic, ...picker } };
+  return { pathname: '/ai-tools/worksheet' as const, params: { topic: context.topic, lessonId: context.lessonId, ...picker } };
 }
 
 export function lessonAction(o: StudentRecordObjective) {
