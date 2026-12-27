@@ -72,6 +72,27 @@ one paper can both see it become final and push twice (the "was open" read is no
 whose press found the student's own paper can still type into it, as on any visit to a student who started. No «ما الجديد» entry: these are repairs of
 things a teacher expected to work.
 
+## Remedial plan per exam, «خطة العلاج» (2026-12-27)
+
+**What changed.** Workshop item 17 («تحليل الاختبار → خطط علاجية»). After marking, the exam's results screen has a **«خطة العلاج»** button (shown only when some objective is under 60 %). It opens one plan per exam: for each weak objective (class percent under 60, weakest by marks lost first, at most four), the class result, the students under the line **in this exam**, the most common wrong answer where there is enough data, what to reteach, a **ورقة علاجية** button, a **تهيئة** (warm-up) button and a printed re-check line. It prints (colour, ink, large), exports to Word and shares as text.
+
+- API: `GET /evaluations/:id/remedial-plan` (read-only, owner-checked, finished papers only, same rule as `/insights`), core in `modules/assessment/remedialPlan.ts`. No new AI call, no schema change, nothing stored; the plan is computed each time it is opened.
+- App: pure assembler `services/remedialPlan.ts`, screen `app/evaluations/[id]/plan.tsx`, exports in `exportHtml.ts` / `planDocx.ts` / `planExport.ts`. `ClassGaps`'s warm-up flow moved into `hooks/useGapWarmup.ts` unchanged so the plan reuses it.
+- `worksheetAction` now also carries `lessonId`, so a worksheet button opens the lesson it names even when the title repeats across grades (also fixes the student-record and support-group buttons).
+- «ما الجديد» entry `remedial-plan` and a help answer. No `app.json`, env, flag or schema change.
+
+Spec: `docs/superpowers/specs/2026-12-26-remedial-plan-design.md` (the amendments at the end are binding). Plan: `docs/superpowers/plans/2026-12-26-remedial-plan.md`.
+
+**Verified.** Root typecheck clean. api-server `pnpm build && pnpm test`: 3836 / 3836. Targeted mobile suites for what was touched pass, including after merging `main` (whatsNew, i18n, i18nTerminology, remedialPlan, remedialPlanScreen, planExport, appHelp, tourTargets, ariaState). Every task and the whole branch had an independent review; the final fix wave (dark-mode header contrast, wrong-lesson worksheet fallback, an overstated «اختار معظمهم» line, archived students) was re-reviewed and approved. CI on the merge head found one failure, `ariaState.test.ts` (the screen used `accessibilityState`), fixed with `aria-*` props.
+
+**Browser check (2026-12-27).** The web build was opened in Chromium against a **stand-in API** that serves a plan for three exams (12 papers, 5 papers, none), so this looked at the screen, not at the real route or database. Seen: phone and desktop, Arabic and English, light and dark, no page errors; the dark-mode header is readable; the 5-paper exam shows no wrong-answer lines and the empty exam shows its own message; «ورقة علاجية» opens the worksheet with the lesson id and the wrong-answer items in the URL; the export sheet opens; the downloaded Word file has one table per objective with the right text. Small things seen and left: the reteach bullets are set larger than the lines around them, and in English the lesson sub-line shows the Arabic title (the catalog has only that for these maths lessons).
+
+**Real database (2026-12-27).** A new `remedialPlan.db.test.ts` runs the real route over HTTP against a throwaway Postgres 16 (5/5, none skipped; CI runs it, as it requires a database): 401 / 403 / owned-or-404, an exam with no papers gives an empty plan, finished papers are counted and the unfinished one is left out and counted, only objectives under 60 appear, the class percent counts an archived student while the plan never names them, and a `prior:` objective is planned with `lessonId: null`. It seeds six students, not a class of thirty; the wrong-answer lines come from `/insights`, which has its own test, and were not exercised against a real class.
+
+**Not verified.** The PDF print dialog was not opened, and the Word file was read as XML, not opened in Word. Android was not checked. No live-model run (the feature makes no AI call of its own; the warm-up button reuses the existing generator, and was not pressed).
+
+**Limits.** The re-check is a printed line, not a button: the group-check creation screen (`/evaluations/mini`) is not on `main`; that is PR 2. Names under the line come from this exam only. Unfinished papers are left out and counted. An archived student is counted in «n من N» but never named, so the count can exceed the names listed; a student removed from the class but not archived cannot be told apart for link exams. Fewer than 8 papers: no wrong-answer lines. Objectives with no lesson (readiness-check `prior:` ids) get no worksheet or warm-up button. Reteach lines are fixed advice by recommendation kind, not model-written, and add no maths content of their own. The «ما الجديد» date is 2026-12-27; re-date it if this merges on a later day.
+
 ## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
 
 **What was wrong.** The known limit of the team-mode entry. `POST /live-host/games/:id/kick` only set `kicked_at`. In a

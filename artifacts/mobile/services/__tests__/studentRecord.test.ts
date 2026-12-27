@@ -75,6 +75,7 @@ describe('student record — actions', () => {
     assert.equal(a.pathname, '/ai-tools/worksheet');
     assert.deepEqual({ gradeIdx: a.params.gradeIdx, subjectIdx: a.params.subjectIdx }, lessonPickerParams(CHEM, 'ar'));
     assert.equal(a.params.topic, resolveLessonPrepContext(CHEM, 'ar')!.topic);
+    assert.equal(a.params.lessonId, CHEM); // a repeated title must not open another lesson
     // The trap CLAUDE.md names: a chemistry objective must not land on maths.
     assert.notEqual(a.params.subjectIdx, lessonPickerParams(MATH, 'ar')!.subjectIdx);
   });
