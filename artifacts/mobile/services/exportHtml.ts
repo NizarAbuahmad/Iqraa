@@ -30,7 +30,7 @@ import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { resolveFigure } from '@workspace/figure';
-import { esc, escAttr, escLines } from './htmlEscape.ts';
+import { esc, escAttr, escLine, escLines } from './htmlEscape.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
@@ -593,7 +593,7 @@ function questionBodyHTML(text: string): string {
   const out: string[] = [];
   let prose: string[] = [];
   const flush = () => {
-    if (prose.length) out.push(esc(prose.join('\n')));
+    if (prose.length) out.push(prose.map(escLine).join('\n'));
     prose = [];
   };
   for (const line of text.split('\n')) {
@@ -662,6 +662,11 @@ export function buildWorksheetHTML(
       // A row carrying a drawn graph is one unbreakable block, so the web PDF
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
+      // A book row's lines say where the question is from; they are not steps.
+      if (item.fromBook && item.solution?.length) {
+        return `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
+          + `<div class="solution">${item.solution.map(line => `<div>${esc(line)}</div>`).join('')}</div>${extra}</div></div>`;
+      }
       return item.solution?.length
         ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
           + `<ol class="solution">${item.solution.map(line => `<li>${esc(line)}</li>`).join('')}</ol>${extra}</div></div>`
@@ -1256,7 +1261,7 @@ export function buildWorksheetSlidesHTML(
         : q.options
           ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
           : '';
-      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
+      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${printableQuestionText(fmt ? fmt.stem : q.text).split('\n').map(escLine).join('\n')}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
       return html;
     }).join('');
