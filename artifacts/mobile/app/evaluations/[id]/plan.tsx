@@ -257,7 +257,8 @@ export default function RemedialPlanScreen() {
                         onPress={() => startWarmup(card.objectiveId)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityState={{ disabled: busy, busy: warm.busyId === card.objectiveId }}
+                        aria-disabled={busy}
+                        aria-busy={warm.busyId === card.objectiveId}
                         style={[styles.btn, { borderColor: accent, flexDirection: row, opacity: busy ? 0.6 : 1 }]}
                       >
                         {warm.busyId === card.objectiveId
