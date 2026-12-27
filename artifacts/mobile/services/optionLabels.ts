@@ -41,7 +41,7 @@ const BAKED_IN_MARKER =
  * a decimal «3.5», a time «10:30» — is the option itself. Without this guard its first number read
  * as a marker and «15–19» printed as «19» on the quiz screen and in every export.
  */
-const NUMBER_RUNS_ON = /^\s*[0-9٠-٩]{1,2}\s*[.\-–—:][0-9٠-٩]/;
+const NUMBER_RUNS_ON = /^\s*[0-9٠-٩]{1,2}(?:\s+:\s+|\s*[.\-–—:])[0-9٠-٩]/; // «3 : 2», spaced, is a ratio
 
 /**
  * An option that is only a number, a range, a decimal, a time, a percent or a degree: digits (Latin or
