@@ -206,6 +206,9 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     // The remedial plan names minors: unguarded it would hand a class list to anyone.
     const plan = await fetch(`${base}/evaluations/00000000-0000-4000-8000-000000000000/remedial-plan`);
     assert.equal(plan.status, 401, "the remedial plan must require a token");
+    // «اقتراحاتي» belongs to a signed-in author; unguarded it would list anyone's ideas.
+    const mine = await fetch(`${base}/feedback/mine`);
+    assert.equal(mine.status, 401, "my ideas must require a token");
     // `scan-paper` is a fixed path next to `/evaluations/:id/...` routes; a path
     // the router does not own must still be answered by the guard, not swallowed.
     const other = await fetch(`${base}/evaluations/scan-paper/extra`, { method: "POST" });
