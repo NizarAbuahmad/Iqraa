@@ -29,6 +29,10 @@ describe('routeFromNotificationData', () => {
     assert.equal(routeFromNotificationData({ screen: 'class-link-requests' }), '/classes');
   });
 
+  it('opens «اقتراحاتي» for an idea-reply push', () => {
+    assert.equal(routeFromNotificationData({ screen: 'my-suggestions' }), '/my-suggestions');
+  });
+
   it('opens the admin report queue for an artifact-report push', () => {
     assert.equal(routeFromNotificationData({ screen: 'artifact-reports' }), '/admin/artifact-reports');
   });

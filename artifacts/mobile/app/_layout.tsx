@@ -275,6 +275,7 @@ function RootLayoutNav() {
       <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="faq" options={{ headerShown: false }} />
       <Stack.Screen name="suggest-feature" options={{ headerShown: false }} />
+      <Stack.Screen name="my-suggestions" options={{ headerShown: false }} />
       <Stack.Screen name="whats-new" options={{ headerShown: false }} />
       <Stack.Screen name="join-class" options={{ headerShown: false }} />
       <Stack.Screen name="add-email" options={{ headerShown: false }} />

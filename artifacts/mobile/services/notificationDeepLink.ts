@@ -17,6 +17,8 @@ export function threadIdFromNotificationData(data: unknown): string | null {
  */
 const SCREEN_ROUTES: Record<string, string> = {
   'artifact-reports': '/admin/artifact-reports',
+  // An admin answered the teacher's «اقترح ميزة» idea (api-server lib/ideaReplyNotify.ts).
+  'my-suggestions': '/my-suggestions',
   // A teacher asked to join the school this account manages (api-server lib/schoolJoinNotify.ts).
   'school-join-requests': '/manage-school',
   // A teacher sent work to the school's manager (api-server lib/schoolReviewNotify.ts).

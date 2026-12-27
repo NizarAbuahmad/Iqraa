@@ -42,6 +42,9 @@ import { trackEvent } from '@/services/analytics';
 import { loadSuggestionDraft, saveSuggestionDraft } from '@/services/suggestionDraft';
 import { existingFeatureFor, type ExistingFeature } from '@/services/existingFeature';
 import { BackButton } from '@/components/ui/BackButton';
+import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { MY_IDEAS_SUMMARY_KEY } from '@/services/ideaReplies';
 
 const MAX_LENGTH = 2000;
 
@@ -59,6 +62,7 @@ export default function SuggestFeatureScreen() {
   const [noEmail, setNoEmail] = useState(false);
   const [failed, setFailed] = useState<null | 'network' | 'session' | 'email' | 'tooMany'>(null);
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const signedOut = !user;
   const [email, setEmail] = useState('');
   // Honeypot. Never shown to a person; see the header comment.
@@ -106,6 +110,7 @@ export default function SuggestFeatureScreen() {
       setAlready(existingFeatureFor(idea));
       setNoEmail(signedOut && !email.trim());
       setSent(true);
+      if (!signedOut) void queryClient.invalidateQueries({ queryKey: MY_IDEAS_SUMMARY_KEY });
       setIdea('');
       void saveSuggestionDraft('');
     } catch {
@@ -168,6 +173,15 @@ export default function SuggestFeatureScreen() {
               >
                 <Text style={[styles.secondaryText, { color: colors.primary }]}>{t('suggestFeatureAnother')}</Text>
               </Pressable>
+              {!signedOut && (
+                <Pressable
+                  onPress={() => router.push('/my-suggestions' as never)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.secondaryBtn, { borderColor: colors.border, borderRadius: colors.radius, opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <Text style={[styles.secondaryText, { color: colors.primary }]}>{t('suggestFeatureSeeMine')}</Text>
+                </Pressable>
+              )}
             </View>
           ) : (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>

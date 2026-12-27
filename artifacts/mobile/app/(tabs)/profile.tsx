@@ -9,6 +9,8 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { isTeacherRole, useAuth } from '@/context/AuthContext';
 import { useMySchool } from '@/hooks/useMySchool';
+import { useQuery } from '@tanstack/react-query';
+import { MY_IDEAS_SUMMARY_KEY, getMyIdeasSummary } from '@/services/ideaReplies';
 import { confirm } from '@/services/confirm';
 import { pickAvatarPhoto } from '@/services/avatarPick';
 import { Toast } from '@/components/ui/Toast';
@@ -38,9 +40,9 @@ function InfoRow({ icon, label, value, color, isRTL }: { icon: keyof typeof Ioni
   );
 }
 
-function SettingRow({ icon, glyph, label, onPress, destructive, isRTL, colors }: {
+function SettingRow({ icon, glyph, label, onPress, destructive, dot, isRTL, colors }: {
   icon: keyof typeof Ionicons.glyphMap; glyph?: GlyphId; label: string; onPress: () => void;
-  destructive?: boolean; isRTL: boolean; colors: ReturnType<typeof useColors>;
+  destructive?: boolean; dot?: boolean; isRTL: boolean; colors: ReturnType<typeof useColors>;
 }) {
   const surface = useSurface();
   return (
@@ -53,6 +55,7 @@ function SettingRow({ icon, glyph, label, onPress, destructive, isRTL, colors }:
       <Text style={[styles.settingLabel, { color: destructive ? colors.destructive : colors.foreground, fontFamily: 'ReadexPro_500Medium', flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>
         {label}
       </Text>
+      {dot ? <View aria-hidden style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} /> : null}
       {!destructive && <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.mutedForeground} />}
     </PressableScale>
   );
@@ -66,6 +69,7 @@ export default function ProfileScreen() {
   const isPlainTeacher = user?.role === 'teacher';
   const { data: mySchool } = useMySchool(isPlainTeacher);
   const managesSchool = !!mySchool?.school && mySchool.managesSchoolIds.includes(mySchool.school.id);
+  const { data: ideas } = useQuery({ queryKey: MY_IDEAS_SUMMARY_KEY, queryFn: getMyIdeasSummary, enabled: !!user, staleTime: 30_000 });
   const { canReplay, replay } = useReplayTour();
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
@@ -470,6 +474,16 @@ export default function ProfileScreen() {
             isRTL={isRTL}
             colors={colors}
           />
+          {user && (ideas?.total ?? 0) > 0 ? (
+            <SettingRow
+              icon="chatbubble-ellipses-outline"
+              label={t('ideaRepliesTitle')}
+              onPress={() => router.push('/my-suggestions' as any)}
+              dot={(ideas?.unseen ?? 0) > 0}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
           <SettingRow icon="log-out-outline" label={t('signOut')} onPress={handleLogout} destructive isRTL={isRTL} colors={colors} />
         </View>
 
