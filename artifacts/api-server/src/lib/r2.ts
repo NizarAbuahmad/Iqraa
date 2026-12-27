@@ -74,10 +74,11 @@ export function isR2Configured(): boolean {
 }
 
 /**
- * Distinct from `isR2Configured()`: an avatar upload also needs
- * `R2_PUBLIC_BASE_URL` (the bucket's `pub-<hash>.r2.dev` origin) to hand back
- * a URL the client can render, which the private-bucket lesson-media path
- * never needed since it signs a URL instead of composing one.
+ * Distinct from `isR2Configured()`: a public-bucket write (library uploads,
+ * generated images) also needs `R2_PUBLIC_BASE_URL` (the bucket's
+ * `pub-<hash>.r2.dev` origin) to hand back a URL the client can render. The
+ * private-bucket paths (lesson media, chat, profile photos since 2026-12-27)
+ * never need it: they sign a URL instead of composing one.
  */
 export function isPublicR2Configured(): boolean {
   return r2Client() !== null && !!process.env.R2_PUBLIC_BASE_URL;
@@ -105,9 +106,15 @@ export function newLibraryKey(extension: string): string {
   return `library/${randomUUID()}${extension}`;
 }
 
-/** Same reasoning as newLessonMediaKey, but under the public bucket's own `avatars/` prefix. */
+/**
+ * A profile photo, in the PRIVATE bucket (since 2026-12-27), served by a
+ * signed URL. Any account may set one, a student's included, and nobody but
+ * its owner is ever shown it, so it has no business at a permanent public URL.
+ * Photos stored before then sit in the public bucket under `avatars/`; the
+ * prefix is how `lib/avatarStorage.ts` tells the two apart.
+ */
 export function newAvatarKey(extension: string): string {
-  return `avatars/${randomUUID()}${extension}`;
+  return `user-avatars/${randomUUID()}${extension}`;
 }
 
 /**

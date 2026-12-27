@@ -462,7 +462,7 @@ test — not the health path:
 | Secret | What proves it | Breaks if wrong |
 | --- | --- | --- |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Send a **chat attachment**, then attach lesson media | `routes/messaging.ts` (chat attachments), `routes/lessonMedia.ts` |
-| `R2_PUBLIC_BASE_URL` | Change your profile picture, then open the returned `avatarUrl` in a browser | `POST /auth/users/avatar` — a wrong or unset value means the upload succeeds but the photo never renders |
+| `R2_PUBLIC_BASE_URL` | Upload a file to the resources library, then open it | the API's public-bucket URLs (library uploads, generated images) and profile pictures stored before 2026-12-27; new profile pictures are in the private bucket and need only the two keys above |
 | `OPENAI_API_KEY` | Generate a worksheet | every generator; the fallback hides it — see the mock-content note in CLAUDE.md |
 | `DATABASE_URL` | `POST /api/auth/login` with a **well-formed** wrong password — the `Invalid email or password` answer comes back only after a `users` lookup. An empty body short-circuits on validation and proves nothing | everything |
 | `GOOGLE_CLIENT_ID(S)` | Sign in with Google | login only; email+password still works, so this fails quietly |
@@ -514,10 +514,13 @@ stdout log carries the exception, and they are separate streams. Editing a
 token's bucket scope keeps the same Access Key ID and secret, so no Cloud Run
 change and no redeploy follow.
 `R2_PUBLIC_BASE_URL` is `iqraa-public`'s own `https://pub-<hash>.r2.dev`
-Public Development URL, not something the token grants — see
-`docs/adding-a-book.md`'s "The two buckets" for why a profile picture (and
-nothing else server-written today) belongs in the public one, not
-`iqraa-media`.
+Public Development URL, not something the token grants. The server writes
+library uploads and generated images to `iqraa-public`; profile pictures went
+to the private `iqraa-media` on 2026-12-27 (older ones are still public — see
+`docs/adding-a-book.md`'s "The two buckets"). After rotating `SESSION_SECRET`,
+an app still holding an old access token gets 413 instead of 401 on an upload
+over 1 MB (`lib/bodyLimit.ts` no longer recognizes the token), so it does not
+refresh: the next small request, or a relaunch, puts it right.
 
 ### Credentials are Secret Manager references
 

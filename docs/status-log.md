@@ -10,6 +10,43 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Profile photos are private, and anonymous requests get a 1 MB body limit — 2026-12-27
+
+Two findings from the 2026-12-27 review (items 9 and 10).
+
+**Profile photos.** `POST /auth/users/avatar` let any account, a student's included, upload a photo, and it went
+to the anonymous-read bucket (`iqraa-public`) at a permanent URL: a minor's face, public for good. Account
+deletion did not remove it either. Nobody but the owner is ever shown the photo (chat, the bell and every list draw
+initials, `components/ui/Avatar.tsx`), so nothing needed it public. New photos go to the private `iqraa-media` under
+`user-avatars/` and are handed back as a 7-day signed URL, signed afresh by `/auth/me` on every launch
+(`lib/avatarStorage.ts`). Replacing, removing or deleting the account deletes the object from whichever bucket holds
+it. The upload now needs only the private bucket's keys (`isR2Configured`), not `R2_PUBLIC_BASE_URL`.
+
+**Body limit.** `express.json({ limit: "12mb" })` applied to every request, and parsing runs before any auth check,
+so an anonymous caller could make the server buffer 12 MB on any path. `lib/bodyLimit.ts` now chooses per request:
+a bearer token this server signed (an access token, expired or not, so an upload sent just after the 15-minute
+token lapsed still gets the 401 the app refreshes on, not a 413) keeps 12 MB; a student sitting from a link (an
+opaque token) gets 6 MB on the read-aloud audio route only (the longest recording is about 5.1 MB of base64); everyone
+else gets 1 MB. The oversized answer is the existing 413 `payload_too_large`.
+
+**Verified.** `avatarPrivate.db.test.ts` (new, local Postgres 16 and the S3 stub, which serves only the private
+bucket): a student's photo is stored privately and answered with a signed URL even with `R2_PUBLIC_BASE_URL` set;
+`/auth/me` signs it again; replacing and removing delete the object; deleting the account deletes it.
+`bodyLimit.test.ts` (6): signed, expired, foreign-secret, refresh-type and non-JWT tokens, the audio path, and the
+audio limit sized from `MAX_AUDIO_SECONDS`. `bodyLimit.boot.test.ts` (built bundle): an anonymous 2 MB body is 413, the
+same body with a signed token is parsed, a small anonymous one is parsed. `r2.test.ts` pins the new prefix. Full API
+suite and typecheck: see the PR.
+
+**Not verified / left open.** Not against the real R2 or on a phone (a signed URL rendering in `<Image>`). **Photos
+already uploaded stay public**: they sit under `avatars/` in `iqraa-public` and keep their URL until someone moves
+them (copy to `iqraa-media` under `user-avatars/`, update `users.avatar_key`, delete the public object), a production
+data step this PR does not take. A student sitting from a link who sends more than 1 MB anywhere but the audio route is
+now refused; nothing in the app does today. The audio route grants its 6 MB on the path alone (an opaque token needs a
+database read to check), so anyone can still have 6 MB parsed there, half the old exposure on one path; the
+`/take/attempt` rate limiters run after parsing. A WAV recording, which the route lets past the per-second cap up to
+8 MB, now stops at the parser's 6 MB with the generic 413; no client sends WAV. An access token that expired more than
+30 days ago no longer earns the 12 MB. No «ما الجديد» entry: nothing a user sees changes.
+
 ## Number lists and ratios read in order inside Arabic sentences — 2026-12-27
 
 An electron arrangement «2, 8, 1» in an Arabic stem displayed as «1 ,8 ,2», and a
