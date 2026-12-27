@@ -135,3 +135,18 @@ export function fitToTotal(
       + ". أُبقيت علامات المولِّد كما هي.",
   };
 }
+
+/**
+ * A quiz's marks, brought to the total the teacher picked. The prompt asks the
+ * model for marks that add up to it, and a model still returns 22 for 20.
+ * Returns a copy; the reply is left as it is when the total cannot be met
+ * (fewer marks than questions) or there are no questions.
+ */
+export function fitQuizTotal(content: unknown, total: number): unknown {
+  const quiz = content as { questions?: unknown; totalPoints?: unknown } | null;
+  const questions = quiz?.questions;
+  if (!Array.isArray(questions)) return content;
+  const marks = scaleMarks(questions.map(q => Number((q as { points?: unknown })?.points) || 1), total);
+  if (!marks) return content;
+  return { ...quiz, totalPoints: total, questions: questions.map((q, i) => ({ ...(q as object), points: marks[i] })) };
+}
