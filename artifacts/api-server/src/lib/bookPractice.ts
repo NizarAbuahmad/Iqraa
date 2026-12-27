@@ -77,7 +77,7 @@ function fillWorksheet(paper: Raw, draw: Draw): void {
       if (!item) continue;
       const { answer } = fill(question, item);
       const entry = key.find(k => Number(k.num) === num);
-      const next = { num, answer, solution: teacherNote(item) };
+      const next = { num, answer, solution: teacherNote(item), fromBook: true };
       if (entry) Object.assign(entry, next);
       else key.push(next);
     }
