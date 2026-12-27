@@ -78,7 +78,7 @@ text like the existing `rating`, so adding a status later is not a migration.
 
 ## Wording and validation (`lib/feedbackReply.ts`, pure)
 
-- Status must be one of `IDEA_STATUSES`; reply trimmed and capped at 300; the repo's banned wording («طلاب»,
+- Status must be one of `IDEA_STATUSES`; reply trimmed; **over 300 characters is refused with a 400**, never cut; the repo's banned wording («طلاب»,
   exact «اقرأ», "Iqraa", …) in a reply is refused with a 400 naming the word, so the product voice stays
   consistent. The list in `i18nTerminology.test.ts` is local to that mobile test and cannot be imported by the
   API, so `feedbackReply.ts` keeps its own short list: «طلاب» (use «طلبة»), the exact «اقرأ» (use «اقرَأ»),
