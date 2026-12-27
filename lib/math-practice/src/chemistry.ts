@@ -30,6 +30,7 @@ import type { ConcreteItem, KBLesson } from './index.ts';
 // Value import from `./subjects.ts`, not `./index.ts`: index imports the bank
 // from this file, so importing a value back would close a cycle.
 import { subjectIdFromName } from './subjects.ts';
+import { CHEM_LEVEL_ITEMS } from './chemistryLevels.ts';
 
 export type ChemFamily =
   | 'atom_basics'
@@ -1785,4 +1786,5 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptAr: "امتص 200 g من الماء درجة حرارته 25 °C طاقة مقدارها 8360 J. ما درجة حرارته النهائية؟ (c للماء = 4.18 J/g·°C)",
     promptEn: "200 g of water at 25 °C absorbs 8360 J. What is its final temperature? (c of water = 4.18 J/g·°C)",
   },
+  ...CHEM_LEVEL_ITEMS,
 ];

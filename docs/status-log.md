@@ -10,6 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Easy and hard chemistry quizzes draw different questions (2026-12-27)
+
+Each chemistry family held about five easy and four hard items, so a ten-question offline quiz filled both levels from the same medium ones: 21 of 25 lessons shared 80% or more. 107 items with worked steps were added (`chemistryLevels.ts`, `steps-chem-c.ts`), floors raised to eight easy and eight hard per family. Now no lesson is at 80%; the shared part is 33–67%.
+
+**Not verified:** no chemistry teacher has read the new items. Live AI quizzes do not use this bank. No «ما الجديد» entry: the difficulty entry of the same week covers it.
+
 ## A live quiz's marks add up to the total picked (2026-12-27)
 
 A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
