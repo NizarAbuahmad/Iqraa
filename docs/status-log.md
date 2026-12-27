@@ -26,6 +26,15 @@ Spec: `docs/superpowers/specs/2026-12-26-remedial-plan-design.md` (the amendment
 **Not verified.** No browser check: phone and desktop, Arabic and English, light and dark, the print preview and a real Word file have not been looked at (the dark header and the small-class worksheet were fixed from review, not seen). No live-model run (the feature makes no AI call of its own; the warm-up button reuses the existing generator). Word was not opened in Word; Android was not checked.
 
 **Limits.** The re-check is a printed line, not a button: the group-check creation screen (`/evaluations/mini`) is not on `main`; that is PR 2. Names under the line come from this exam only. Unfinished papers are left out and counted. An archived student is counted in «n من N» but never named, so the count can exceed the names listed; a student removed from the class but not archived cannot be told apart for link exams. Fewer than 8 papers: no wrong-answer lines. Objectives with no lesson (readiness-check `prior:` ids) get no worksheet or warm-up button. Reteach lines are fixed advice by recommendation kind, not model-written, and add no maths content of their own. The «ما الجديد» date is 2026-12-27; re-date it if this merges on a later day.
+## Worksheet formats: no more Grade 10 maths in other lessons, «ارسم» and «صِل» reach more — 2026-12-27
+
+**What was wrong.** `FAMILY_BY_ID` matched a bare «u1_l1», and every book has a unit 1, so lessons of other grades and subjects (Grade 3 place value, Arabic listening) were routed to Grade 10 systems of equations. «ارسم» was offered only on graph items.
+
+**Built.** The id patterns are anchored to the Grade 10 semester 1 book. Digital-skills lessons get no maths family by title. «ارسم» also takes systems of two «y = …» curves whose answer points sit on the ±10 grid. «صِل» for Grade 1–9 maths pairs questions from the lesson's own generator, never two identical stems.
+
+**Verified.** A one-off sweep of 3,381 lessons (formats built repeatedly, offline worksheets per question type) found no crashes; it ran before the last two small guards, which the new tests cover.
+
+**Not verified / limits.** Live AI was not called. «رتّب» and «أين الخطأ؟» still need hand-written steps, so most Grade 1–8 maths lessons grey them; «ارسم» stays greyed on almost all maths lessons outside a few.
 
 ## A live quiz's marks add up to the total picked (2026-12-27)
 
