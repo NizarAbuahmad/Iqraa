@@ -76,7 +76,7 @@ describe("the shared pool", () => {
 
   it("restarts a grade 2–4 quiz and keeps every other key", () => {
     assert.notEqual(key("quiz", body(3, "الصف الثالث")), "a22afc1f5d84c4ae");
-    assert.equal(key("quiz", body(10, "الصف العاشر", "kbl-math-s1-nccd-u1_l1")), "eec87dd251620286");
+    assert.equal(key("quiz", body(10, "الصف العاشر", "kbl-math-s1-nccd-u1_l1")), "a1d757228023bc6a") /* moved 2026-12-26: hard quizzes (quizLevel) */;
     assert.equal(key("worksheet", body(5, "الصف الخامس")), "66af46ac22a81d38");
     // Grade 4: a Grade 3 plan has moved since, for the Grade 3 clause (`thirdGradePrompts.test.ts`).
     const plan = { ...body(4, "الصف الرابع") } as Record<string, unknown>;

@@ -1588,4 +1588,148 @@ export const CHEM_B_STEPS: Record<string, SolutionSteps> = {
       'So the heat capacity is 200 J/°C',
     ],
   },
+  'ch-as-h5': {
+    ar: [
+      "E₄ = −2.18 × 10⁻¹⁸ ÷ 16 = −1.36 × 10⁻¹⁹ J",
+      "E₂ = −2.18 × 10⁻¹⁸ ÷ 4 = −5.45 × 10⁻¹⁹ J",
+      "طاقة الفوتون = E₄ − E₂ = 4.09 × 10⁻¹⁹ J",
+    ],
+    en: [
+      "E₄ = −2.18 × 10⁻¹⁸ ÷ 16 = −1.36 × 10⁻¹⁹ J",
+      "E₂ = −2.18 × 10⁻¹⁸ ÷ 4 = −5.45 × 10⁻¹⁹ J",
+      "Photon energy = E₄ − E₂ = 4.09 × 10⁻¹⁹ J",
+    ],
+  },
+  'ch-as-h6': {
+    ar: [
+      "عدد الأوربيتالات: s فيه 1، وp فيه 3، وd فيه 5",
+      "المجموع 1 + 3 + 5 = 9",
+      "كل أوربيتال يتسع لإلكترونين، إذن 9 أوربيتالات تتسع لـ18 إلكترونًا",
+    ],
+    en: [
+      "Orbitals: s has 1, p has 3, d has 5",
+      "Total 1 + 3 + 5 = 9",
+      "Each orbital holds two electrons, so 9 orbitals hold 18 electrons",
+    ],
+  },
+  'ch-as-h7': {
+    ar: [
+      "ينبعث الفوتون عند الانتقال من مستوى أعلى إلى مستوى أدنى فقط",
+      "تتقارب مستويات الطاقة كلما زاد n، فأكبر فرق هو بين n = 2 وn = 1",
+      "الإجابة: من n = 2 إلى n = 1",
+    ],
+    en: [
+      "A photon is emitted only on a move from a higher level to a lower one",
+      "Levels crowd together as n grows, so the largest gap is between n = 2 and n = 1",
+      "Answer: from n = 2 to n = 1",
+    ],
+  },
+  'ch-gn-h5': {
+    ar: [
+      "الكتلة محفوظة: كتلة المتفاعلات = كتلة النواتج",
+      "10 = 5.6 + كتلة CO₂",
+      "كتلة CO₂ = 4.4 g",
+    ],
+    en: [
+      "Mass is conserved: reactants = products",
+      "10 = 5.6 + mass of CO₂",
+      "Mass of CO₂ = 4.4 g",
+    ],
+  },
+  'ch-gn-h6': {
+    ar: [
+      "كتلة الملح = 10% من 200 = 20 g",
+      "كتلة المحلول الجديد = 200 + 200 = 400 g",
+      "التركيز = 20 ÷ 400 × 100 = 5%",
+    ],
+    en: [
+      "Mass of salt = 10% of 200 = 20 g",
+      "New solution mass = 200 + 200 = 400 g",
+      "Concentration = 20 ÷ 400 × 100 = 5%",
+    ],
+  },
+  'ch-gn-h7': {
+    ar: [
+      "يذوب الملح في الماء ولا يذوب الرمل",
+      "الترشيح يحجز الرمل ويمرّر المحلول الملحي",
+      "التبخير يعيد الملح صلبًا: إضافة الماء ثم الترشيح ثم التبخير",
+    ],
+    en: [
+      "Salt dissolves in water and sand does not",
+      "Filtering holds back the sand and lets the salt solution through",
+      "Evaporating recovers the salt: add water, filter, then evaporate",
+    ],
+  },
+  'ch-th-h5': {
+    ar: [
+      "n = 8 ÷ 16 = 0.5 mol",
+      "الطاقة = 0.5 × 890",
+      "الطاقة المنبعثة = 445 kJ",
+    ],
+    en: [
+      "n = 8 ÷ 16 = 0.5 mol",
+      "Energy = 0.5 × 890",
+      "Energy released = 445 kJ",
+    ],
+  },
+  'ch-th-h6': {
+    ar: [
+      "لتكوين 1 mol من الماء: ΔH = −572 ÷ 2 = −286 kJ",
+      "التفكك هو التفاعل العكسي، فتنعكس الإشارة",
+      "ΔH = +286 kJ",
+    ],
+    en: [
+      "Forming 1 mol of water: ΔH = −572 ÷ 2 = −286 kJ",
+      "Breaking it apart is the reverse reaction, so the sign flips",
+      "ΔH = +286 kJ",
+    ],
+  },
+  'ch-ml-h6': {
+    ar: [
+      "n(CO₂) = 22 ÷ 44 = 0.5 mol",
+      "في كل جزيء ذرتا أكسجين: n(O) = 1 mol",
+      "عدد ذرات الأكسجين = 6.02 × 10²³ ذرة",
+    ],
+    en: [
+      "n(CO₂) = 22 ÷ 44 = 0.5 mol",
+      "Each molecule has two oxygen atoms: n(O) = 1 mol",
+      "Number of oxygen atoms = 6.02 × 10²³",
+    ],
+  },
+  'ch-st-h6': {
+    ar: [
+      "4 mol من H₂ تحتاج إلى 2 mol من O₂، والمتوافر 1 mol",
+      "الأكسجين هو المادة المحدِّدة",
+      "1 mol من O₂ يعطي 2 mol من الماء",
+    ],
+    en: [
+      "4 mol of H₂ needs 2 mol of O₂, but only 1 mol is there",
+      "Oxygen is the limiting reactant",
+      "1 mol of O₂ gives 2 mol of water, so 2 mol",
+    ],
+  },
+  'ch-ac-h5': {
+    ar: [
+      "يتعادل الحمض مع القاعدة فتقل pH نحو 7",
+      "بعد التعادل يبقى فائض من الحمض فيصبح المحلول حمضيًّا",
+      "إذن تقل من 12 إلى 7 ثم إلى أقل من 7",
+    ],
+    en: [
+      "The acid neutralises the base, so the pH falls towards 7",
+      "After neutralisation the extra acid makes the solution acidic",
+      "So it falls from 12 to 7 and then below 7",
+    ],
+  },
+  'ch-ca-h5': {
+    ar: [
+      "ΔT = q ÷ (m × c) = 8360 ÷ (200 × 4.18)",
+      "ΔT = 10 °C",
+      "T₂ = 25 + 10 = 35 °C",
+    ],
+    en: [
+      "ΔT = q ÷ (m × c) = 8360 ÷ (200 × 4.18)",
+      "ΔT = 10 °C",
+      "T₂ = 25 + 10 = 35 °C",
+    ],
+  },
 };
