@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Number lists and ratios read in order inside Arabic sentences — 2026-12-27
+
+An electron arrangement «2, 8, 1» in an Arabic stem displayed as «1 ,8 ,2», and a
+ratio «3 : 2» as «2 : 3», on screen and in the printed paper (rendered in Chrome
+before and after). `isolateForeignRuns` now isolates a spaced latin-comma number
+list and a ratio with a space on both sides of its colon. Separately, the option
+marker strippers (`optionLabels.ts`, and `OPTION_MARKER` in the API's
+`fromWorksheet.ts`) read «3 :» as list marker 3, so the option «3 : 2» printed as
+«2»; both now keep it.
+
+**Behaviour change:** a latin-comma list in prose («انظر الصفحات 3, 4») is now
+left to right too. A «،» list is unchanged.
+
+**Not verified:** not run inside the app or on a phone. The screen render is an
+RTL `div` holding the function's real output; the paper is the real
+`buildQuizHTML`. Not covered: lists of letters («C, H, O»), Arabic-Indic digits,
+editable text inputs in the quiz editor.
+
 ## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
 
 Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
