@@ -27,6 +27,30 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Maths builds from the book first: the foundation for the per-grade work — 2026-12-26
+
+**What was wrong.** For grades 1–9 the generators saw only a lesson's title, objectives and vocabulary, so questions
+came from a code-written bank; Grade 10's extracted book items fed none of the five tools; several drawing types a
+maths lesson needs did not exist, and some surfaces dropped the ones that did.
+
+**What changed.** A lesson's *book pack* (`lib/curriculum/src/data/book-lessons/`, lazy-loaded) goes first into the
+lesson plan, worksheet and homework, quiz, slides and activity, live and offline, through one composer
+(`services/ai/bookFirst.ts`), with page numbers. Everything else in maths output is labelled «مصدر خارجي — ليس من
+الكتاب». New drawing kinds: fraction, clock, money, flat shapes, solids, nets, Venn, table, coordinate plane, hundreds
+and paired counters. One lesson is transcribed as proof (Grade 1 even and odd). How to add a grade:
+[`adding-a-math-grade.md`](./adding-a-math-grade.md).
+
+**Verified.** Unit tests for the gate, the composer and the pack, and an end-to-end test of the five offline tools on
+that lesson.
+
+**Not checked / limits.** No screen was looked at in a browser or on a device, and no live model was called. PPTX
+drawings are embedded as SVG and were not opened in PowerPoint. Word export prints a drawing's description only.
+Wide-scope papers get labels but no book questions. The server's exam generator does not read packs. The picked
+difficulty does not apply to book questions, the model is still called when a pack fills the whole paper, and the
+lesson flow's exit ticket can repeat a worksheet question. Grade 10's server-side book questions (#1775) are
+recognised by their stem, so they are not repeated or labelled. The drawings are redrawn from the book's page, not the
+book's own pictures.
+
 ## Quiz, worksheet and homework difficulty levels (2026-12-26)
 
 Audit of the offline generators: every maths and chemistry lesson, quiz and worksheet, at easy, medium and hard.

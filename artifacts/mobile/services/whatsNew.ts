@@ -42,11 +42,19 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'grade5-slides-rule-and-examples',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-26',
+    date: '2026-12-27',
     roles: ['teacher'],
     titleKey: 'whatsNewBookSlidesTitle',
     bodyKey: 'whatsNewBookSlidesBody',
     route: '/ai-tools/slides',
+  },
+  {
+    id: 'math-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookMathTitle',
+    bodyKey: 'whatsNewBookMathBody',
   },
   {
     id: 'difficulty-levels',

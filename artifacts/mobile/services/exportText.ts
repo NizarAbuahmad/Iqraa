@@ -275,7 +275,7 @@ export function formatActivityText(
 
   lines.push(H(isAr ? 'خطوات النشاط' : 'Activity Steps'));
   activity.steps.forEach(s =>
-    lines.push(`${s.stepNumber}. ${s.title} (${s.durationMin} ${isAr ? 'د' : 'min'})\n   ${s.description}`)
+    lines.push(`${s.stepNumber}. ${s.title}${s.durationMin ? ` (${s.durationMin} ${isAr ? 'د' : 'min'})` : ''}\n   ${s.description}`)
   );
 
   lines.push(H(isAr ? 'نصائح للمعلم' : 'Teacher Tips'));

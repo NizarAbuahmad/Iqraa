@@ -1,3 +1,4 @@
+import { isPictureFigure, pictureAlt } from './pictures.ts';
 import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
 
@@ -113,6 +114,7 @@ const COUNTER_SHAPE = { circle: { ar: 'الدوائر', en: 'circles' }, square:
  */
 function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
+  if (f.mode === 'base-ten' && f.hundreds) return ar ? 'عدد ممثل بألواح المئات وأعمدة العشرات ومكعبات الآحاد' : 'Number shown with flats for hundreds, rods for tens and cubes for ones';
   if (f.mode === 'base-ten') return ar ? 'عدد ممثل بأعمدة العشرات ومكعبات الآحاد' : 'Number shown with rods for tens and cubes for ones';
   if (f.mode === 'ten-frame') return ar ? 'إطار عدّ من خانات ممتلئة أو فارغة' : 'Counting frame of cells, filled or empty';
   const shape = COUNTER_SHAPE[f.shape][lang];
@@ -249,6 +251,7 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSid
   if (figure.kind === 'chart') return chartAlt(figure, lang);
   if (figure.kind === 'hundred-chart') return hundredChartAlt(lang);
   if (figure.kind === 'fact-triangle') return factTriangleAlt(figure, lang);
+  if (isPictureFigure(figure)) return pictureAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

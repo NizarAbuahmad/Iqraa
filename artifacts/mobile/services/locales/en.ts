@@ -3607,6 +3607,8 @@ export const en = {
   whatsNewDifficultyBody: 'Easy, medium and hard now ask different questions in quizzes and worksheets, and homework follows the level you pick.',
   whatsNewCloseCollectTitle: 'Closing an exam hands in unfinished papers',
   whatsNewCloseCollectBody: 'When you close a published exam, the papers of students who started and saved answers but never pressed «Hand in» are handed in and marked, so their answers are not lost. You see how many after closing.',
+  whatsNewBookMathTitle: 'Maths: the book comes first',
+  whatsNewBookMathBody: 'For the Grade 1 lesson on even and odd numbers, the book’s definitions, questions and pictures come first, with page numbers. In all maths material, anything not from the book is marked «external resource». More lessons will follow.',
   whatsNewReadinessTitle: 'A readiness check before the lesson',
   whatsNewReadinessBody: 'On a lesson plan, tap "Send a readiness check to the class": one auto-marked question per "What I learned before" concept, which you review before sending. Once students hand it in, the plan\'s prior-knowledge review starts with what most of the class missed and gives the count, and a concept most students knew gets just a quick oral question.',
   whatsNewPriorReviewTitle: 'Prior-knowledge review: check and re-teach before the new lesson',
