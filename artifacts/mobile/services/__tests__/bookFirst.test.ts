@@ -9,7 +9,7 @@ import { getLessonById } from '../knowledgeBase.ts';
 import { classifyVerifiableTopic } from '@workspace/math-verify';
 import { figureAnswerAgrees, resolveFigure } from '@workspace/figure';
 import {
-  bookActivity, bookDeck, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, EXTERNAL_NOTE, external,
+  bookActivity, bookDeck, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, composeBookFirst, emptyQuiz, emptyWorksheet, EXTERNAL_NOTE, external,
 } from '../ai/bookFirst.ts';
 import { MockAIService } from '../ai/generators.ts';
 import { buildLessonDeck } from '../lessonSlides.ts';
@@ -192,4 +192,57 @@ test('the prior-knowledge review is on top of the picked count', () => {
   } as never, null, { topic: 't', subject: 'الرياضيات', grade: 'g', language: 'arabic', numQuestions: 3 } as never);
   assert.equal(out.sections.reduce((n, s) => n + s.questions.length, 0), 5);
   assert.deepEqual(out.answerKey.map(k => k.num), [1, 2, 3, 4, 5]);
+});
+
+test('science: the five offline tools carry the printed questions with their page and label the rest', async () => {
+  for (const [id, subject] of [
+    ['kbl-biology-s1-nccd-u1_l1', 'العلوم الحياتية'],
+    ['kbl-chem-s1-nccd-u1_l1', 'الكيمياء'],
+    ['kbl-earth-science-s1-nccd-u1_l1', 'علوم الأرض والبيئة'],
+    ['kbl-phys-s1-nccd-u1_l1', 'الفيزياء'],
+  ] as const) {
+    const lesson = getLessonById(id)!;
+    const pack = (await bookLessonFor(id))!;
+    const ai = new MockAIService();
+    const req = { topic: lesson.titleAr, subject, grade: 'الصف العاشر', language: 'arabic' as const, lessonId: id, numQuestions: 8, duration: 45 };
+    const stems = pack.questions.map(q => q.stem);
+    for (const out of [
+      await composeBookFirst(req, pack, bookQuiz, () => ai.generateQuiz(req), emptyQuiz),
+      await composeBookFirst(req, pack, bookWorksheet, () => ai.generateWorksheet(req), emptyWorksheet),
+      await composeBookFirst(req, pack, bookWorksheet, () => ai.generateHomework(req), emptyWorksheet),
+      bookLessonPlan(await ai.generateLessonPlan(req), pack, req),
+      bookActivity(await ai.generateActivity(req), pack, req),
+      bookDeck(buildLessonDeck(lesson.titleAr, true, { lesson, subject, grade: 'الصف العاشر' }), pack, req),
+    ]) {
+      const text = JSON.stringify(out);
+      assert.ok(stems.some(s => text.includes(JSON.stringify(s).slice(1, -1))), `${id}: no printed question`);
+      assert.match(text, /كتاب الطالب ص/);
+      assert.ok(!text.includes('f(x)'), `${id}: maths content`);
+    }
+    assert.match(JSON.stringify(bookActivity(await ai.generateActivity(req), pack, req)), EXTERNAL);
+  }
+});
+
+test('a goal from the catalog is the book’s; one the app or a model wrote is labelled', () => {
+  const lesson = getLessonById('kbl-chem-s1-nccd-u1_l1')!;
+  const own = { ...req, subject: 'الكيمياء', lessonId: lesson.id };
+  const bookGoal = lesson.objectives[0]!;
+  const plan = bookLessonPlan({ objectives: [bookGoal, 'نتاج مخترع'], materials: [] } as unknown as LessonPlanOutput, null, own);
+  assert.equal(plan.objectives[0], bookGoal);
+  assert.match(plan.objectives[1]!, EXTERNAL);
+  const activity = (objective: string) =>
+    bookActivity({ objective, steps: [], teacherTips: [], materials: [], differentiation: '', assessment: '' } as unknown as ActivityOutput, null, own).objective;
+  assert.equal(activity(bookGoal), bookGoal);
+  assert.match(activity('هدف آخر'), EXTERNAL);
+  // No lesson in the catalog: nothing can be the book's.
+  assert.match(bookLessonPlan({ objectives: [bookGoal], materials: [] } as unknown as LessonPlanOutput, null, { ...own, lessonId: undefined }).objectives[0]!, EXTERNAL);
+});
+
+test('a lesson with many questions does not pour them all into the plan', async () => {
+  const id = 'kbl-phys-s1-nccd-u1_l1';
+  const pack = (await bookLessonFor(id))!;
+  const plan = bookLessonPlan({ objectives: [], materials: [] } as unknown as LessonPlanOutput, pack, { ...req, subject: 'الفيزياء', lessonId: id });
+  for (const block of [plan.guidedPractice, plan.independentPractice, plan.homework]) {
+    assert.ok((block ?? '').split('\n• ').length <= 9, 'more than eight questions in one section');
+  }
 });
