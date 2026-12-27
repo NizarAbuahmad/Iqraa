@@ -522,6 +522,69 @@ an app still holding an old access token gets 413 instead of 401 on an upload
 over 1 MB (`lib/bodyLimit.ts` no longer recognizes the token), so it does not
 refresh: the next small request, or a relaunch, puts it right.
 
+### Moving the old profile photos — manual, once
+
+Profile photos uploaded before 2026-12-27 sit public in `iqraa-public` under
+`avatars/`. New ones go to the private `iqraa-media` under `user-avatars/`.
+`artifacts/api-server/scripts/move-legacy-avatars.ts` moves the old ones. For
+each account it copies the photo into the private bucket, points the account at
+the copy only if the account still holds the old key, and then deletes the
+public file. After that it deletes every `avatars/` file that no account refers
+to: photos of deleted accounts (account deletion left them behind until
+2026-12-27) and replaced photos whose delete failed. The logic and its limits are
+in `src/lib/avatarMove.ts`.
+
+**The sweep is irreversible.** It deletes files with no copy, and nothing in the
+repo can bring them back. Three things must hold before `--apply`:
+
+1. **The API with `user-avatars/` is live.** That means a Deploy run whose
+   `iqraa-api` job ran, not skipped, and traffic on the new revision (see «Check
+   that the new revision actually took traffic» above). An older revision still
+   writes new photos under `avatars/`, and the sweep could delete one uploaded
+   while it runs.
+2. **`DATABASE_URL` is the live database, as its owner.** Use the same owner
+   connection string `iqraa-api` runs with (pooled or direct), never a Neon
+   branch, a restore or staging. With any database but the live one, every photo
+   uploaded since that copy was made reads as unreferenced, and the sweep deletes
+   it. The script refuses a role that neither owns `users` nor bypasses
+   row-level security, because under RLS it would read every photo as
+   unreferenced. It prints the database host, the number of accounts and the
+   newest account's creation time: check them against the Neon console.
+3. **The dry run's counts make sense.** In the Neon console, count `users WHERE
+   avatar_key LIKE 'avatars/%'`. In the Cloudflare dashboard, count the files
+   under `avatars/` in `iqraa-public`. The dry run should agree with both.
+
+Work from your own machine, in `artifacts/api-server`. Set production's
+`DATABASE_URL`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in
+that shell only, typed in with `read -s` (for example
+`read -s DATABASE_URL && export DATABASE_URL`) so they stay out of your shell
+history. The script reads the shell, never a `.env` file, and the repo-root `.env`
+must not hold a production URL. Bucket names default to `iqraa-public` and
+`iqraa-media`.
+
+```bash
+node --experimental-strip-types scripts/move-legacy-avatars.ts
+```
+
+That is a dry run. It prints counts and changes nothing. `--list` adds each
+account id and key. **Keep `--list` output off PRs, issues, chats and agent
+transcripts**: until `--apply` has run, every key is a working public URL of a
+child's photo, and the bucket's public origin is committed in this repo. Then:
+
+```bash
+node --experimental-strip-types scripts/move-legacy-avatars.ts --apply
+```
+
+The sweep deletes nothing if it finds more than 200 unreferenced photos
+(`--max-orphans=N` raises the cap). Exceeding it is how a wrong database shows
+itself, so check point 2 again before you raise it. The script exits 1 if
+anything failed or the sweep was refused, and always lists failures. It is safe
+to run again: a second run moves only what is left.
+
+An account listed as *not found* keeps its old key. Either its public file was
+already gone, or the account replaced its photo while the script ran. Either way
+it is left as it is, and it is listed again on every run.
+
 ### Credentials are Secret Manager references
 
 Until 2026-10-08 every secret sat in the Cloud Run revision spec as a plain

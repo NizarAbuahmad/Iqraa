@@ -38,9 +38,17 @@ same body with a signed token is parsed, a small anonymous one is parsed. `r2.te
 suite and typecheck: see the PR.
 
 **Not verified / left open.** Not against the real R2 or on a phone (a signed URL rendering in `<Image>`). **Photos
-already uploaded stay public**: they sit under `avatars/` in `iqraa-public` and keep their URL until someone moves
-them (copy to `iqraa-media` under `user-avatars/`, update `users.avatar_key`, delete the public object), a production
-data step this PR does not take. A student sitting from a link who sends more than 1 MB anywhere but the audio route is
+already uploaded stay public**: they sit under `avatars/` in `iqraa-public` and keep their URL until
+`scripts/move-legacy-avatars.ts` is run against production (docs/deploying.md, «Moving the old profile photos»). It copies each
+photo, swaps the key only if it is unchanged, and deletes the public object, then sweeps the `avatars/` objects no account
+refers to (deleted accounts' photos among them). A swap that throws is read back before either copy is touched (its
+UPDATE may have committed). The sweep deletes nothing when there are more than 200 orphans, the sign of a database that is
+not the live one. The script refuses a role under row-level security, prints the database's host and account count, and
+lists keys only with `--list`. An independent review found the lost-reply case and the rest; all are fixed. It is tested
+by `avatarMove.test.ts` (16 cases, in memory) and
+`avatarMove.db.test.ts` (Postgres and the stub, both bucket names on one stub bucket). It was also run end to end as a command
+on a throwaway database: dry run, apply, then a second apply with nothing to do. **It has not been run against production**;
+that is the owner's step, after this PR has deployed. A student sitting from a link who sends more than 1 MB anywhere but the audio route is
 now refused; nothing in the app does today. The audio route grants its 6 MB on the path alone (an opaque token needs a
 database read to check), so anyone can still have 6 MB parsed there, half the old exposure on one path; the
 `/take/attempt` rate limiters run after parsing. A WAV recording, which the route lets past the per-second cap up to
