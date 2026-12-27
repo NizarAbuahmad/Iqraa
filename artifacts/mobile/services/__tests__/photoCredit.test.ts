@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { creditFromPhoto, creditSegments, photoCreditText, type PhotoCredit } from '../photoCredit.ts';
+import { EXTERNAL_NOTE } from '../externalNote.ts';
 
 const credit: PhotoCredit = {
   photographer: 'Jane Roe',
@@ -23,13 +24,13 @@ describe('creditSegments', () => {
       ['Jane Roe', credit.photographerUrl],
       ['Unsplash', credit.unsplashUrl],
     ]);
-    assert.equal(segs.map(s => s.text).join(''), '📷 Photo by Jane Roe on Unsplash');
+    assert.equal(segs.map(s => s.text).join(''), `📷 Photo by Jane Roe on Unsplash — ${EXTERNAL_NOTE.en}`);
   });
 
   it('links them in Arabic too, so no language flag has to travel with the slide', () => {
     const segs = creditSegments(photoCreditText(credit, true), credit)!;
     assert.equal(segs.filter(s => s.url).length, 2);
-    assert.equal(segs.map(s => s.text).join(''), '📷 Jane Roe · Unsplash');
+    assert.equal(segs.map(s => s.text).join(''), `📷 Jane Roe · Unsplash — ${EXTERNAL_NOTE.ar}`);
   });
 
   it('draws plain text once the caption has been edited', () => {
@@ -66,5 +67,11 @@ describe('creditFromPhoto', () => {
       creditFromPhoto({ photographer: 'Jane Roe', photographerUrl: credit.photographerUrl, unsplashLink: credit.unsplashUrl }),
       credit,
     );
+  });
+});
+
+describe('a caption saved before the source note', () => {
+  it('still links', () => {
+    assert.equal(creditSegments('📷 Jane Roe · Unsplash', credit)!.filter(s => s.url).length, 2);
   });
 });
