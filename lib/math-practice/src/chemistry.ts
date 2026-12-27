@@ -213,7 +213,7 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'What do the carbon isotopes ¹²C and ¹⁴C share, and what differs?',
   },
   {
-    id: 'ch-ab-h1', family: 'atom_basics', diff: 'hard', eq: 'X: p = 20, n = 20',
+    id: 'ch-ab-h1', family: 'atom_basics', diff: 'easy', eq: 'X: p = 20, n = 20',
     answer: 'العدد الذري 20 والعدد الكتلي 40', wrongs: ['العدد الذري 40 والعدد الكتلي 20', 'العدد الذري 20 والعدد الكتلي 20', 'العدد الذري 40 والعدد الكتلي 40'],
     promptAr: 'ذرة فيها 20 بروتونًا و20 نيوترونًا. ما عددها الذري وعددها الكتلي؟',
     promptEn: 'An atom has 20 protons and 20 neutrons. What are its atomic number and mass number?',
@@ -247,7 +247,7 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: "Hydrogen's spectrum appears as separate lines rather than a continuous band. What does that show?",
   },
   {
-    id: 'ch-as-h1', family: 'atomic_structure', diff: 'hard', eq: 'المستوى الفرعي p',
+    id: 'ch-as-h1', family: 'atomic_structure', diff: 'easy', eq: 'المستوى الفرعي p',
     answer: '3 أوربيتالات تتسع لـ6 إلكترونات', wrongs: ['أوربيتال واحد يتسع لإلكترونين', '5 أوربيتالات تتسع لـ10 إلكترونات', '3 أوربيتالات تتسع لـ3 إلكترونات'],
     promptAr: 'كم أوربيتالًا في المستوى الفرعي p، وكم إلكترونًا يتسع له؟',
     promptEn: 'How many orbitals are in a p subshell, and how many electrons does it hold?',
@@ -422,7 +422,7 @@ export const CHEM_BANK: ConcreteItem[] = [
   },
   {
     id: 'ch-fm-e2', family: 'formulas', diff: 'easy', eq: 'Na₂SO₄',
-    answer: 'كبريتات الصوديوم', wrongs: ['كبريتيد الصوديوم', 'كبريتيت الصوديوم', 'كبريتات الصودا'],
+    answer: 'كبريتات الصوديوم', wrongs: ['كبريتيد الصوديوم', 'كبريتيت الصوديوم', 'كربونات الصوديوم'],
     promptAr: 'ما اسم المركب Na₂SO₄؟',
     promptEn: 'What is the name of the compound Na₂SO₄?',
   },
@@ -521,7 +521,7 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'Find the molar mass of calcium hydroxide, Ca(OH)₂. (Ca = 40, O = 16, H = 1)',
   },
   {
-    id: 'ch-ml-h2', family: 'mole', diff: 'hard', eq: 'n = 2 mol',
+    id: 'ch-ml-h2', family: 'mole', diff: 'medium', eq: 'n = 2 mol',
     answer: '1.204 × 10²⁴ جسيمًا', wrongs: ['6.02 × 10²³ جسيمًا', '3.01 × 10²³ جسيمًا', '12.04 × 10²³ مولًا'],
     promptAr: 'كم جسيمًا في 2 mol من مادة؟ (عدد أفوجادرو 6.02 × 10²³)',
     promptEn: 'How many particles are in 2 mol of a substance? (Avogadro 6.02 × 10²³)',
@@ -797,7 +797,7 @@ export const CHEM_BANK: ConcreteItem[] = [
   },
   {
     id: 'ch-ab-h5', family: 'atom_basics', diff: 'hard', eq: 'تجربة رذرفورد: ارتداد عدد قليل جدًا من جسيمات ألفا',
-    answer: 'أن للذرة نواة موجبة صغيرة جدًا تتركز فيها كتلتها', wrongs: ['أن معظم حجم الذرة فراغ', 'أن الإلكترونات موزعة في كرة موجبة متجانسة', 'أن جسيمات ألفا اصطدمت بالإلكترونات فارتدت'],
+    answer: 'أن للذرة نواة موجبة صغيرة جدًا تتركز فيها كتلتها', wrongs: ['أن الإلكترونات موزعة في كرة موجبة متجانسة', 'أن النواة سالبة الشحنة', 'أن جسيمات ألفا اصطدمت بالإلكترونات فارتدت'],
     promptAr: 'في تجربة رذرفورد، ارتدّ عدد قليل جدًا من جسيمات ألفا عند اصطدامها بصفيحة الذهب. ماذا استنتج رذرفورد من ذلك؟',
     promptEn: "In Rutherford's experiment a very few alpha particles bounced back off the gold foil. What did Rutherford conclude from this?",
   },
@@ -828,10 +828,10 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'Water is added to a salt solution without changing the amount of salt. What happens to the concentration?',
   },
   {
-    id: 'ch-gn-h1', family: 'general_chem', diff: 'hard', eq: 'قانون حفظ الكتلة في وعاء مغلق',
+    id: 'ch-gn-h1', family: 'general_chem', diff: 'easy', eq: 'قانون حفظ الكتلة في وعاء مغلق',
     answer: 'تبقى الكتلة الكلية ثابتة', wrongs: ['تزداد الكتلة الكلية', 'تقل الكتلة الكلية', 'تعتمد على نوع التفاعل'],
-    promptAr: 'حدث تفاعل كيميائي في وعاء مغلق. ماذا يحدث للكتلة الكلية قبل التفاعل وبعده؟ ولماذا؟',
-    promptEn: 'A reaction occurs in a sealed vessel. What happens to the total mass before and after, and why?',
+    promptAr: 'حدث تفاعل كيميائي في وعاء مغلق. ماذا يحدث للكتلة الكلية قبل التفاعل وبعده؟',
+    promptEn: 'A reaction occurs in a sealed vessel. What happens to the total mass before and after?',
   },
   // ── Depth added 2026-10-15 ──
   // Every family below held 4–7 items, so a paper could never be longer than that. Each now has 15
@@ -944,13 +944,13 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'What is the symbol of the principal quantum number, and what does it determine?',
   },
   {
-    id: 'ch-as-h2', family: 'atomic_structure', diff: 'hard', eq: 'المستوى الفرعي d',
+    id: 'ch-as-h2', family: 'atomic_structure', diff: 'easy', eq: 'المستوى الفرعي d',
     answer: '5 أوربيتالات تتسع لـ10 إلكترونات', wrongs: ['3 أوربيتالات تتسع لـ6 إلكترونات', '7 أوربيتالات تتسع لـ14 إلكترونًا', '5 أوربيتالات تتسع لـ5 إلكترونات'],
     promptAr: 'كم أوربيتالًا في المستوى الفرعي d، وكم إلكترونًا يتسع له؟',
     promptEn: 'How many orbitals are in a d subshell, and how many electrons does it hold?',
   },
   {
-    id: 'ch-as-h3', family: 'atomic_structure', diff: 'hard', eq: 'عدد الكم المغزلي',
+    id: 'ch-as-h3', family: 'atomic_structure', diff: 'easy', eq: 'عدد الكم المغزلي',
     answer: '+½ أو −½', wrongs: ['0 أو 1', '+1 أو −1', '+½ فقط'],
     promptAr: 'ما القيمتان الممكنتان لعدد الكم المغزلي لإلكترون؟',
     promptEn: 'What are the two possible values of the spin quantum number of an electron?',
@@ -1304,7 +1304,7 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: '12 g of magnesium burns: 2Mg + O₂ → 2MgO. What mass of MgO forms? (molar mass Mg = 24 g/mol, MgO = 40 g/mol)',
   },
   {
-    id: 'ch-st-h4', family: 'stoichiometry', diff: 'hard', eq: 'المردود النظري 20 g، الفعلي 15 g',
+    id: 'ch-st-h4', family: 'stoichiometry', diff: 'medium', eq: 'المردود النظري 20 g، الفعلي 15 g',
     answer: '75%', wrongs: ['133%', '25%', '35%'],
     promptAr: 'الكتلة النظرية لناتج تفاعل 20 g والكتلة الفعلية التي حصلنا عليها 15 g. ما المردود المئوي للتفاعل؟',
     promptEn: 'The theoretical yield of a reaction is 20 g and the actual yield is 15 g. What is the percent yield?',
@@ -1355,13 +1355,13 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'In a reaction, breaking bonds absorbs 500 kJ and forming bonds releases 650 kJ. Find ΔH and the type of reaction.',
   },
   {
-    id: 'ch-th-h2', family: 'thermochem', diff: 'hard', eq: 'قانون هيس: ΔH₁ = −100، ΔH₂ = −50',
+    id: 'ch-th-h2', family: 'thermochem', diff: 'medium', eq: 'قانون هيس: ΔH₁ = −100، ΔH₂ = −50',
     answer: 'ΔH = −150 kJ', wrongs: ['ΔH = −50 kJ', 'ΔH = +150 kJ', 'ΔH = −100 kJ'],
     promptAr: 'يحدث تفاعل على خطوتين: ΔH للخطوة الأولى = −100 kJ وللثانية = −50 kJ. ما ΔH للتفاعل الكلي وفق قانون هيس؟',
     promptEn: 'A reaction occurs in two steps: ΔH of step 1 is −100 kJ and of step 2 is −50 kJ. What is ΔH of the overall reaction, by Hess\'s law?',
   },
   {
-    id: 'ch-th-h3', family: 'thermochem', diff: 'hard', eq: 'عكس التفاعل: ΔH = −200 kJ',
+    id: 'ch-th-h3', family: 'thermochem', diff: 'medium', eq: 'عكس التفاعل: ΔH = −200 kJ',
     answer: 'ΔH = +200 kJ', wrongs: ['ΔH = −200 kJ', 'ΔH = −100 kJ', 'ΔH = صفر'],
     promptAr: 'تفاعل قيمة ΔH له = −200 kJ. ما قيمة ΔH للتفاعل العكسي؟',
     promptEn: 'A reaction has ΔH = −200 kJ. What is ΔH for the reverse reaction?',
@@ -1416,7 +1416,7 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: 'Complete the neutralisation: H₂SO₄ + 2NaOH → ...',
   },
   {
-    id: 'ch-ac-h2', family: 'acids_bases', diff: 'hard', eq: 'المطر الحمضي',
+    id: 'ch-ac-h2', family: 'acids_bases', diff: 'easy', eq: 'المطر الحمضي',
     answer: 'أكاسيد الكبريت والنيتروجين المذابة في ماء المطر', wrongs: ['ثاني أكسيد الكربون وحده', 'الأوزون في طبقة الجو العليا', 'غبار التربة'],
     promptAr: 'ما الذي يسبب المطر الحمضي؟',
     promptEn: 'What causes acid rain?',
@@ -1611,13 +1611,13 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: '12 g of magnesium burns completely with 8 g of oxygen. What is the mass of magnesium oxide formed?',
   },
   {
-    id: 'ch-gn-h3', family: 'general_chem', diff: 'hard', eq: 'الكثافة',
+    id: 'ch-gn-h3', family: 'general_chem', diff: 'easy', eq: 'الكثافة',
     answer: '2 g/cm³', wrongs: ['0.5 g/cm³', '25 g/cm³', '75 g/cm³'],
     promptAr: 'كتلة قطعة من مادة 50 g وحجمها 25 cm³. ما كثافتها؟',
     promptEn: 'A piece of material has mass 50 g and volume 25 cm³. What is its density?',
   },
   {
-    id: 'ch-gn-h4', family: 'general_chem', diff: 'hard', eq: 'محلول 200 g بتركيز 10%',
+    id: 'ch-gn-h4', family: 'general_chem', diff: 'easy', eq: 'محلول 200 g بتركيز 10%',
     answer: '20 g', wrongs: ['10 g', '2 g', '180 g'],
     promptAr: 'كم غرامًا من الملح في 200 g من محلول ملحي تركيزه الكتلي 10%؟',
     promptEn: 'How many grams of salt are in 200 g of a salt solution of mass concentration 10%?',
@@ -1708,9 +1708,81 @@ export const CHEM_BANK: ConcreteItem[] = [
     promptEn: '2 g of a fuel burns in a calorimeter holding 500 g of water, and the water temperature rises by 10 °C. How much energy is released per gram of fuel? (c of water = 4.18 J/g·°C; ignore the energy taken by the calorimeter itself and assume all the energy released goes into the water)',
   },
   {
-    id: 'ch-ca-h4', family: 'calorimetry', diff: 'hard', eq: 'm = 250 g، c = 0.8 J/g·°C',
+    id: 'ch-ca-h4', family: 'calorimetry', diff: 'easy', eq: 'm = 250 g، c = 0.8 J/g·°C',
     answer: '200 J/°C', wrongs: ['312.5 J/°C', '0.0032 J/°C', '250.8 J/°C'],
     promptAr: 'جسم كتلته 250 g وحرارته النوعية 0.8 J/g·°C. ما سعته الحرارية؟',
     promptEn: 'An object has mass 250 g and specific heat 0.8 J/g·°C. What is its heat capacity?',
+  },
+  {
+    id: 'ch-as-h5', family: 'atomic_structure', diff: 'hard', eq: "انتقال n = 4 → n = 2",
+    answer: "4.09 × 10⁻¹⁹ J", wrongs: ["5.45 × 10⁻¹⁹ J","1.36 × 10⁻¹⁹ J","6.81 × 10⁻¹⁹ J"],
+    promptAr: "طاقة مستوى الإلكترون في ذرة الهيدروجين Eₙ = −R_H/n²، حيث R_H = 2.18 × 10⁻¹⁸ J. ما طاقة الفوتون المنبعث عند انتقال الإلكترون من المستوى n = 4 إلى المستوى n = 2؟",
+    promptEn: "An electron's level energy in hydrogen is Eₙ = −R_H/n², with R_H = 2.18 × 10⁻¹⁸ J. What is the energy of the photon emitted when the electron moves from n = 4 to n = 2?",
+  },
+  {
+    id: 'ch-as-h6', family: 'atomic_structure', diff: 'hard', eq: "مستوى الطاقة الرئيس n = 3",
+    answer: "9 أوربيتالات تتسع لـ18 إلكترونًا", wrongs: ["3 أوربيتالات تتسع لـ6 إلكترونات","6 أوربيتالات تتسع لـ12 إلكترونًا","9 أوربيتالات تتسع لـ9 إلكترونات"],
+    promptAr: "يضم مستوى الطاقة الرئيس n = 3 المستويات الفرعية s وp وd. كم أوربيتالًا فيه كله، وكم إلكترونًا يتسع له؟",
+    promptEn: "The principal level n = 3 holds the s, p and d subshells. How many orbitals does it have altogether, and how many electrons can it hold?",
+  },
+  {
+    id: 'ch-as-h7', family: 'atomic_structure', diff: 'hard', eq: "مقارنة انتقالات الهيدروجين",
+    answer: "من n = 2 إلى n = 1", wrongs: ["من n = 3 إلى n = 2","من n = 4 إلى n = 3","من n = 1 إلى n = 2"],
+    promptAr: "في ذرة الهيدروجين، أيّ هذه الانتقالات ينبعث منه فوتون طاقته أكبر: من n = 1 إلى n = 2، من n = 4 إلى n = 3، من n = 2 إلى n = 1، من n = 3 إلى n = 2؟",
+    promptEn: "In a hydrogen atom, which transition emits the photon with the most energy: n = 1 to n = 2, n = 4 to n = 3, n = 2 to n = 1, or n = 3 to n = 2?",
+  },
+  {
+    id: 'ch-gn-h5', family: 'general_chem', diff: 'hard', eq: "تحلل 10 g من CaCO₃ في وعاء مفتوح",
+    answer: "4.4 g", wrongs: ["5.6 g","15.6 g","10 g"],
+    promptAr: "سُخّن 10 g من كربونات الكالسيوم في وعاء مفتوح فتحلّلت كلها، وبقي 5.6 g من أكسيد الكالسيوم الصلب. ما كتلة غاز ثاني أكسيد الكربون المنطلق؟",
+    promptEn: "10 g of calcium carbonate is heated in an open container until it has all decomposed, leaving 5.6 g of solid calcium oxide. What mass of carbon dioxide escaped?",
+  },
+  {
+    id: 'ch-gn-h6', family: 'general_chem', diff: 'hard', eq: "تخفيف محلول 10% بكتلة مساوية من الماء",
+    answer: "5%", wrongs: ["10%","20%","2.5%"],
+    promptAr: "أُضيف 200 g من الماء إلى 200 g من محلول ملحي تركيزه الكتلي 10%. ما التركيز الكتلي للمحلول الجديد؟",
+    promptEn: "200 g of water is added to 200 g of a 10% (by mass) salt solution. What is the mass concentration of the new solution?",
+  },
+  {
+    id: 'ch-gn-h7', family: 'general_chem', diff: 'hard', eq: "فصل خليط رمل وملح",
+    answer: "إضافة الماء ثم الترشيح ثم التبخير", wrongs: ["إضافة الماء ثم التبخير ثم الترشيح","الترشيح مباشرة دون إضافة ماء","إضافة الماء ثم استعمال المغناطيس"],
+    promptAr: "لديك خليط صلب من الرمل وملح الطعام، وتريد الحصول على كل منهما جافًّا. ما الخطوات المناسبة بالترتيب؟",
+    promptEn: "You have a solid mixture of sand and table salt and want each of them dry. Which steps, in order, will do it?",
+  },
+  {
+    id: 'ch-th-h5', family: 'thermochem', diff: 'hard', eq: "احتراق 8 g من CH₄، ΔH = −890 kJ/mol",
+    answer: "445 kJ", wrongs: ["890 kJ","1780 kJ","7120 kJ"],
+    promptAr: "ينبعث من احتراق 1 mol من الميثان CH₄ طاقة مقدارها 890 kJ. كم طاقة تنبعث من احتراق 8 g منه؟ (الكتلة المولية للميثان 16 g/mol)",
+    promptEn: "Burning 1 mol of methane, CH₄, releases 890 kJ. How much energy is released by burning 8 g of it? (molar mass 16 g/mol)",
+  },
+  {
+    id: 'ch-th-h6', family: 'thermochem', diff: 'hard', eq: "2H₂ + O₂ → 2H₂O، ΔH = −572 kJ",
+    answer: "ΔH = +286 kJ", wrongs: ["ΔH = −286 kJ","ΔH = +572 kJ","ΔH = −572 kJ"],
+    promptAr: "للتفاعل 2H₂ + O₂ → 2H₂O قيمة ΔH = −572 kJ. ما قيمة ΔH لتفكك 1 mol من الماء إلى عنصريه؟",
+    promptEn: "For 2H₂ + O₂ → 2H₂O, ΔH = −572 kJ. What is ΔH for breaking 1 mol of water into its elements?",
+  },
+  {
+    id: 'ch-ml-h6', family: 'mole', diff: 'hard', eq: "22 g من CO₂، M = 44 g/mol",
+    answer: "6.02 × 10²³ ذرة", wrongs: ["3.01 × 10²³ ذرة","1.204 × 10²⁴ ذرة","9.03 × 10²³ ذرة"],
+    promptAr: "كم ذرة أكسجين في 22 g من ثاني أكسيد الكربون CO₂؟ (الكتلة المولية 44 g/mol، وعدد أفوجادرو 6.02 × 10²³)",
+    promptEn: "How many oxygen atoms are in 22 g of carbon dioxide, CO₂? (molar mass 44 g/mol, Avogadro 6.02 × 10²³)",
+  },
+  {
+    id: 'ch-st-h6', family: 'stoichiometry', diff: 'hard', eq: "2H₂ + O₂ → 2H₂O، 4 mol H₂ و1 mol O₂",
+    answer: "2 mol", wrongs: ["4 mol","1 mol","5 mol"],
+    promptAr: "وفق المعادلة 2H₂ + O₂ → 2H₂O، خُلط 4 mol من H₂ مع 1 mol من O₂. كم مولًا من الماء ينتج على الأكثر؟",
+    promptEn: "By 2H₂ + O₂ → 2H₂O, 4 mol of H₂ is mixed with 1 mol of O₂. What is the most water, in moles, that can form?",
+  },
+  {
+    id: 'ch-ac-h5', family: 'acids_bases', diff: 'hard', eq: "إضافة حمض إلى محلول قاعدي pH = 12",
+    answer: "تقل من 12 إلى 7 ثم إلى أقل من 7", wrongs: ["تزداد من 12 إلى 14","تقل إلى 7 وتبقى عندها","تبقى 12 دون تغير"],
+    promptAr: "أُضيف حمض قوي تدريجيًّا إلى محلول قاعدي رقمه الهيدروجيني pH = 12 حتى زاد الحمض عن الكمية اللازمة للتعادل. كيف يتغير الرقم الهيدروجيني؟",
+    promptEn: "A strong acid is added a little at a time to a basic solution of pH 12 until there is more acid than neutralisation needs. How does the pH change?",
+  },
+  {
+    id: 'ch-ca-h5', family: 'calorimetry', diff: 'hard', eq: "q = 8360 J، m = 200 g، T₁ = 25 °C",
+    answer: "35 °C", wrongs: ["10 °C","45 °C","15 °C"],
+    promptAr: "امتص 200 g من الماء درجة حرارته 25 °C طاقة مقدارها 8360 J. ما درجة حرارته النهائية؟ (c للماء = 4.18 J/g·°C)",
+    promptEn: "200 g of water at 25 °C absorbs 8360 J. What is its final temperature? (c of water = 4.18 J/g·°C)",
   },
 ];

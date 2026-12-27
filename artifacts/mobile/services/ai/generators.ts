@@ -1203,9 +1203,9 @@ export function buildOfflineActivity(req: AIRequest, variant = 0, probe?: Revisi
   const math = isMathContext(topic, kb, req.subject);
   // A warm-up poses one item; the main activity needs three (worked
   // example, faded item, unaided item / game rounds), the jigsaw four, one
-  // per member of a home group, and peer teaching four: a card to teach and a
-  // fresh check item for each of the pair.
-  const wantItems = isWarmup ? 1 : actType === 'group' || actType === 'peer-teaching' ? 4 : 3;
+  // per member of a home group, and peer teaching eight, so that two same-kind
+  // pairs (a card to teach and its fresh check) can be found among them.
+  const wantItems = isWarmup ? 1 : actType === 'peer-teaching' ? 8 : actType === 'group' ? 4 : 3;
   // A revision's items, and its terms, start one unit after the one its lead
   // concept and outcome come from (the blueprint rotates those by `variant`).
   // That way even the one-item warm-up touches two units, and each Regenerate
@@ -1956,7 +1956,7 @@ export class MockAIService extends AIService {
       const practiceStart = slot;
       slot = practiceStart + easyN + midN + hardN;
       try {
-        wordQ = pushQuestion('word_problem', makeQ('word_problem', 'medium'), true);
+        wordQ = pushQuestion('word_problem', makeQ('word_problem', band[1]), true);
       } catch (e) {
         // A word problem the spent bank cannot supply is a shortfall, reported
         // like any other — it must not take the practice or the formats with it.
@@ -3399,6 +3399,10 @@ export class MockAIService extends AIService {
     const picked = ((req.questionTypes as QType[] | undefined) ?? []).filter(Boolean);
     const coreTypes: QType[] = picked.length ? picked : ['short_answer'];
 
+    // The level the teacher picked: practice at that tier, the challenge one above it.
+    const level: DiffTier = req.difficulty === 'easy' || req.difficulty === 'hard' ? req.difficulty : 'medium';
+    const stretch: DiffTier = level === 'easy' ? 'medium' : 'hard';
+
     const usedStems = new Set<string>();
     const core: WQ[] = [];
     const coreKey: WorksheetAnswerKeyItem[] = [];
@@ -3418,7 +3422,7 @@ export class MockAIService extends AIService {
         };
         let q: WQ | null = null;
         for (let attempt = 0; attempt < 12; attempt++) {
-          const candidate = drawn('medium');
+          const candidate = drawn(level);
           const key = questionStemKey(candidate.text);
           if (!usedStems.has(key)) {
             usedStems.add(key);
@@ -3426,7 +3430,7 @@ export class MockAIService extends AIService {
             break;
           }
         }
-        if (!q) q = drawn('hard');
+        if (!q) q = drawn(level);
         // Room to write only where the answer is written; a choice is circled.
         const written = type !== 'multiple_choice' && type !== 'true_false';
         core.push({
@@ -3450,9 +3454,9 @@ export class MockAIService extends AIService {
     const cTopic = challengeLesson ? challengeLesson.topic : topic;
     const cKb = challengeLesson ? challengeLesson.kb : kb;
     const challengePractice = isMathContext(cTopic, cKb, req.subject)
-      ? takeConcreteMath('short_answer', cTopic, cKb, 'hard', lang, 12)
+      ? takeConcreteMath('short_answer', cTopic, cKb, stretch, lang, 12)
       : isChemContext(cTopic, cKb, req.subject)
-        ? takeConcreteChem('short_answer', cTopic, cKb, 'hard', lang, 12)
+        ? takeConcreteChem('short_answer', cTopic, cKb, stretch, lang, 12)
         : null;
     const challenge: WQ = challengePractice
       ? {

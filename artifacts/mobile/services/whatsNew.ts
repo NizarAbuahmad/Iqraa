@@ -56,6 +56,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewBookMathBody',
   },
   {
+    id: 'difficulty-levels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDifficultyTitle',
+    bodyKey: 'whatsNewDifficultyBody',
+    route: '/ai-tools/quiz',
+  },
+  {
     id: 'quick-check-in-tools',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-26',
