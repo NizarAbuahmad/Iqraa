@@ -10,6 +10,64 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Replies to «اقترح ميزة» ideas — 2026-12-27
+
+**What was missing.** A teacher who sent an idea through «اقترح ميزة» never heard back: the row went into `feedback` and
+stayed there, so there was no way to say «سمعناك» or «ليس الآن» to the person who took the trouble to write.
+
+**What shipped.**
+- *Schema (migration `0039_neat_enchantress`, additive):* `feedback` gains `status` (existing rows start at `received`),
+  `reply`, `answered_at`, `answered_by` and `seen_by_author_at`. No existing idea gets an `answered_at`, so nothing is
+  pushed retroactively.
+- *API:* `GET /feedback/mine` (and `?summary=1` for the Profile dot) lists the caller's own ideas, capped at 100;
+  `POST /feedback/mine/seen` stamps `seen_by_author_at`; admin `PATCH /feedback/:id` sets status and reply, validating the
+  reply (300 code points at most, banned wording refused, `lib/feedbackReply.ts`).
+- *Push:* `lib/ideaReplyNotify.ts` — Arabic only, silent sound between 22:00 and 07:00 Amman time, awaited with
+  `pushWithin` (see «Work after `res.json` may never run on Cloud Run»), tokens read through `systemDb`.
+- *App:* the «اقتراحاتي» screen (`/my-suggestions`); a Profile row with an unseen dot whose screen-reader text is «ردّ جديد»;
+  a thank-you link after sending an idea; the notification deep link; a usage-area entry; route gating that lets every role
+  open it; a «ما الجديد» entry (`idea-replies`, teachers) and a help answer.
+- *Admin dashboard:* a reply sheet and status chips on each idea.
+
+**How it ships.** Additive only. A merge deploys the API (with the migration), the web bundle and the `preview` OTA channel;
+the Android `production` OTA is still the manual `gh workflow run mobile-update.yml -f branch=production`. No `app.json`,
+env-var or flag change.
+
+**Verified (commands run on the branch after merging `origin/main`, throwaway Postgres 16 on port 55443, since stopped).**
+- `pnpm run typecheck`: exit 0.
+- `pnpm --filter @workspace/db run generate`: «No schema changes»; `git status --porcelain lib/db/migrations` empty.
+  `migrate -- --from-env` on an empty database: 40 migrations applied; `verify-schema`: 69 of 69 tables present.
+  (These are the «migrations match schema» steps of `ci.yml`.)
+- `lib/db` `pnpm test` with `TEST_DATABASE_URL`: 16 tests, 16 pass, 0 fail, 0 skipped — including «row-level security covers
+  every table» (`rlsCoverage`), the RLS diff and the RLS matrix.
+- `artifacts/api-server`: `pnpm build`, then `pnpm test` with `TEST_DATABASE_URL`: 4669 tests, 4669 pass, 0 fail, 0 skipped
+  (so the DB suites and the mount-order suite ran).
+- Mobile, targeted (whatsNew, appHelp, usageAreas, routeGating, notificationDeepLink, ideaReplies, ideaReplySheet,
+  mySuggestionsScreen, ariaState, i18n, i18nTerminology): 1633 tests, 1633 pass, 0 fail.
+- Mobile, whole suite after the merge: 11,426 tests, 11,416 pass, 0 fail, 10 skipped. (Before the merge the same suite was
+  11,419 / 11,409 / 0 / 10; the difference is the tests main added.)
+- The merge of `origin/main` conflicted in one file, `whatsNew.ts` (both entries dated 2026-12-27); both kept, `idea-replies`
+  on top, and `whatsNew.test.ts` passes. `origin/main` added no migration, so `0039` stays unique. No conflict markers or NUL
+  bytes in the files the merge changed.
+
+**Not verified.** No real push delivery to a device — no test seeds a push token, so what is tested is the payload and the
+decision to send, not that a phone rang. No look at the «اقتراحاتي» screen, the Profile dot or the admin reply sheet in a
+browser or on Android, in RTL or dark mode (not run in `dev:mobile:web`). Nothing was made into Word or PDF.
+
+**Limits.**
+- An idea sent while signed out gets no reply (nobody to reply to).
+- One reply per idea, editable; no thread. The reply is in whatever language the admin writes.
+- A push reaches only a device with a registered token and notifications on; otherwise the reply waits in the screen.
+- «ليس الآن» is a status, not a verdict.
+- The banned-wording list in `lib/feedbackReply.ts` is a copy and can drift from the mobile `i18nTerminology` test.
+- `PATCH` is check-then-update: two concurrent identical PATCHes can push twice, and two admins editing different fields
+  is last write wins.
+- «Mark seen» stamps `now()` on every answered idea, so a reply committed between the list load and the call can be marked
+  seen without being read.
+- API validation errors reach the Arabic admin sheet in English.
+- `GET /feedback/mine` returns at most 100 ideas.
+- Query caches are cleared on logout by `AuthContext`.
+
 ## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
 
 120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
