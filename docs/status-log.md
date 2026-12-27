@@ -18,6 +18,42 @@ drawn question pushed the second of two answers off the screen. Both fixed. Chec
 mode with a stubbed API; no device, no live model, and the PDF/PPTX exports were not opened. On a drawn
 question slide the reveal button still sits below the fold at 720p (scroll to reach it).
 
+## A live quiz's marks add up to the total picked (2026-12-27)
+
+A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
+
+**Not done:** worksheets and homework print no chosen total and are untouched. No «ما الجديد» entry: a fix, not a feature.
+
+## Grade 10 science builds from the book first, and every subject labels what is not the book's — 2026-12-27
+
+**What changed.** Book packs for Grade 10 biology, chemistry, physics and earth science (both semesters; written by
+`lib/curriculum/scripts/build-science-book-packs.ts` from transcriptions kept outside the repo). The five tools put
+a lesson's printed questions first, with their page, live and offline, as maths already did. Offline, where no
+question bank exists for a lesson, the quiz, worksheet and homework are the book's questions alone instead of an
+error. For **every** subject, what the app or a model wrote now carries «مصدر خارجي — ليس من الكتاب»: questions,
+worksheet sections, plan and activity prose, slide titles, goals that are not the catalog's, and Unsplash credits.
+A plan section quotes at most eight book questions.
+
+**Counts shipped (dropped: no answer / doubtful key / other; left in the sources: need a picture, unanswered).**
+
+| Subject | Shipped | No answer | Doubtful key | Other | Need a picture | Unanswered |
+| --- | --- | --- | --- | --- | --- | --- |
+| Biology | 345 | 8 | 9 | 1 repeated | 91 | 11 |
+| Chemistry | 364 | 16 | 20 | 0 | 73 | 20 |
+| Earth science | 338 | 1 | 14 | 0 | 75 | 4 |
+| Physics | 523 | 18 | 3 | 0 | 118 | 27 |
+
+**Limits.** The questions were transcribed from page images by AI with one proofreading pass; **no teacher has
+reviewed them**, and the keys are the teacher guides' as transcribed. Earth science semester 1 pages come from the
+teacher guide's reproduction of the student book. Questions that need a picture are left out, so some lesson goals
+have no book question; a few shipped stems still mention a figure or adjacent text they were judged to stand without.
+Coverage is what was transcribed: no definitions, examples or activities, and no physics unit 3. Catalog vocabulary
+and summary slides are copied from the books but are still titled external. Activity and lesson materials lists,
+worksheet instructions and deck teacher notes are not labelled. The Start Class deck and the offline
+`classroom` games are not among the five tools and are unchanged.
+
+**Not checked.** No screen in a browser or on a device, no Word/PDF export opened, no live model call.
+
 ## Maths builds from the book first: the foundation for the per-grade work — 2026-12-26
 
 **What was wrong.** For grades 1–9 the generators saw only a lesson's title, objectives and vocabulary, so questions

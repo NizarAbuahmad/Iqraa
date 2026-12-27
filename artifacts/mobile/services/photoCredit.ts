@@ -11,6 +11,7 @@
  * `creditSegments`, so they cannot drift apart, and it loads under the bare
  * `node --test` runner.
  */
+import { EXTERNAL_NOTE } from './externalNote.ts';
 
 export interface PhotoCredit {
   photographer: string;
@@ -46,9 +47,11 @@ function segments(c: PhotoCredit, isAr: boolean): CreditSegment[] {
     : [{ text: '📷 Photo by ' }, { text: c.photographer, url: c.photographerUrl }, { text: ' on ' }, { text: 'Unsplash', url: c.unsplashUrl }];
 }
 
-/** The plain caption for a credit — what gets stored in `mediaCaption`. */
+const note = (isAr: boolean) => ` — ${EXTERNAL_NOTE[isAr ? 'ar' : 'en']}`;
+
+/** The plain caption for a credit — what gets stored in `mediaCaption`. A stock photo is never the book's. */
 export function photoCreditText(c: { photographer: string }, isAr: boolean): string {
-  return isAr ? `📷 ${c.photographer} · Unsplash` : `📷 Photo by ${c.photographer} on Unsplash`;
+  return (isAr ? `📷 ${c.photographer} · Unsplash` : `📷 Photo by ${c.photographer} on Unsplash`) + note(isAr);
 }
 
 /**
@@ -63,7 +66,10 @@ export function creditSegments(caption: string | undefined, credit: PhotoCredit 
   if (!UNSPLASH_URL.test(credit.photographerUrl) || !UNSPLASH_URL.test(credit.unsplashUrl)) return null;
   for (const isAr of [true, false]) {
     const segs = segments(credit, isAr);
-    if (segs.map(s => s.text).join('') === caption) return segs;
+    const plain = segs.map(s => s.text).join('');
+    // Decks saved before the source note hold the bare credit; they keep their links.
+    if (plain === caption) return segs;
+    if (plain + note(isAr) === caption) return [...segs, { text: note(isAr) }];
   }
   return null;
 }
