@@ -65,6 +65,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewBookMathBody',
   },
   {
+    id: 'remedial-plan',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialPlanTitle',
+    bodyKey: 'whatsNewRemedialPlanBody',
+    route: '/evaluations',
+  },
+  {
     id: 'difficulty-levels',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-26',
