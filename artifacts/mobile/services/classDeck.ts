@@ -25,6 +25,7 @@ import type { FigureNoteReader } from './bookFigureNotes.ts';
 import { toArabicDigits } from './labFormat.ts';
 import { optionLetter } from './optionLabels.ts';
 import { samplePlot } from './deckVisuals.ts';
+import { isSlideFigureKind } from '@workspace/figure';
 import { exprsMissingFromStem, normalizePlotExpr } from './ai/worksheetFormats.ts';
 import { keyWorkingNote } from './worksheetWorking.ts';
 import { withVisualAlt } from './visualAlt.ts';
@@ -734,14 +735,17 @@ export function buildGameDeckFromQuiz(
   if (objSlide) slides.push(objSlide);
   pushFigures(slides, opts.lesson?.id, isAr, opts.figureUri, opts.figureNote);
 
-  pushGameRounds(slides, scoreable.map(({ q, correct }) => ({
-    content: withVisualAlt(q.text, q.visual, isAr),
-    options: q.options!,
-    correctIndex: correct,
-    answer: q.correctAnswer,
-    explanation: q.explanation,
-    keep: { verified: opts.verified === true },
-  })), lessonTitle, isAr);
+  pushGameRounds(slides, scoreable.map(({ q, correct }) => {
+    const figure = q.visual && isSlideFigureKind(q.visual.kind) ? q.visual : null;
+    return {
+      content: withVisualAlt(q.text, q.visual, isAr),
+      options: q.options!,
+      correctIndex: correct,
+      answer: q.correctAnswer,
+      explanation: q.explanation,
+      keep: { verified: opts.verified === true, ...(figure ? { visual: { kind: 'figure' as const, figure } } : {}) },
+    };
+  }), lessonTitle, isAr);
 
   return {
     activityName: isAr ? `تحدي الصف — ${quiz.title}` : `Class Challenge — ${quiz.title}`,
