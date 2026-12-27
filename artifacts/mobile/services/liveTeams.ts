@@ -58,6 +58,35 @@ export function teamSizesOf(players: readonly { teamIndex?: number | null }[], c
   return sizes;
 }
 
+export interface TeamAnswered {
+  index: number;
+  answered: number;
+  size: number;
+  /** Every member has answered. */
+  done: boolean;
+}
+
+/**
+ * The host's "who has answered" row: per team that has a member, how many have
+ * answered the open question. In TEAM order (index), never score order, so the
+ * row says who is slow and cannot be read as a ranking. A team nobody is in (a
+ * kick can empty one), a child with no team and an index outside `count` are
+ * left out. Empty without teams.
+ */
+export function teamAnsweredOf(
+  players: readonly { teamIndex?: number | null; answeredCurrent: boolean }[],
+  count: number,
+): TeamAnswered[] {
+  const rows: TeamAnswered[] = [];
+  for (let index = 0; index < count; index++) {
+    const members = players.filter(p => p.teamIndex === index);
+    if (members.length === 0) continue;
+    const answered = members.filter(p => p.answeredCurrent).length;
+    rows.push({ index, answered, size: members.length, done: answered === members.length });
+  }
+  return rows;
+}
+
 /** Whether the host may start: a game without teams always, a team game when every team has two. */
 export function teamsReadyFor(game: Pick<HostGame, 'teamCount' | 'players'>): boolean {
   if (!game.teamCount) return true;
