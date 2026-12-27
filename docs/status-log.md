@@ -18,6 +18,16 @@ books' composition sign «◦» was missing from the maths run class, so `(f◦g
 citation counted as unreviewed AI working: the API now marks it `fromBook`, which drops the warning and the step
 numbers. **Not checked:** the app's screens in a browser, Word and slide exports, and a sheet from a live model.
 
+## Worksheet formats: no more Grade 10 maths in other lessons, «ارسم» and «صِل» reach more — 2026-12-27
+
+**What was wrong.** `FAMILY_BY_ID` matched a bare «u1_l1», and every book has a unit 1, so lessons of other grades and subjects (Grade 3 place value, Arabic listening) were routed to Grade 10 systems of equations. «ارسم» was offered only on graph items.
+
+**Built.** The id patterns are anchored to the Grade 10 semester 1 book. Digital-skills lessons get no maths family by title. «ارسم» also takes systems of two «y = …» curves whose answer points sit on the ±10 grid. «صِل» for Grade 1–9 maths pairs questions from the lesson's own generator, never two identical stems.
+
+**Verified.** A one-off sweep of 3,381 lessons (formats built repeatedly, offline worksheets per question type) found no crashes; it ran before the last two small guards, which the new tests cover.
+
+**Not verified / limits.** Live AI was not called. «رتّب» and «أين الخطأ؟» still need hand-written steps, so most Grade 1–8 maths lessons grey them; «ارسم» stays greyed on almost all maths lessons outside a few.
+
 ## A live quiz's marks add up to the total picked (2026-12-27)
 
 A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
