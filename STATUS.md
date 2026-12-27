@@ -282,6 +282,7 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
+- 2026-12-27 — Exams: a closed exam can be marked, and four other faults from the 2026-12-27 review
 - 2026-12-26 — «تحقق سريع» is a card in Create → Tools
 - 2026-12-26 — The classroom builder opens on today's lesson
 - 2026-12-21 — «غلق الدرس» is a card in Create → Tools

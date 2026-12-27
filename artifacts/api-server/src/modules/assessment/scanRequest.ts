@@ -103,8 +103,10 @@ export function parsePaperScanBody(body: unknown): PaperScanBody {
 /**
  * Whether a class can be scanned for this exam at all.
  *
- * Attempts only exist on a published exam, and the class is the roster the
- * student's name is matched against. An exam with no class has nobody to match.
+ * Attempts exist on a published or closed exam (a teacher closes the link,
+ * then marks the papers — the mark book takes a closed exam too), and the class
+ * is the roster the student's name is matched against. An exam with no class
+ * has nobody to match.
  *
  * And only a paper exam: on an exam whose questions the app marks itself, a
  * blank cell plus submit would machine-grade every unanswered question as 0 —
@@ -116,10 +118,13 @@ export function classScanGate(
   evaluation: {
     status: string;
     classGroupId: string | null;
+    /** Archived exams are only ever draft or closed; closed passes, so refuse here. */
+    archivedAt?: Date | null;
   },
   questions: ReadonlyArray<{ gradingMode: string; body: Record<string, unknown> | null | undefined }>,
 ): ScanRefusal | null {
-  if (evaluation.status !== "published") {
+  if (evaluation.archivedAt) return { status: 404, error: "Evaluation not found", code: "not_found" };
+  if (evaluation.status !== "published" && evaluation.status !== "closed") {
     return {
       status: 409,
       error: "Publish this evaluation before scanning papers",

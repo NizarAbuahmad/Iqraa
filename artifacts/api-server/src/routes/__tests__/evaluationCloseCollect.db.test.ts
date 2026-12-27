@@ -184,4 +184,25 @@ describeDb("closing an exam collects unfinished sittings, against a real databas
     const grades = await db.pool.query(`SELECT 1 FROM attempt_question_grades WHERE attempt_id = $1`, [raced]);
     assert.equal(grades.rowCount, 1, "no duplicated grade rows");
   });
+
+  it("collects a sitting the teacher marked a question on while the student was still sitting", async () => {
+    // A hand mark recomputes the result, which moves the paper off
+    // `in_progress` (`needs_review`) although nobody handed it in. Close used
+    // to pick only `in_progress`, so this paper was skipped: never stamped as
+    // handed in, so never shown to the family, whatever the teacher marked.
+    const exam3 = x.exams.exUnreleased;
+    const q3 = (await db.pool.query<{ id: string }>(`SELECT id FROM evaluation_questions WHERE evaluation_id = $1 LIMIT 1`, [exam3])).rows[0]!.id;
+    const midway = await sitting(exam3, q3, w.students.sA2, "student_link", { answer: { optionIds: ["b"] } });
+    const marked = await call(on, "PUT", `/attempts/${midway}/grades/${q3}`, w.users.t1, { awardedMarks: 6 });
+    assert.equal(marked.status, 200, JSON.stringify(marked.json));
+    const before = await row(midway);
+    assert.notEqual(before.status, "in_progress", "the hand mark moved the paper on");
+    assert.equal(before.submitted_at, null, "but nobody handed it in");
+
+    const r = await close(exam3);
+    assert.equal(r.status, 200, on.logs().slice(-1500));
+    assert.equal(r.json.collected, 1);
+    const after = await row(midway);
+    assert.ok(after.submitted_at, "stamped as handed in");
+  });
 });
