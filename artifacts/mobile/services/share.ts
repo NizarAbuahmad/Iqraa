@@ -53,6 +53,8 @@ export {
   buildWorksheetSlidesHTML,
   type BookFigureRef,
 } from './exportHtml.ts';
+export { buildPlanHTML, formatPlanText } from './planExport.ts';
+export { buildPlanDocx } from './planDocx.ts';
 
 // ─── Clipboard ────────────────────────────────────────────────────────────────
 

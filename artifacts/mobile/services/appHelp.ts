@@ -297,6 +297,7 @@ const SCREENS: AppPlace[] = [
   { id: 'homework-edit', route: '/classes', labelKey: 'myClasses', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howHomeworkEdit' },
   { id: 'homework-one', route: '/classes', labelKey: 'myClasses', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howHomeworkOne' },
   { id: 'class-average', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: [], howKey: 'howClassAverage' },
+  { id: 'remedial-plan', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: ['خطه علاج', 'خطه علاجيه', 'علاج', 'ضعف الصف', 'remedial plan'], howKey: 'howRemedialPlan' },
   { id: 'exam-retake', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: [], howKey: 'howExamRetake' },
   { id: 'open-grading', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: [], howKey: 'howOpenGrading' },
   { id: 'plan-edit', route: '/teaching-plans', labelKey: 'myTeachingPlans', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howEditTeachingPlan' },

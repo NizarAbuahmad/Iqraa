@@ -43,18 +43,14 @@ import {
 } from '@/services/evaluations';
 import {
   buildGapWarmupRequest,
-  lessonPickerParams,
-  lessonPrepPickerIndices,
   remedialWorksheetParams,
   scopePickerParams,
 } from '@/services/lessonPrep';
 import { remedialFactsFor } from '@/services/remedialFacts';
 import { summariseAttempts } from '@/services/attemptSummary';
-import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
-import { saveItem } from '@/services/workspace';
+import { useGapWarmup } from '@/hooks/useGapWarmup';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
-import { ACTIVITY_TYPE_IDS } from '@/constants/activityType';
 import { BackButton } from '@/components/ui/BackButton';
 import { GapDiagnosis } from '@/components/results/GapDiagnosis';
 
@@ -400,44 +396,8 @@ function ClassGaps({
   // the activity screen. Built on the worst objective's own lesson so the
   // offline generator (which picks by topic) actually changes what it serves.
   const gap = worst[0] ? buildGapWarmupRequest(worst[0].objectiveId, lang as 'ar' | 'en') : null;
-  const [warming, setWarming] = useState(false);
-  const [warmError, setWarmError] = useState('');
-  const startWarmup = async () => {
-    if (!gap) return;
-    setWarming(true); setWarmError('');
-    try {
-      const out = await aiService.generateActivity(gap.request);
-      const { gradeIdx, subjectIdx } = lessonPrepPickerIndices(gap.context);
-      const topic = gap.context.topic;
-      const saved = await saveItem({
-        type: 'activity',
-        title: lang === 'ar' ? `تهيئة: ${topic}` : `Warm-up: ${topic}`,
-        subject: gap.context.subjectName,
-        grade: gap.context.gradeName,
-        topic,
-        language: lang as 'ar' | 'en',
-        content: JSON.stringify(out),
-        formState: {
-          gradeIdx, subjectIdx, topic,
-          activityTypeIdx: ACTIVITY_TYPE_IDS.indexOf('group'),
-          // The form's shortest length (20 min) — it has no 8-minute option.
-          durationIdx: 0,
-          objective: '',
-        },
-      });
-      // ponytail: Regenerate on the activity screen rebuilds this as a plain
-      // 20-minute group activity — its form has no warm-up slot. Add a `variant=warmup`
-      // route param there if teachers turn out to regenerate warm-ups.
-      router.push({
-        pathname: '/ai-tools/activity',
-        params: { savedId: saved.id, topic, ...lessonPickerParams(gap.context.lessonId, lang as 'ar' | 'en') },
-      });
-    } catch {
-      setWarmError(t('generationFailed'));
-    } finally {
-      setWarming(false);
-    }
-  };
+  const { busyId, error: warmError, start: startWarmup } = useGapWarmup(lang as 'ar' | 'en', t('generationFailed'));
+  const warming = busyId !== null;
   const top = recommendations.find(r => r.kind !== 'reassess');
   const topTitle = top
     ? (lang === 'ar' ? top.payload.objectiveTitleAr : top.payload.objectiveTitle) ||
@@ -479,6 +439,19 @@ function ClassGaps({
         );
       })}
 
+      {insights.objectiveScores.some(o => o.percent < 60) ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/evaluations/[id]/plan', params: { id: evaluationId } })}
+          accessibilityRole="button"
+          style={[styles.classGapBtn, { borderColor: ACCENT, minHeight: 44, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          <Ionicons name="medkit-outline" size={16} color={ACCENT} />
+          <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>
+            {t('remedialPlanButton')}
+          </Text>
+        </Pressable>
+      ) : null}
+
       {worksheetParams ? (
         <Pressable
           onPress={() =>
@@ -498,7 +471,7 @@ function ClassGaps({
 
       {gap ? (
         <Pressable
-          onPress={() => { void startWarmup(); }}
+          onPress={() => { if (worst[0]) void startWarmup(worst[0].objectiveId); }}
           disabled={warming}
           accessibilityRole="button"
           style={[styles.classGapBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: warming ? 0.7 : 1 }]}
