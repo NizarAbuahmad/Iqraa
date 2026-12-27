@@ -47,6 +47,15 @@ database read to check), so anyone can still have 6 MB parsed there, half the ol
 8 MB, now stops at the parser's 6 MB with the generic 413; no client sends WAV. An access token that expired more than
 30 days ago no longer earns the 12 MB. No «ما الجديد» entry: nothing a user sees changes.
 
+## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
+
+120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
+probability (two lessons), so 28 of 37 lessons now have some. `scripts/read_book_items.py` holds them, typed from the
+rendered pages (the text layer flattens exponents and drops figures); answers are calculated, status `computed`.
+Near-duplicates and questions that need the page's figure are left out. **Not covered:** circle lessons 1-3 (figures),
+statistics lessons 1-3 (graphs and tables), the three GeoGebra labs. **Not checked:** the answers against a printed key
+(none was read), the typing by a second reader, or a paper made in the live app.
+
 ## Live game: the host sees which teams have answered — 2026-12-27
 
 **What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,
