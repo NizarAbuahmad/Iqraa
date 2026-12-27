@@ -46,7 +46,7 @@ const PERIOD_LABEL: Record<GrowthPeriod, { ar: string; en: string }> = {
 };
 import { BackButton } from '@/components/ui/BackButton';
 import { IdeaReplySheet } from '@/components/admin/IdeaReplySheet';
-import { IDEA_STATUSES, ideaStatusLabel, type IdeaStatus } from '@/services/ideaReplies';
+import { IDEA_STATUSES, applyIdeaAnswer, ideaStatusLabel, type IdeaStatus } from '@/services/ideaReplies';
 
 const ADMIN_ROLES = ['school_admin', 'system_admin'];
 
@@ -613,7 +613,13 @@ export default function AdminDashboardScreen() {
                   ar={lang === 'ar'}
                   isRTL={isRTL}
                   onClose={() => setReplyTo(null)}
-                  onSaved={n => setItems(cur => cur.map(i => i.id === n.id ? { ...i, status: n.status, reply: n.reply } : i))}
+                  onSaved={n => {
+                    // Under a status filter an idea that moved to another status leaves the list
+                    // (and the count), or loadMore's offset would skip unanswered ideas.
+                    const next = applyIdeaAnswer(items, total, filter === 'idea' ? statusFilter : 'all', n);
+                    setItems(next.items);
+                    setTotal(next.total);
+                  }}
                 />
               )}
 
@@ -860,7 +866,8 @@ function FeedbackRow({ item, isRTL, colors, onDelete, onReply, lang }: { item: F
           {item.rating === 'idea' ? (isRTL ? 'اقتراح ميزة' : 'Feature idea') : `${item.materialType} · ${item.toolId}`}
         </Text>
         <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{date}</Text>
-        {/* "Read it": the note goes away. The list is a to-do, not an archive. */}
+        {/* "Read it": the note goes away. The list is a to-do, not an archive. For an idea, deleting
+            also removes the author's own record in «اقتراحاتي»; the author is not told. */}
         <Pressable onPress={onDelete} hitSlop={8} accessibilityLabel="delete">
           <Ionicons name="trash-outline" size={16} color={colors.mutedForeground} />
         </Pressable>

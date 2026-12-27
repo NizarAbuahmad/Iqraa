@@ -2831,6 +2831,9 @@ describe('howIdeaReplies answer', () => {
     assert.match(text('en'), /notifications are on/i);
     assert.match(text('ar'), /22:00.*07:00/s);
     assert.match(text('en'), /22:00.*07:00/s);
+    // The push is still sent at night — only without sound.
+    assert.match(text('ar'), /بلا صوت/);
+    assert.match(text('en'), /without sound/i);
   });
   it('says an idea sent without signing in gets no reply', () => {
     assert.match(text('ar'), /دون تسجيل الدخول.*لا (?:يصله|يصلها|تصلها|يصل) ردّ/s);

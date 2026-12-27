@@ -99,6 +99,7 @@ const TOP: Record<string, UsageArea> = {
   'teaching-strategies': 'tools',
   'legal': 'profile',
   'suggest-feature': 'profile',
+  'my-suggestions': 'profile',
   'add-email': 'profile',
   'delete-account': 'profile',
   'admin': 'admin',

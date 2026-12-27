@@ -151,7 +151,8 @@ router.get("/feedback", authMiddleware, requireRole(...ADMIN_ROLES), async (req,
 
 // DELETE /feedback/:id — admin only. "I've read this one": a note is removed
 // once acted on, so the list is a to-do, not an archive. Counts in
-// usage-summary drop with it, which is the honest reading of "handled".
+// usage-summary drop with it, which is the honest reading of "handled". For an idea, deleting also removes the
+// author's own record in «اقتراحاتي» (their reply and status go with it); the author is not told.
 router.delete("/feedback/:id", authMiddleware, requireRole(...ADMIN_ROLES), async (req: AuthenticatedRequest, res) => {
   const id = req.params["id"] as string;
   if (!UUID.test(id)) {
@@ -207,9 +208,14 @@ router.patch("/feedback/:id", authMiddleware, requireRole(...ADMIN_ROLES), async
       .set({ status, reply, answeredAt: new Date(), answeredBy: req.user!.id })
       .where(eq(feedback.id, id))
       .returning();
+    if (!updated) {
+      // Deleted between the read above and this update: nothing was answered, so nobody is pushed.
+      res.status(404).json({ error: "Feedback not found" });
+      return;
+    }
     logger.info({ actorId: req.user!.id, feedbackId: id, status }, "admin answered an idea");
     await pushWithin("idea reply push", () => notifyAuthorOfIdeaReply({ userId: row.userId, status, reply }));
-    res.json({ changed: true, status: updated!.status, reply: updated!.reply, answeredAt: updated!.answeredAt });
+    res.json({ changed: true, status: updated.status, reply: updated.reply, answeredAt: updated.answeredAt });
   } catch (err) {
     logger.error({ err }, "answer idea failed");
     res.status(500).json({ error: "Failed to answer the idea" });

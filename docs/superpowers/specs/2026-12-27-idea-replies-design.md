@@ -48,8 +48,8 @@ text like the existing `rating`, so adding a status later is not a migration.
 - Sent from `PATCH` only when the status or the reply changed, to the author's devices, awaited with
   `pushWithin` (Cloud Run throttles CPU after the response — CLAUDE.md).
 - Title «ردّ فريق إقرأ على اقتراحك»; body is the status line («نفّذناها» / «مخطّط لها» / «ليس الآن»), then the
-  reply if any, cut to fit. Data routes to `/my-suggestions`. English text mirrors it (the author's device
-  language is not known server-side; follow `joinRequestText`'s handling).
+  reply if any, cut to fit. Data routes to `/my-suggestions`. The push text is Arabic only (the author's device
+  language is not known server-side; this matches `joinRequestText` in `lib/joinRequestNotify`).
 - Silent at night through the same quiet-hours helper as the other teacher pushes; dead tokens pruned.
 - Never throws: the answer is already committed. Not governed by the family push switches (homework / exams /
   results): those are the family's, this is a teacher's.
@@ -89,7 +89,7 @@ text like the existing `rating`, so adding a status later is not a migration.
 ## Tests
 
 - `feedbackReply.test.ts` (pure): statuses, trim and cap, banned wording, unchanged detection.
-- `ideaReplyText.test.ts` (pure): title/body per status, reply cut, English mirror, no bare imperative.
+- `ideaReplyText.test.ts` (pure): title/body per status, reply cut, no bare imperative (Arabic only).
 - `feedbackRoute.test.ts` (source scan, as other routes): `mine` declared before `:id`, PATCH guarded by
   `requireRole`, push awaited with `pushWithin`, push reads tokens through `systemDb`.
 - `ideaReplies.db.test.ts` (real Postgres, like `remedialPlan.db.test.ts`): a teacher sees only their own ideas;

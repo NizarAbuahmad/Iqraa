@@ -23,6 +23,12 @@ describe("PATCH /feedback/:id", () => {
     assert.match(patch, /ideaReplyChanged\(/);
     assert.match(patch, /changed: false/);
   });
+  it("answers 404 when the row was deleted between the read and the update, before any push", () => {
+    const afterUpdate = patch.slice(patch.indexOf(".returning()"));
+    assert.match(afterUpdate, /if \(!updated\)/);
+    assert.ok(afterUpdate.indexOf("if (!updated)") < afterUpdate.indexOf("await pushWithin("));
+    assert.match(afterUpdate.slice(0, afterUpdate.indexOf("await pushWithin(")), /404/);
+  });
   it("awaits the push with pushWithin, before answering", () => {
     assert.match(patch, /await pushWithin\(/);
     assert.ok(patch.indexOf("await pushWithin(") < patch.indexOf("res.json({ changed: true"));

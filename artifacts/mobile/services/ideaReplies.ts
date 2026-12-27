@@ -53,6 +53,24 @@ export async function markMyIdeasSeen(): Promise<void> {
   await readOk(await apiFetch('/feedback/mine/seen', { method: 'POST' }), 'Marking your ideas as seen');
 }
 
+/**
+ * The admin list after an idea was answered. Under a status filter the list pages by offset, so an
+ * idea whose new status no longer matches must leave it (and the count), or "load more" skips
+ * unanswered ideas; otherwise it is updated in place.
+ */
+export function applyIdeaAnswer<T extends { id: string; status?: IdeaStatus; reply?: string }>(
+  items: T[],
+  total: number,
+  statusFilter: 'all' | IdeaStatus,
+  saved: { id: string; status: IdeaStatus; reply: string },
+): { items: T[]; total: number } {
+  if (!items.some(i => i.id === saved.id)) return { items, total };
+  if (statusFilter !== 'all' && saved.status !== statusFilter) {
+    return { items: items.filter(i => i.id !== saved.id), total: Math.max(0, total - 1) };
+  }
+  return { items: items.map(i => (i.id === saved.id ? { ...i, status: saved.status, reply: saved.reply } : i)), total };
+}
+
 /** Admin only: answer an idea with a status and/or a one-line reply (PATCH /feedback/:id). */
 export async function answerIdea(
   id: string,
