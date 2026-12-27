@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Worksheet formats: no more Grade 10 maths in other lessons, «ارسم» and «صِل» reach more — 2026-12-27
+
+**What was wrong.** `FAMILY_BY_ID` matched a bare «u1_l1», and every book has a unit 1, so lessons of other grades and subjects (Grade 3 place value, Arabic listening) were routed to Grade 10 systems of equations. «ارسم» was offered only on graph items.
+
+**Built.** The id patterns are anchored to the Grade 10 semester 1 book. Digital-skills lessons get no maths family by title. «ارسم» also takes systems of two «y = …» curves whose answer points sit on the ±10 grid. «صِل» for Grade 1–9 maths pairs questions from the lesson's own generator, never two identical stems.
+
+**Verified.** A one-off sweep of 3,381 lessons (formats built repeatedly, offline worksheets per question type) found no crashes; it ran before the last two small guards, which the new tests cover.
+
+**Not verified / limits.** Live AI was not called. «رتّب» and «أين الخطأ؟» still need hand-written steps, so most Grade 1–8 maths lessons grey them; «ارسم» stays greyed on almost all maths lessons outside a few.
+
 ## Maths builds from the book first: the foundation for the per-grade work — 2026-12-26
 
 **What was wrong.** For grades 1–9 the generators saw only a lesson's title, objectives and vocabulary, so questions
