@@ -356,7 +356,7 @@ describe("figureKindsFor: the chart kind", () => {
       assert.deepEqual(figureKindsFor(body("الصف الأول", "الآحاد والعشرات")), ["counters"]);
       assert.deepEqual(figureKindsFor(body("Grade 1", "Tens and ones")), ["counters"]);
       assert.deepEqual(figureKindsFor(body("السابع", "مساحة المثلث")), ["shape"]);
-      assert.deepEqual(figureKindsFor(body("السابع", "زوايا المثلث")), ["angles", "shape"]);
+      assert.deepEqual(figureKindsFor(body("السابع", "زوايا المثلث")), ["angles", "shape", "triangles"]);
       assert.deepEqual(figureKindsFor(body("Grade 7", "Angle relations")), ["angles"]);
       assert.deepEqual(figureKindsFor(body("السابع", "الكسور")), []);
       assert.deepEqual(figureKindsFor(body("الصف الثالث", "الجمع")), []);
@@ -407,7 +407,7 @@ describe("the four prompts and the chart clause", () => {
   it("the chart clause comes last, after angles, shape, number-line and counters", () => {
     withFlag("true", () => {
       const a = body("السابع", "زوايا المثلث والتمثيل بالأعمدة");
-      assert.deepEqual(figureKindsFor(a), ["angles", "shape", "chart"]);
+      assert.deepEqual(figureKindsFor(a), ["angles", "shape", "triangles", "chart"]);
       const clauseAr = figureClausesAr(a);
       assert.ok(clauseAr.indexOf(shapeFormatAr()) < clauseAr.indexOf(chartFormatAr()));
       assert.ok(clauseAr.endsWith(`\n${chartFormatAr()}`));

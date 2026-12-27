@@ -219,6 +219,49 @@ export function TeamRow({
   );
 }
 
+/**
+ * The host's "who has answered" chip for one team, in a team game's question
+ * phase. A team that is all in is a solid fill with a tick; one still thinking is
+ * outlined in its colour on the card. Shape, name and tick carry it as well as colour.
+ * In team order, never ranked: it says who is slow, not who is ahead.
+ */
+export function TeamAnsweredChip({
+  index, done, caption, lang, scale = 1,
+}: {
+  index: number;
+  done: boolean;
+  /** «أجاب ٣ من ٤»: the same words as the answered pill, so one phrase to translate. */
+  caption: string;
+  lang: LiveLang;
+  scale?: number;
+}) {
+  const colors = useColors();
+  const look = liveTeamLook(index, lang);
+  const size = Math.round(TYPE.body * scale);
+  const fg = done ? look.fg : colors.foreground;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${look.name}. ${caption}`}
+      style={[
+        styles.teamChip,
+        {
+          flexDirection: lang === 'ar' ? 'row-reverse' : 'row',
+          backgroundColor: done ? look.fill : colors.card,
+          borderColor: look.fill,
+          paddingVertical: Math.round(SPACE.xs * scale),
+          paddingHorizontal: Math.round(SPACE.md * scale),
+        },
+      ]}
+    >
+      <Text style={{ color: fg, fontSize: size }}>{look.shape}</Text>
+      <Text style={{ color: fg, fontSize: size, fontFamily: 'ReadexPro_600SemiBold' }}>{look.name}</Text>
+      <Text style={{ color: fg, fontSize: size }}>{caption}</Text>
+      {done && <Ionicons name="checkmark-circle" size={Math.round(size * 1.1)} color={fg} />}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   tile: {
     alignItems: 'center',
@@ -228,6 +271,12 @@ const styles = StyleSheet.create({
   },
   badge: { alignItems: 'center', justifyContent: 'center' },
   tileText: { flex: 1 },
+  teamChip: {
+    alignItems: 'center',
+    gap: SPACE.sm,
+    borderRadius: RADIUS.pill,
+    borderWidth: 2,
+  },
   rankRow: {
     alignItems: 'center',
     gap: SPACE.sm,

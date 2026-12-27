@@ -209,6 +209,20 @@ function solve(p: string): [string, number | string] {
   const n = nums(p);
   const has = (w: string) => p.includes(w);
   let m: RegExpMatchArray | null;
+  // the Grade 5 and 6 easy and hard drills (2026-12-26)
+  const frac = (t: string) => { const [x, y] = t.split('/'); return Number(x) / Number(y); };
+  if ((m = p.match(/^المقام (\d+) من مضاعفات المقام (\d+)\. أوجد ناتج (.+)$/))) {
+    assert.equal(Number(m[1]) % Number(m[2]), 0, p);
+    return ['related', evalExpr(m[3]!)];
+  }
+  if ((m = p.match(/^لتوحيد المقامين، أكمل الكسر المكافئ: (\d+\/\d+) = ؟\/(\d+)$/))) return ['equiv', frac(m[1]!) * Number(m[2])];
+  if ((m = p.match(/^أوجد ناتج (\d+\/\d+ \+ \d+\/\d+ [+−] \d+\/\d+)، واكتبه/))) return ['three3', evalExpr(m[1]!)];
+  if (has('دون قراءة')) { const [x, y] = tokens(p); return ['left', 1 - value(x!) - value(y!)]; }
+  if ((m = p.match(/^كم 1\/(\d+) في العدد (\d+)؟/))) return ['howmany', Number(m[1]) * Number(m[2])];
+  if ((m = p.match(/^قُسم 1\/(\d+) إلى (\d+) أجزاء/))) return ['parts', 1 / (Number(m[1]) * Number(m[2]))];
+  if ((m = p.match(/^حوّل العدد الكسري أولًا، ثم أوجد ناتج (\d+) (\d+\/\d+) ÷ (\d+\/\d+)$/))) return ['mixeddiv', (Number(m[1]) + frac(m[2]!)) / frac(m[3]!)];
+  if ((m = p.match(/^ما المقسوم عليه المجهول: (\d+\/\d+) ÷ ؟ = (\S+)$/))) return ['divisor', frac(m[1]!) / value(m[2]!)];
+  if ((m = p.match(/طوله (\d+) م، استعملت منه (\d+) م.+طول كل منها 1\/(\d+) م/))) return ['ribbon', (Number(m[1]) - Number(m[2])) * Number(m[3])];
   if ((m = p.match(/^أوجد ناتج: (.+)$/))) return ['drill', evalExpr(m[1]!)];
   if ((m = p.match(/^أوجد ناتج (.+)، واكتبه في أبسط صورة\.$/))) return ['drill', evalMixed(m[1]!)];
   if (has('ضع الإشارة المناسبة')) {
@@ -334,12 +348,12 @@ describe('every kind of question: the key is recomputed from the printed stem', 
     ['مقارنة الكسور', 3, ['sign', 'order', 'extreme']],
     ['ترتيب الكسور', 5, ['sign', 'order', 'extreme']],
     ['جمع الكسور المتشابهة وطرحها', 4, ['drill', 'missing', 'word', 'sum3', 'take', 'more']],
-    ['جمع الكسور', 5, ['drill', 'missing', 'word', 'lcd']],
-    ['طرح الكسور', 5, ['drill', 'missing', 'take', 'more']],
+    ['جمع الكسور', 5, ['drill', 'missing', 'word', 'lcd', 'related', 'equiv', 'three3']],
+    ['طرح الكسور', 5, ['drill', 'missing', 'take', 'more', 'related', 'equiv', 'three3', 'left']],
     ['ضرب الكسور', 5, ['drill', 'of', 'area', 'missing']],
     // Grade 3 is a unit fraction of a number; Grade 5 divides fractions.
     ['قسمة الكسور', 3, ['unit', 'unitword', 'unitdiv']],
-    ['قسمة الكسور', 5, ['drill', 'recip', 'cups', 'bywhole']],
+    ['قسمة الكسور', 5, ['drill', 'recip', 'cups', 'bywhole', 'howmany', 'parts', 'mixeddiv', 'divisor', 'ribbon']],
     ['مقارنة الأعداد العشرية وترتيبها', 4, ['sign', 'order', 'extreme']],
     ['جمع الأعداد العشرية وطرحها', 5, ['drill', 'missing', 'word', 'take']],
     ['ضرب الأعداد العشرية وقسمتها', 5, ['drill', 'shift', 'dd', 'kg']],

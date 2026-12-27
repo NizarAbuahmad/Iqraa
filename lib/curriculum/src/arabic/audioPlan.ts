@@ -28,6 +28,8 @@ function spoken(a: ArabicActivity): Spoken[] {
       return [{ text: a.name, kind: 'letter' }, { text: a.word, kind: 'word' }];
     case 'word-pick':
       return [{ text: a.name, kind: 'letter' }, ...a.choices.map(text => ({ text, kind: 'word' as const }))];
+    case 'shadda-pick':
+      return a.choices.map(text => ({ text, kind: 'word' as const }));
     case 'syllable': {
       const kind = tanweenLessons.has(a.lessonId) ? 'word' : 'syllable';
       return a.choices.map(text => ({ text, kind }));

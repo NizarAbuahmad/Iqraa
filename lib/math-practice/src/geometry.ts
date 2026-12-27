@@ -13,7 +13,7 @@ import { anglesFigureDraft } from './anglesFigure.ts';
 import { CHART_FIGURE_P } from './chartFigure.ts';
 import { SURVEY_TOTALS, chartMoreDraft } from './chartFigureMore.ts';
 import { PI, PYTH_TRIPLES, SHAPE_FIGURE_P, piOpts, pos, shapeFigureDraft } from './shapesFigure.ts';
-import { gcd, int, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { gcd, int, kindFor, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
@@ -318,8 +318,9 @@ const SECTOR_ANGLES = [30, 45, 60, 72, 90, 120, 180, 240, 270];
 // `SURVEY_TOTALS` (survey sizes whose name agrees as «N طالبًا») lives in `chartFigureMore.ts`, which the pie figure shares.
 const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6], ({ rng, diff, figures }) => {
   const a = pick(rng, SECTOR_ANGLES);
-  // 0 angle → fraction, 1 fraction → angle; reading a pie chart: 2 a count from an angle, 3 an angle from a count, 4 the missing sector.
-  const k = pick(rng, [0, 1, 2, 3, 4]);
+  // 0 angle → fraction, 1 fraction → angle; reading a pie chart: 2 a count from an angle, 3 an angle from a count, 4 the missing sector;
+  // backwards or comparing (hard): 5 the number surveyed from one sector, 6 how many more chose one sector than another.
+  const k = kindFor(rng, diff, { easy: [0, 1, 4], medium: [2, 3, 4], hard: [5, 6] });
   // with a drawing the pie is the question: kinds 2 and 4 (the angle → fraction kinds and kind 3 stay words). `figures` off draws nothing here.
   if ((k === 2 || k === 4) && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, k === 2 ? 'pie_count' : 'pie_missing', { grade: 6 });
   if (k === 2 || k === 3) {
@@ -327,6 +328,18 @@ const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6
     const c = (N * a) / 360;
     if (k === 2) return { eq: `count ${N}, ${a}`, answer: String(c), wrongs: pos(c, [N - c, a, 2 * c, c + 10, (N * a) / 100]), ar: `مُثِّلت نتائج استطلاع شارك فيه ${N} طالبًا بالقطاعات الدائرية، فكان قياس زاوية قطاع «الرياضة» ${a}°. كم طالبًا اختاروا الرياضة؟`, en: `The results of a survey of ${N} students are shown in a pie chart, and the «sport» sector has an angle of ${a}°. How many students chose sport?` };
     return { eq: `angle ${N}, ${c}`, answer: `${a}°`, wrongs: deg(a, [c, 360 - a, (180 * c) / N, a + 30, 2 * a]), ar: `شارك ${N} طالبًا في استطلاع عن الهوايات، فاختار ${c} منهم القراءة. ما قياس زاوية قطاع القراءة عند تمثيل النتائج بالقطاعات الدائرية؟`, en: `${N} students took part in a survey about hobbies and ${c} of them chose reading. What is the angle of the reading sector when the results are shown in a pie chart?` };
+  }
+  if (k === 5) {
+    const N = pick(rng, SURVEY_TOTALS.filter(t => (t * a) % 360 === 0 && (t * a) / 360 >= 3));
+    const c = (N * a) / 360;
+    return { eq: `total ${c}, ${a}`, answer: String(N), wrongs: pos(N, [N - c, 2 * N, c + a, N + c, c * 10]), ar: `مُثِّلت نتائج استطلاع بالقطاعات الدائرية، فكان قياس زاوية قطاع «الرياضة» ${a}°، وقد اختارها ${c} ${tamyiz(c, 'طلاب', 'طالبًا', 'طالب')}. ما عدد المشاركين في الاستطلاع؟`, en: `In a pie chart of a survey the «sport» sector has an angle of ${a}°, and ${c} students chose it. How many students took part in the survey?` };
+  }
+  if (k === 6) {
+    const PAIRS = SECTOR_ANGLES.flatMap(x => SECTOR_ANGLES.filter(y => y < x && x + y <= 360).map(y => [x, y] as const));
+    const [x, y] = pick(rng, PAIRS);
+    const N = pick(rng, SURVEY_TOTALS.filter(t => (t * x) % 360 === 0 && (t * y) % 360 === 0));
+    const d = (N * (x - y)) / 360;
+    return { eq: `more ${N}, ${x}, ${y}`, answer: String(d), wrongs: pos(d, [(N * x) / 360, (N * y) / 360, x - y, (N * (x + y)) / 360, d + 5]), ar: `شارك ${N} طالبًا في استطلاع مُثِّلت نتائجه بالقطاعات الدائرية، فكان قياس زاوية قطاع «الرياضة» ${x}° وقياس زاوية قطاع «الرسم» ${y}°. بكم يزيد عدد من اختاروا الرياضة على عدد من اختاروا الرسم؟`, en: `${N} students took part in a survey shown as a pie chart: the «sport» sector is ${x}° and the «drawing» sector ${y}°. How many more students chose sport than drawing?` };
   }
   if (k === 4) {
     const a1 = 10 * int(rng, 3, 15), a2 = 10 * int(rng, 3, 15), a3 = 360 - a1 - a2;
@@ -527,8 +540,16 @@ const angleKind = T('angle_kind', /^الخطوط والاشعه والزوايا
 });
 
 const lineAndPoint = T('angles_line_point', /^مجموع الزوايا علي مستقيم وحول نقطه$/, [5, 5], ({ rng, diff }) => {
-  // 0 two on a line, 1 three round a point, 2 three on a line; 3 equal angles sharing a line or a point, 4 two equal angles beside a known one.
-  const k = pick(rng, [0, 1, 2, 3, 4]);
+  // 0 two on a line, 1 three round a point, 2 three on a line; 3 equal angles sharing a line or a point, 4 two equal angles beside a known one;
+  // 5 two round a point, 6 one of two angles is several times the other.
+  const k = kindFor(rng, diff, { easy: [0, 5], medium: [1, 2, 3], hard: [4, 6] });
+  if (k === 5) { const a = int(rng, 60, 300); return { eq: `round ${a}`, answer: `${360 - a}°`, wrongs: deg(360 - a, [a, 180 - a, a - 180, 360 - a + 10, 90]), ar: `زاويتان حول نقطة، قياس إحداهما ${a}°. ما قياس الأخرى؟`, en: `Two angles surround a point. One measures ${a}°. What does the other measure?` }; }
+  if (k === 6) {
+    const point = rng() < 0.5, total = point ? 360 : 180;
+    const m = pick(rng, point ? [2, 3, 4, 5, 8] : [2, 3, 4, 5]), small = total / (m + 1);
+    const times = m === 2 ? 'مثلَي' : `${m} أمثال`;
+    return { eq: `times ${m}, ${total}`, answer: `${small}°`, wrongs: deg(small, [small * m, total / m, (point ? 180 : 360) / (m + 1), total - m, small + 10]), ar: `زاويتان ${point ? 'حول نقطة' : 'على مستقيم'}، قياس إحداهما ${times} قياس الأخرى. ما قياس الزاوية الصغرى؟`, en: `Two angles ${point ? 'surround a point' : 'lie on a straight line'}. One is ${m} times the other. What does the smaller angle measure?` };
+  }
   if (k === 3) {
     const point = rng() < 0.5, total = point ? 360 : 180;
     const n = pick(rng, point ? [3, 4, 5, 6, 8, 9, 10] : [3, 4, 5, 6]), a = total / n;
@@ -570,9 +591,19 @@ const triBySides = T('triangle_sides', /^تصنيف المثلثات حسب اط
 });
 
 const TRI_ANGLES = ['حاد الزوايا', 'قائم الزاوية', 'منفرج الزاوية', 'لا يمكن أن يكون مثلثًا'];
-const triByAngles = T('triangle_angles', /^تصنيف المثلثات حسب قياسات زواياها$/, [5, 5], ({ rng }) => {
-  // 0 classify from three angles, 1 classify from two (the third is found first), 2 the other acute angle of a right triangle, 3 the third angle of an obtuse triangle.
-  const k = pick(rng, [0, 1, 2, 3]);
+const triByAngles = T('triangle_angles', /^تصنيف المثلثات حسب قياسات زواياها$/, [5, 5], ({ rng, diff }) => {
+  // 0 classify from three angles, 1 classify from two (the third is found first), 2 the other acute angle of a right triangle, 3 the third angle of an obtuse triangle;
+  // 4 the acute angles of a right triangle from their difference, 5 classify from one angle when the other two are equal.
+  const k = kindFor(rng, diff, { easy: [0, 2], medium: [1, 3], hard: [4, 5] });
+  if (k === 4) {
+    const d = 2 * int(rng, 3, 30), big = rng() < 0.5, ans = big ? (90 + d) / 2 : (90 - d) / 2;
+    return { eq: `acute diff ${d} ${big}`, answer: `${ans}°`, wrongs: deg(ans, [90 - ans, 90 - d, (180 - d) / 2, d, ans + 10]), ar: `مثلث قائم الزاوية، الفرق بين قياسَي زاويتيه الحادتين ${d}°. ما قياس الزاوية الحادة ${big ? 'الكبرى' : 'الصغرى'}؟`, en: `In a right triangle the two acute angles differ by ${d}°. What does the ${big ? 'larger' : 'smaller'} acute angle measure?` };
+  }
+  if (k === 5) {
+    const kind = pick(rng, [0, 1, 2]);
+    const a = kind === 0 ? 2 * int(rng, 10, 44) : kind === 1 ? 90 : 2 * int(rng, 46, 75);
+    return { eq: `equal two ${a}`, answer: TRI_ANGLES[kind]!, wrongs: TRI_ANGLES.filter((_, i) => i !== kind), ar: `في المثلث ABC قياس الزاوية A يساوي ${a}°، والزاويتان B و C متساويتان في القياس. ما نوع المثلث حسب زواياه؟`, en: `In triangle ABC angle A measures ${a}°, and angles B and C are equal. What type of triangle is it by its angles?` };
+  }
   if (k === 2) { const b = int(rng, 20, 70); return { eq: `right ${b}`, answer: `${90 - b}°`, wrongs: deg(90 - b, [180 - b, 90 + b, b, 180 - 2 * b]), ar: `مثلث قائم الزاوية، قياس إحدى زاويتيه الحادتين ${b}°. ما قياس الزاوية الحادة الأخرى؟`, en: `In a right triangle one acute angle measures ${b}°. What does the other acute angle measure?` }; }
   if (k === 3) {
     const a = int(rng, 95, 150), b = int(rng, 10, Math.min(60, 170 - a)), c = 180 - a - b;
@@ -596,11 +627,11 @@ const QUADS: Array<[string, string, string]> = [
   ['متوازي أضلاع', 'كل ضلعين متقابلين متوازيان ومتساويان، وزواياه غير قائمة وأضلاعه الأربعة غير متساوية', 'opposite sides parallel and equal, no right angles, and the four sides are not all equal'],
   ['شبه منحرف', 'زوج واحد فقط من الأضلاع المتقابلة متوازٍ', 'exactly one pair of parallel sides'],
 ];
-const quadName = (id: string, match: RegExp, grade: number) => T(id, match, [grade, grade], ({ rng }) => {
-  // Grade 6 «الأشكال الرباعية» is about the angle sum (Grade 6 audit, 2026-11-14): half its items use it.
-  if (grade >= 6 && rng() < 0.6) return quadAngles(rng);
-  // Grade 5 «تصنيف الأشكال الرباعية» classifies by sides and angles; naming alone ran out at five (2026-11-14).
-  if (grade === 5 && rng() < 0.6) return quadClassify(rng);
+const quadName = (id: string, match: RegExp, grade: number) => T(id, match, [grade, grade], ({ rng, diff }) => {
+  // Kind 0 names a shape from its properties. Grade 6 «الأشكال الرباعية» is about the angle sum (Grade 6 audit,
+  // 2026-11-14): 1–5 are `quadAngles`. Grade 5 «تصنيف الأشكال الرباعية» classifies by sides and angles: 1–5 are `quadClassify`.
+  const k = kindFor(rng, diff, grade >= 6 ? { easy: [0, 1, 2], medium: [2, 3], hard: [4, 5] } : { easy: [0, 1], medium: [2, 3], hard: [4, 5] });
+  if (k !== 0) return grade >= 6 ? quadAngles(rng, k) : quadClassify(rng, k);
   const [n, ar, en] = pick(rng, QUADS);
   return { eq: n, answer: n, wrongs: names(rng, n, QUADS.map(q => q[0])), ar: `أي شكل رباعي له الخصائص الآتية: ${ar}؟`, en: `Which quadrilateral has these properties: ${en}?` };
 });
@@ -610,9 +641,20 @@ const quadName = (id: string, match: RegExp, grade: number) => T(id, match, [gra
  */
 const QUAD_TRUE = ['كل مربع مستطيل', 'كل مربع معين', 'كل مستطيل متوازي أضلاع', 'كل معين متوازي أضلاع', 'كل مربع متوازي أضلاع'];
 const QUAD_FALSE = ['كل مستطيل مربع', 'كل معين مربع', 'كل متوازي أضلاع مستطيل', 'كل شبه منحرف متوازي أضلاع', 'كل متوازي أضلاع معين', 'كل مستطيل معين'];
-function quadClassify(rng: Rng): Draft {
-  const k = pick(rng, [0, 0, 1, 2]);
-  if (k === 0) {
+/** 1 pairs of parallel sides, 2 classify, 3 a true statement, 4 a false one, 5 a side from the perimeter. */
+function quadClassify(rng: Rng, k: number): Draft {
+  if (k === 5) {
+    if (rng() < 0.5) {
+      const s = int(rng, 3, 25);
+      return { eq: `side of equal ${4 * s}`, answer: String(s), wrongs: pos(s, [2 * s, 4 * s - 4, s + 4, s - 1, s + 1]), ar: `شكل رباعي أضلاعه الأربعة متساوية الطول، ومحيطه ${4 * s} سم. ما طول ضلعه بالسنتيمتر؟`, en: `A quadrilateral has four equal sides and a perimeter of ${4 * s} cm. How long is each side, in cm?` };
+    }
+    const a = int(rng, 4, 15);
+    let b = int(rng, 3, 14);
+    if (b === a) b = a + 2;
+    const P = 2 * (a + b);
+    return { eq: `adjacent ${P}, ${a}`, answer: String(b), wrongs: pos(b, [P - a, P / 2, P - 2 * a, a, b + 2]), ar: `متوازي أضلاع محيطه ${P} سم وطول أحد أضلاعه ${a} سم. ما طول الضلع المجاور له بالسنتيمتر؟`, en: `A parallelogram has a perimeter of ${P} cm and one side of ${a} cm. How long is the side next to it, in cm?` };
+  }
+  if (k === 2) {
     // sides a, b, a, b (a = b for the equal-sided shapes) and one angle
     const kind = pick(rng, ['مربع', 'مستطيل', 'معين', 'متوازي أضلاع'] as const);
     const a = int(rng, 3, 12);
@@ -626,8 +668,8 @@ function quadClassify(rng: Rng): Draft {
       en: `A quadrilateral has both pairs of opposite sides parallel, sides of ${a} cm, ${b} cm, ${a} cm and ${b} cm in order, and one angle of ${angle}°. What is its most exact name?`,
     };
   }
-  if (k === 1) {
-    const askTrue = rng() < 0.6;
+  if (k === 3 || k === 4) {
+    const askTrue = k === 3;
     const ans = pick(rng, askTrue ? QUAD_TRUE : QUAD_FALSE);
     return {
       eq: `statement ${askTrue ? 'true' : 'false'} ${ans}`, answer: ans, wrongs: shuffle(rng, askTrue ? QUAD_FALSE : QUAD_TRUE).slice(0, 3),
@@ -643,15 +685,19 @@ function quadClassify(rng: Rng): Draft {
   };
 }
 
-/** The 360° angle sum: the fourth angle, three equal angles, a parallelogram's neighbouring angle, the sum itself. */
-function quadAngles(rng: Rng) {
-  const k = pick(rng, [0, 0, 1, 2, 3]);
-  if (k === 0) {
+/** The 360° angle sum: 1 the sum itself, 2 a parallelogram's neighbouring angle, 3 the fourth angle, 4 three equal angles, 5 one unknown twice another. */
+function quadAngles(rng: Rng, k: number): Draft {
+  if (k === 5) {
+    let a = 0, b = 0, d = 0;
+    do { a = int(rng, 50, 140); b = int(rng, 50, 140); d = (360 - a - b) / 3; } while (!Number.isInteger(d) || d < 30 || d > 85);
+    return { eq: `quad twice ${a}, ${b}`, answer: `${d}°`, wrongs: deg(d, [2 * d, 360 - a - b, (360 - a - b) / 2, 180 - d, d + 10]), ar: `في شكل رباعي قياسا زاويتين ${a}° و ${b}°، وقياس الزاوية الثالثة يساوي مثلَي قياس الزاوية الرابعة. ما قياس الزاوية الرابعة؟`, en: `Two angles of a quadrilateral measure ${a}° and ${b}°, and the third is twice the fourth. What does the fourth angle measure?` };
+  }
+  if (k === 3) {
     let a = 0, b = 0, c = 0, d = 0;
     do { a = int(rng, 50, 140); b = int(rng, 50, 140); c = int(rng, 50, 140); d = 360 - a - b - c; } while (d < 40 || d > 160);
     return { eq: `quad ${a}, ${b}, ${c}`, answer: `${d}°`, wrongs: deg(d, [360 - a - b, 180 - d, d + 10, d - 10]), ar: `قياسات ثلاث زوايا في شكل رباعي ${a}° و ${b}° و ${c}°. ما قياس الزاوية الرابعة؟`, en: `Three angles of a quadrilateral measure ${a}°, ${b}° and ${c}°. What does the fourth angle measure?` };
   }
-  if (k === 1) {
+  if (k === 4) {
     const x = pick(rng, [70, 75, 80, 85, 95, 100, 105, 110]), d = 360 - 3 * x;
     return { eq: `quad 3x + ${d}`, answer: `${x}°`, wrongs: deg(x, [(180 - d) / 3, 360 - d, d, x + 10]), ar: `في شكل رباعي ثلاث زوايا متساوية في القياس، وقياس الزاوية الرابعة ${d}°. ما قياس كل من الزوايا الثلاث المتساوية؟`, en: `A quadrilateral has three equal angles and a fourth angle of ${d}°. What does each of the equal angles measure?` };
   }
@@ -667,11 +713,31 @@ const SHAPE_BASES: Array<[number, string, string]> = [[3, 'مثلثية', 'trian
 const SOLID_ADJ: Record<number, [string, string]> = { 3: ['ثلاثي', 'triangular'], 4: ['رباعي', 'square'], 5: ['خماسي', 'pentagonal'], 6: ['سداسي', 'hexagonal'] };
 const NET_BASE: Record<number, [string, string]> = { 3: ['مثلث', 'مثلثين متطابقين'], 4: ['مربع', 'مربعين متطابقين'], 5: ['خماسي منتظم', 'خماسيين منتظمين متطابقين'], 6: ['سداسي منتظم', 'سداسيين منتظمين متطابقين'] };
 const solidName = (prism: boolean, n: number) => `${prism ? 'منشور' : 'هرم'} ${SOLID_ADJ[n]![0]}`;
-const prismPyramid = T('prism_pyramid_parts', /^المنشور والهرم$/, [5, 5], ({ rng }) => {
+const prismPyramid = T('prism_pyramid_parts', /^المنشور والهرم$/, [5, 5], ({ rng, diff }) => {
   const [n, ar, en] = pick(rng, SHAPE_BASES);
   const prism = rng() < 0.5;
-  // 0 count faces, edges or vertices; 1 name the solid a net folds into; 2 the base from a count (the count read backwards).
-  const ask = pick(rng, [0, 1, 2]);
+  // 0 count faces, edges or vertices; 1 name the solid a net folds into; 2 the base from a count (the count read backwards);
+  // 3 name a solid from its bases and side faces; 4 two counts added; 5 one count of a solid from another.
+  const ask = kindFor(rng, diff, { easy: [0, 3], medium: [1, 4], hard: [2, 5] });
+  if (ask === 3) {
+    const base = NET_BASE[n]![0], name = solidName(prism, n);
+    const near = n === 3 ? [4, 5] : n === 6 ? [5, 4] : [n - 1, n + 1];
+    return { eq: `faces ${name}`, answer: name, wrongs: [solidName(!prism, n), ...near.map(m => solidName(prism, m))], ar: prism ? `مجسم له قاعدتان متطابقتان، كل منهما ${base}، وأوجهه الجانبية مستطيلات. ما اسمه؟` : `مجسم له قاعدة واحدة على شكل ${base}، وأوجهه الجانبية مثلثات. ما اسمه؟`, en: prism ? `A solid has two congruent ${SOLID_ADJ[n]![1]} bases and rectangular side faces. What is it?` : `A solid has one ${SOLID_ADJ[n]![1]} base and triangular side faces. What is it?` };
+  }
+  if (ask === 4) {
+    const f = prism ? n + 2 : n + 1, v = prism ? 2 * n : n + 1, e = prism ? 3 * n : 2 * n;
+    return { eq: `sum ${prism ? 'prism' : 'pyramid'} ${n}`, answer: String(f + v), wrongs: pos(f + v, [e, f + e, v + e, f + v + 2, f * v]), ar: `ما مجموع عدد أوجه وعدد رؤوس ${prism ? 'منشور' : 'هرم'} قاعدته ${ar}؟`, en: `What is the number of faces plus the number of vertices of a ${prism ? 'prism' : 'pyramid'} with a ${en} base?` };
+  }
+  if (ask === 5) {
+    const b = int(rng, 3, 8);
+    const counts: Array<[string, string, number]> = prism
+      ? [['أوجهه', 'faces', b + 2], ['أحرفه', 'edges', 3 * b], ['رؤوسه', 'vertices', 2 * b]]
+      : [['أوجهه', 'faces', b + 1], ['أحرفه', 'edges', 2 * b], ['رؤوسه', 'vertices', b + 1]];
+    const given = pick(rng, counts);
+    // A pyramid has as many faces as vertices, so that pair would answer itself.
+    const want = pick(rng, counts.filter(c => c !== given && c[2] !== given[2]));
+    return { eq: `from ${given[1]} ${given[2]} to ${want[1]}`, answer: String(want[2]), wrongs: pos(want[2], [given[2], b, want[2] + 2, want[2] - 2, 2 * given[2]]), ar: `${prism ? 'منشور' : 'هرم'} عدد ${given[0]} ${given[2]}. كم عدد ${want[0]}؟`, en: `A ${prism ? 'prism' : 'pyramid'} has ${given[2]} ${given[1]}. How many ${want[1]} does it have?` };
+  }
   if (ask === 1) {
     const [one, two] = NET_BASE[n]!;
     const name = solidName(prism, n);
@@ -878,8 +944,23 @@ const specialParallelograms = T('parallelogram_special', /^حالات خاصه �
 const parallelProof = T('parallel_proof', /^اثبات توازي المستقيمات وتعامدها$/, [8, 8], ({ rng, diff }) => {
   const x = int(rng, 4, 20), p = int(rng, 2, 6), q = int(rng, 1, p - 1);
   // 0 corresponding, 1 co-interior, 2 complementary adjacent angles: x for parallel or perpendicular lines;
-  // 3 x from two congruent adjacent angles on a line, 4 x by the perpendicular-transversal theorem, 5 the angle a named pair needs for the lines to be parallel.
-  const c1 = int(rng, 1, 25), kind = pick(rng, [0, 1, 2, 3, 4, 5]);
+  // 3 x from two congruent adjacent angles on a line, 4 x by the perpendicular-transversal theorem, 5 the angle a named pair needs for the lines to be parallel;
+  // 6 x from one expression and one number; 7, 8 an angle's measure on parallel lines (x first, then the angle or its neighbour).
+  const c1 = int(rng, 1, 25), kind = kindFor(rng, diff, { easy: [5, 6], medium: [0, 1, 2, 3, 4, 5], hard: [7, 8] });
+  if (kind === 6) {
+    const c = int(rng, 5, 30), a = int(rng, 60, 150), [ar, en] = pick(rng, [['متناظرتين', 'corresponding'], ['متبادلتين داخليًا', 'alternate interior']] as Array<[string, string]>);
+    return { eq: `one step ${c}, ${a}`, answer: String(a - c), wrongs: pos(a - c, [a + c, 180 - a - c, 180 - a, a]), ar: `قطع مستقيمٌ المستقيمين l و m، فكانت زاويتان ${ar} قياساهما (x + ${c})° و ${a}°. ما قيمة x التي تجعل l ∥ m؟`, en: `A line cuts lines l and m, forming ${en} angles of (x + ${c})° and ${a}°. What value of x makes l ∥ m?` };
+  }
+  if (kind === 7 || kind === 8) {
+    const c2equal = c1 + (p - q) * x, co = kind === 7 && rng() < 0.5;
+    const c2 = co ? 180 - (p + q) * x - c1 : c2equal, first = p * x + c1;
+    if (c2 <= 0 || first === 90) return parallelProof.make({ rng, diff, grade: 8 });
+    const second = `(${q === 1 ? '' : q}x + ${c2})°`;
+    const pair = co ? 'متحالفتين' : kind === 7 ? 'متناظرتين' : 'متبادلتين داخليًا';
+    const pairEn = co ? 'co-interior' : kind === 7 ? 'corresponding' : 'alternate interior';
+    const ans = kind === 8 ? 180 - first : first;
+    return { eq: `measure ${p}, ${c1}, ${q}, ${c2}, ${kind}`, answer: `${ans}°`, wrongs: deg(ans, [180 - ans, x, q * x + c2 + 10, 90 - ans > 0 ? 90 - ans : ans + 5, ans + p]), ar: `المستقيمان l و m متوازيان، وقطعهما مستقيم فكوّن زاويتين ${pair} قياساهما (${p}x + ${c1})° و ${second}. ما قياس الزاوية ${kind === 8 ? `المجاورة على مستقيم للزاوية (${p}x + ${c1})°` : 'الأولى'}؟`, en: `Lines l and m are parallel; a line cutting them forms ${pairEn} angles of (${p}x + ${c1})° and ${second}. What is the measure of ${kind === 8 ? 'the angle that makes a straight line with the first' : 'the first angle'}?` };
+  }
   if (kind === 3 || kind === 4) {
     const px = int(rng, 2, 6), xx = int(rng, 4, Math.floor(85 / px)), c = 90 - px * xx;
     if (c <= 0) return parallelProof.make({ rng, diff, grade: 8 });
@@ -1126,13 +1207,30 @@ const translate = (id: string, match: RegExp, grade: number) => T(id, match, [gr
   return { eq: pt(x, y), answer: pt(...ans), wrongs: ptOpts(ans, ([[x - dx, y - dy], [x + dy, y + dx], [x + dx, y], [x, y + dy], [x - dx, y + dy]] as Array<[number, number]>).filter(c => grade !== 5 || (c[0] > 0 && c[1] > 0))), ar: `انسحبت النقطة ${pt(x, y)} بمقدار ${unitAr(Math.abs(dx))} إلى ${hDir} و ${unitAr(Math.abs(dy))} إلى ${vDir}. ما إحداثيات صورتها؟`, en: `The point ${pt(x, y)} is translated ${unitEn(Math.abs(dx))} ${hDirEn} and ${unitEn(Math.abs(dy))} ${vDirEn}. What are the coordinates of its image?` };
 });
 
-const reflectAxes = T('reflect_axes', /^الانعكاس في المستوي الاحداثي$/, [6, 6], ({ rng }) => {
+const reflectAxes = T('reflect_axes', /^الانعكاس في المستوي الاحداثي$/, [6, 6], ({ rng, diff }) => {
   const x = (rng() < 0.5 ? -1 : 1) * int(rng, 1, 9), y = (rng() < 0.5 ? -1 : 1) * int(rng, 1, 9);
   const axis = pick(rng, [0, 1]);
   const ans: [number, number] = axis === 0 ? [x, -y] : [-x, y];
-  // 0 the image, 1 the original point from its image, 2 the distance between a point and its image.
-  const k = pick(rng, [0, 1, 2]);
+  // 0 the image, 1 the original point from its image, 2 the distance between a point and its image, 3 the quadrant of
+  // the image, 4 which axis was used, 5 two reflections one after the other, 6 the rectangle a point makes with its images.
+  const k = kindFor(rng, diff, { easy: [0, 4], medium: [1, 2, 3], hard: [5, 6] });
   const axAr = axis === 0 ? 'السيني (x)' : 'الصادي (y)', axEn = axis === 0 ? 'x-axis' : 'y-axis';
+  if (k === 3) {
+    const [u, v] = ans, q = v > 0 ? (u > 0 ? 0 : 1) : (u > 0 ? 3 : 2);
+    return { eq: `image quadrant ${pt(x, y)} ${axis}`, answer: QUADRANTS[q]!, wrongs: QUADRANTS.filter((_, i) => i !== q), ar: `في أي ربع تقع صورة النقطة ${pt(x, y)} بالانعكاس حول المحور ${axAr}؟`, en: `In which quadrant is the image of ${pt(x, y)} after a reflection in the ${axEn}?` };
+  }
+  if (k === 4) {
+    const right = `المحور ${axAr}`, other = `المحور ${axis === 0 ? 'الصادي (y)' : 'السيني (x)'}`;
+    return { eq: `which axis ${pt(x, y)} ${pt(...ans)}`, answer: right, wrongs: [other, 'كلٌّ من المحورين', 'ليس أيًّا من المحورين'], ar: `صورة النقطة ${pt(x, y)} بالانعكاس هي ${pt(...ans)}. حول أي محور حدث الانعكاس؟`, en: `A reflection takes ${pt(x, y)} to ${pt(...ans)}. Which axis was it reflected in?` };
+  }
+  if (k === 5) {
+    const [first, second] = axis === 0 ? ['السيني (x)', 'الصادي (y)'] : ['الصادي (y)', 'السيني (x)'];
+    return { eq: `two ${pt(x, y)} ${axis}`, answer: pt(-x, -y), wrongs: ptOpts([-x, -y], [[x, -y], [-x, y], [x, y], [y, x], [-y, -x]]), ar: `عُكست النقطة ${pt(x, y)} حول المحور ${first}، ثم عُكست الصورة حول المحور ${second}. ما إحداثيات الصورة النهائية؟`, en: `${pt(x, y)} is reflected in the ${axis === 0 ? 'x-axis' : 'y-axis'}, and the image is then reflected in the ${axis === 0 ? 'y-axis' : 'x-axis'}. What are the coordinates of the final image?` };
+  }
+  if (k === 6) {
+    const a = 4 * Math.abs(x) * Math.abs(y);
+    return { eq: `rect area ${pt(x, y)}`, answer: String(a), wrongs: pos(a, [a / 2, a / 4, 4 * (Math.abs(x) + Math.abs(y)), 2 * (Math.abs(x) + Math.abs(y)), a + 4]), ar: `النقطة B هي صورة النقطة A${pt(x, y)} بالانعكاس حول المحور السيني (x)، والنقطة C هي صورة A بالانعكاس حول المحور الصادي (y). ما مساحة المستطيل الذي ثلاثة من رؤوسه A و B و C بالوحدات المربعة؟`, en: `B is the image of A${pt(x, y)} in the x-axis and C is the image of A in the y-axis. What is the area, in square units, of the rectangle with three of its vertices at A, B and C?` };
+  }
   if (k === 1) return { eq: `pre ${pt(...ans)}`, answer: pt(x, y), wrongs: ptOpts([x, y], [ans, [-x, -y], [y, x], axis === 0 ? [-x, y] : [x, -y]]), ar: `صورة النقطة A بالانعكاس حول المحور ${axAr} هي ${pt(...ans)}. ما إحداثيات النقطة A؟`, en: `The image of point A after a reflection in the ${axEn} is ${pt(...ans)}. What are the coordinates of A?` };
   if (k === 2) {
     const d = 2 * Math.abs(axis === 0 ? y : x);
@@ -1142,9 +1240,32 @@ const reflectAxes = T('reflect_axes', /^الانعكاس في المستوي ا�
 });
 
 const QUADRANTS = ['الربع الأول', 'الربع الثاني', 'الربع الثالث', 'الربع الرابع'];
-const coordPlane6 = T('coord_plane_g6', /^المستوي الاحداثي$/, [6, 6], ({ rng }) => {
-  // 0 the quadrant of a point, 1 the point reached by moves from the origin, 2 a distance along a grid line across an axis.
-  const k = pick(rng, [0, 1, 2]);
+const coordPlane6 = T('coord_plane_g6', /^المستوي الاحداثي$/, [6, 6], ({ rng, diff }) => {
+  // 0 the quadrant of a point, 1 the point reached by moves from the origin, 2 a distance along a grid line across an axis,
+  // 3 the quadrant reached by a move from a point, 4 a rectangle's fourth vertex, 5 its perimeter from two opposite vertices.
+  const k = kindFor(rng, diff, { easy: [0, 1], medium: [2, 3], hard: [4, 5] });
+  if (k === 3) {
+    const x = int(rng, 1, 8), y = int(rng, 1, 8), sx = rng() < 0.5 ? 1 : -1, sy = rng() < 0.5 ? 1 : -1;
+    const P: [number, number] = [sx * x, sy * y], across = x + int(rng, 1, 6), up = rng() < 0.5;
+    // the move goes past the axis, so the quadrant changes
+    const h = y + int(rng, 1, 6);
+    const end: [number, number] = up ? [P[0], P[1] - sy * h] : [P[0] - sx * across, P[1]];
+    const q = end[1] > 0 ? (end[0] > 0 ? 0 : 1) : (end[0] > 0 ? 3 : 2);
+    const dir = up ? (sy > 0 ? 'الأسفل' : 'الأعلى') : (sx > 0 ? 'اليسار' : 'اليمين');
+    const dirEn = up ? (sy > 0 ? 'down' : 'up') : (sx > 0 ? 'left' : 'right');
+    const d = up ? h : across;
+    return { eq: `move quadrant ${pt(...P)} ${dirEn} ${d}`, answer: QUADRANTS[q]!, wrongs: QUADRANTS.filter((_, i) => i !== q), ar: `تحرّكت نقطة من الموقع ${pt(...P)} مسافة ${unitAr(d)} إلى ${dir}. في أي ربع أصبحت؟`, en: `A point moves from ${pt(...P)} ${unitEn(d)} ${dirEn}. Which quadrant is it in now?` };
+  }
+  if (k === 4 || k === 5) {
+    const x1 = -int(rng, 1, 7), x2 = int(rng, 1, 7), y1 = -int(rng, 1, 7), y2 = int(rng, 1, 7);
+    const corners: Array<[number, number]> = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+    if (k === 5) {
+      const p = 2 * (x2 - x1 + (y2 - y1));
+      return { eq: `perimeter ${pt(x1, y1)} ${pt(x2, y2)}`, answer: String(p), wrongs: pos(p, [p / 2, (x2 - x1) * (y2 - y1), 2 * (x2 + x1 + y2 + y1), p + 4, p - 4]), ar: `مستطيل أضلاعه توازي المحورين، ورأساه المتقابلان ${pt(x1, y1)} و ${pt(x2, y2)}. ما محيطه بالوحدات؟`, en: `A rectangle with sides parallel to the axes has opposite vertices ${pt(x1, y1)} and ${pt(x2, y2)}. What is its perimeter, in units?` };
+    }
+    const miss = int(rng, 0, 3), given = [1, 2, 3].map(i => corners[(miss + i) % 4]!), ans = corners[miss]!;
+    return { eq: `rect ${given.map(c => pt(...c)).join(', ')}`, answer: pt(...ans), wrongs: ptOpts(ans, [[ans[1], ans[0]], [-ans[0], ans[1]], [ans[0], -ans[1]], corners[(miss + 2) % 4]!]), ar: `النقاط ${given.map(c => pt(...c)).join(' و ')} ثلاثة رؤوس لمستطيل. ما إحداثيات الرأس الرابع؟`, en: `The points ${given.map(c => pt(...c)).join(', ')} are three vertices of a rectangle. What are the coordinates of the fourth vertex?` };
+  }
   if (k === 1) {
     const dx = int(rng, 3, 9), dy = int(rng, 3, 9), sx = rng() < 0.5 ? 1 : -1, sy = rng() < 0.5 ? 1 : -1;
     const ans: [number, number] = [sx * dx, sy * dy];
@@ -1181,12 +1302,24 @@ const coordPlane5 = T('coord_plane_g5', /^المستوي الاحداثي$/, [5,
   return { eq: `${pt(x, y)}, ${pt(x, y2)}`, answer: String(y2 - y), wrongs: pos(y2 - y, [y2 + y, y2, y + 1, y2 - y + 1]), ar: `ما المسافة بين النقطتين (${x}, ${y}) و (${x}, ${y2}) بالوحدات؟`, en: `What is the distance, in units, between the points (${x}, ${y}) and (${x}, ${y2})?` };
 });
 
-const rotate = T('rotate', /^الدوران$/, [7, 7], ({ rng }) => {
+const rotate = T('rotate', /^الدوران$/, [7, 7], ({ rng, diff }) => {
   const x = int(rng, -8, 8) || 3, y = int(rng, -8, 8) || -4;
-  const k = pick(rng, [0, 1, 2]);
+  // 0 the image after a quarter turn, 6 after a half turn; 1 the point before the rotation, from its image; 2 the order of a
+  // regular polygon's rotational symmetry, 3 the smallest angle that maps it onto itself, 5 its sides from that angle; 4 two turns.
+  const ask = kindFor(rng, diff, { easy: [2, 3, 6], medium: [0, 3], hard: [1, 4, 5] });
+  const k = ask === 6 ? 2 : ask === 0 ? pick(rng, [0, 1]) : pick(rng, [0, 1, 2]);
   const [ans, ar, en]: [[number, number], string, string] = k === 0 ? [[-y, x], '90° عكس اتجاه عقارب الساعة', '90° counterclockwise'] : k === 1 ? [[y, -x], '90° باتجاه عقارب الساعة', '90° clockwise'] : [[-x, -y], '180°', '180°'];
-  // 0 the image; 1 the point before the rotation, from its image; 2 the order of a regular polygon's rotational symmetry, 3 the smallest angle that maps it onto itself.
-  const ask = pick(rng, [0, 1, 2, 3]);
+  if (ask === 4) {
+    // a quarter turn, then a half turn: the other quarter turn
+    const ccw = rng() < 0.5;
+    const first: [number, number] = ccw ? [-y, x] : [y, -x], end: [number, number] = [-first[0], -first[1]];
+    const a1 = `90° ${ccw ? 'عكس اتجاه' : 'باتجاه'} عقارب الساعة`;
+    return { eq: `twice ${pt(x, y)} ${ccw}`, answer: pt(...end), wrongs: ptOpts(end, ([first, [-x, -y], [x, y], [y, x], [-y, -x]] as Array<[number, number]>)), ar: `دُوِّرت النقطة ${pt(x, y)} حول نقطة الأصل بزاوية ${a1}، ثم دُوِّرت الصورة بزاوية 180° حول نقطة الأصل. ما إحداثيات الصورة النهائية؟`, en: `${pt(x, y)} is rotated 90° ${ccw ? 'counterclockwise' : 'clockwise'} about the origin, and the image is then rotated 180°. What are the coordinates of the final image?` };
+  }
+  if (ask === 5) {
+    const n = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12]);
+    return { eq: `sides from ${360 / n}`, answer: String(n), wrongs: pos(n, [n - 1, n + 1, 2 * n, 180 / (360 / n), n + 2]), ar: `مضلع منتظم أصغر زاوية دوران حول مركزه تطبقه على نفسه ${360 / n}°. كم عدد أضلاعه؟`, en: `The smallest turn about its centre that lands a regular polygon on itself is ${360 / n}°. How many sides does it have?` };
+  }
   if (ask === 1) {
     const back: Array<[number, number]> = [[ans[0], ans[1]], [-ans[1], ans[0]], [ans[1], -ans[0]], [-ans[0], -ans[1]], [y, x], [-x, y]];
     return { eq: `pre ${pt(...ans)}, ${k}`, answer: pt(x, y), wrongs: ptOpts([x, y], back.filter(c => c[0] !== x || c[1] !== y)), ar: `بعد دوران بزاوية ${ar} حول نقطة الأصل أصبحت النقطة B في الموقع ${pt(...ans)}. أين كانت النقطة B قبل الدوران؟`, en: `After a rotation of ${en} about the origin, point B is at ${pt(...ans)}. Where was B before the rotation?` };
@@ -1206,8 +1339,19 @@ const dilate = (id: string, match: RegExp, grade: number) => T(id, match, [grade
   const ans: [number, number] = [x * k, y * k];
   const ks = k === 0.5 ? '1/2' : String(k);
   const noun = grade === 7 ? 'تكبير' : 'تمدد';
-  // 0 the image, 1 the scale factor from a point and its image, 2 the original point, 3 an enlarged photo (real life), 4 (Grade 8) a negative factor.
-  const kind = pick(rng, grade === 8 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]);
+  // 0 the image, 1 the scale factor from a point and its image, 2 the original point, 3 an enlarged photo (real life), 4 (Grade 8)
+  // a negative factor; 5 the factor from a photo's new perimeter, 6 a second point's image under the factor the first pair shows.
+  const kind = kindFor(rng, diff, { easy: [0, 1], medium: grade === 8 ? [2, 3, 4] : [2, 3], hard: [5, 6] });
+  if (kind === 5) {
+    const f = int(rng, 2, 6), a = int(rng, 2, 12), b = int(rng, 2, 12), P = 2 * (a + b) * f;
+    return { eq: `factor photo ${a}, ${b}, ${P}`, answer: String(f), wrongs: pos(f, [f + 1, f - 1, P / (a + b), P - 2 * (a + b), f * f]), ar: `صورة فوتوغرافية مستطيلة الشكل بُعداها ${a} سم و ${b} سم، كُبِّرت فأصبح محيطها ${P} سم. ما معامل ال${noun}؟`, en: `A rectangular photo measuring ${a} cm by ${b} cm is enlarged, and its perimeter becomes ${P} cm. What is the scale factor?` };
+  }
+  if (kind === 6) {
+    const u0 = int(rng, -5, 6) || 4, v0 = int(rng, -5, 6) || -2;
+    const [u, v] = k === 0.5 ? [2 * u0, 2 * v0] : [u0, v0];
+    const img: [number, number] = [u * k, v * k];
+    return { eq: `second ${pt(x, y)} ${pt(...ans)} ${pt(u, v)}`, answer: pt(...img), wrongs: ptOpts(img, ([[u + (ans[0] - x), v + (ans[1] - y)], [u, v], [img[1], img[0]], [-img[0], -img[1]], [u * k * k, v * k * k]] as Array<[number, number]>).filter(isIntPt)), ar: `تحت تأثير ${noun} مركزه نقطة الأصل، صورة النقطة ${pt(x, y)} هي ${pt(...ans)}. ما صورة النقطة ${pt(u, v)} تحت تأثير ال${noun} نفسه؟`, en: `Under a dilation centred at the origin, the image of ${pt(x, y)} is ${pt(...ans)}. What is the image of ${pt(u, v)} under the same dilation?` };
+  }
   if (kind === 1) return { eq: `factor ${pt(x, y)}, ${pt(...ans)}`, answer: ks, wrongs: wrongsFrom(ks, k === 0.5 ? ['2', '1/4', '1'] : [`1/${k}`, String(k + 1), String(k * k), String(k - 1)], j => String((k === 0.5 ? 2 : k) + 1 + Math.abs(j))), ar: `النقطة ${pt(...ans)} هي صورة النقطة ${pt(x, y)} تحت تأثير ${noun} مركزه نقطة الأصل. ما معامل ال${noun}؟`, en: `The point ${pt(...ans)} is the image of ${pt(x, y)} under a dilation centred at the origin. What is the scale factor?` };
   if (kind === 2) return { eq: `pre ${pt(...ans)}, ${ks}`, answer: pt(x, y), wrongs: ptOpts([x, y], ([[ans[0] * k, ans[1] * k], [ans[0] - k, ans[1] - k], ans, [-x, -y], [y, x]] as Array<[number, number]>).filter(isIntPt)), ar: `النقطة ${pt(...ans)} هي صورة نقطة تحت تأثير ${noun} مركزه نقطة الأصل ومعامله ${ks}. ما إحداثيات النقطة الأصلية؟`, en: `The point ${pt(...ans)} is the image of a point under a dilation centred at the origin with scale factor ${ks}. What are the coordinates of the original point?` };
   if (kind === 3) {
@@ -1345,9 +1489,24 @@ const bisector = T('angle_bisector_thm', /^منصفات في المثلث$/, [9,
   return { eq: `${a}, ${b}, ${bd}`, answer: String(dc), wrongs: pos(dc, [bd + (b - a), a + b + bd, (a * bd) / b | 0, dc + 1]), ar: `في المثلث ABC، AD منصف للزاوية A ويقطع BC في D. إذا كان AB = ${a} سم و AC = ${b} سم و BD = ${bd} سم، فما طول DC؟`, en: `In triangle ABC, AD bisects angle A and meets BC at D. If AB = ${a} cm, AC = ${b} cm and BD = ${bd} cm, what is DC?` };
 });
 
-const medians = T('medians_centroid', /^القطع المتوسطه والارتفاعات في المثلث$/, [9, 9], ({ rng }) => {
-  // 0 AG, 1 GD from the median; 2 the median from AG; 3 the centroid's coordinates; 4 the orthocentre's coordinates.
-  const kind = pick(rng, [0, 1, 2, 3, 4]);
+const medians = T('medians_centroid', /^القطع المتوسطه والارتفاعات في المثلث$/, [9, 9], ({ rng, diff }): Draft => {
+  // 0 AG, 1 GD from the median; 2 the median from AG; 3 the centroid's coordinates; 4 the orthocentre's coordinates;
+  // 5 x from AG and GD written in x; 6 the third vertex from the centroid and two vertices.
+  const kind = kindFor(rng, diff, { easy: [0, 1], medium: [2, 3], hard: [4, 5, 6] });
+  if (kind === 5) {
+    const x = int(rng, 2, 10), q = int(rng, 1, 3), j = int(rng, 1, 2), p = 2 * q + j;
+    const e = Math.floor((j * x) / 2) + int(rng, 1, 8), c = 2 * e - j * x;
+    if (c <= 0) return medians.make({ rng, diff, grade: 9 });
+    return { eq: `median x ${p}, ${c}, ${q}, ${e}`, answer: String(x), wrongs: pos(x, [x + 2, x - 1, Math.abs(e - c), x + 5, 2 * x]), ar: `في المثلث ABC، AD قطعة متوسطة و G مركز المثلث. إذا كان AG = (${lin(p, c)}) سم و GD = (${lin(q, e)}) سم، فما قيمة x؟`, en: `In triangle ABC, AD is a median and G is the centroid. If AG = (${lin(p, c)}) cm and GD = (${lin(q, e)}) cm, what is x?` };
+  }
+  if (kind === 6) {
+    let A: [number, number] = [0, 0], B: [number, number] = [0, 0], C: [number, number] = [0, 0], G: [number, number] = [0, 0];
+    do {
+      G = [int(rng, -3, 4), int(rng, -3, 4)]; A = [int(rng, -6, 6), int(rng, -6, 6)]; B = [int(rng, -6, 6), int(rng, -6, 6)];
+      C = [3 * G[0] - A[0] - B[0], 3 * G[1] - A[1] - B[1]];
+    } while ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) === 0 || Math.abs(C[0]) > 9 || Math.abs(C[1]) > 9);
+    return { eq: `vertex ${pt(...G)}, ${pt(...A)}, ${pt(...B)}`, answer: pt(...C), wrongs: ptOpts(C, [[2 * G[0] - A[0], 2 * G[1] - A[1]], [G[0] - A[0] - B[0], G[1] - A[1] - B[1]], [A[0] + B[0] - G[0], A[1] + B[1] - G[1]], [C[1], C[0]], [-C[0], -C[1]]]), ar: `مركز المثلث ABC هو النقطة G${pt(...G)}، واثنان من رؤوسه A${pt(...A)} و B${pt(...B)}. ما إحداثيات الرأس C؟`, en: `The centroid of triangle ABC is G${pt(...G)}, and two of its vertices are A${pt(...A)} and B${pt(...B)}. What are the coordinates of C?` };
+  }
   if (kind === 2) {
     const ag = 2 * int(rng, 2, 12), ad = (3 * ag) / 2;
     return { eq: `AD ${ag}`, answer: String(ad), wrongs: pos(ad, [2 * ag, ag / 2, 3 * ag, ag + 2, ag]), ar: `في المثلث ABC، AD قطعة متوسطة، و G مركز المثلث. إذا كان AG = ${ag} سم، فما طول AD؟`, en: `In triangle ABC, AD is a median and G is the centroid. If AG = ${ag} cm, how long is AD?` };
@@ -1373,9 +1532,11 @@ const medians = T('medians_centroid', /^القطع المتوسطه والارت
       const G: [number, number] = [(p + b + e) / 3, (q + 2 * c) / 3];
       return { eq: `H ${pt(...A)}, ${pt(...B)}, ${pt(...C)}`, answer: pt(...H), wrongs: ptOpts(H, ([G, A, [p, c], [y, p], [p, -y], [p, y + 1]] as Array<[number, number]>).filter(isIntPt)), ar: `ما إحداثيات نقطة تلاقي ارتفاعات المثلث الذي رؤوسه A${pt(...A)} و B${pt(...B)} و C${pt(...C)}؟`, en: `What are the coordinates of the orthocentre of the triangle with vertices A${pt(...A)}, B${pt(...B)} and C${pt(...C)}?` };
     }
+    // no whole-number orthocentre in 60 tries: draw again rather than fall back to an easy question
+    return medians.make({ rng, diff, grade: 9 });
   }
   const m = 3 * int(rng, 2, 12);
-  const k = kind === 0 || (kind === 4 && rng() < 0.5);
+  const k = kind === 0;
   const ans = k ? (2 * m) / 3 : m / 3;
   return { eq: `${m}`, answer: String(ans), wrongs: pos(ans, [m / 2, m, k ? m / 3 : (2 * m) / 3, ans + 1, m - 1]), ar: `في المثلث ABC، القطعة المتوسطة من الرأس A طولها ${m} سم، ومركز المثلث G. ما طول ${k ? 'AG' : 'GD (حيث D منتصف BC)'}؟`, en: `In triangle ABC the median from vertex A is ${m} cm long, and G is the centroid. What is the length of ${k ? 'AG' : 'GD (where D is the midpoint of BC)'}?` };
 });
@@ -1410,12 +1571,30 @@ const midsegmentTriangle = T('midsegment_triangle', /^(?:معمل برمجيه �
 const TRI9: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
 type Ratio = 'sin' | 'cos' | 'tan';
 const RATIOS: Ratio[] = ['sin', 'cos', 'tan'];
-const trigRatios = T('trig_ratios', /^النسب المثلثيه$/, [9, 9], ({ rng }) => {
+const trigRatios = T('trig_ratios', /^النسب المثلثيه$/, [9, 9], ({ rng, diff }) => {
   const [a, b, c] = pick(rng, TRI9);
   /** BC = a is opposite A, AC = b is adjacent to it, AB = c is the hypotenuse. */
   const ratio = (r: Ratio): [number, number] => (r === 'sin' ? [a, c] : r === 'cos' ? [b, c] : [a, b]);
-  // 0 a ratio from the three sides; 1 a side from a ratio and one side, 2 one ratio from another, 3 an angle from two sides and the value of its ratio.
-  const kind = pick(rng, [0, 1, 2, 3]);
+  // 0 a ratio from the three sides; 1 a side from a ratio and one side, 2 one ratio from another, 3 an angle from two sides and the value of its ratio;
+  // 4 which pair of sides a ratio is, 5 a ratio that needs the third side first.
+  const kind = kindFor(rng, diff, { easy: [0, 4], medium: [1, 3], hard: [2, 5] });
+  if (kind === 4) {
+    const atA = rng() < 0.5, r = pick(rng, RATIOS);
+    const names: Record<Ratio, string> = atA ? { sin: 'BC/AB', cos: 'AC/AB', tan: 'BC/AC' } : { sin: 'AC/AB', cos: 'BC/AB', tan: 'AC/BC' };
+    const ans = names[r], vertex = atA ? 'A' : 'B';
+    const pool = ['BC/AB', 'AC/AB', 'BC/AC', 'AC/BC', 'AB/BC', 'AB/AC'].filter(v => v !== ans);
+    return { eq: `name ${r} ${vertex}`, answer: ans, wrongs: shuffle(rng, pool).slice(0, 3), ar: `في المثلث ABC القائم الزاوية في C، أيّ النسب الآتية تساوي ${r} ${vertex}؟`, en: `In triangle ABC, right-angled at C, which of these equals ${r} ${vertex}?` };
+  }
+  if (kind === 5) {
+    const m = int(rng, 1, 3), [o, n, h] = [a * m, b * m, c * m];
+    const [given, want, num, den] = pick(rng, [
+      [`BC = ${o} سم و AB = ${h} سم`, 'tan', a, b], [`BC = ${o} سم و AB = ${h} سم`, 'cos', b, c],
+      [`AC = ${n} سم و AB = ${h} سم`, 'sin', a, c], [`AC = ${n} سم و AB = ${h} سم`, 'tan', a, b],
+      [`BC = ${o} سم و AC = ${n} سم`, 'sin', a, c], [`BC = ${o} سم و AC = ${n} سم`, 'cos', b, c],
+    ] as Array<[string, Ratio, number, number]>);
+    const ans = sfrac(num, den);
+    return { eq: `third ${given} ${want}`, answer: ans, wrongs: wrongsFrom(ans, [sfrac(den, num), sfrac(a, c), sfrac(b, c), sfrac(a, b), sfrac(b, a)], k => sfrac(num + Math.abs(k), den)), ar: `في المثلث ABC القائم الزاوية في C، ${given}. ما قيمة ${want} A؟`, en: `In triangle ABC, right-angled at C, ${given.replace(/سم/g, 'cm').replace(' و ', ' and ')}. What is ${want} A?` };
+  }
   if (kind === 1) {
     const m = int(rng, 2, 5), r = pick(rng, RATIOS), [n, d] = ratio(r);
     const S: Record<string, number> = { BC: m * a, AC: m * b, AB: m * c };
@@ -1445,9 +1624,23 @@ const trigRatios = T('trig_ratios', /^النسب المثلثيه$/, [9, 9], ({ 
   return { eq: `${a}, ${b}, ${c}`, answer: ans, wrongs: wrongsFrom(ans, others, k => sfrac(num + Math.abs(k), den)), ar: `في المثلث ABC القائم الزاوية في C، BC = ${a} سم و AC = ${b} سم و AB = ${c} سم. ما قيمة ${name} A؟`, en: `In triangle ABC, right-angled at C, BC = ${a} cm, AC = ${b} cm and AB = ${c} cm. What is ${name} A?` };
 });
 
-const trigApplications = T('trig_applications', /^تطبيقات النسب المثلثيه$/, [9, 9], ({ rng }) => {
-  // 0–2 a leg from the hypotenuse and a special angle; 3 a height from an angle of elevation, 4 a hypotenuse from a leg, 5 an angle from two sides.
-  const k = pick(rng, [0, 1, 2, 3, 4, 5]);
+const trigApplications = T('trig_applications', /^تطبيقات النسب المثلثيه$/, [9, 9], ({ rng, diff }) => {
+  // 0–2 a leg from the hypotenuse and a special angle; 3 a height from an angle of elevation, 4 a hypotenuse from a leg, 5 an angle from two sides;
+  // 6 the distance from a height, 7 a broken tree's whole height, 8 the gap between two boats seen from a lighthouse.
+  const k = kindFor(rng, diff, { easy: [0, 1, 2], medium: [3, 4, 5], hard: [6, 7, 8] });
+  if (k === 6) {
+    const d = int(rng, 5, 40), th = pick(rng, [45, 60]), height = th === 45 ? String(d) : `${d}√3`;
+    const ans = String(d);
+    return { eq: `back ${d}, ${th}`, answer: ans, wrongs: wrongsFrom(ans, th === 45 ? [`${d}√2`, String(2 * d), `${d}√3`] : [`${d}√3`, String(3 * d), String(2 * d)], j => String(d + Math.abs(j))), ar: `برج رأسي ارتفاعه ${height} م. من نقطة على سطح الأرض كان قياس زاوية ارتفاع قمته ${th}°. كم مترًا تبعد النقطة عن قاعدة البرج؟`, en: `A vertical tower is ${height} m tall. From a point on the ground the angle of elevation of its top is ${th}°. How many metres is the point from the foot of the tower?` };
+  }
+  if (k === 7) {
+    const h = int(rng, 2, 12), ans = 3 * h;
+    return { eq: `broken ${h}`, answer: String(ans), wrongs: pos(ans, [2 * h, h, 4 * h, ans + h + 1]), ar: `انكسرت شجرة رأسية على ارتفاع ${h} م عن الأرض، فلامست قمتها الأرض، وصنع الجزء المكسور مع الأرض زاوية قياسها 30°. كم مترًا كان ارتفاع الشجرة قبل أن تنكسر؟`, en: `A vertical tree breaks ${h} m above the ground; its top touches the ground and the broken part makes a 30° angle with it. How tall was the tree in metres?` };
+  }
+  if (k === 8) {
+    const h = int(rng, 5, 30), n = pick(rng, [2, 3]), ans = (n - 1) * h;
+    return { eq: `boats ${h}, ${n}`, answer: String(ans), wrongs: pos(ans, [n * h, h + n * h, h, ans + 5, n * h + 2 * h]), ar: `من قمة منارة ارتفاعها ${h} م رُصد قاربان في جهة واحدة منها، ظل زاوية انخفاض الأول يساوي 1، وظل زاوية انخفاض الثاني يساوي ${sfrac(1, n)}. كم مترًا المسافة بين القاربين؟`, en: `From the top of a ${h} m lighthouse two boats are seen on the same side: the tangent of the angle of depression is 1 for the first and ${sfrac(1, n)} for the second. How many metres apart are the boats?` };
+  }
   if (k === 0) { const c = 2 * int(rng, 2, 20); return { eq: `${c}`, answer: String(c / 2), wrongs: pos(c / 2, [c, 2 * c, c / 2 + 2, c - 2]), ar: `مثلث ABC قائم الزاوية في C، فيه A = 30° والوتر AB = ${c} سم. ما طول الضلع BC المقابل للزاوية A؟`, en: `Triangle ABC is right-angled at C with A = 30° and hypotenuse AB = ${c} cm. What is the side BC opposite A?` }; }
   if (k === 1) { const c = 2 * int(rng, 2, 20); return { eq: `${c}`, answer: String(c / 2), wrongs: pos(c / 2, [c, 2 * c, c / 2 + 2, c - 2]), ar: `مثلث ABC قائم الزاوية في C، فيه A = 60° والوتر AB = ${c} سم. ما طول الضلع AC المجاور للزاوية A؟`, en: `Triangle ABC is right-angled at C with A = 60° and hypotenuse AB = ${c} cm. What is the side AC adjacent to A?` }; }
   if (k === 3) {
@@ -1472,17 +1665,46 @@ const trigApplications = T('trig_applications', /^تطبيقات النسب ال
 
 // ─── Grade 10: circles, bearings, area by sine ──────────────────────────────
 
-const circleChords = T('circle_chords', /^اوتار الدائره واقطارها ومماساتها$/, [10, 10], ({ rng }) => {
+const circleChords = T('circle_chords', /^اوتار الدائره واقطارها ومماساتها$/, [10, 10], ({ rng, diff }) => {
   const [h, d, r] = pick(rng, [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17]] as Array<[number, number, number]>);
-  const k = pick(rng, [0, 1, 2]);
+  // 0 the distance of a chord, 1 its length, 2 a tangent's length; 3 half a chord, 4 two tangents from a point, 5 tangent and radius;
+  // 6 the radius from a chord, 7 the gap between two parallel chords, 8 the perimeter of the kite two tangents make.
+  const k = kindFor(rng, diff, { easy: [3, 4, 5], medium: [0, 1, 2], hard: [6, 7, 8] });
+  if (k === 3) { const n = int(rng, 2, 20); return { eq: `half ${2 * n}`, answer: String(n), wrongs: pos(n, [2 * n, 4 * n, n + 2, n - 1]), ar: `دائرة مركزها O، رُسم من المركز عمود على الوتر AB فقطعه في النقطة M. إذا كان AB = ${2 * n} سم، فما طول AM؟`, en: `In a circle with centre O, the perpendicular from O meets chord AB at M. If AB = ${2 * n} cm, how long is AM?` }; }
+  if (k === 4) { const n = int(rng, 3, 30); return { eq: `twin ${n}`, answer: String(n), wrongs: pos(n, [2 * n, n + 2, n - 1, n + 5]), ar: `من النقطة P خارج الدائرة رُسم مماسان يمسّانها في A و B. إذا كان PA = ${n} سم، فما طول PB؟`, en: `Two tangents from P touch a circle at A and B. If PA = ${n} cm, how long is PB?` }; }
+  if (k === 5) { const n = int(rng, 3, 30); return { eq: `right ${n}`, answer: '90°', wrongs: ['45°', '60°', '180°'], ar: `دائرة مركزها O ونصف قطرها ${n} سم، رُسم مماس يمسّها في النقطة A. ما قياس الزاوية بين المماس ونصف القطر OA؟`, en: `A circle has centre O and radius ${n} cm, and a tangent touches it at A. What is the angle between the tangent and the radius OA?` }; }
+  if (k === 6) return { eq: `radius ${2 * h}, ${d}`, answer: String(r), wrongs: pos(r, [h + d, 2 * r, r + 1, r - 1]), ar: `في دائرة وتر طوله ${2 * h} سم، وبُعده عن المركز ${d} سم. ما طول نصف قطر الدائرة؟`, en: `A chord ${2 * h} cm long is ${d} cm from the centre of a circle. What is the radius?` };
+  if (k === 7) {
+    const [R, [h1, d1], [h2, d2]] = pick(rng, [
+      [5, [4, 3], [3, 4]], [10, [8, 6], [6, 8]], [13, [12, 5], [5, 12]], [17, [15, 8], [8, 15]],
+      [25, [24, 7], [20, 15]], [25, [24, 7], [15, 20]], [25, [20, 15], [7, 24]],
+    ] as Array<[number, [number, number], [number, number]]>);
+    const opposite = rng() < 0.5, ans = opposite ? d1 + d2 : Math.abs(d1 - d2);
+    return { eq: `parallel ${R}, ${h1}, ${h2}, ${opposite}`, answer: String(ans), wrongs: pos(ans, [opposite ? Math.abs(d1 - d2) : d1 + d2, d1, d2, h1 + h2, Math.abs(h1 - h2)]), ar: `دائرة نصف قطرها ${R} سم، فيها وتران متوازيان طولاهما ${2 * h1} سم و ${2 * h2} سم، ويقعان في ${opposite ? 'جهتين مختلفتين' : 'جهة واحدة'} من المركز. كم سنتيمترًا المسافة بينهما؟`, en: `A circle of radius ${R} cm has parallel chords of ${2 * h1} cm and ${2 * h2} cm on ${opposite ? 'opposite sides' : 'the same side'} of the centre. How far apart are they, in cm?` };
+  }
+  if (k === 8) { const p = 2 * (d + h); return { eq: `kite ${r}, ${d}`, answer: String(p), wrongs: pos(p, [2 * (r + d), d + h, r + d + h, 4 * d, p + 2]), ar: `من نقطة P تبعد ${r} سم عن مركز دائرة O نصف قطرها ${d} سم، رُسم لها مماسان PA و PB. ما محيط الشكل الرباعي OAPB؟`, en: `From P, ${r} cm from the centre O of a circle of radius ${d} cm, tangents PA and PB are drawn. What is the perimeter of OAPB?` }; }
   if (k === 0) return { eq: `${r}, ${2 * h}`, answer: String(d), wrongs: pos(d, [r - h, r + h, h, d + 1]), ar: `دائرة نصف قطرها ${r} سم، وفيها وتر طوله ${2 * h} سم. ما بُعد الوتر عن مركز الدائرة؟`, en: `A circle has radius ${r} cm and a chord ${2 * h} cm long. How far is the chord from the centre?` };
   if (k === 1) return { eq: `${r}, ${d}`, answer: String(2 * h), wrongs: pos(2 * h, [h, r + d, 2 * r, 2 * h + 2]), ar: `دائرة نصف قطرها ${r} سم، وبُعد وتر فيها عن المركز ${d} سم. ما طول الوتر؟`, en: `A circle has radius ${r} cm and a chord ${d} cm from the centre. How long is the chord?` };
   return { eq: `${r}, ${d}`, answer: String(h), wrongs: pos(h, [r - d, r + d, r * d, h + 1]), ar: `من نقطة تبعد ${r} سم عن مركز دائرة نصف قطرها ${d} سم رُسم مماس للدائرة. ما طول المماس من النقطة إلى نقطة التماس؟`, en: `A tangent is drawn to a circle of radius ${d} cm from a point ${r} cm from the centre. How long is the tangent from the point to the point of contact?` };
 });
 
-const circleAngles = T('circle_angles', /^الزوايا في الدائره$/, [10, 10], ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const circleAngles = T('circle_angles', /^الزوايا في الدائره$/, [10, 10], ({ rng, diff }) => {
+  // 0 inscribed from arc, 1 central from inscribed, 2 on a diameter, 3 opposite angles of a cyclic quadrilateral, 4 the same arc;
+  // 5 the triangle on a diameter, 6 an inscribed angle on the other side of the chord, 7 and 8 with x.
+  const k = kindFor(rng, diff, { easy: [0, 2, 4], medium: [1, 3, 5], hard: [6, 7, 8] });
   const a = 2 * int(rng, 15, 80);
+  if (k === 4) { const n = int(rng, 20, 85); return { eq: `same ${n}`, answer: `${n}°`, wrongs: deg(n, [2 * n, 180 - n, 90 - n > 0 ? 90 - n : n + 10, n + 5]), ar: `النقطتان C و D على دائرة في الجهة نفسها من الوتر AB. إذا كان قياس الزاوية ACB يساوي ${n}°، فما قياس الزاوية ADB؟`, en: `C and D lie on a circle on the same side of chord AB. If angle ACB is ${n}°, what is angle ADB?` }; }
+  if (k === 5) { const n = int(rng, 15, 75); return { eq: `diameter ${n}`, answer: `${90 - n}°`, wrongs: deg(90 - n, [n, 90, 180 - n, 90 + n]), ar: `AB قطر في دائرة، و C نقطة على الدائرة. إذا كان قياس الزاوية CAB يساوي ${n}°، فما قياس الزاوية CBA؟`, en: `AB is a diameter and C is on the circle. If angle CAB is ${n}°, what is angle CBA?` }; }
+  if (k === 6) { const c = 2 * int(rng, 30, 80), ans = 180 - c / 2; return { eq: `minor ${c}`, answer: `${ans}°`, wrongs: deg(ans, [c / 2, c, 360 - c, 180 - c]), ar: `دائرة مركزها O، وقياس الزاوية المركزية AOB المقابلة للقوس الأصغر AB يساوي ${c}°. النقطة C على القوس الأصغر AB. ما قياس الزاوية ACB؟`, en: `In a circle with centre O the central angle AOB on the minor arc AB is ${c}°. C is on the minor arc AB. What is angle ACB?` }; }
+  if (k === 7) {
+    const x = int(rng, 8, 20), p = int(rng, 3, 5), q = int(rng, 2, p - 1), c1 = int(rng, 1, 25), c2 = 180 - (p + q) * x - c1, ans = p * x + c1;
+    if (c2 <= 0 || ans === 90) return circleAngles.make({ rng, diff, grade: 10 });
+    return { eq: `cyclic x ${p}, ${c1}, ${q}, ${c2}`, answer: `${ans}°`, wrongs: deg(ans, [180 - ans, x, ans + p, ans - q]), ar: `في الشكل الرباعي الدائري ABCD قياس الزاوية A هو (${p}x + ${c1})° وقياس الزاوية C هو (${q}x + ${c2})°. ما قياس الزاوية A؟`, en: `In cyclic quadrilateral ABCD, angle A is (${p}x + ${c1})° and angle C is (${q}x + ${c2})°. What does angle A measure?` };
+  }
+  if (k === 8) {
+    const x = 2 * int(rng, 6, 20), p = int(rng, 3, 6), c = ((p - 2) * x) / 2;
+    return { eq: `central x ${p}, ${c}`, answer: String(x), wrongs: pos(x, [x + 2, c, x - 2, c / (p - 1), 2 * x]), ar: `على القوس نفسه في دائرة: زاوية مركزية قياسها (${p}x)°، وزاوية محيطية قياسها (x + ${c})°. ما قيمة x؟`, en: `On the same arc of a circle, the central angle is (${p}x)° and the inscribed angle is (x + ${c})°. What is x?` };
+  }
   if (k === 0) return { eq: `${a}`, answer: `${a / 2}°`, wrongs: deg(a / 2, [a, 2 * a, 180 - a / 2, 90]), ar: `قوس في دائرة قياسه ${a}°. ما قياس الزاوية المحيطية المرسومة على هذا القوس؟`, en: `An arc of a circle measures ${a}°. What is the inscribed angle that stands on this arc?` };
   if (k === 1) return { eq: `${a}`, answer: `${a * 2}°`, wrongs: deg(a * 2, [a, a / 2, 180 - a, 360 - a]), ar: `زاوية محيطية في دائرة قياسها ${a}°. ما قياس الزاوية المركزية المرسومة على القوس نفسه؟`, en: `An inscribed angle in a circle measures ${a}°. What is the central angle on the same arc?` };
   if (k === 2) return { eq: '', answer: '90°', wrongs: ['45°', '180°', '60°'], ar: 'ما قياس الزاوية المحيطية المرسومة على قطر الدائرة؟', en: 'What is the measure of an inscribed angle that stands on a diameter?' };
@@ -1503,8 +1725,32 @@ const COMPASS: Array<[string, string, number]> = [
  * problem — plus the angle between two bearings from one point. It used to ask
  * the back bearing only, so a quiz was twenty copies of one sentence.
  */
-const bearing = T('bearing', /^الاتجاه من الشمال/, [10, 10], ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3, 4]);
+const bearing = T('bearing', /^الاتجاه من الشمال/, [10, 10], ({ rng, diff }) => {
+  // 0 back bearing, 1 compass to figures, 2 a turn, 3 a distance, 4 an angle between bearings; 5 figures to compass, 6 an angle with north;
+  // 7 the way back after a turn, 8 a distance after a right-angled change of course, 9 a leg from the distance to the start.
+  const k = kindFor(rng, diff, { easy: [1, 5, 6], medium: [0, 2, 3, 4], hard: [7, 8, 9] });
+  if (k === 5) {
+    const [ar, en, b] = pick(rng, COMPASS);
+    const others = shuffle(rng, COMPASS.filter(c => c[2] !== b)).slice(0, 3);
+    return { eq: `direction ${b}`, answer: ar, wrongs: others.map(c => c[0]), ar: `أيّ الجهات اتجاهها من الشمال ${brg(b)}؟`, en: `Which direction has the bearing ${brg(b)}? (${en})`.replace(` (${en})`, '') };
+  }
+  if (k === 6) {
+    const n = int(rng, 10, 350);
+    return { eq: `figures ${n}`, answer: brg(n), wrongs: wrongsFrom(brg(n), [brg(360 - n), brg(n + 180), brg(n + 90)], j => brg(n + 10 * Math.abs(j))), ar: `تقع النقطة B بالنسبة إلى النقطة A بحيث يصنع AB زاوية قياسها ${n}° مع اتجاه الشمال، مقيسة مع عقارب الساعة. اكتب اتجاه B من A بثلاثة أرقام.`, en: `AB makes an angle of ${n}° with north, measured clockwise. Write the bearing of B from A in three figures.` };
+  }
+  if (k === 7) {
+    const b = int(rng, 10, 350), t = 10 * int(rng, 2, 9), cw = rng() < 0.5, nb = (b + (cw ? t : -t) + 360) % 360;
+    const back = (nb + 180) % 360;
+    return { eq: `return ${b}, ${cw ? t : -t}`, answer: brg(back), wrongs: wrongsFrom(brg(back), [brg(nb), brg(b + 180), brg(b), brg(back + 2 * t)], j => brg(back + 10 * Math.abs(j))), ar: `تسير سفينة بالاتجاه ${brg(b)}، ثم تنعطف ${t}° ${cw ? 'مع' : 'عكس'} اتجاه حركة عقارب الساعة، ثم تعود إلى الخلف على المسار الأخير نفسه. ما اتجاه عودتها من الشمال؟`, en: `A ship on a bearing of ${brg(b)} turns ${t}° ${cw ? 'clockwise' : 'anticlockwise'} and then returns along that last course. What is its bearing on the way back?` };
+  }
+  if (k === 8 || k === 9) {
+    const [a, b, c] = pick(rng, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [12, 16, 20]] as Array<[number, number, number]>);
+    if (k === 8) {
+      const b1 = int(rng, 10, 260), side = rng() < 0.5 ? 90 : -90;
+      return { eq: `course ${a}, ${b1}, ${b}`, answer: String(c), wrongs: pos(c, [a + b, b - a, c + 1, c - 1]), ar: `سار قارب ${a} كم بالاتجاه ${brg(b1)}، ثم ${b} كم بالاتجاه ${brg(b1 + side)}. كم كيلومترًا يبعد القارب عن نقطة انطلاقه؟`, en: `A boat sails ${a} km on a bearing of ${brg(b1)}, then ${b} km on ${brg(b1 + side)}. How many kilometres is it from its start?` };
+    }
+    return { eq: `leg ${a}, ${c}`, answer: String(b), wrongs: pos(b, [c - a, c + a, c, b + 1, a]), ar: `سار قارب ${a} كم بالاتجاه 000°، ثم انعطف إلى الاتجاه 090° وسار حتى أصبح على بُعد ${c} كم من نقطة انطلاقه. كم كيلومترًا قطع بالاتجاه 090°؟`, en: `A boat sails ${a} km on a bearing of 000°, then turns to 090° and sails until it is ${c} km from its start. How far did it sail on 090°?` };
+  }
   if (k === 1) {
     const [ar, en, b] = pick(rng, COMPASS);
     return { eq: `compass ${b}`, answer: brg(b), wrongs: wrongsFrom(brg(b), [brg(360 - b), brg(b + 90), brg(b + 180), brg(b - 90)], j => brg(b + 15 * Math.abs(j))), ar: `ما الاتجاه من الشمال لجهة ${ar}؟ اكتبه بثلاثة أرقام.`, en: `What is the bearing of the direction ${en}? Write it in three figures.` };
@@ -1536,8 +1782,25 @@ const heronArea = (a: number, b: number, c: number) => { const p = (a + b + c) /
  * since 2026-10-15 its others: from three sides (Heron), and the same formula
  * read backwards for a missing side or the included angle.
  */
-const sineArea = T('sine_area', /^استعمال جيب الزاويه لايجاد مساحه المثلث$/, [10, 10], ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const sineArea = T('sine_area', /^استعمال جيب الزاويه لايجاد مساحه المثلث$/, [10, 10], ({ rng, diff }) => {
+  // 0 area from two sides and the angle, 1 Heron, 2 a side from the area, 3 the angle from the area; 4 area with sin C given,
+  // 5 two triangles compared, 6 area with sin 30° given.
+  const k = kindFor(rng, diff, { easy: [4, 6], medium: [0, 1], hard: [2, 3, 5] });
+  if (k === 4) {
+    const [n, d] = pick(rng, [[3, 5], [4, 5], [5, 13], [12, 13]] as Array<[number, number]>);
+    const a = d * int(rng, 1, 3), b = 2 * int(rng, 2, 8), A = (a * b * n) / (2 * d);
+    return { eq: `given sin ${a}, ${b}, ${n}/${d}`, answer: String(A), wrongs: pos(A, [2 * A, (a * b) / 2, a * b, A + a, a + b]), ar: `مثلث فيه ضلعان طولاهما ${a} سم و ${b} سم، وجيب الزاوية المحصورة بينهما sin C = ${sfrac(n, d)}. ما مساحته بالسنتيمتر المربع؟`, en: `A triangle has sides ${a} cm and ${b} cm with sin C = ${sfrac(n, d)} for the angle between them. What is its area in cm²?` };
+  }
+  if (k === 6) {
+    const b = 2 * int(rng, 2, 10), c = 2 * int(rng, 2, 10), A = (b * c) / 4;
+    return { eq: `named ${c}, ${b}`, answer: String(A), wrongs: pos(A, [2 * A, b * c, A + b, b + c]), ar: `في المثلث ABC: AB = ${c} سم و AC = ${b} سم وقياس الزاوية A يساوي 30°، و sin 30° = 1/2. ما مساحة المثلث ABC بالسنتيمتر المربع؟`, en: `In triangle ABC, AB = ${c} cm, AC = ${b} cm and angle A is 30° (sin 30° = 1/2). What is the area of ABC in cm²?` };
+  }
+  if (k === 5) {
+    const a = 2 * int(rng, 3, 10), b = 2 * int(rng, 3, 10), c = 2 * int(rng, 2, 9), e = 2 * int(rng, 2, 9);
+    const first = (a * b) / 2, second = (c * e) / 4, d = Math.abs(first - second);
+    if (d === 0) return sineArea.make({ rng, diff, grade: 10 });
+    return { eq: `compare ${a}, ${b}, ${c}, ${e}`, answer: String(d), wrongs: pos(d, [first + second, Math.abs(first - 2 * second), first, second, d + 4]), ar: `مثلث أول فيه ضلعان طولاهما ${a} سم و ${b} سم والزاوية المحصورة بينهما 90°، ومثلث ثانٍ فيه ضلعان طولاهما ${c} سم و ${e} سم والزاوية المحصورة بينهما 30°. ما الفرق بين مساحتيهما بالسنتيمتر المربع؟ (sin 30° = 1/2)`, en: `One triangle has sides ${a} cm and ${b} cm with an included angle of 90°; another has sides ${c} cm and ${e} cm with 30°. What is the difference of their areas in cm²? (sin 30° = 1/2)` };
+  }
   if (k === 1) {
     const [a0, b0, c0] = pick(rng, HERON), m = pick(rng, [1, 2]);
     const [a, b, c] = [a0 * m, b0 * m, c0 * m], A = heronArea(a, b, c);
@@ -1547,13 +1810,13 @@ const sineArea = T('sine_area', /^استعمال جيب الزاويه لايج�
   const C = pick(rng, [30, 150, 90]);
   const a = int(rng, 4, 16), b = int(rng, 4, 16);
   const A = C === 90 ? (a * b) / 2 : (a * b) / 4;
-  if (!Number.isInteger(A)) return sineArea.make({ rng, diff: 'easy', grade: 10 });
+  if (!Number.isInteger(A)) return sineArea.make({ rng, diff, grade: 10 });
   if (k === 2) return { eq: `side ${A}, ${a}, ${C}`, answer: String(b), wrongs: pos(b, [2 * b, (2 * A) / a, A - a, a]), ar: `مثلث مساحته ${A} سم²، وفيه ضلع طوله ${a} سم يحصر مع ضلع آخر زاوية قياسها ${C}°. ما طول الضلع الآخر؟${C === 90 ? '' : ' (sin 30° = sin 150° = 1/2)'}`, en: `A triangle has area ${A} cm². One side is ${a} cm and makes an angle of ${C}° with another side. How long is the other side?${C === 90 ? '' : ' (sin 30° = sin 150° = 1/2)'}` };
   if (k === 3) {
     const right = C === 90;
     return { eq: `angle ${a}, ${b}, ${A}`, answer: right ? '90°' : '30°', wrongs: right ? deg(90, [45, 60, 30]) : deg(30, [60, 45, 150]), ar: `مثلث فيه ضلعان طولاهما ${a} سم و ${b} سم، ومساحته ${A} سم². ما قياس الزاوية ${right ? '' : 'الحادة '}المحصورة بين الضلعين؟`, en: `A triangle has two sides ${a} cm and ${b} cm and an area of ${A} cm². What is the ${right ? '' : 'acute '}angle between those sides?` };
   }
-  if ((C === 90 ? (a * b) % 2 : (a * b) % 4) !== 0) return sineArea.make({ rng, diff: 'easy', grade: 10 });
+  if ((C === 90 ? (a * b) % 2 : (a * b) % 4) !== 0) return sineArea.make({ rng, diff, grade: 10 });
   return { eq: `${a}, ${b}, ${C}`, answer: String(A), wrongs: pos(A, [a * b, (a * b) / 2, A * 2, A + a, a + b]), ar: `مثلث فيه ضلعان طولاهما ${a} سم و ${b} سم والزاوية المحصورة بينهما ${C}°. ما مساحته؟ (sin 30° = sin 150° = 1/2)`, en: `A triangle has two sides ${a} cm and ${b} cm with an included angle of ${C}°. What is its area? (sin 30° = sin 150° = 1/2)` };
 });
 

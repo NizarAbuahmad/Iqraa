@@ -225,7 +225,7 @@ describe("figureKindsFor: the Grade 1-2 kinds", () => {
     withFlag("true", () => {
       assert.deepEqual(figureKindsFor(body("السابع", "مساحة المثلث")), ["shape"]);
       assert.deepEqual(figureKindsFor(body("Grade 7", "Angle relations")), ["angles"]);
-      assert.deepEqual(figureKindsFor(body("السابع", "زوايا المثلث")), ["angles", "shape"]);
+      assert.deepEqual(figureKindsFor(body("السابع", "زوايا المثلث")), ["angles", "shape", "triangles"]);
       assert.deepEqual(figureKindsFor(body("Grade 7", "Area of a triangle")), ["shape"]);
       assert.deepEqual(figureKindsFor({ subject: MATHS, topic: "مساحة المثلث", figures: true }), ["shape"]);
     });

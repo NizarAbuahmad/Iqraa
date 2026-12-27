@@ -624,12 +624,13 @@ describe("buildGenerationPrompt — pressing for a checkable key", () => {
     objectives: [subjectObjective("obj-1", "chemistry")],
   };
 
-  it("scopes the Arabic-notation rule to what a student reads", () => {
-    // The two instructions used to compete: "use Arabic notation" unscoped,
-    // then "the check must be Latin". A model resolving that toward Arabic
-    // produces a check the parser correctly throws away.
+  it("asks for textbook notation (Latin variables, Western digits) in student text", () => {
+    // Teachers reported the app writing س/ص and Arabic-Indic digits where the
+    // Jordanian textbook prints x, y and 0-9, which confused students. The
+    // check field stays Latin as well, so the two no longer pull apart.
     const { system } = buildGenerationPrompt(mathsReq);
-    assert.match(system, /in the text a student reads/);
+    assert.match(system, /Latin variables \(x, y, a, b, c, n\) and Western digits/);
+    assert.match(system, /never Arabic-Indic digits/);
     assert.match(system, /never shown to a student/);
     assert.match(system, /always Latin/);
   });

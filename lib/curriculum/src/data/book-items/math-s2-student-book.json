@@ -4710,6 +4710,321 @@
       "tierSource": "position",
       "status": "computed",
       "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-1",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 1
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين",
+      "stem": "a = 〈6, 8〉\nb = 〈4, -3〉\na • b",
+      "printedAnswer": null,
+      "computedAnswer": "a • b = 0",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-2",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 2
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين",
+      "stem": "u = 〈-3, 11〉\nv = 〈-9, 4〉\nu • v",
+      "printedAnswer": null,
+      "computedAnswer": "u • v = 71",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-3",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 3
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين",
+      "stem": "c = 〈-12, 43〉\nv = 〈22, 14〉\nc • v",
+      "printedAnswer": null,
+      "computedAnswer": "c • v = 338",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-4",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 4
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين",
+      "stem": "d = 〈21, 32〉\ne = 〈-21, 25〉\nd • e",
+      "printedAnswer": null,
+      "computedAnswer": "d • e = 359",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-5",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 5
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين a وb إذا كان مقدارهما وقياس الزاوية المحصورة بينهما كما يأتي",
+      "stem": "|a| = 9\n|b| = 6\nθ = 42°",
+      "printedAnswer": null,
+      "computedAnswer": "a • b = 9 × 6 × cos 42° ≈ 40.13",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-6",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 6
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين a وb إذا كان مقدارهما وقياس الزاوية المحصورة بينهما كما يأتي",
+      "stem": "|a| = 34\n|b| = 76\nθ = 120°",
+      "printedAnswer": null,
+      "computedAnswer": "a • b = 34 × 76 × cos 120° = -1292",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-7",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 7
+      },
+      "kind": "exercise",
+      "instruction": "أجد قياس الزاوية بين المتجهين الآتيين، لأقرب جزء من عشرة",
+      "stem": "a = 〈7, 10〉\nb = 〈4, -10〉\nθ",
+      "printedAnswer": null,
+      "computedAnswer": "θ ≈ 123.2°",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-8",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 8
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين، ثم أجد قياس الزاوية المحصورة بينهما",
+      "stem": "c = 〈2, 4〉\nd = 〈-24, 12〉\nc • d\nθ",
+      "printedAnswer": null,
+      "computedAnswer": "c • d = 0\nθ = 90°",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-9",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 9
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج الضرب القياسي للمتجهين الآتيين، ثم أجد قياس الزاوية المحصورة بينهما",
+      "stem": "a = 〈4, 16〉\nk = 〈8, -2〉\na • k\nθ",
+      "printedAnswer": null,
+      "computedAnswer": "a • k = 0\nθ = 90°",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-10",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 10
+      },
+      "kind": "exercise",
+      "instruction": "أحدّد إذا كان المتجهان الآتيان متعامدين أم لا، مبرّرًا إجابتي",
+      "stem": "a = 〈11, -8〉\ne = 〈3, 4〉",
+      "printedAnswer": "إذن، المتجهان غير متعامدين؛ لأن َّ ناتج ضربهما القياسي لا يساوي صفر ً ا. a . e = 1",
+      "computedAnswer": "a • e = 1\nغير متعامدين",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-11",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 100,
+        "bookPage": 100,
+        "unit": 7,
+        "number": 11
+      },
+      "kind": "exercise",
+      "instruction": "إذا كان المتجهان الآتيان متعامدين، فأجد قيمة b",
+      "stem": "r = 〈3, -4〉\ns = 〈b, b + 2〉\nr ⊥ s",
+      "printedAnswer": "-b = 8 , b = -8",
+      "computedAnswer": "b = -8",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-12",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 101,
+        "bookPage": 101,
+        "unit": 7,
+        "number": 12
+      },
+      "kind": "exercise",
+      "instruction": "تسحب شاحنة سيارة بقوة F ومسافة مقطوعة d، وشغل مبذول W كما يأتي. أجد قياس زاوية السحب",
+      "stem": "|F| = 34 N\n|d| = 12 km\nW = 46 J",
+      "printedAnswer": "θ = cos -1 (46 / 408000) ≈ 89.9935°",
+      "computedAnswer": "θ ≈ 89.9935°",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-16",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 101,
+        "bookPage": 101,
+        "unit": 7,
+        "number": 16
+      },
+      "kind": "exercise",
+      "instruction": "دفع محمد عربة طفلته بقوة F وبزاوية θ، ومسافة d كما يأتي. أجد مقدار الشغل الذي بذله لدفع العربة بوحدة جول (J)، بإهمال قوة الاحتكاك",
+      "stem": "|F| = 70 N\n|d| = 18 m\nθ = 54°",
+      "printedAnswer": null,
+      "computedAnswer": "W = 70 × 18 × cos 54° ≈ 740.6 J",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-22",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 101,
+        "bookPage": 101,
+        "unit": 7,
+        "number": 22
+      },
+      "kind": "exercise",
+      "instruction": "أبيّن باستعمال المتجهات أن المثلث الذي رؤوسه النقاط الآتية متطابق الضلعين، ثم أجد قياسات جميع زواياه",
+      "stem": "A(6, -2)\nB(1, 5)\nC(-4, -2)",
+      "printedAnswer": null,
+      "computedAnswer": "|AB| = √74\n|BC| = √74\n|AC| = 10\nA ≈ 54.5°\nB ≈ 71.1°\nC ≈ 54.5°",
+      "check": null,
+      "tier": "hard",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u7l3-23",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 101,
+        "bookPage": 101,
+        "unit": 7,
+        "number": 23
+      },
+      "kind": "exercise",
+      "instruction": "إذا كان المتجهان الآتيان متوازيين، فما قيمة r؟",
+      "stem": "a = 〈-1, r〉\nb = 〈2, -3〉\na ∥ b",
+      "printedAnswer": null,
+      "computedAnswer": "r = 3/2",
+      "check": null,
+      "tier": "hard",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
     }
   ]
 }

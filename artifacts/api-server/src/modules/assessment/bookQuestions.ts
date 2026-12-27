@@ -14,7 +14,7 @@
 import { bookItemsForLesson, type BookItem, type BookItemKind } from "@workspace/curriculum/bookItems";
 import type { CurriculumObjective } from "@workspace/curriculum";
 import type { Difficulty, QuestionType } from "@workspace/db";
-import { MARKS_BY_COMPETENCY, type CompetencyKey } from "./competency.ts";
+import { MARKS_BY_COMPETENCY, bookItemSlot, type CompetencyKey } from "./competency.ts";
 import { bookQuestion, type GeneratedQuestion } from "./mockGenerator.ts";
 
 /**
@@ -145,21 +145,10 @@ export function planBook(req: BookPlanRequest): { k: number; supplied: BookSuppl
 }
 
 /**
- * Competency and marks by kind. Nominal, and stated as such: the model chooses
- * these for its own questions, and a book item's cognitive demand is not read
- * from the book. Solving a system is application; picking the satisfying pair
- * is understanding.
+ * Competency and marks by kind (`bookItemSlot` in `competency.ts`, where the
+ * offline generator can read it without importing this file back).
  */
-const SLOT: Record<BookItemKind, CompetencyKey> = {
-  exercise: "application",
-  // An open question from the unit test: solving, like an exercise.
-  "unit-test": "application",
-  "unit-test-mcq": "understanding",
-};
-export const liveSlot = (kind: BookItemKind) => ({
-  competency: SLOT[kind],
-  marks: MARKS_BY_COMPETENCY[SLOT[kind]],
-});
+export const liveSlot = bookItemSlot;
 
 export interface BookDrawRequest {
   objectives: readonly CurriculumObjective[];

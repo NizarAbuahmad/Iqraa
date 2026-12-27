@@ -389,11 +389,15 @@ export async function publishEvaluation(id: string): Promise<Evaluation> {
   return data.evaluation;
 }
 
-/** Stop the link admitting new sittings and new answers. Re-publishing reopens it. */
-export async function closeEvaluation(id: string): Promise<Evaluation> {
+/**
+ * Stop the link admitting new sittings and new answers. Re-publishing reopens it.
+ * Papers a student started and saved answers to are handed in and marked by the
+ * server; `collected` is how many (0 from a server that predates the feature).
+ */
+export async function closeEvaluation(id: string): Promise<{ evaluation: Evaluation; collected: number }> {
   const res = await apiFetch(`/evaluations/${id}/close`, { method: 'POST' });
-  const data = await readJson<{ evaluation: Evaluation }>(res, 'Closing evaluation');
-  return data.evaluation;
+  const data = await readJson<{ evaluation: Evaluation; collected?: number }>(res, 'Closing evaluation');
+  return { evaluation: data.evaluation, collected: data.collected ?? 0 };
 }
 
 /**
@@ -596,6 +600,19 @@ export async function getClassInsights(evaluationId: string): Promise<{
 }> {
   const res = await apiFetch(`/evaluations/${evaluationId}/insights`);
   return readJson(res, 'Loading class insights');
+}
+
+export interface RemedialPlanStudent { studentId: string; displayName: string; percent: number }
+export interface RemedialPlanObjective {
+  objectiveId: string; title: string; titleAr: string; lessonId: string | null; lessonTitleAr: string;
+  classPercent: number; studentsBelowGap: number; studentCount: number; students: RemedialPlanStudent[];
+}
+export interface RemedialPlanResponse { evaluationId: string; paperCount: number; leftOut: number; objectives: RemedialPlanObjective[] }
+
+/** This exam's weak objectives and who is under the line on each. Teacher only. */
+export async function getRemedialPlan(evaluationId: string): Promise<RemedialPlanResponse> {
+  const res = await apiFetch(`/evaluations/${evaluationId}/remedial-plan`);
+  return readJson(res, 'Loading the remedial plan');
 }
 
 /**

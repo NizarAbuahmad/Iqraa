@@ -43,18 +43,21 @@ const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع"
  * questions that still showed no graph. Verified before writing this: latin
  * «y = 2x + 1 و y = -x + 4» extracts both curves; the س form extracts zero.
  *
- * Display-time conversion to س is unaffected — that happens in the app, well
- * after extraction, per the repo's compute-in-latin convention.
+ * The app shows the same Latin letters: it no longer turns x into س.
  */
 const FIGURE_RULE_AR = `قاعدة الرسوم والأشكال: لا تكتب سؤالًا يشير إلى رسم بياني أو شكل («يمثل الرسم البياني…»، «في الشكل المجاور…»، «الرسم الظاهر») إلا إذا ذكرتَ في نص السؤال نفسه معادلات ذلك الرسم.
 يرسم التطبيق المنحنيات من المعادلات الواردة في النص فقط، فإن أشرتَ إلى رسم بلا معادلات لن يرى الطلبة شيئًا ويُحذف السؤال.
 اكتب المعادلات بالحرفين اللاتينيين x و y حتى لو كان باقي النص عربيًا — مثال صحيح: «يمثل الرسم البياني المستقيمين y = 2x + 1 و y = -x + 4، جد نقطة تقاطعهما».
-وإن أردتَ سؤالًا بلا معادلات فاكتبه بلا أي إشارة إلى رسم.`;
+وإن أردتَ سؤالًا بلا معادلات فاكتبه بلا أي إشارة إلى رسم.
+قاعدة الهندسة: سمِّ رؤوس المضلعات والنقاط بحروف لاتينية كبيرة كما في الكتاب المدرسي (ΔABC، ΔMNO، ∠PQR، AB ≅ DE)، ولا تستعمل الحروف العربية (أ ب ج د) لتسمية الرؤوس.
+لا تُبسِّط سؤال الهندسة لتتجنب الشكل: اذكر في النص كل المعطيات التي كانت ستظهر في الرسم (قياسات الزوايا، أطوال الأضلاع، التوازي، التعامد، المنصِّف…) ثم اسأل عن استدلال بمستوى الكتاب: إيجاد قياس مجهول مع ذكر السبب، أو تحديد حالة التطابق وتبريرها، أو إكمال خطوات برهان. تجنب أسئلة التصنيف الأولية مثل «هل المثلث متساوي الأضلاع؟».`;
 
 const FIGURE_RULE_EN = `Figures and graphs: never write a question that refers to a graph or figure ("the graph shows…", "in the diagram…", "the graph above") unless the question text itself states that figure's equations.
 The app draws curves only from equations found in the text, so a question pointing at a figure without them shows students nothing and is dropped.
 Write equations with latin x and y — correct example: "The graph shows the lines y = 2x + 1 and y = -x + 4; find their intersection."
-If you want a question with no equations, write it with no reference to a figure.`;
+If you want a question with no equations, write it with no reference to a figure.
+Geometry: name vertices and points with latin capital letters as the textbook does (ΔABC, ΔMNO, ∠PQR, AB ≅ DE); never use Arabic letters for vertices.
+Do not water a geometry question down to avoid the figure: state in the text every given the figure would show (angle measures, side lengths, parallel/perpendicular, bisectors) and ask for textbook-level reasoning — find an unknown measure and give the reason, name and justify a congruence criterion, or complete proof steps. Avoid trivial classification questions such as "is the triangle equilateral?".`;
 
 /**
  * What the model may say about the book's OWN figures, and only when there
@@ -141,7 +144,7 @@ const VISUAL_RULE_EN = `Make the content projectable rather than a wall of prose
  * "quote its wording" is the one rule that covers all of them; a hardcoded
  * glossary here would only ever cover the subjects someone thought to list.
  */
-const STYLE_RULE_AR = `الالتزام بلغة الكتاب: إن ورد أدناه "سياق الكتاب المدرسي"، استعمل مصطلحاته وتراكيبه وأسلوبه بالحرف — لا تستبدلها بمرادفات عامة أو ترجمة حرة، ولا تُدخل مفاهيم أو مصطلحات غير واردة فيه ولو كانت صحيحة علميًا. الرموز والمتغيرات في النص العادي (كـ س، ص، ع) تتبع ما ورد في السياق؛ الاستثناء الوحيد معادلات الرسوم البيانية التي تبقى بالحرفين اللاتينيين x وy وفق قاعدة الرسوم أدناه.`;
+const STYLE_RULE_AR = `الالتزام بلغة الكتاب: إن ورد أدناه "سياق الكتاب المدرسي"، استعمل مصطلحاته وتراكيبه وأسلوبه بالحرف — لا تستبدلها بمرادفات عامة أو ترجمة حرة، ولا تُدخل مفاهيم أو مصطلحات غير واردة فيه ولو كانت صحيحة علميًا. أما المتغيرات فاكتبها x و y دائمًا كما في كتب الرياضيات الرسمية، في النص العادي والمعادلات والرسوم، حتى لو استعمل السياق (كورقة معلم) غير ذلك.`;
 
 const STYLE_RULE_EN = `Match the textbook's own language: if an "additional context" / textbook passage is supplied below, reuse its exact terms, phrasing and style rather than generic paraphrasing or free translation, and do not introduce concepts or terms it does not contain, even if scientifically valid. This does not override the figures rule below — graph equations still stay in latin x/y.`;
 
@@ -149,6 +152,7 @@ export const SYSTEM_AR = `أنت مولّد محتوى تعليمي متخصص �
 قم بإنشاء محتوى احترافي ودقيق مناسب للمعلمين.
 أجب دائمًا بـJSON صحيح فقط، بدون أي نص إضافي قبله أو بعده.
 استخدم اللغة العربية الفصيحة في جميع النصوص.
+اكتب الرموز والأرقام الرياضية كما في الكتاب المدرسي: متغيرات لاتينية (x, y, a, b, c) وأرقام إنجليزية (0-9)، لا س ولا ص ولا أ ب ج ولا الأرقام الهندية، ويبقى النص المحيط بالعربية.
 
 ${STYLE_RULE_AR}
 
@@ -690,6 +694,29 @@ const QUIZ_VARIETY_RULE_EN = `Vary the questions (a real school exam, not a list
 - Cover different parts of the lesson; never ask the same idea twice in two wordings.
 - Content and terminology come from the textbook; the question text never refers to "the lesson", "the paragraph" or "the video".`;
 
+/**
+ * The variety rule's first line asks for a spread of cognitive demand, which is
+ * the opposite of what an easy or a hard quiz was picked for. Those two keep the
+ * variety inside their level; medium and mixed keep the spread.
+ */
+function quizVarietyRule(rule: string, b: any, levelLine: Record<"easy" | "hard", string>): string {
+  const key = difficultyKey(b);
+  if (key !== "easy" && key !== "hard") return rule;
+  const lines = rule.split("\n");
+  lines[1] = levelLine[key];
+  return lines.join("\n");
+}
+
+const QUIZ_LEVEL_LINE_AR = {
+  easy: "- أسئلة الاختبار كلها بالمستوى السهل: استرجاع وفهم وتطبيق مباشر بخطوة واحدة، ولا تضع سؤال تحليل.",
+  hard: "- أسئلة الاختبار كلها بالمستوى الصعب: تطبيق متعدد الخطوات وتحليل ومقارنة، ولا تضع سؤال استرجاع مباشر.",
+};
+
+const QUIZ_LEVEL_LINE_EN = {
+  easy: "- Every question is at the easy level: recall, comprehension and one-step application; include no analysis item.",
+  hard: "- Every question is at the hard level: multi-step application, analysis and comparison; include no direct recall item.",
+};
+
 export function quizPromptAr(b: any): string {
   const n = b.numQuestions ?? 10;
   const marks = b.totalMarks ?? 20;
@@ -705,7 +732,7 @@ ${quizDifficultyClauseAr(b)}
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_AR[t]}`).join("\n")}
 العلامات: مجموع "points" لكل الأسئلة يساوي ${marks} بالضبط؛ أسئلة الاختيار وصح/خطأ وأكمل علامة أو علامتان للسؤال، والأسئلة المفتوحة أكثر.
 
-${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
+${quizVarietyRule(QUIZ_VARIETY_RULE_AR, b, QUIZ_LEVEL_LINE_AR)}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
@@ -741,7 +768,7 @@ The JSON shape of each type:
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_EN[t]}`).join("\n")}
 Marks: the "points" of all questions sum to exactly ${marks}; choice, true/false and fill-blank items carry one or two marks each, open questions more.
 
-${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
+${quizVarietyRule(QUIZ_VARIETY_RULE_EN, b, QUIZ_LEVEL_LINE_EN)}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 Return JSON in this exact shape:
 {

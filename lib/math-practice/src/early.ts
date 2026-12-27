@@ -1278,8 +1278,21 @@ const angleArithmetic = T('angle_measure', /^قياس الزوايا ورسمه�
     return { eq: `draw ${x}`, answer: deg(x), wrongs: wrongsFrom(deg(x), [deg(180 - x), deg(x + 10), deg(x - 10)], j => deg(x + 5 * Math.abs(j))), ar: `لرسم زاوية قياسها ${x}° بالمنقلة بعد وضع مركزها على رأس الزاوية وقاعدتها على أحد الضلعين، عند أي عدد على التدريج الذي يبدأ من الصفر نعلّم النقطة؟`, en: `To draw a ${x}° angle with a protractor, centred on the vertex with its base on one arm, which number on the scale that starts at 0 do you mark?` };
   }
   if (k === 0) { const s = a + b; return { eq: `${a}, ${b}`, answer: `${s}°`, wrongs: wrongsFrom(`${s}°`, [`${Math.abs(a - b)}°`, `${s + 10}°`, `${180 - s > 0 ? 180 - s : 5}°`], j => `${s + 5 * Math.abs(j)}°`), ar: `رُسمت زاويتان متجاورتان قياسهما ${a}° و ${b}°. ما قياس الزاوية الكلية؟`, en: `Two adjacent angles measure ${a}° and ${b}°. What is the total angle?` }; }
-  if (k === 1) { const x = 5 * int(rng, 2, 17); return { eq: `${x}`, answer: `${180 - x}°`, wrongs: wrongsFrom(`${180 - x}°`, [`${90 - x > 0 ? 90 - x : 10}°`, `${x}°`, `${360 - x}°`], j => `${180 - x + 5 * Math.abs(j)}°`), ar: `زاوية على مستقيم قياسها ${x}°. ما قياس الزاوية المجاورة لها على المستقيم نفسه؟`, en: `An angle on a straight line measures ${x}°. What does the angle next to it on the same line measure?` }; }
-  if (k === 2) { const x = 5 * int(rng, 2, 17); return { eq: `${x}`, answer: `${90 - x}°`, wrongs: wrongsFrom(`${90 - x}°`, [`${180 - x}°`, `${x}°`, `${90 + x}°`], j => `${90 - x + 5 * Math.abs(j)}°`), ar: `زاوية قياسها ${x}° تتمم زاوية قائمة. ما قياس الزاوية المتمّمة؟`, en: `An angle of ${x}° is placed next to another to make a right angle. What does the other measure?` }; }
+  if (k === 1) {
+    // measure, then name the type (student book p.93: «أجد قياس الزوايا… وأحدد نوعها»; the types by
+    // measure are lesson 1's, p.88). It asked for the angle next to one on a straight line until
+    // 2026-12-17 — Grade 5's «مجموع الزوايا على مستقيم وحول نقطة», not this lesson.
+    const TYPES = ['حادة', 'قائمة', 'منفرجة', 'مستقيمة'], t = pick(rng, [0, 0, 1, 2, 2, 3]);
+    const x = t === 0 ? 5 * int(rng, 2, 17) : t === 1 ? 90 : t === 2 ? 5 * int(rng, 19, 35) : 180;
+    return { eq: `type ${x}`, answer: TYPES[t]!, wrongs: TYPES.filter((_, i) => i !== t), ar: `قاس طالب زاوية بالمنقلة فوجد أن قياسها ${x}°. ما نوع هذه الزاوية؟`, en: `A pupil measured an angle with a protractor and found ${x}°. What kind of angle is it? (حادة = acute, قائمة = right, منفرجة = obtuse, مستقيمة = straight)` };
+  }
+  if (k === 2) {
+    // an obtuse angle read on the wrong scale (student book p.93 Q6, «يقول معتز إن قياس ∠ABC… 130°.
+    // هل قوله صواب؟»). It asked for the angle that makes up a right angle until 2026-12-18, which
+    // is not this lesson's objective either.
+    const x = 5 * int(rng, 2, 17), right = 180 - x;
+    return { eq: `misread ${x}`, answer: `${right}°`, wrongs: wrongsFrom(`${right}°`, [`${x}°`, `${right + 10}°`, `${right - 10}°`], j => `${right + 5 * Math.abs(j)}°`), ar: `قاس معتز زاوية منفرجة بالمنقلة فقال إن قياسها ${x}°، لكنه قرأ العدد على التدريج الآخر. ما القياس الصحيح للزاوية؟`, en: `Mutaz measured an obtuse angle with a protractor and said it was ${x}°, but he read the number on the other scale. What is the correct measure?` };
+  }
   const hi = Math.max(a, b), lo = Math.min(a, b);
   if (hi === lo) return angleArithmetic.make({ rng, diff: 'easy', grade: 4 });
   return { eq: `${hi}, ${lo}`, answer: `${hi - lo}°`, wrongs: wrongsFrom(`${hi - lo}°`, [`${hi + lo}°`, `${hi}°`, `${lo}°`], j => `${hi - lo + 5 * Math.abs(j)}°`), ar: `ما الفرق بين زاويتين قياسهما ${hi}° و ${lo}°؟`, en: `What is the difference between angles of ${hi}° and ${lo}°?` };

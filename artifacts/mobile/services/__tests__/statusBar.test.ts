@@ -82,3 +82,43 @@ test('nothing sets light-content by hand outside the hook', () => {
     }
   }
 });
+
+// A light fill under the status bar (the yellow team's lobby) needs DARK icons, and "default" does not give them: in a
+// dark system theme "default" is light icons, which vanish on yellow. So a screen can ask for dark icons too, and a
+// light request still wins over a dark one (a dark band is never left with dark icons).
+test('a dark-icons request sets dark-content, and a light request outranks it', () => {
+  const seen: string[] = [];
+  const r = createBarStyleRequests(s => seen.push(s));
+  const dark = r.requestDark();
+  assert.equal(seen.at(-1), 'dark-content');
+  const light = r.request();
+  assert.equal(seen.at(-1), 'light-content', 'a dark band must keep light icons even under a dark request');
+  light();
+  assert.equal(seen.at(-1), 'dark-content', 'the dark request is still held once the light one lets go');
+  dark();
+  assert.equal(seen.at(-1), 'default');
+});
+
+test('a dark-icons release counts once', () => {
+  const seen: string[] = [];
+  const r = createBarStyleRequests(s => seen.push(s));
+  const a = r.requestDark();
+  const b = r.requestDark();
+  a(); a();
+  assert.equal(seen.at(-1), 'dark-content');
+  b();
+  assert.equal(seen.at(-1), 'default');
+});
+
+test('the dark hook is a focus-scoped no-op on web, like the light one', () => {
+  const src = read('hooks', 'useDarkStatusBar.ts');
+  assert.match(src, /useFocusEffect\(/);
+  assert.match(src, /return requests\.requestDark\(\)/);
+  assert.match(src, /Platform\.OS === 'web'/);
+});
+
+test('the player lobby asks for light icons on a dark team fill and dark icons on a light one', () => {
+  const src = read('app', 'live', '[code].tsx');
+  assert.match(src, /useLightStatusBar\(/);
+  assert.match(src, /useDarkStatusBar\(/, 'the yellow team fill needs dark icons in a dark system theme');
+});

@@ -179,6 +179,28 @@ const DURING_CLASS_ALL: ToolDef[] = [
     ...look('games'),
     route: '/play',
   },
+  // «تحقق سريع» and «غلق الدرس» have been two of the classroom builder's
+  // activity cards all along; each card opens the builder already on its
+  // activity — the quick check for the middle of the lesson, the exit ticket
+  // for its last minutes, in the order a lesson reaches them. Last in the
+  // section, so they do not move the tools Today and the chat menu take from
+  // the front of the list.
+  {
+    id: 'quick-check',
+    titleKey: 'toolQuickCheckTitle',
+    descKey: 'toolQuickCheckDesc',
+    ...look('quick-check'),
+    route: '/ai-tools/classroom/builder',
+    routeParams: { activityType: 'quick-check' },
+  },
+  {
+    id: 'exit-ticket',
+    titleKey: 'toolExitTicketTitle',
+    descKey: 'toolExitTicketDesc',
+    ...look('exit-ticket'),
+    route: '/ai-tools/classroom/builder',
+    routeParams: { activityType: 'exit-ticket' },
+  },
   {
     id: 'geogebra',
     hidden: true,

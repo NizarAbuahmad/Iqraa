@@ -1,4 +1,4 @@
-// Types and constants for the Arabic-letters corner (Grade 1, semester 1).
+// Types and constants for the Arabic-letters corner (Grade 1, semesters 1 and 2: letters, tanween, shadda).
 
 export type Pos = 'initial' | 'medial' | 'final';
 
@@ -27,7 +27,9 @@ export type TanweenRow = {
   stems: string[];
 };
 
-export type Row = LetterRow | TanweenRow;
+export type ShaddaRow = { kind: 'shadda'; key: string; lessonId: string; words: string[] };
+
+export type Row = LetterRow | TanweenRow | ShaddaRow;
 
 type Base = { id: string; lessonId: string };
 
@@ -61,7 +63,9 @@ export type WordPick = Base & {
   answer: number;
 };
 
-export type ArabicActivity = LetterFind | PositionAsk | SyllableAsk | WordPick;
+export type ShaddaPick = Base & { kind: 'shadda-pick'; choices: string[]; answer: number };
+
+export type ArabicActivity = LetterFind | PositionAsk | SyllableAsk | WordPick | ShaddaPick;
 
 export const FATHA = 'َ';
 export const DAMMA = 'ُ';
@@ -69,3 +73,4 @@ export const KASRA = 'ِ';
 export const TANWEEN_DAMMA = 'ٌ';
 export const TANWEEN_FATHA = 'ً';
 export const TANWEEN_KASRA = 'ٍ';
+export const SHADDA = 'ّ';

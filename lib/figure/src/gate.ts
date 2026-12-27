@@ -7,9 +7,11 @@
  * A label can never hold a value (1–3 letters, optionally one digit and a
  * prime), which is what stops a drawing giving a question's answer away.
  */
+import { resolvePicture } from './pictures.ts';
 import { compileExpression } from './expression.ts';
 import { resolveAngles } from './angles.ts';
 import { resolveShape } from './shape.ts';
+import { resolveTriangles } from './triangles.ts';
 import { resolveNumberLine } from './numberLine.ts';
 import { resolveCounters } from './counters.ts';
 import { resolveChart } from './chart.ts';
@@ -149,12 +151,13 @@ export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Fi
       : raw['kind'] === 'vectors' ? resolveVectors(raw)
         : raw['kind'] === 'angles' ? resolveAngles(raw, opts)
           : raw['kind'] === 'shape' ? resolveShape(raw)
+            : raw['kind'] === 'triangles' ? resolveTriangles(raw)
             : raw['kind'] === 'number-line' ? resolveNumberLine(raw)
               : raw['kind'] === 'counters' ? resolveCounters(raw)
                 : raw['kind'] === 'chart' ? resolveChart(raw)
                   : raw['kind'] === 'hundred-chart' ? resolveHundredChart(raw)
                     : raw['kind'] === 'fact-triangle' ? resolveFactTriangle(raw)
-                      : null;
+                      : resolvePicture(raw);
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;
   } catch {

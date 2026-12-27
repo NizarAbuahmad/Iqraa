@@ -220,6 +220,8 @@ export interface LessonPlanOutput {
   homework: string;
   /** Only when the request set `ministryRoles`: four stages, in form order. */
   ministryRoles?: Array<{ teacher: string; learner: string }>;
+  /** The drawings of the lesson's book pack (`bookFirst.ts`), shown under the plan. */
+  bookVisuals?: Figure[];
   sources?: GroundedSource[];
   variantId?: string;
   /** Present when a spending cap turned this into a saved copy — see
@@ -240,6 +242,8 @@ export interface LessonPlanOutput {
  * none — a lesson with no solved item, or a model that left it out.
  */
 export interface WorksheetWorkedExample {
+  /** The book example's drawing. */
+  visual?: Figure;
   problem: string;
   /** One line of working per step, in order; the last states the result. */
   steps: string[];
@@ -288,9 +292,14 @@ export interface WorksheetOutput {
   repeated?: { count: number; of: number };
   lab?: WorksheetLab;
   /** Formats the teacher asked for that this lesson's bank cannot supply, so the
-   *  screen can say so instead of silently handing back a plainer paper. */
-  missingFormats?: FormatKind[];
+   *  screen can say so instead of silently handing back a plainer paper.
+   *  `word_problem`: the lesson has no real-life story left, so the ticked word
+   *  problem's place holds a problem to work through under a plainer heading. */
+  missingFormats?: MissingKind[];
 }
+
+/** What `WorksheetOutput.missingFormats` can name. */
+export type MissingKind = FormatKind | 'word_problem';
 
 export interface WorksheetSection {
   /**
@@ -376,6 +385,8 @@ export interface WorksheetAnswerKeyItem {
   answer: string;
   /** The working behind `answer`, one line per step — teacher's copy only. */
   solution?: string[];
+  /** `solution` names the book page the question came from; it is not working anyone wrote. */
+  fromBook?: true;
 }
 
 export interface QuizOutput {
@@ -425,6 +436,8 @@ export interface ActivityStep {
 }
 
 export interface ActivityOutput {
+  /** See `LessonPlanOutput.bookVisuals`. */
+  bookVisuals?: Figure[];
   title: string;
   activityType: string;
   totalDuration: number;
@@ -454,6 +467,8 @@ export interface TeacherCompanion {
 }
 
 export interface ActivitySlide {
+  /** This slide is the lesson's book material; every other one is labelled external (`bookFirst.ts`). */
+  fromBook?: true;
   slideNumber: number;
   type: 'intro' | 'challenge' | 'reveal' | 'summary' | 'bingo-call' | 'relay-problem' | 'question' | 'graph' | 'media' | 'scoreboard' | 'podium' | 'divider';
   title: string;
@@ -864,6 +879,8 @@ export interface LessonTeachingOutput {
 
 export interface GenerateOptions {
   signal?: AbortSignal;
+  /** The caller labels and adds book material itself (the deck builder), so skip `bookFirst.ts`. */
+  plain?: boolean;
 }
 
 export type { InfographicOutput } from './infographic.ts';

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { LiveText, OptionTile, RankRow, TeamRow, type OptionMark } from '@/components/live/LiveBits';
 import { useLivePoll, useNow } from '@/hooks/useLivePoll';
 import { useLightStatusBar } from '@/hooks/useLightStatusBar';
+import { useDarkStatusBar } from '@/hooks/useDarkStatusBar';
 import {
   LiveApiError,
   clearLiveToken,
@@ -72,7 +73,10 @@ export default function LivePlayScreen() {
   // fill is dark, and the system's dark icons would vanish on it (CLAUDE.md, «A band under the status bar»). Asked for
   // unconditionally, above every early return; true only for a team's lobby, so a game without teams is unchanged.
   const lobbyStanding = game && game.state === 'lobby' ? playerTeam(game)?.standing ?? null : null;
-  useLightStatusBar(!!game && !!lobbyStanding && liveTeamLook(lobbyStanding.index, game.lang).fg === '#FFFFFF');
+  const lobbyLabelWhite = !!game && !!lobbyStanding && liveTeamLook(lobbyStanding.index, game.lang).fg === '#FFFFFF';
+  useLightStatusBar(lobbyLabelWhite);
+  // The yellow team's fill is light: in a dark system theme the default icons are light and vanish on it, so ask for dark.
+  useDarkStatusBar(!!game && !!lobbyStanding && !lobbyLabelWhite);
 
   const asking = game?.state === 'question';
   const now = useNow(asking);

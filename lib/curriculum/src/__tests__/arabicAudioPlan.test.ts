@@ -29,3 +29,10 @@ test('the plan is sorted by slug and no two different texts share a slug', () =>
     seen.set(c.slug, c.text);
   }
 });
+
+test('every shadda-pick choice has a clip in the plan', () => {
+  const have = new Set(ARABIC_AUDIO_PLAN.map(c => c.slug));
+  const picks = ARABIC_ACTIVITIES.filter(a => a.kind === 'shadda-pick');
+  assert.ok(picks.length > 0);
+  for (const a of picks) for (const c of a.choices) assert.ok(have.has(audioSlug(c)), `${a.id}: ${c}`);
+});

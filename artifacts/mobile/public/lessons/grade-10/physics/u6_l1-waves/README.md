@@ -25,9 +25,7 @@ copied into `dist/`).
 - **Music** — a generative ambient pad and sparse bell notes (WebAudio). Toggle «الموسيقى».
 - **Effects** — slider blips, a water swell that follows the wave frequency (stages 1-2), correct/wrong tones,
   and the stage-4 tone (pitch = the frequency slider, silent in vacuum, muffled in water). Toggle «المؤثرات».
-- **Voice** — the browser's own Arabic speech voice reads each stage's text. Toggle «المعلّق». If the device has
-  no Arabic voice the page says so and the written text carries the same content. Audio starts only after the
-  «ابدأ» tap (browser autoplay rules).
+- **Voice** — removed 2026-12-21; the stage text is written only. Audio starts only after the «ابدأ» tap (browser autoplay rules).
 
 A recorded human-sounding voice would need `.mp3` files shipped in this folder and a small change to `speak()`.
 

@@ -28,7 +28,7 @@ export function workingProvenance(out: Pick<WorksheetOutput, 'workedExample' | '
   const example = out.workedExample ? (out.workedExample.fromBank ? 'bank' : 'ai') : null;
   // `answerKey[].num` is the 1-based flat position of the question, in on-paper order.
   const flat = out.sections.flatMap(sec => sec.questions);
-  const withWorking = out.answerKey.filter(item => (item.solution?.length ?? 0) > 0);
+  const withWorking = out.answerKey.filter(item => !item.fromBook && (item.solution?.length ?? 0) > 0);
   // A row whose question cannot be found counts as unreviewed: never promote
   // working to "reviewed" on a guess.
   const unreviewedKeyLines = withWorking.filter(item => flat[item.num - 1]?.fromBank !== true).length;

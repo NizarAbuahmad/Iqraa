@@ -1,4 +1,5 @@
 import { plainActivity, plainLessonPlan } from './activityText.ts';
+import { mockLatencyMs } from './mockLatency.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
 import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
@@ -6,7 +7,7 @@ import type {
   ActivityOutput, ActivityStep, AIRequest,
   ClassroomActivity, ClassroomActivityRequest,
   LessonPlanOutput,
-  QuizOutput, QuizQuestion, WorksheetAnswerKeyItem,
+  MissingKind, QuizOutput, QuizQuestion, WorksheetAnswerKeyItem,
   WorksheetOutput, WorksheetSection,
 } from './AIService.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
@@ -40,7 +41,7 @@ import { arMinutes } from './lessonPlanTypes.ts';
 import { classifyVerifiableTopic } from './verifyMathGuards.ts';
 import { QUIZ_TYPE_ORDER } from '../quizPaper.ts';
 import { splitFormatTypes, fitFormats, formatPoints, worksheetTotal, buildFormatSet, formatsHaveNoLesson } from './worksheetFormats.ts';
-import { MISSTEPS, ORDER_SAFE, currentSession, type FormatKind } from '@workspace/math-practice';
+import { MISSTEPS, ORDER_SAFE, currentSession, markShown, spendItemById, type FormatKind } from '@workspace/math-practice';
 import { ScopeDrawer } from './scopeDraw.ts';
 import { isWellKnown, orderByReadiness, type PriorReadiness } from '../readinessOrder.ts';
 import { planCoverage, type CoverageLesson } from '../coveragePlan.ts';
@@ -87,6 +88,8 @@ interface WQ {
   fromBank?: true;
   /** The KB lesson this question was written for — set on a wide-scope paper. */
   lessonId?: string;
+  /** A bank word problem that is a real-life story — read by the worksheet, never stored. */
+  story?: boolean;
   /** A drawing the question is about, from a bank item that carries one (see `WorksheetQuestion.visual`). */
   visual?: Figure;
 }
@@ -104,7 +107,7 @@ const bankMark = (q: WQ): { fromBank?: true; visual?: Figure } => ({
 const questionKey = (q: { text: string; visual?: Figure }): string =>
   q.visual ? `${questionStemKey(q.text)}\u0000${JSON.stringify(q.visual)}` : questionStemKey(q.text);
 /** A question as stored on the paper: the working belongs to the key, not the student's copy. */
-const withoutSteps = ({ steps: _steps, ...rest }: WQ): WQ => rest;
+const withoutSteps = ({ steps: _steps, story: _story, ...rest }: WQ): WQ => rest;
 
 /**
  * The KB lesson to ground on: the id when the caller supplied one, otherwise
@@ -1200,9 +1203,9 @@ export function buildOfflineActivity(req: AIRequest, variant = 0, probe?: Revisi
   const math = isMathContext(topic, kb, req.subject);
   // A warm-up poses one item; the main activity needs three (worked
   // example, faded item, unaided item / game rounds), the jigsaw four, one
-  // per member of a home group, and peer teaching four: a card to teach and a
-  // fresh check item for each of the pair.
-  const wantItems = isWarmup ? 1 : actType === 'group' || actType === 'peer-teaching' ? 4 : 3;
+  // per member of a home group, and peer teaching eight, so that two same-kind
+  // pairs (a card to teach and its fresh check) can be found among them.
+  const wantItems = isWarmup ? 1 : actType === 'peer-teaching' ? 8 : actType === 'group' ? 4 : 3;
   // A revision's items, and its terms, start one unit after the one its lead
   // concept and outcome come from (the blueprint rotates those by `variant`).
   // That way even the one-item warm-up touches two units, and each Regenerate
@@ -1406,6 +1409,29 @@ function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | n
  * example and every question, so regenerate is judged by those and not by the
  * order they come in or how their options are shuffled.
  */
+/**
+ * An offline worksheet's instructions. They name the worked example and the
+ * half-solved question only when the paper prints them: a lesson with one
+ * solved item gets the example and no «مثال نكمله», and the old line told its
+ * students to finish question 1 all the same (found in review, 2026-11-13).
+ */
+export function worksheetInstructions(lang: Lang, topic: string, hasExample: boolean, hasCompletion: boolean): string {
+  if (lang === 'ar') {
+    const study = hasExample
+      ? (hasCompletion
+        ? '• ادرس المثال المحلول أولًا، ثم أكمل الحل في السؤال الأول، ثم تابع بقية الأسئلة.\n'
+        : '• ادرس المثال المحلول أولًا، ثم تابع الأسئلة.\n')
+      : '';
+    return `مقدمة قصيرة: هذه ورقة تدريب صفية حول «${topic}». اعمل بهدوء، وابدأ بالأسهل ثم انتقل للأصعب.\n\n${study}• أجب في المساحات المخصصة.\n• بيّن خطوات الحل عند الحاجة.`;
+  }
+  const study = hasExample
+    ? (hasCompletion
+      ? '• Study the worked example first, then finish the solution in question 1, then carry on.\n'
+      : '• Study the worked example first, then carry on with the questions.\n')
+    : '';
+  return `Short intro: This is an in-class practice sheet on “${topic}”. Work quietly and move from easier to harder items.\n\n${study}• Write in the answer spaces provided.\n• Show working where needed.`;
+}
+
 function worksheetStems(w: WorksheetOutput): string[] {
   return [
     ...(w.workedExample ? [questionStemKey(w.workedExample.problem)] : []),
@@ -1429,7 +1455,8 @@ function lessonPlanSections(p: LessonPlanOutput): string[] {
 
 export class MockAIService extends AIService {
   private async delay() {
-    await new Promise(r => setTimeout(r, 1000 + Math.random() * 1000));
+    const ms = mockLatencyMs();
+    if (ms > 0) await new Promise(r => setTimeout(r, ms));
   }
 
   async generateLessonPlan(req: AIRequest): Promise<LessonPlanOutput> {
@@ -1742,7 +1769,9 @@ export class MockAIService extends AIService {
         for (const avoid of avoidInTurn) {
           item = takeSolvedIn(tier, at, new Set([...currentSession(), ...avoid]));
           if (item) {
-            currentSession().add(item.id);
+            // Its equation too, not just its id: another item asking the same
+            // equation is the same question (`spendItem`).
+            spendItemById(item.id, currentSession());
             break;
           }
         }
@@ -1754,8 +1783,13 @@ export class MockAIService extends AIService {
       }
       return null;
     };
+    // The working these two print is on the page, so nothing drawn after them
+    // may ask what it states: the half-solved «81 = 3^4» once sat above
+    // «اكتب العدد 81 على صورة قوة أساسها 3» (`markShown`).
     const exampleItem = takeSolved(band[0]);
+    if (exampleItem) markShown(exampleItem.steps, currentSession());
     const completionItem = exampleItem ? takeSolved(band[1]) : null;
+    if (completionItem) markShown(completionSplit(completionItem.steps).given, currentSession());
 
     // Then the ticked formats, before any practice question, and only pushed
     // (in display order) after the word problem. Their bank items are scarce —
@@ -1766,7 +1800,7 @@ export class MockAIService extends AIService {
     // squeezed in (`formatRoom`, the same rule as the live path).
     // `session: undefined` is the pass's shared session.
     const { built: builtFormats, missing: unbuilt } = buildFormatSet(formats, { topic, kb, lang, subject: req.subject, session: undefined, points: formatPoints(requested) });
-    const missingFormats: FormatKind[] = [...trimmed, ...unbuilt];
+    const missingFormats: MissingKind[] = [...trimmed, ...unbuilt];
     const reserved = (exampleItem ? 1 : 0) + (completionItem ? 1 : 0);
     const mainTotal = Math.max(0, totalQ - reserved - (wantsWordProblem ? 1 : 0) - formats.length);
 
@@ -1907,7 +1941,34 @@ export class MockAIService extends AIService {
     let typeIdx = 0;
     let spent = false;
     bankOnly = questionBankPolicy.required;
+    let wordQ: WQ | null = null;
+    let wordIsStory = false;
+    // Its own flag: a word problem the bank cannot supply is a shortfall, but
+    // the practice still gets its turn (`spent` would end it).
+    let wordSpent = false;
     try {
+    // The word problem is drawn FIRST and printed after the practice: a lesson
+    // has few stories (`exp_eq` two), and drawn last it found them spent — the
+    // bacteria story sat in the challenge section as a multiple-choice question
+    // while «مسألة حياتية» held a bare equation (2026-11-13). It keeps the slot
+    // it always had on a wide-scope paper, after the practice's.
+    if (wantsWordProblem) {
+      const practiceStart = slot;
+      slot = practiceStart + easyN + midN + hardN;
+      try {
+        wordQ = pushQuestion('word_problem', makeQ('word_problem', band[1]), true);
+      } catch (e) {
+        // A word problem the spent bank cannot supply is a shortfall, reported
+        // like any other — it must not take the practice or the formats with it.
+        if (!(e instanceof BankSpentError)) throw e;
+        wordSpent = true;
+      }
+      slot = practiceStart;
+    }
+    // A bank item that is not a story is still a fair problem to work through,
+    // but not under «مسألة حياتية»: it keeps the place, under a heading that
+    // says what it is, and the teacher is told the story could not be added.
+    wordIsStory = wordQ !== null && (wordQ.fromBank !== true || wordQ.story === true);
     for (const bucket of buckets) {
       if (spent) break;
       const questions: WQ[] = [];
@@ -1937,23 +1998,13 @@ export class MockAIService extends AIService {
       }
     }
 
-    // At least one life-application word problem when selected. Its own try:
-    // a word problem the spent bank cannot supply is a shortfall, reported like
-    // any other — it used to escape to the catch below and take every built
-    // format with it, with no note.
-    if (wantsWordProblem && !spent) {
-      try {
-        const q = pushQuestion('word_problem', makeQ('word_problem', 'medium'), true);
-        sections.push({
-          type: 'word_problem',
-          title: lang === 'ar' ? 'مسألة حياتية' : 'Real-life word problem',
-          questions: [withoutSteps(q)],
-        });
-        answerKey.push({ num: qNum++, answer: q.answer ?? '—', ...(q.steps ? { solution: q.steps } : {}) });
-      } catch (e) {
-        if (!(e instanceof BankSpentError)) throw e;
-        spent = true;
-      }
+    // The word problem drawn above, after the practice as it always was.
+    if (wordQ) {
+      sections.push(wordIsStory
+        ? { type: 'word_problem', title: lang === 'ar' ? 'مسألة حياتية' : 'Real-life word problem', questions: [withoutSteps(wordQ)] }
+        : { type: 'short_answer', title: lang === 'ar' ? 'مسألة للحل' : 'Problem to solve', questions: [withoutSteps(wordQ)] });
+      answerKey.push({ num: qNum++, answer: wordQ.answer ?? '—', ...(wordQ.steps ? { solution: wordQ.steps } : {}) });
+      if (!wordIsStory) missingFormats.push('word_problem');
     }
     } catch (e) {
       if (!(e instanceof BankSpentError)) throw e;
@@ -1975,9 +2026,7 @@ export class MockAIService extends AIService {
       title: lang === 'ar'
         ? `ورقة عمل صفية – ${topic}`
         : `In-class Worksheet – ${topic}`,
-      instructions: lang === 'ar'
-        ? `مقدمة قصيرة: هذه ورقة تدريب صفية حول «${topic}». اعمل بهدوء، وابدأ بالأسهل ثم انتقل للأصعب.\n\n${exampleItem ? '• ادرس المثال المحلول أولًا، ثم أكمل الحل في السؤال الأول، ثم تابع بقية الأسئلة.\n' : ''}• أجب في المساحات المخصصة.\n• بيّن خطوات الحل عند الحاجة.`
-        : `Short intro: This is an in-class practice sheet on “${topic}”. Work quietly and move from easier to harder items.\n\n${exampleItem ? '• Study the worked example first, then finish the solution in question 1, then carry on.\n' : ''}• Write in the answer spaces provided.\n• Show working where needed.`,
+      instructions: worksheetInstructions(lang, topic, Boolean(exampleItem), Boolean(completionItem)),
       ...(exampleItem
         ? {
             workedExample: {
@@ -1996,7 +2045,7 @@ export class MockAIService extends AIService {
       // The worked example is one of the `totalQ` items the picker promised, so it
       // is one of the items produced — without it a three-item paper asked of
       // twelve would be reported as two.
-      ...(spent ? { shortfall: { requested: totalQ, produced: qNum - 1 - priorCount + (exampleItem ? 1 : 0) } } : {}),
+      ...(spent || wordSpent ? { shortfall: { requested: totalQ, produced: qNum - 1 - priorCount + (exampleItem ? 1 : 0) } } : {}),
       ...(missingFormats.length ? { missingFormats } : {}),
     };
   }
@@ -2767,33 +2816,33 @@ export class MockAIService extends AIService {
             {
               slideNumber: 2, type: 'challenge',
               title: '🕵️ الجريمة 1 – أوجد الخطأ',
-              content: `الطالب كتب هذا الحل:\n\nحل معادلة: س² - 9 = 0\nس² = 9\nس = 3\n\n❓ أين الخطأ؟`,
+              content: `الطالب كتب هذا الحل:\n\nحل معادلة: x² - 9 = 0\nx² = 9\nx = 3\n\n❓ أين الخطأ؟`,
               hint: 'هل هناك حالتان لـ√9 ؟',
-              answer: 'الخطأ: نسيان الجذر السالب\nالصحيح: س = 3 أو س = -3',
+              answer: 'الخطأ: نسيان الجذر السالب\nالصحيح: x = 3 أو x = -3',
               durationSeconds: slideDuration,
               teacher: { expectedAnswer: 'نسيان الجذر السالب ± 3', commonMisconceptions: 'الطلبة يعتقدون أن الجذر التربيعي له قيمة موجبة فقط', teachingTips: 'ذكّر: √9 = ±3 دائمًا عند حل المعادلات', suggestedQuestions: ['ما عدد حلول المعادلة التربيعية؟', 'متى تكون الحلول كلاهما موجبة؟'] },
             },
-            { slideNumber: 3, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: أخذ الجذر الموجب فقط\n\nالحل الكامل:\nس² = 9\nس = ±3\n\nإذن: س = 3 أو س = -3\n\n🏅 نقطة لمن اكتشف الخطأ!', durationSeconds: 0 },
+            { slideNumber: 3, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: أخذ الجذر الموجب فقط\n\nالحل الكامل:\nx² = 9\nx = ±3\n\nإذن: x = 3 أو x = -3\n\n🏅 نقطة لمن اكتشف الخطأ!', durationSeconds: 0 },
             {
               slideNumber: 4, type: 'challenge',
               title: '🕵️ الجريمة 2 – أوجد الخطأ',
-              content: `الطالب كتب هذا الحل:\n\nحل معادلة: 3س² - 6س = 0\n3س² = 6س\nس = 2\n\n❓ أين الخطأ؟`,
+              content: `الطالب كتب هذا الحل:\n\nحل معادلة: 3x² - 6x = 0\n3x² = 6x\nx = 2\n\n❓ أين الخطأ؟`,
               hint: 'ماذا يحدث عند القسمة على المتغير؟',
-              answer: 'الخطأ: القسمة على (س) تُفقد الحل س = 0\nالصحيح: س(3س - 6) = 0، إذن س = 0 أو س = 2',
+              answer: 'الخطأ: القسمة على (x) تُفقد الحل x = 0\nالصحيح: x(3x - 6) = 0، إذن x = 0 أو x = 2',
               durationSeconds: slideDuration,
-              teacher: { expectedAnswer: 'قسمة طرفي المعادلة على (س) تُضيّع الحل س = 0', commonMisconceptions: 'الطلبة يقسمون على المتغير ظنًا أنه مبسّط', teachingTips: 'القاعدة الذهبية: لا تقسم على متغير، بل أخرجه عاملاً', suggestedQuestions: ['لماذا لا يجوز القسمة على س؟', 'كيف تتحقق أن س = 0 حل صحيح؟'] },
+              teacher: { expectedAnswer: 'قسمة طرفي المعادلة على (x) تُضيّع الحل x = 0', commonMisconceptions: 'الطلبة يقسمون على المتغير ظنًا أنه مبسّط', teachingTips: 'القاعدة الذهبية: لا تقسم على متغير، بل أخرجه عاملاً', suggestedQuestions: ['لماذا لا يجوز القسمة على x؟', 'كيف تتحقق أن x = 0 حل صحيح؟'] },
             },
-            { slideNumber: 5, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: القسمة على (س) تُفقد الحل الثاني\n\nالطريقة الصحيحة:\n3س² - 6س = 0\nس(3س - 6) = 0\nس = 0  أو  3س - 6 = 0\nس = 0  أو  س = 2\n\n⚠️ لا تقسم أبدًا على متغير!', durationSeconds: 0 },
+            { slideNumber: 5, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: القسمة على (x) تُفقد الحل الثاني\n\nالطريقة الصحيحة:\n3x² - 6x = 0\nx(3x - 6) = 0\nx = 0  أو  3x - 6 = 0\nx = 0  أو  x = 2\n\n⚠️ لا تقسم أبدًا على متغير!', durationSeconds: 0 },
             {
               slideNumber: 6, type: 'challenge',
               title: '🕵️ الجريمة 3 – أوجد الخطأ',
-              content: `الطالب كتب هذا الحل:\n\nحل معادلة: س² + 4س + 4 = 0\n(س + 4)(س + 1) = 0\nس = -4 أو س = -1\n\n❓ أين الخطأ؟`,
+              content: `الطالب كتب هذا الحل:\n\nحل معادلة: x² + 4x + 4 = 0\n(x + 4)(x + 1) = 0\nx = -4 أو x = -1\n\n❓ أين الخطأ؟`,
               hint: 'ما الأعداد التي حاصل ضربها 4 ومجموعها 4؟',
-              answer: 'الخطأ: التحليل خاطئ\nالصحيح: (س + 2)² = 0، إذن س = -2 (جذر مزدوج)',
+              answer: 'الخطأ: التحليل خاطئ\nالصحيح: (x + 2)² = 0، إذن x = -2 (جذر مزدوج)',
               durationSeconds: slideDuration,
-              teacher: { expectedAnswer: '(س + 2)(س + 2) = 0 وليس (س + 4)(س + 1)', commonMisconceptions: 'اختيار عاملين عشوائيين بدون التحقق', teachingTips: 'تحقق دائمًا: 2 × 2 = 4 و 2 + 2 = 4 ✓', suggestedQuestions: ['ما الفرق بين هذه المعادلة والسابقة؟', 'ما معنى الجذر المزدوج هندسيًا؟'] },
+              teacher: { expectedAnswer: '(x + 2)(x + 2) = 0 وليس (x + 4)(x + 1)', commonMisconceptions: 'اختيار عاملين عشوائيين بدون التحقق', teachingTips: 'تحقق دائمًا: 2 × 2 = 4 و 2 + 2 = 4 ✓', suggestedQuestions: ['ما الفرق بين هذه المعادلة والسابقة؟', 'ما معنى الجذر المزدوج هندسيًا؟'] },
             },
-            { slideNumber: 7, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: التحليل غير صحيح\n\nالحل الصحيح:\nس² + 4س + 4 = 0\n(س + 2)² = 0\nس + 2 = 0\nس = -2  (جذر مزدوج)\n\n🔑 تذكّر: المربع التام = جذر مزدوج', durationSeconds: 0 },
+            { slideNumber: 7, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: التحليل غير صحيح\n\nالحل الصحيح:\nx² + 4x + 4 = 0\n(x + 2)² = 0\nx + 2 = 0\nx = -2  (جذر مزدوج)\n\n🔑 تذكّر: المربع التام = جذر مزدوج', durationSeconds: 0 },
             { slideNumber: 8, type: 'summary', title: '🏆 التحقيق اكتمل!', content: `أحسنتم يا محققون!\n\nالأخطاء الشائعة التي اكتشفناها اليوم في ${topic}:\n\n1️⃣ نسيان الجذر السالب\n2️⃣ القسمة على المتغير\n3️⃣ التحليل الخاطئ\n\n💡 هذه الأخطاء تظهر كثيرًا في الامتحانات — تجنّبها!`, durationSeconds: 0 },
           ],
         };
@@ -3012,11 +3061,11 @@ export class MockAIService extends AIService {
         teacherPreparation: 'اطبع بطاقات التحديات الخمسة مسبقًا. رتّب الطلبة في مجموعات من 3-4 أفراد. اكتب الأكواد على السبورة عند الانتهاء من كل تحدٍّ.',
         teacherNotes: ['راقب المجموعات وقدّم تلميحات إضافية عند الحاجة', 'شجّع الطلبة على مناقشة أساليب الحل المختلفة'],
         answerKey: [
-          'التحدي 1: س = -3، س = -4',
-          'التحدي 2: س = 2، س = 3',
-          'التحدي 3: س = ±3',
-          'التحدي 4: س = 0، س = 4',
-          'التحدي 5: س = 2 (جذر مزدوج)',
+          'التحدي 1: x = -3، x = -4',
+          'التحدي 2: x = 2، x = 3',
+          'التحدي 3: x = ±3',
+          'التحدي 4: x = 0، x = 4',
+          'التحدي 5: x = 2 (جذر مزدوج)',
         ],
         printables: ['بطاقات التحديات', 'مفتاح الإجابات', 'شهادات الإنجاز'],
         assessment: 'راقب دقة الحلول وسرعة الإنجاز. ناقش الأخطاء الشائعة مع الصف في الختام.',
@@ -3037,13 +3086,13 @@ export class MockAIService extends AIService {
           {
             slideNumber: 3, type: 'challenge',
             title: 'التحدي 1 من 5',
-            content: 'حلّ المعادلة:\nس² + 7س + 12 = 0',
-            hint: 'حاول تحليل المعادلة: (س + ؟)(س + ؟) = 0',
-            answer: 'س = -3، س = -4',
+            content: 'حلّ المعادلة:\nx² + 7x + 12 = 0',
+            hint: 'حاول تحليل المعادلة: (x + ؟)(x + ؟) = 0',
+            answer: 'x = -3، x = -4',
             unlockCode: '8',
             durationSeconds: slideDuration,
             teacher: {
-              expectedAnswer: 'س² + 7س + 12 = (س + 3)(س + 4) = 0، إذن س = -3 أو س = -4',
+              expectedAnswer: 'x² + 7x + 12 = (x + 3)(x + 4) = 0، إذن x = -3 أو x = -4',
               commonMisconceptions: 'قد ينسى الطلبة الإشارة السالبة عند كتابة الجذور',
               teachingTips: 'ذكّر الطلبة بأن حاصل ضرب العاملين = 12 ومجموعهما = 7',
               suggestedQuestions: ['ما العاملان اللذان حاصل ضربهما 12 ومجموعهما 7؟', 'كيف نتحقق من الإجابة؟'],
@@ -3060,13 +3109,13 @@ export class MockAIService extends AIService {
           {
             slideNumber: 5, type: 'challenge',
             title: 'التحدي 2 من 5',
-            content: 'حلّ المعادلة:\nس² - 5س + 6 = 0',
+            content: 'حلّ المعادلة:\nx² - 5x + 6 = 0',
             hint: 'أوجد عددين حاصل ضربهما 6 ومجموعهما -5',
-            answer: 'س = 2، س = 3',
+            answer: 'x = 2، x = 3',
             unlockCode: '4',
             durationSeconds: slideDuration,
             teacher: {
-              expectedAnswer: '(س - 2)(س - 3) = 0، إذن س = 2 أو س = 3',
+              expectedAnswer: '(x - 2)(x - 3) = 0، إذن x = 2 أو x = 3',
               commonMisconceptions: 'خلط الإشارات عند التحليل',
               teachingTips: 'اطلب من الطلبة رسم جدول بسيط للعاملين المحتملة',
               suggestedQuestions: ['ما علامة الجذرين هنا ولماذا؟'],
@@ -3083,13 +3132,13 @@ export class MockAIService extends AIService {
           {
             slideNumber: 7, type: 'challenge',
             title: 'التحدي 3 من 5',
-            content: 'حلّ المعادلة:\nس² - 9 = 0',
+            content: 'حلّ المعادلة:\nx² - 9 = 0',
             hint: 'تذكّر قانون الفرق بين مربعين: أ² - ب² = (أ+ب)(أ-ب)',
-            answer: 'س = 3، س = -3',
+            answer: 'x = 3، x = -3',
             unlockCode: '7',
             durationSeconds: slideDuration,
             teacher: {
-              expectedAnswer: '(س-3)(س+3) = 0، إذن س = ±3',
+              expectedAnswer: '(x-3)(x+3) = 0، إذن x = ±3',
               commonMisconceptions: 'نسيان الجذر السالب',
               teachingTips: 'وضّح أن ±3 تعني جذرين مختلفين',
               suggestedQuestions: ['لماذا توجد إجابتان؟', 'كيف نوثق الإجابة بشكل صحيح؟'],
@@ -3106,16 +3155,16 @@ export class MockAIService extends AIService {
           {
             slideNumber: 9, type: 'challenge',
             title: 'التحدي 4 من 5',
-            content: 'حلّ المعادلة:\n2س² - 8س = 0',
+            content: 'حلّ المعادلة:\n2x² - 8x = 0',
             hint: 'أخرج العامل المشترك أولًا',
-            answer: 'س = 0، س = 4',
+            answer: 'x = 0، x = 4',
             unlockCode: '3',
             durationSeconds: slideDuration,
             teacher: {
-              expectedAnswer: '2س(س - 4) = 0، إذن س = 0 أو س = 4',
-              commonMisconceptions: 'قسمة طرفي المعادلة على س وإهمال الحل س = 0',
+              expectedAnswer: '2x(x - 4) = 0، إذن x = 0 أو x = 4',
+              commonMisconceptions: 'قسمة طرفي المعادلة على x وإهمال الحل x = 0',
               teachingTips: 'نبّه الطلبة إلى خطأ القسمة على المجهول',
-              suggestedQuestions: ['لماذا لا يمكن القسمة على س مباشرةً؟'],
+              suggestedQuestions: ['لماذا لا يمكن القسمة على x مباشرةً؟'],
               differentiationTips: 'للمتقدمين: طبّق القانون العام وقارن النتائج',
             },
           },
@@ -3129,13 +3178,13 @@ export class MockAIService extends AIService {
           {
             slideNumber: 11, type: 'challenge',
             title: 'التحدي الأخير 5 من 5',
-            content: 'التحدي النهائي!\nحلّ المعادلة:\nس² - 4س + 4 = 0',
-            hint: 'هل هذا مربع كامل؟ (س - ؟)² = 0',
-            answer: 'س = 2 (جذر مزدوج)',
+            content: 'التحدي النهائي!\nحلّ المعادلة:\nx² - 4x + 4 = 0',
+            hint: 'هل هذا مربع كامل؟ (x - ؟)² = 0',
+            answer: 'x = 2 (جذر مزدوج)',
             unlockCode: '6',
             durationSeconds: slideDuration,
             teacher: {
-              expectedAnswer: '(س - 2)² = 0، إذن س = 2 (جذر مزدوج)',
+              expectedAnswer: '(x - 2)² = 0، إذن x = 2 (جذر مزدوج)',
               commonMisconceptions: 'توقع جذرين مختلفين دائمًا',
               teachingTips: 'اشرح مفهوم الجذر المزدوج وعلاقته بالمميّز = صفر',
               suggestedQuestions: ['ما قيمة المميّز في هذه المعادلة؟', 'ماذا يعني الجذر المزدوج هندسيًا؟'],
@@ -3350,6 +3399,10 @@ export class MockAIService extends AIService {
     const picked = ((req.questionTypes as QType[] | undefined) ?? []).filter(Boolean);
     const coreTypes: QType[] = picked.length ? picked : ['short_answer'];
 
+    // The level the teacher picked: practice at that tier, the challenge one above it.
+    const level: DiffTier = req.difficulty === 'easy' || req.difficulty === 'hard' ? req.difficulty : 'medium';
+    const stretch: DiffTier = level === 'easy' ? 'medium' : 'hard';
+
     const usedStems = new Set<string>();
     const core: WQ[] = [];
     const coreKey: WorksheetAnswerKeyItem[] = [];
@@ -3369,7 +3422,7 @@ export class MockAIService extends AIService {
         };
         let q: WQ | null = null;
         for (let attempt = 0; attempt < 12; attempt++) {
-          const candidate = drawn('medium');
+          const candidate = drawn(level);
           const key = questionStemKey(candidate.text);
           if (!usedStems.has(key)) {
             usedStems.add(key);
@@ -3377,7 +3430,7 @@ export class MockAIService extends AIService {
             break;
           }
         }
-        if (!q) q = drawn('hard');
+        if (!q) q = drawn(level);
         // Room to write only where the answer is written; a choice is circled.
         const written = type !== 'multiple_choice' && type !== 'true_false';
         core.push({
@@ -3401,9 +3454,9 @@ export class MockAIService extends AIService {
     const cTopic = challengeLesson ? challengeLesson.topic : topic;
     const cKb = challengeLesson ? challengeLesson.kb : kb;
     const challengePractice = isMathContext(cTopic, cKb, req.subject)
-      ? takeConcreteMath('short_answer', cTopic, cKb, 'hard', lang, 12)
+      ? takeConcreteMath('short_answer', cTopic, cKb, stretch, lang, 12)
       : isChemContext(cTopic, cKb, req.subject)
-        ? takeConcreteChem('short_answer', cTopic, cKb, 'hard', lang, 12)
+        ? takeConcreteChem('short_answer', cTopic, cKb, stretch, lang, 12)
         : null;
     const challenge: WQ = challengePractice
       ? {

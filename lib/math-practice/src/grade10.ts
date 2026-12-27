@@ -19,7 +19,7 @@
  * Nothing here is `verified`: a generated key is computed, never checked by
  * the verifier.
  */
-import { int, nz, pick, sfrac, signed, sup, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { int, kindFor, nz, pick, sfrac, signed, sup, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { G10B_TOPICS } from './grade10b.ts';
 
 type D = 'easy' | 'medium' | 'hard';
@@ -307,8 +307,40 @@ const SIN_OF: Record<number, number> = { 90: 1, 180: 0, 270: -1 };
  * round, a second angle with the same sine, cosine or tangent, and the book's
  * water-wheel model h = a − a cos θ.
  */
-const trigFullTurn = T('g10_trig_full_turn', /^النسب المثلثيه للزوايا ضمن الدوره الواحده$/, ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const QUADRANT = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+const trigFullTurn = T('g10_trig_full_turn', /^النسب المثلثيه للزوايا ضمن الدوره الواحده$/, ({ rng, diff }) => {
+  // easy: reference angle, quadrant; medium: exact value, the wheel model; hard: the other angle,
+  // the angle from its ratio and quadrant, the wheel model backwards
+  const k = kindFor(rng, diff, { easy: [0, 4], medium: [1, 3], hard: [2, 5, 6] });
+  if (k === 4) {
+    const t = notRight(rng, 5, 355), name = QUADRANT[Math.floor(t / 90)]!;
+    return {
+      eq: `quadrant ${t}`, answer: `الربع ${name}`,
+      wrongs: QUADRANT.filter(x => x !== name).map(x => `الربع ${x}`),
+      ar: `في أيّ ربع يقع ضلع الانتهاء للزاوية ${t}° المرسومة في الوضع القياسي؟`,
+      en: `In which quadrant does the terminal side of a ${t}° angle in standard position lie?`,
+    };
+  }
+  if (k === 5) {
+    const t = pick(rng, FULL_TURN), fn = pick(rng, FNS), v = exact(fn, t), quad = Math.floor(t / 90);
+    const ref = t < 180 ? 180 - t : t < 270 ? t - 180 : 360 - t;
+    return {
+      eq: `${fn} = ${v} q${quad}`, answer: dg(t),
+      wrongs: degOpts(t, [ref, 180 - ref, 180 + ref, 360 - ref], 0, 360),
+      ar: `إذا كان ${fn} θ = ${v}، وكان ضلع انتهاء الزاوية θ في الربع ${QUADRANT[quad]}، حيث 0° ≤ θ < 360°، فما قياس θ؟`,
+      en: `If ${fn} θ = ${v} and the terminal side of θ is in quadrant ${quad + 1}, where 0° ≤ θ < 360°, what is θ?`,
+    };
+  }
+  if (k === 6) {
+    const a = pick(rng, [6, 8, 10, 12, 14, 16, 20]), t = pick(rng, [60, 90, 120]);
+    const h = a - a * COS_OF[t]!, sols = [t, 360 - t], ans = degs(sols);
+    return {
+      eq: `h-back ${a} ${h}`, answer: ans,
+      wrongs: setOpts(ans, [[t], [180 - t, 180 + t], [t, 180 - t]], sols),
+      ar: `يُعطى ارتفاع راكب في دولاب دوّار عن سطح الأرض بالأمتار بالعلاقة h = ${a} − ${a} cos θ. ما قيمتا θ، حيث 0° ≤ θ < 360°، اللتان يكون عندهما ارتفاع الراكب ${h} m؟`,
+      en: `A rider's height above the ground on a big wheel, in metres, is h = ${a} − ${a} cos θ. For which two values of θ, 0° ≤ θ < 360°, is the height ${h} m?`,
+    };
+  }
   if (k === 0) {
     const t = notRight(rng, 95, 355);
     const ans = t < 180 ? 180 - t : t < 270 ? t - 180 : 360 - t;
@@ -442,9 +474,46 @@ function setOpts(ans: string, slips: number[][], sols: number[]): string[] {
  * and tan), one that factors with a common ratio (the book's «أكتشف الخطأ»:
  * dividing by sin x loses sin x = 0), and quadratics in sin x or cos x.
  */
-const trigEquations = T('g10_trig_equations', /^حل المعادلات المثلثيه$/, ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const trigEquations = T('g10_trig_equations', /^حل المعادلات المثلثيه$/, ({ rng, diff }) => {
+  // easy: a ratio already on its own, or checking a given angle; medium: make the ratio the subject
+  // first; hard: factored and quadratic equations, and the sum of all their solutions
+  const k = kindFor(rng, diff, { easy: [4, 5], medium: [0, 1], hard: [2, 3, 6] });
   const ask = (eq: string): Pick<Draft, 'ar' | 'en'> => ({ ar: `ما حلول المعادلة ${eq} ${INTERVAL}؟`, en: `Solve ${eq} for 0° ≤ x < 360°.` });
+  if (k === 4) {
+    const fn = pick(rng, FNS), ref = pick(rng, [30, 45, 60]), s = pick(rng, [1, -1]);
+    const value = s > 0 ? exact(fn, ref) : neg(exact(fn, ref));
+    const v = s * (fn === 'sin' ? sinD(ref) : fn === 'cos' ? cosD(ref) : Math.tan(rad(ref)));
+    const sols = solve(fn, v), ans = degs(sols), eq = `${fn} x = ${value}`;
+    return {
+      eq, answer: ans, wrongs: setOpts(ans, [[sols[0]!], solve(fn, -v), solve(fn === 'sin' ? 'cos' : 'sin', fn === 'tan' ? v / 2 : v)], sols),
+      ar: `إذا كان ${eq}، فما قيم x ${INTERVAL}؟`,
+      en: `If ${eq}, what are the values of x for 0° ≤ x < 360°?`,
+    };
+  }
+  if (k === 5) {
+    const fn = pick(rng, ['sin', 'cos'] as const), v = pick(rng, [0.5, -0.5, 1, -1]);
+    const A = 2 * int(rng, 1, 3), B = nz(rng, 9), eq = `${A} ${fn} x ${tail(B)} = ${signed(A * v + B)}`;
+    const sols = solve(fn, v), t = pick(rng, sols);
+    const others = shuffle(rng, [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].filter(x => !sols.includes(x))).slice(0, 3);
+    const listed = [t, ...others].sort((x, y) => x - y).map(dg).join('، ');
+    return {
+      eq: `${eq} ? ${listed}`, answer: dg(t), wrongs: others.map(dg),
+      ar: `أيّ الزوايا الآتية حلٌّ للمعادلة ${eq}: ${listed}؟`,
+      en: `Which of these angles solves ${eq}: ${listed}?`,
+    };
+  }
+  if (k === 6) {
+    const f1 = pick(rng, ['sin', 'cos'] as const), f2 = pick(rng, ['sin', 'cos'] as const), s = pick(rng, [1, -1]);
+    const eq = `${f1} x (2 ${f2} x ${tail(s)}) = 0`;
+    const sols = [...new Set([...solve(f1, 0), ...solve(f2, -s / 2)])], total = sols.reduce((p, x) => p + x, 0);
+    const sum = (xs: number[]) => xs.reduce((p, x) => p + x, 0);
+    return {
+      eq: `sum ${eq}`, answer: dg(total),
+      wrongs: wrongsFrom(dg(total), [sum(solve(f2, -s / 2)), sum(solve(f1, 0)), total - 180, total + 180].filter(x => x > 0).map(dg), j => dg(total + 30 * Math.abs(j))),
+      ar: `ما مجموع حلول المعادلة ${eq} ${INTERVAL}؟`,
+      en: `What is the sum of the solutions of ${eq} for 0° ≤ x < 360°?`,
+    };
+  }
   if (k === 0) {
     const fn = pick(rng, ['sin', 'cos'] as const), other = fn === 'sin' ? 'cos' : 'sin';
     const form = pick(rng, [0, 1, 2]);
@@ -528,8 +597,66 @@ const cosD = (d: number) => Math.cos(rad(d));
  * and an angle from two sides and an angle opposite one of them — only where
  * the other angle is larger, so the obtuse twin of the answer cannot fit.
  */
-const sineLaw = T('g10_sine_law', /^قانون الجيوب$/, ({ rng }) => {
-  const k = pick(rng, [0, 1, 2]);
+const SINES: Array<[number, number]> = [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5]];
+const sineLaw = T('g10_sine_law', /^قانون الجيوب$/, ({ rng, diff }) => {
+  // easy: the common ratio a / sin A, or the rule with the two sines given; medium: a side from two
+  // angles, an angle from two sides; hard: find the third angle first, and a surveying story
+  const k = kindFor(rng, diff, { easy: [3, 4], medium: [0, 2], hard: [1, 5, 6] });
+  if (k === 3) {
+    for (;;) {
+      const A = pick(rng, SINE_ANGLES), a = int(rng, 2, 18), r = asSurd(a / sinD(A));
+      if (!r) continue;
+      return {
+        eq: `ratio ${a} ${A}`, answer: r.s,
+        wrongs: wrongsFrom(r.s, [asSurd(a * sinD(A))?.s ?? '', String(a), String(2 * a), asSurd(a / cosD(A === 90 ? 60 : A))?.s ?? ''].filter(x => x && !x.startsWith('−')), surdNear(r.c, r.r)),
+        ar: `في المثلث ABC: طول الضلع a يساوي ${a} سم، وقياس الزاوية A يساوي ${A}°. ما قيمة النسبة a / sin A؟`,
+        en: `In triangle ABC, a = ${a} cm and A = ${A}°. What is the ratio a / sin A?`,
+      };
+    }
+  }
+  if (k === 4) {
+    for (;;) {
+      const [p, q] = pick(rng, SINES), [r, t] = pick(rng, SINES), a = int(rng, 2, 40);
+      const top = a * r * q, bottom = t * p;
+      if (p / q === r / t || top % bottom !== 0) continue;
+      const b = top / bottom;
+      return {
+        eq: `sines ${a} ${p}/${q} ${r}/${t}`, answer: String(b),
+        wrongs: pos(b, [(a * p * t) / (q * r), a, b + a, 2 * b]),
+        ar: `في المثلث ABC: sin A = ${p}/${q}، و sin B = ${r}/${t}، وطول الضلع a يساوي ${a} سم. ما طول الضلع b؟`,
+        en: `In triangle ABC, sin A = ${p}/${q}, sin B = ${r}/${t} and a = ${a} cm. How long is side b?`,
+      };
+    }
+  }
+  if (k === 5) {
+    for (;;) {
+      const A = pick(rng, SINE_ANGLES), B = pick(rng, [30, 45, 60]);
+      if (B >= A || A + B >= 180) continue;
+      const b = int(rng, 2, 12), a = asSurd((b * sinD(A)) / sinD(B));
+      if (!a) continue;
+      const C = 180 - A - B;
+      return {
+        eq: `C from a ${a.s}, b ${b}, A ${A}`, answer: dg(C),
+        wrongs: degOpts(C, [B, 180 - B, 180 - A, A + B, A], 0, 180),
+        ar: `في المثلث ABC: طول الضلع a يساوي ${a.s} سم، وطول الضلع b يساوي ${b} سم، وقياس الزاوية A يساوي ${A}°. ما قياس الزاوية C؟`,
+        en: `In triangle ABC, a = ${a.s} cm, b = ${b} cm and A = ${A}°. What is angle C?`,
+      };
+    }
+  }
+  if (k === 6) {
+    for (;;) {
+      const A = pick(rng, SINE_ANGLES), B = pick(rng, SINE_ANGLES);
+      if (A + B >= 180) continue;
+      const C = 180 - A - B, d = 5 * int(rng, 2, 20), bc = asSurd((d * sinD(A)) / sinD(C));
+      if (!bc) continue;
+      return {
+        eq: `survey ${d} ${A} ${B}`, answer: bc.s,
+        wrongs: wrongsFrom(bc.s, [asSurd((d * sinD(B)) / sinD(C))?.s ?? '', String(d), asSurd((d * sinD(C)) / sinD(A))?.s ?? ''].filter(Boolean), surdNear(bc.c, bc.r)),
+        ar: `وقف مسّاح عند النقطة A ثم عند النقطة B على ضفة نهر، والمسافة بينهما ${d} m، ورصد شجرة C على الضفة المقابلة، فكان قياس الزاوية CAB يساوي ${A}°، وقياس الزاوية ABC يساوي ${B}°. ما المسافة BC بالأمتار؟`,
+        en: `A surveyor stands at A and then at B on a river bank, ${d} m apart, and sights a tree C on the other bank. Angle CAB is ${A}° and angle ABC is ${B}°. How far is BC, in metres?`,
+      };
+    }
+  }
   if (k === 2) {
     for (;;) {
       const A = pick(rng, SINE_ANGLES), B = pick(rng, [30, 45, 60]);
@@ -589,8 +716,46 @@ const cosWrongs = (ans: string, a: number, b: number, C: number) =>
  * an angle from three sides, and two of the book's problems — the distance
  * between the tips of a clock's hands, and between two ships.
  */
-const cosineLaw = T('g10_cosine_law', /^قانون جيب التمام$/, ({ rng }) => {
-  const k = pick(rng, [0, 1, 2, 3]);
+const COSINES: Array<[number, number]> = [[1, 2], [-1, 2], [1, 3], [-1, 3], [1, 4], [-1, 4], [1, 5], [-3, 5]];
+const cosineLaw = T('g10_cosine_law', /^قانون جيب التمام$/, ({ rng, diff }) => {
+  // easy: recall the rule, substitute a given cos C; medium: a third side, the two-ships story;
+  // hard: an angle from three sides, the clock (find the angle first), a perimeter
+  const k = kindFor(rng, diff, { easy: [4, 5], medium: [0, 3], hard: [1, 2, 6] });
+  if (k === 4) {
+    const [x, y, z] = shuffle(rng, ['a', 'b', 'c']) as [string, string, string];
+    const [p, q] = [y, z].sort() as [string, string], X = x.toUpperCase();
+    const rule = `${x}² = ${p}² + ${q}² − 2${p}${q} cos ${X}`;
+    return {
+      eq: `rule ${x}`, answer: rule,
+      wrongs: [`${x}² = ${p}² + ${q}² + 2${p}${q} cos ${X}`, `${x}² = ${p}² − ${q}² − 2${p}${q} cos ${X}`, `${x}² = ${p}² + ${q}² − 2${p}${q} sin ${X}`],
+      ar: `ما العلاقة التي تعطي ${x}² في المثلث ABC حسب قانون جيب التمام؟`,
+      en: `Which relation gives ${x}² in triangle ABC by the cosine rule?`,
+    };
+  }
+  if (k === 5) {
+    for (;;) {
+      const a = int(rng, 2, 12), b = int(rng, 2, 12), [n, d] = pick(rng, COSINES);
+      if ((2 * a * b * n) % d !== 0) continue;
+      const c2 = a * a + b * b - (2 * a * b * n) / d;
+      const cos = sfrac(n, d);
+      return {
+        eq: `sq ${a} ${b} ${cos}`, answer: String(c2),
+        wrongs: pos(c2, [a * a + b * b + (2 * a * b * n) / d, a * a + b * b, (a + b) * (a + b), c2 + a]),
+        ar: `في المثلث ABC: طول الضلع a يساوي ${a} سم، وطول الضلع b يساوي ${b} سم، و cos C = ${cos}. ما قيمة c²؟`,
+        en: `In triangle ABC, a = ${a} cm, b = ${b} cm and cos C = ${cos}. What is c²?`,
+      };
+    }
+  }
+  if (k === 6) {
+    const [a, b, C, c] = pick(rng, WHOLE_TRIANGLES.filter(t => t[2] !== 90));
+    const total = a + b + c;
+    return {
+      eq: `perimeter ${a}, ${b}, ${C}`, answer: String(total),
+      wrongs: pos(total, [c, a + b, total + c, total - 1]),
+      ar: `في المثلث ABC: طول الضلع a يساوي ${a} سم، وطول الضلع b يساوي ${b} سم، وقياس الزاوية C يساوي ${C}°. ما محيط المثلث بالسنتيمترات؟`,
+      en: `In triangle ABC, a = ${a} cm, b = ${b} cm and C = ${C}°. What is the perimeter of the triangle in centimetres?`,
+    };
+  }
   if (k === 0) {
     const a = int(rng, 2, 12), b = int(rng, 2, 12), C = pick(rng, [60, 120]);
     const ans = root(cSquared(a, b, C));

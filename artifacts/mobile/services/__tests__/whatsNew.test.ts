@@ -319,6 +319,41 @@ test('a tool is opened by its screen or anything under it, never by a look-alike
   assert.deepEqual(toolIdsForPath('/', tools), []);
 });
 
+test('a tool that opens its screen with routeParams is opened only with those params', () => {
+  const tools = [
+    { id: 'classroom', route: '/ai-tools/classroom' },
+    { id: 'exit-ticket', route: '/ai-tools/classroom/builder', routeParams: { activityType: 'exit-ticket' } },
+  ];
+  const builder = '/ai-tools/classroom/builder';
+  assert.deepEqual(toolIdsForPath(builder, tools, { activityType: 'exit-ticket' }), ['classroom', 'exit-ticket']);
+  assert.deepEqual(toolIdsForPath(builder, tools, { activityType: 'bingo' }), ['classroom']);
+  assert.deepEqual(toolIdsForPath(builder, tools), ['classroom']);
+  // The real catalog agrees: the builder on bingo is not the exit ticket.
+  assert.ok(toolIdsForPath(builder, ALL_TOOLS, { activityType: 'exit-ticket' }).includes('exit-ticket'));
+  assert.ok(!toolIdsForPath(builder, ALL_TOOLS, { activityType: 'bingo' }).includes('exit-ticket'));
+});
+
+for (const [id, name] of [['exit-ticket', 'exit ticket'], ['quick-check', 'quick check']] as const) {
+  test(`the ${name} card opens the classroom builder on the ${id} activity`, () => {
+    const tool = ALL_TOOLS.find(t => t.id === id);
+    assert.ok(tool, `no ${id} tool in the catalog`);
+    assert.equal(tool.route, '/ai-tools/classroom/builder');
+    assert.deepEqual(tool.routeParams, { activityType: id });
+    assert.ok(!tool.hidden && !tool.tabHidden, `the ${name} must be on the Tools tab`);
+    const entry = WHATS_NEW.find(e => e.toolId === id);
+    assert.ok(entry, `the ${name} has no «ما الجديد» entry`);
+    assert.equal(entry.route, `/ai-tools/classroom/builder?activityType=${id}`);
+  });
+}
+
+test('opening the builder on one activity never clears another activity card\'s «جديد»', () => {
+  const builder = '/ai-tools/classroom/builder';
+  const quick = toolIdsForPath(builder, ALL_TOOLS, { activityType: 'quick-check' });
+  assert.ok(quick.includes('quick-check') && !quick.includes('exit-ticket'), quick.join(', '));
+  const exit = toolIdsForPath(builder, ALL_TOOLS, { activityType: 'exit-ticket' });
+  assert.ok(exit.includes('exit-ticket') && !exit.includes('quick-check'), exit.join(', '));
+});
+
 test('a fixed label wins over «جديد», which shows only while the tool is new', () => {
   const fresh = new Set(['quiz', 'geogebra']);
   assert.equal(toolBadgeKey({ id: 'quiz' }, fresh), 'whatsNewBadge');

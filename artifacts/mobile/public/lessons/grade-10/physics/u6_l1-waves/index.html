@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مختبر الموجات</title>
-<meta name="description" content="مختبر تفاعلي بالصوت والموسيقى والتعليق: الموجات تنقل الطاقة ولا تنقل المادة، وصفات الموجة، والموجات المستعرضة والطولية، والصوت.">
+<meta name="description" content="مختبر تفاعلي بالصوت والموسيقى: الموجات تنقل الطاقة ولا تنقل المادة، وصفات الموجة، والموجات المستعرضة والطولية، والصوت.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style>
 :root{
@@ -94,7 +94,7 @@ h1{margin:0;font-size:1.5rem;line-height:1.2;font-weight:700}
     <h1>مختبر الموجات</h1>
     <p>الفيزياء · الصف العاشر · الوحدة السادسة<br>الموجات وصفاتها</p>
     <p>ستجرّب بنفسك: كيف تنتقل الطاقة، وما الطول الموجي والتردد، وكيف يختلف الصوت عن موجة الماء.</p>
-    <p class="hint">مع صوت وموسيقى وتعليق. يُفضَّل استخدام السماعات.</p>
+    <p class="hint">مع صوت وموسيقى. يُفضَّل استخدام السماعات.</p>
     <button id="go" type="button">ابدأ</button>
   </div>
 </div>
@@ -108,7 +108,6 @@ h1{margin:0;font-size:1.5rem;line-height:1.2;font-weight:700}
     <div class="audio" role="group" aria-label="الصوت">
       <button class="tog" id="tgMusic" type="button" aria-pressed="true"><i></i>الموسيقى</button>
       <button class="tog" id="tgSfx" type="button" aria-pressed="true"><i></i>المؤثرات</button>
-      <button class="tog" id="tgVoice" type="button" aria-pressed="true"><i></i>المعلّق</button>
     </div>
   </header>
 
@@ -132,7 +131,6 @@ h1{margin:0;font-size:1.5rem;line-height:1.2;font-weight:700}
     <h2 id="sayTitle"></h2>
     <p id="sayText"></p>
     <p id="sayNote" hidden>لم يجد المتصفح صوتًا عربيًا على هذا الجهاز، فاقرأ التعليق المكتوب. الموسيقى والمؤثرات تعمل كالمعتاد.</p>
-    <button id="replay" type="button">أعد الشرح</button>
   </section>
   <div class="nav">
     <button id="prev" type="button">السابق</button>

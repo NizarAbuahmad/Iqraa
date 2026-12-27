@@ -137,8 +137,12 @@ test("teacher publishes an exam and a student hands it in", async ({ browser }) 
       // wraps parts of them in invisible bidi marks, which the pattern tolerates.
       const option = q.body.options[0].text as string;
       const bidi = "[\\u2066-\\u2069]*";
+      // Anchored to the whole element: an option is its own text node, and a short
+      // option («1», «(2, 3)») unanchored also matches the stem above it — the click
+      // then lands on the stem and the question stays unanswered.
+      const body = [...option].map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(bidi);
       await student
-        .getByText(new RegExp([...option].map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(bidi)))
+        .getByText(new RegExp(`^${bidi}${body}${bidi}$`))
         .first()
         .click();
       await student.getByText(i === questions.length - 1 ? "Review" : "Next", { exact: true }).click();

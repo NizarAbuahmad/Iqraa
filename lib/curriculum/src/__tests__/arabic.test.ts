@@ -1,29 +1,40 @@
 // lib/curriculum/src/__tests__/arabic.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARABIC_ROWS, ARABIC_ACTIVITIES, ARABIC_LESSONS, activitiesForLesson, bare, type LetterRow } from '../arabic/index.ts';
+import { createHash } from 'node:crypto';
+import { ARABIC_ROWS, ARABIC_ACTIVITIES, ARABIC_LESSONS, activitiesForLesson, bare, SHADDA, type LetterRow, type ShaddaRow } from '../arabic/index.ts';
 import { findG1ArabicSem1LessonByKbId } from '../catalogs/g1ArabicSem1.ts';
+import { findG1ArabicSem2LessonByKbId } from '../catalogs/g1ArabicSem2.ts';
 
 const letters = ARABIC_ROWS.filter((r): r is LetterRow => r.kind === 'letter');
 const HARAKA = /[ً-ٰٟ]/;
 
-test('28 lessons, 168 activities, ids unique', () => {
-  assert.equal(ARABIC_ROWS.length, 28);
-  assert.equal(ARABIC_ACTIVITIES.length, 168);
-  assert.equal(new Set(ARABIC_ACTIVITIES.map(a => a.id)).size, 168);
+test('36 lessons, 216 activities, ids unique', () => {
+  assert.equal(ARABIC_ROWS.length, 36);
+  assert.equal(ARABIC_ACTIVITIES.length, 216);
+  assert.equal(new Set(ARABIC_ACTIVITIES.map(a => a.id)).size, 216);
 });
 
-test('every lessonId is a real lesson of the Grade 1 semester 1 book, in book order', () => {
+test('every lessonId is a real lesson of the Grade 1 Arabic books, in book order', () => {
   let last = [0, 0];
   for (const r of ARABIC_ROWS) {
-    const hit = findG1ArabicSem1LessonByKbId(r.lessonId);
+    const hit = findG1ArabicSem1LessonByKbId(r.lessonId) ?? findG1ArabicSem2LessonByKbId(r.lessonId);
     assert.ok(hit, `${r.key}: ${r.lessonId} is not in the catalog`);
     const m = /^u(\d+)_l(\d+)$/.exec(r.key)!;
     const cur = [Number(m[1]), Number(m[2])];
     assert.ok(cur[0]! > last[0]! || (cur[0] === last[0] && cur[1]! > last[1]!), `${r.key} is out of book order`);
     last = cur;
   }
-  assert.equal(ARABIC_LESSONS.length, 28);
+  assert.equal(ARABIC_LESSONS.length, 36);
+});
+
+test('the seven semester 2 letters are rows u6_l3..u6_l9, in book order, with semester 2 lesson ids', () => {
+  const keys = ['u6_l3', 'u6_l4', 'u6_l5', 'u6_l6', 'u6_l7', 'u6_l8', 'u6_l9'];
+  const glyphs = ['خ', 'ذ', 'غ', 'ث', 'ه', 'ظ', 'ء'];
+  const rows = ARABIC_ROWS.filter(r => keys.includes(r.key));
+  assert.deepEqual(rows.map(r => r.key), keys);
+  assert.deepEqual(rows.map(r => (r as LetterRow).glyph), glyphs);
+  for (const r of rows) assert.ok(r.lessonId.startsWith('kbl-g1-arabic-s2-'), r.lessonId);
 });
 
 test('every word is vowelled, contains its letter, and sits at the position it says', () => {
@@ -42,11 +53,11 @@ test('every word is vowelled, contains its letter, and sits at the position it s
 });
 
 test('a letter that does not join forward has no initial or medial form', () => {
-  for (const g of ['ا', 'د', 'ر', 'ز', 'و', 'ة']) for (const r of letters.filter(x => x.glyph === g)) {
+  for (const g of ['ا', 'د', 'ر', 'ز', 'و', 'ة', 'ذ', 'ء']) for (const r of letters.filter(x => x.glyph === g)) {
     assert.equal(r.forms.initial, undefined, `${r.key} ${g}`);
     assert.equal(r.forms.medial, undefined, `${r.key} ${g}`);
   }
-  for (const g of ['ب', 'م', 'ل', 'ن', 'س', 'ف', 'ص', 'ق', 'ح', 'ت', 'ش', 'ط', 'ج', 'ض', 'ع', 'ك', 'ي']) for (const r of letters.filter(x => x.glyph === g)) {
+  for (const g of ['ب', 'م', 'ل', 'ن', 'س', 'ف', 'ص', 'ق', 'ح', 'ت', 'ش', 'ط', 'ج', 'ض', 'ع', 'ك', 'ي', 'خ', 'غ', 'ث', 'ه', 'ظ']) for (const r of letters.filter(x => x.glyph === g)) {
     assert.ok(r.forms.initial && r.forms.medial, `${r.key} ${g} lacks a joining form`);
   }
 });
@@ -77,7 +88,7 @@ test('every row yields six activities; letters have 3+ words, tanween 6+ stems; 
 });
 
 test('every letter-find has 2 or 3 choices, and a look-alike distractor from the key\'s dot family when the taught pool has one', () => {
-  const DOTS: Record<string, number> = { ب: 1, ت: 2, ن: 1, ي: 2, ج: 1, ح: 0, ش: 3, ض: 1, ص: 0, ق: 2, ف: 1, ز: 1, ر: 0, س: 0, د: 0, ل: 0, م: 0, ك: 0, ع: 0, ط: 0, ا: 0, و: 0, ة: 2, ى: 0 };
+  const DOTS: Record<string, number> = { ب: 1, ت: 2, ن: 1, ي: 2, ج: 1, ح: 0, ش: 3, ض: 1, ص: 0, ق: 2, ف: 1, ز: 1, ر: 0, س: 0, د: 0, ل: 0, م: 0, ك: 0, ع: 0, ط: 0, ا: 0, و: 0, ة: 2, ى: 0, خ: 1, ذ: 1, غ: 1, ث: 3, ه: 0, ظ: 1, ء: 0 };
   const dotsOf = (s: string): number => {
     const d = DOTS[[...bare(s)][0]!];
     assert.notEqual(d, undefined, `no dot count for ${s}`);
@@ -120,4 +131,41 @@ test('the first lesson (no earlier letter) has no letter-find and still six acti
 test('activitiesForLesson returns the six of a lesson and nothing for an unknown id', () => {
   assert.equal(activitiesForLesson(ARABIC_ROWS[3]!.lessonId).length, 6);
   assert.equal(activitiesForLesson('nope').length, 0);
+});
+
+test('the shadda lesson is u7_l3 of the semester 2 book and its six words each carry a shadda', () => {
+  const row = ARABIC_ROWS.find(r => r.kind === 'shadda')!;
+  assert.equal(row.key, 'u7_l3');
+  assert.ok(row.lessonId.startsWith('kbl-g1-arabic-s2-'));
+  assert.ok(findG1ArabicSem2LessonByKbId(row.lessonId));
+  assert.equal((row as ShaddaRow).words.length, 6);
+  for (const w of (row as ShaddaRow).words) assert.ok(w.includes(SHADDA) && /[ً-ٟ]/.test(w), w);
+});
+
+const SEM1_LESSON = 'kbl-g1-arabic-s1-';
+const sem1Activities = ARABIC_ACTIVITIES.filter(a => a.lessonId.startsWith(SEM1_LESSON));
+
+test('semester 1 activities offer no semester 2 word', () => {
+  const sem2Words = new Set(
+    letters.filter(r => Number(/^u(\d+)_/.exec(r.key)![1]) >= 6).flatMap(r => r.words.map(w => w.text)),
+  );
+  const sem1Words = new Set(
+    letters.filter(r => Number(/^u(\d+)_/.exec(r.key)![1]) < 6).flatMap(r => r.words.map(w => w.text)),
+  );
+  for (const a of sem1Activities.filter(x => x.kind === 'word-pick')) {
+    for (const c of a.choices) {
+      if (sem1Words.has(c)) continue;
+      assert.ok(!sem2Words.has(c), `${a.id} offers the semester 2 word «${c}»`);
+    }
+  }
+});
+
+test('the 168 semester 1 activities are byte-identical to those reviewed and voiced in slices 1-2', () => {
+  assert.equal(sem1Activities.length, 168);
+  const json = JSON.stringify(sem1Activities.map(a => ({ id: a.id, kind: a.kind, choices: a.choices, answer: a.answer })));
+  // Pins the semester 1 activities as reviewed and voiced in slices 1-2 (hash taken from commit ce773e18).
+  assert.equal(
+    createHash('sha256').update(json).digest('hex'),
+    'a34d00429de8e605a3b43584d7ffae687cb25f13909108ebfed2b860705e8ab3',
+  );
 });

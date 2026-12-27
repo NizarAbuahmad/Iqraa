@@ -64,7 +64,8 @@ describe("the shape format the model is told", () => {
     assert.match(ar, /الكتاب/);
     assert.match(ar, /"unknown"/);
     assert.match(ar, /نص السؤال/);
-    assert.match(ar, /«س»/);
+    assert.doesNotMatch(ar, /«س»/);
+    assert.match(ar, /الحرف x/);
   });
   it("does not touch the angles clause", () => {
     assert.ok(!shapeFormatEn().includes(anglesFormatEn()));
@@ -98,8 +99,8 @@ describe("figureKindsFor: one predicate, per kind", () => {
       assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "محيط الدائرة", figures: true }), ["shape"]);
       assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "العلاقات بين الزوايا", figures: true }), ["angles"]);
       assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angle relations", figures: true }), ["angles"]);
-      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "زوايا المثلث", figures: true }), ["angles", "shape"]);
-      assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angles of a triangle", figures: true }), ["angles", "shape"]);
+      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "زوايا المثلث", figures: true }), ["angles", "shape", "triangles"]);
+      assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angles of a triangle", figures: true }), ["angles", "shape", "triangles"]);
       assert.equal(wantsFigures({ subject: "الرياضيات", topic: "مساحة المثلث", figures: true }), true);
     });
   });

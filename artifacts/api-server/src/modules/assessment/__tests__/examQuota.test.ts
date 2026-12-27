@@ -92,14 +92,14 @@ describe("the competency quota in the live exam prompt", () => {
   });
 
   it("records a new prompt version for a paper asked with a quota", () => {
-    assert.equal(generationPromptVersion({}), "exam-gen-8");
-    assert.equal(generationPromptVersion({ quota: QUOTA }), "exam-gen-9");
+    assert.equal(generationPromptVersion({}), "exam-gen-10");
+    assert.equal(generationPromptVersion({ quota: QUOTA }), "exam-gen-11");
     assert.equal(
       generationPromptVersion({
         quota: QUOTA,
         supplied: { count: 2, paperTotal: 12, byType: {}, byCompetency: {}, marks: 0, newByCompetency: QUOTA },
       }),
-      "exam-gen-9+book",
+      "exam-gen-11+book",
     );
   });
 });

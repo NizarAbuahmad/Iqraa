@@ -139,8 +139,16 @@ test('examDatePast is defined in both languages', () => {
 
 test('music room Arabic number agreement', () => {
   const ar = translations.ar as any;
-  assert.equal(ar.musicLessonStars(0, 12), '0 من 12 نجمة');
-  assert.equal(ar.musicLessonStars(2, 9), '2 من 9 نجوم');
+  // The lesson line says how many activities the stars come from: 3 stars per activity.
+  assert.equal(ar.musicLessonStars(0, 12), '4 أنشطة · 0 من 12 نجمة');
+  assert.equal(ar.musicLessonStars(2, 9), '3 أنشطة · 2 من 9 نجوم');
+  assert.equal(ar.musicLessonStars(0, 3), 'نشاط واحد · 0 من 3 نجوم');
+  assert.equal(ar.musicLessonStars(1, 6), 'نشاطان · 1 من 6 نجوم');
+  assert.equal(ar.artLessonStars(0, 15), '5 أنشطة · 0 من 15 نجمة');
+  const en = translations.en as any;
+  assert.equal(en.musicLessonStars(0, 12), '4 activities · 0 of 12 stars');
+  assert.equal(en.musicLessonStars(0, 3), '1 activity · 0 of 3 stars');
+  assert.equal(en.artLessonStars(3, 15), '5 activities · 3 of 15 stars');
   assert.equal(ar.musicBeatsN(2), 'نبضتان');
   assert.equal(ar.musicBeatsN(3), '3 نبضات');
   assert.equal(ar.musicBeatsN(12), '12 نبضة');

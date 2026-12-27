@@ -239,6 +239,24 @@ function check(id: string, item: ConcreteItem): string {
       return 'quadrantal';
     }
     case 'g10_trig_full_turn': {
+      if (p.includes('في أيّ ربع')) {
+        const t = nums(p)[0]!;
+        assert.equal(a, `الربع ${['الأول', 'الثاني', 'الثالث', 'الرابع'][Math.floor(t / 90)]}`, where);
+        return 'quadrant';
+      }
+      if (p.includes('وكان ضلع انتهاء')) {
+        const m = p.match(/(sin|cos|tan) θ = (\S+)، .+ في الربع (\S+)، /)!;
+        const q = ['الأول', 'الثاني', 'الثالث', 'الرابع'].indexOf(m[3]!);
+        const fits = Array.from({ length: 360 }, (_, d) => d).filter(d => Math.floor(d / 90) === q && d % 90 !== 0 && Math.abs(FN[m[1]!]!(d) - num(m[2]!)) < 1e-9);
+        assert.deepEqual(fits, [num(a.replace('°', ''))], where);
+        return 'from quadrant';
+      }
+      if (p.includes('قيمتا θ')) {
+        const m = p.match(/h = (\d+) − (\d+) cos θ.+ارتفاع الراكب (\d+) m/)!;
+        assert.equal(m[1], m[2], where);
+        assert.deepEqual(degList(a), sweep(d => Number(m[1]) - Number(m[2]) * FN.cos!(d) - Number(m[3]), false), where);
+        return 'wheel backwards';
+      }
       if (p.includes('الزاوية المرجعية')) {
         const t = nums(p)[0]!;
         const want = t < 90 ? t : t < 180 ? 180 - t : t < 270 ? t - 180 : 360 - t;
@@ -298,6 +316,23 @@ function check(id: string, item: ConcreteItem): string {
       return 'value at a point';
     }
     case 'g10_trig_equations': {
+      const roots = (eq: string) => sweep(equation(eq), eq.includes('tan'));
+      if (p.startsWith('إذا كان')) {
+        const eq = p.match(/^إذا كان (.+)، فما قيم x/)![1]!;
+        assert.deepEqual(degList(a), roots(eq), where);
+        return 'ratio given';
+      }
+      if (p.startsWith('أيّ الزوايا')) {
+        const m = p.match(/للمعادلة (.+): (.+)؟$/)!;
+        const fits = degList(m[2]!.replace(/، /g, ' ، ')).filter(d => roots(m[1]!).includes(d));
+        assert.deepEqual(fits, degList(a), where);
+        return 'which angle';
+      }
+      if (p.startsWith('ما مجموع حلول')) {
+        const m = p.match(/المعادلة (.+) في الفترة/)!;
+        assert.equal(Number(a.replace('°', '')), roots(m[1]!).reduce((s, d) => s + d, 0), where);
+        return 'sum of solutions';
+      }
       const eq = p.match(/المعادلة (.+) في الفترة 0° ≤ x < 360°/)![1]!;
       assert.deepEqual(degList(a), sweep(equation(eq), eq.includes('tan')), where);
       assert.ok(degList(a).length >= 1, where);
@@ -306,6 +341,23 @@ function check(id: string, item: ConcreteItem): string {
     case 'g10_sine_law': {
       const ang = (L: string) => Number(p.match(new RegExp(`قياس الزاوية ${L} يساوي (\\d+)°`))?.[1] ?? NaN);
       const side = (l: string) => num(p.match(new RegExp(`طول الضلع ${l} يساوي ([\\d√]+) سم`))?.[1] ?? 'x');
+      if (p.includes('النسبة a / sin A')) { close(num(a), side('a') / Math.sin(rad(ang('A'))), where); return 'ratio'; }
+      if (p.includes('sin A = ')) {
+        const m = p.match(/sin A = (\d+)\/(\d+)، و sin B = (\d+)\/(\d+)/)!;
+        close(num(a), (side('a') * (Number(m[3]) / Number(m[4]))) / (Number(m[1]) / Number(m[2])), where);
+        return 'sines given';
+      }
+      if (p.includes('ما قياس الزاوية C')) {
+        const A = ang('A'), B = (Math.asin((side('b') * Math.sin(rad(A))) / side('a')) * 180) / Math.PI;
+        assert.ok(A + (180 - B) >= 180 - 1e-9, `ambiguous: ${where}`);
+        close(num(a.replace('°', '')), 180 - A - B, where);
+        return 'third angle';
+      }
+      if (p.includes('مسّاح')) {
+        const d = Number(p.match(/بينهما (\d+) m/)![1]), A = Number(p.match(/CAB يساوي (\d+)°/)![1]), B = Number(p.match(/ABC يساوي (\d+)°/)![1]);
+        close(num(a), (d * Math.sin(rad(A))) / Math.sin(rad(180 - A - B)), where);
+        return 'survey';
+      }
       if (p.includes('ما قياس الزاوية B')) {
         const A = ang('A'), sB = (side('b') * Math.sin(rad(A))) / side('a');
         const B = (Math.asin(sB) * 180) / Math.PI;
@@ -321,6 +373,22 @@ function check(id: string, item: ConcreteItem): string {
     }
     case 'g10_cosine_law': {
       let x: number, y: number, t: number, kind: string;
+      if (p.startsWith('ما العلاقة')) {
+        const X = p.match(/تعطي ([abc])²/)![1]!;
+        const [q, r] = ['a', 'b', 'c'].filter(s => s !== X);
+        assert.equal(a, `${X}² = ${q}² + ${r}² − 2${q}${r} cos ${X.toUpperCase()}`, where);
+        return 'rule';
+      }
+      if (p.includes('ما قيمة c²')) {
+        const m = p.match(/a يساوي (\d+) سم، وطول الضلع b يساوي (\d+) سم، و cos C = (\S+)\. /)!;
+        close(Number(a), Number(m[1]) ** 2 + Number(m[2]) ** 2 - 2 * Number(m[1]) * Number(m[2]) * num(m[3]!), where);
+        return 'square';
+      }
+      if (p.includes('ما محيط المثلث')) {
+        const [u, v, C] = nums(p);
+        close(Number(a), u! + v! + Math.sqrt(u! ** 2 + v! ** 2 - 2 * u! * v! * Math.cos(rad(C!))), where);
+        return 'perimeter';
+      }
       if (p.includes('عقرب')) {
         [x, y] = nums(p);
         const h = Number(p.match(/(\d+):00/)![1]);
@@ -444,11 +512,11 @@ function check(id: string, item: ConcreteItem): string {
 const KINDS: Record<string, string[]> = {
   g10_circle_equation: ['centre', 'general centre', 'general radius', 'radius', 'tangent', 'through a point', 'write the equation'],
   g10_trig_ratios: ['coterminal', 'identity', 'point on the unit circle', 'quadrantal'],
-  g10_trig_full_turn: ['exact value', 'reference angle', 'same cos', 'same sin', 'same tan', 'wheel'],
+  g10_trig_full_turn: ['exact value', 'from quadrant', 'quadrant', 'reference angle', 'same cos', 'same sin', 'same tan', 'wheel', 'wheel backwards'],
   g10_trig_graphs: ['greatest value', 'least value', 'mirror', 'value at a point', 'where a line cuts', 'where it peaks'],
-  g10_trig_equations: ['factored', 'quadratic', 'sin or cos', 'tan'],
-  g10_sine_law: ['angle', 'side', 'side, third angle first'],
-  g10_cosine_law: ['angle', 'clock', 'ships', 'side'],
+  g10_trig_equations: ['factored', 'quadratic', 'ratio given', 'sin or cos', 'sum of solutions', 'tan', 'which angle'],
+  g10_sine_law: ['angle', 'ratio', 'side', 'side, third angle first', 'sines given', 'survey', 'third angle'],
+  g10_cosine_law: ['angle', 'clock', 'perimeter', 'rule', 'ships', 'side', 'square'],
   g10_3d: ['angle with the base', 'base diagonal', 'pyramid height', 'space diagonal'],
   g10_polynomials: ['at the origin', 'constant term', 'degree', 'difference', 'leading coefficient', 'position', 'product', 'sum'],
   g10_rational: ['domain', 'hole', 'horizontal asymptote', 'quotient', 'remainder', 'vertical asymptote'],

@@ -8,22 +8,29 @@
  * "back to default" lands last. A count does not care who goes first.
  * Pure (no react-native import) so `node --test` can load it.
  */
-export type BarStyle = 'light-content' | 'default';
+export type BarStyle = 'light-content' | 'dark-content' | 'default';
 
 export function createBarStyleRequests(set: (style: BarStyle) => void) {
-  let held = 0;
+  let light = 0;
+  let dark = 0;
+  // Light wins: a dark band must never be left with dark icons. Dark is for a LIGHT fill under the status bar, where
+  // "default" is not enough, because in a dark system theme "default" is light icons.
+  const apply = () => set(light > 0 ? 'light-content' : dark > 0 ? 'dark-content' : 'default');
+  const hold = (kind: 'light' | 'dark'): (() => void) => {
+    if (kind === 'light') light++; else dark++;
+    apply();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (kind === 'light') light--; else dark--;
+      apply();
+    };
+  };
   return {
-    /** Hold a request; the returned function releases it, once. */
-    request(): () => void {
-      held++;
-      set('light-content');
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        held--;
-        set(held > 0 ? 'light-content' : 'default');
-      };
-    },
+    /** Hold a request for light icons; the returned function releases it, once. */
+    request: () => hold('light'),
+    /** Hold a request for dark icons (a light fill under the bar); released once. */
+    requestDark: () => hold('dark'),
   };
 }

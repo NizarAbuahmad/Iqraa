@@ -23,6 +23,7 @@ import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import {
@@ -66,6 +67,8 @@ import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { GeneratorLayout, useIsDesktopGenerator } from '@/components/generator/GeneratorLayout';
 import { PaperPreview } from '@/components/generator/PaperPreview';
 import { useSurface } from '@/components/ui/Surface';
+import { MethodHandoffCard } from '@/components/generator/MethodHandoffCard';
+import { methodHandoff, METHOD_GOALS, SESSION_MINUTES, type MethodGoal } from '@/services/teachingMethods';
 
 /** The i18n title of each section the preview draws, as `ActivityResult` titles it. */
 const SECTION_LABEL_KEY = {
@@ -97,6 +100,8 @@ export default function ActivityScreen() {
   const params = useLocalSearchParams<{
     savedId?: string; topic?: string;
     gradeIdx?: string; subjectIdx?: string; activityTypeIdx?: string; durationIdx?: string; objective?: string;
+    // From the teaching-methods advisor: the method chosen and the goal / length it was picked for.
+    method?: string; mGoal?: string; mMin?: string;
     scope?: string; distribution?: string;
     // The lesson itself (a lesson page, the lesson bar, a saved activity) — `usePickedLesson`.
     lessonId?: string;
@@ -387,6 +392,10 @@ export default function ActivityScreen() {
     const formState = {
       gradeIdx: scope.gradeIdx, subjectIdx: scope.subjectIdx, topic: scope.topic,
       ...(builtWith ?? { activityTypeIdx, durationIdx, objective }),
+      // The lesson it was grounded on, so the save is filed under it and not under
+      // whatever its title grounds to (`withLessonId` keeps an id it is given).
+      // A wide activity has no single lesson and gets none.
+      ...(!wideFrozen && scope.lesson ? { lessonId: scope.lesson.id } : {}),
       // From the frozen scope, not the live picker (a teacher can move it after
       // generating). A lesson activity adds nothing — its form is unchanged —
       // and `withLessonId` declines to stamp a lesson id on a wide one.
@@ -525,8 +534,20 @@ export default function ActivityScreen() {
     />
   );
 
+  // Arrived from «اقترح طريقة تدريس»: say which method, and offer its other picks (hidden once the preset is changed).
+  const methodCard = methodHandoff(params, { tool: 'activity', activityType: ACTIVITY_TYPE_IDS[activityTypeIdx]! });
+  const methodBase: Record<string, string> = {};
+  for (const k of ['lessonId', 'topic', 'gradeIdx', 'subjectIdx'] as const) {
+    const v = params[k];
+    if (typeof v === 'string' && v) methodBase[k] = v;
+  }
+  const methodAdvisor = (METHOD_GOALS as readonly string[]).includes(params.mGoal ?? '') && (SESSION_MINUTES as readonly number[]).includes(Number(params.mMin))
+    ? { goal: params.mGoal as MethodGoal, minutes: Number(params.mMin) }
+    : undefined;
+
   const form = (
     <>
+      {methodCard ? <MethodHandoffCard handoff={methodCard} accent={ACCENT} base={methodBase} advisor={methodAdvisor} tool="activity" /> : null}
       <LessonCard
         gradeLabel={gradeNames[gradeIdx]!}
         subjectLabel={subjectNames[subjectIdx]!}
@@ -666,6 +687,7 @@ export default function ActivityScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
+          {result.bookVisuals?.map((figure, i) => <DrawnFigure key={i} figure={figure} lang={isRTL ? 'ar' : 'en'} />)}
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}
@@ -830,7 +852,7 @@ function StepCard({ step, colors, isRTL, t }: {
           {isolateForeignRuns(step.title)}
         </Text>
         <Text style={[styles.stepDur, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>
-          {step.durationMin} {t('activityMin')}
+          {step.durationMin ? `${step.durationMin} ${t('activityMin')}` : null}
         </Text>
       </View>
       <Text

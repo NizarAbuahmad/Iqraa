@@ -41,7 +41,7 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'result-topics-family',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['student', 'parent'],
     titleKey: 'whatsNewResultTopicsTitle',
     bodyKey: 'whatsNewResultTopicsBody',
@@ -49,14 +49,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'result-topics-teacher',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['teacher'],
     titleKey: 'whatsNewResultTopicsTeacherTitle',
     bodyKey: 'whatsNewResultTopicsTeacherBody',
   },
   {
     id: 'parent-answer-review',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['parent'],
     titleKey: 'whatsNewParentReviewTitle',
     bodyKey: 'whatsNewParentReviewBody',
@@ -64,7 +64,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'teacher-answers-reach-parents',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['teacher'],
     titleKey: 'whatsNewAnswersParentsTitle',
     bodyKey: 'whatsNewAnswersParentsBody',
@@ -72,7 +72,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'teacher-class-parent-codes',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['teacher'],
     titleKey: 'whatsNewParentCodesTitle',
     bodyKey: 'whatsNewParentCodesBody',
@@ -80,11 +80,136 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'parent-school-first-projects',
-    date: '2026-12-21',
+    date: '2026-12-27',
     roles: ['parent'],
     titleKey: 'whatsNewParentSchoolTitle',
     bodyKey: 'whatsNewParentSchoolBody',
     route: '/school',
+  },
+  {
+    id: 'live-team-answered',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamAnsweredTitle',
+    bodyKey: 'whatsNewLiveTeamAnsweredBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
+    id: 'grade-10-science-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewScienceBookTitle',
+    bodyKey: 'whatsNewScienceBookBody',
+  },
+  {
+    id: 'math-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookMathTitle',
+    bodyKey: 'whatsNewBookMathBody',
+  },
+  {
+    id: 'remedial-plan',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialPlanTitle',
+    bodyKey: 'whatsNewRemedialPlanBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'difficulty-levels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDifficultyTitle',
+    bodyKey: 'whatsNewDifficultyBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'quick-check-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuickCheckTitle',
+    bodyKey: 'whatsNewQuickCheckBody',
+    route: '/ai-tools/classroom/builder?activityType=quick-check',
+    toolId: 'quick-check',
+  },
+  {
+    id: 'grade-10-book-questions',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookQuestionsTitle',
+    bodyKey: 'whatsNewBookQuestionsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'maths-written-as-the-book',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewBookNotationTitle',
+    bodyKey: 'whatsNewBookNotationBody',
+    route: '/curriculum/math',
+  },
+  {
+    id: 'exam-close-collects',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewCloseCollectTitle',
+    bodyKey: 'whatsNewCloseCollectBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'arabic-corner-semester-2',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicSem2Title',
+    bodyKey: 'whatsNewArabicSem2Body',
+    route: '/curriculum/arabic',
+  },
+  {
+    id: 'lab-physics-laws',
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewLabLawsTitle',
+    bodyKey: 'whatsNewLabLawsBody',
+    route: '/curriculum/lab',
+  },
+  {
+    id: 'skills-corner-boards',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsBoardTitle',
+    bodyKey: 'whatsNewSkillsBoardBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'art-room',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtRoomTitle',
+    bodyKey: 'whatsNewArtRoomBody',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'exit-ticket-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-21',
+    roles: ['teacher'],
+    titleKey: 'whatsNewExitTicketTitle',
+    bodyKey: 'whatsNewExitTicketBody',
+    route: '/ai-tools/classroom/builder?activityType=exit-ticket',
+    toolId: 'exit-ticket',
   },
   {
     id: 'question-figures-charts-classes',
@@ -129,7 +254,6 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewSayItBackTitle',
     bodyKey: 'whatsNewSayItBackBody',
     route: '/ai-tools/activity',
-
   },
   {
     id: 'solution-chain-activity',
@@ -926,11 +1050,19 @@ export function newToolIds(opts: {
  * The tools a pathname belongs to — a tool's screen or anything under it
  * (`/ai-tools/classroom/builder` is the classroom). Opening it by any way in (its
  * card, a link from Today, a deep link) clears its «جديد». Two catalog entries can
- * share a screen, so this returns every match.
+ * share a screen, so this returns every match — but a tool that opens its screen
+ * with `routeParams` is only that screen with those params: «غلق الدرس» is the
+ * classroom builder with `activityType=exit-ticket`, and opening the builder on
+ * bingo must not clear its badge.
  */
-export function toolIdsForPath(pathname: string, tools: readonly { id: string; route?: string }[]): string[] {
+export function toolIdsForPath(
+  pathname: string,
+  tools: readonly { id: string; route?: string; routeParams?: Record<string, string> }[],
+  search: Readonly<Record<string, string | string[] | undefined>> = {},
+): string[] {
   return tools
     .filter(t => t.route && (pathname === t.route || pathname.startsWith(`${t.route}/`)))
+    .filter(t => Object.entries(t.routeParams ?? {}).every(([k, v]) => search[k] === v))
     .map(t => t.id);
 }
 

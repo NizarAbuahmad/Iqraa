@@ -25,6 +25,7 @@
  */
 import {
   getLessonById,
+  getObjectivesForLesson,
   itemsForUnit,
   usePolicy,
   type BankUsePolicy,
@@ -43,12 +44,20 @@ import {
 import type { Difficulty, QuestionType } from "@workspace/db";
 import {
   allocateQuestions,
+  bookItemSlot,
   COMPETENCY_KEYS,
   MARKS_BY_COMPETENCY,
   type CompetencyKey,
 } from "./competency.ts";
 import type { AnswerKeyCheck } from "@workspace/math-verify";
-import { takeConcreteChem, takeConcreteMath, takeElementaryMath, takeG10LessonMath, type DiffTier } from "@workspace/math-practice";
+import {
+  takeConcreteChem,
+  takeConcreteMath,
+  takeElementaryMath,
+  takeG10LessonMath,
+  type DiffTier,
+  type PracticeLesson,
+} from "@workspace/math-practice";
 import { mockableTypes, QUESTION_TYPES } from "./questionTypes.ts";
 import { shuffleChoices } from "./choiceOrder.ts";
 import { arDigits } from "./arabicNotes.ts";
@@ -410,6 +419,48 @@ function keyConceptsFor(objective: CurriculumObjective): string[] {
   return [...new Set([...vocabulary.slice(0, 6), ...fromObjective])].slice(0, 8);
 }
 
+/**
+ * The chemistry bank's view of an objective's lesson: its title, key words and
+ * every objective's wording, so the bank picks its topic family from the lesson
+ * as a whole. Picked from one objective's wording, 24 of the 77 chemistry
+ * objectives named no family and fell to the catch-all (mixtures, density,
+ * states of matter), and a paper on Bohr's model got 9 of 14 questions from it;
+ * over the whole lesson none does (measured 2026-12-18). The draw also passes
+ * `allowRepeat: false`, so a spent family hands the slot back to the templates
+ * rather than to the catch-all or to any unused item in the bank.
+ */
+function chemLessonOf(objective: CurriculumObjective): PracticeLesson {
+  const lesson = getLessonById(objective.lessonId);
+  const siblings = getObjectivesForLesson(objective.lessonId);
+  return {
+    id: objective.lessonId,
+    titleAr: lesson?.titleAr ?? objective.lessonTitleAr ?? "",
+    titleEn: "",
+    objectives: (siblings.length ? siblings : [objective]).map(o => o.descriptionAr || o.description),
+    keyConceptsAr: lesson?.keywordsAr ?? [],
+    keyConceptsEn: [],
+  };
+}
+
+/** What a bank item asks: one step with one right option. */
+type BankDemand = "knowledge" | "application";
+const BANK_DEMANDS: ReadonlySet<CompetencyKey> = new Set<CompetencyKey>(["knowledge", "application"]);
+type BankMcq = { body: Record<string, unknown>; expectedAnswer: Record<string, unknown>; objectiveId: string };
+
+/**
+ * The competency a bank item demands, read from the item itself rather than the
+ * slot it fills: a calculation (a digit in the stem or an option) is
+ * application, anything else is recall, knowledge. Coarse on purpose — a bank
+ * item has one right option and is never analysis — but it is the item's own,
+ * where the slot's label put «ما حالات المادة الثلاث؟» at critical thinking
+ * for 4 marks and a law-of-sines calculation at knowledge for 1.
+ */
+export function bankDemand(mcq: { body: Record<string, unknown> }): BankDemand {
+  const options = Array.isArray(mcq.body["options"]) ? (mcq.body["options"] as Array<{ text?: unknown }>) : [];
+  const text = [String(mcq.body["stem"] ?? ""), ...options.map(o => String(o?.text ?? ""))].join(" ");
+  return /[0-9\u0660-\u0669]/.test(text) ? "application" : "knowledge";
+}
+
 /** Difficulty as the practice bank tiers it. */
 const BANK_TIER: Record<Difficulty, DiffTier> = {
   basic: "easy",
@@ -456,15 +507,9 @@ function bankMultipleChoice(
     : null;
   const banked = own ?? (subjectId !== "chemistry" && primary >= 1 && primary <= 9
     ? takeElementaryMath("multiple_choice", topic, null, primary, BANK_TIER[difficulty], "ar", marks, session)
-    : (subjectId === "chemistry" ? takeConcreteChem : takeConcreteMath)(
-      "multiple_choice",
-      topic,
-      null,
-      BANK_TIER[difficulty],
-      "ar",
-      marks,
-      session,
-    ));
+    : subjectId === "chemistry"
+      ? takeConcreteChem("multiple_choice", "", chemLessonOf(objective), BANK_TIER[difficulty], "ar", marks, session, false)
+      : takeConcreteMath("multiple_choice", topic, null, BANK_TIER[difficulty], "ar", marks, session));
   // Grade 10: a lesson none of the banked families is about may still have a generator
   const item = banked ?? (subjectId !== "chemistry" && primary === 10
     ? takeElementaryMath("multiple_choice", topic, null, 10, BANK_TIER[difficulty], "ar", marks, session)
@@ -760,6 +805,54 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
   // generated bank's own session set spends bank ids, not these.
   const bookQuota = req.subjectId === "mathematics" ? Math.floor(req.count / 2) : 0;
   const bookSession = new Set<string>();
+
+  /** A drawn bank item as a question, labelled for what it asks (`bankDemand`). */
+  const bankQuestion = (mcq: BankMcq): GeneratedQuestion => {
+    const demand = bankDemand(mcq);
+    const source = objectives.find(o => o.id === mcq.objectiveId);
+    return {
+      type: "multiple_choice",
+      body: mcq.body,
+      expectedAnswer: mcq.expectedAnswer,
+      rubric: null,
+      objectiveId: mcq.objectiveId,
+      competencyKey: demand,
+      difficulty: req.difficulty,
+      marks: MARKS_BY_COMPETENCY[demand],
+      skill: source?.skills?.[0] ?? null,
+      gradingMode: QUESTION_TYPES["multiple_choice"].defaultGradingMode,
+      aiMetadata: {
+        generator: "mock",
+        // Deliberately different wording from the template note below:
+        // this one is a real item with a known answer, not a restated
+        // objective, and a teacher reviewing the paper should be able to
+        // tell those apart.
+        note: "drawn from the curated concrete maths bank; not model-authored",
+        objectiveBloomsSource: source?.bloomsSource,
+      },
+    };
+  };
+
+  // Bank items drawn for a slot of the other demand wait here for a slot of
+  // their own, so a draw is not wasted and no item is labelled for its slot.
+  const spareBank: Record<BankDemand, BankMcq[]> = { knowledge: [], application: [] };
+  /** `slot` null: no slot of its own (the top-up below), so any demand will do. */
+  const takeBankFor = (slot: CompetencyKey | null, anyDemand: boolean, draw: () => BankMcq | null): BankMcq | null => {
+    const own = slot && BANK_DEMANDS.has(slot) ? (slot as BankDemand) : null;
+    if (own && spareBank[own].length > 0) return spareBank[own].shift()!;
+    if (anyDemand && !own) {
+      const spare = spareBank.knowledge.shift() ?? spareBank.application.shift();
+      if (spare) return spare;
+    }
+    for (let tries = 0; tries < 3; tries += 1) {
+      const mcq = draw();
+      if (!mcq) break;
+      const demand = bankDemand(mcq);
+      if (anyDemand || demand === own) return mcq;
+      spareBank[demand].push(mcq);
+    }
+    return anyDemand ? (spareBank.knowledge.shift() ?? spareBank.application.shift() ?? null) : null;
+  };
   let bookUsed = 0;
 
   for (const competency of COMPETENCY_KEYS) {
@@ -787,13 +880,19 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
       const variant = variants[(variantOffset + i) % variants.length]!;
       const marks = MARKS_BY_COMPETENCY[competency];
 
-      if (bookUsed < bookQuota) {
+      // A book item carries its kind's competency, as on the live path
+      // (`bookItemSlot`): its multiple choice is understanding and its exercises
+      // application. So it is drawn only into a slot of that competency, and
+      // the label is the item's, never the slot's.
+      const bookChoice = mcqAvailable && bookItemSlot("unit-test-mcq").competency === competency;
+      const bookShort = available.includes("short_answer") && bookItemSlot("exercise").competency === competency;
+      if (bookUsed < bookQuota && (bookChoice || bookShort)) {
         const book = bookQuestion({
           objective,
           difficulty: req.difficulty,
-          slot: () => ({ competency, marks }),
-          wantChoice: mcqAvailable,
-          wantShort: available.includes("short_answer"),
+          slot: bookItemSlot,
+          wantChoice: bookChoice,
+          wantShort: bookShort,
           session: bookSession,
           rng,
           accepted: questions,
@@ -809,37 +908,22 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
       // is worth more to a teacher than a prose prompt they mark by hand, so
       // this only falls through to the templates when the bank has nothing
       // left for the objective.
-      if (mcqAvailable) {
-        const mcq = bankMultipleChoice(
-          objective,
-          req.difficulty,
-          marks,
-          bankSession,
-          req.subjectId,
-          req.gradeId,
-        );
+      //
+      // A bank item is one step with one right option: a calculation
+      // (application) or a recall (knowledge), as `bankDemand` reads it, and it
+      // is labelled so. It fills a knowledge or application slot of its own
+      // demand; one drawn for the other is kept for a later slot of its kind.
+      // Understanding and critical thinking go to the templates, unless the
+      // paper has no open type to write them in — then an item still fills the
+      // slot, labelled for what it asks.
+      const bankHere = mcqAvailable && (BANK_DEMANDS.has(competency) || !type);
+      if (bankHere) {
+        const mcq = takeBankFor(competency, !type, () => {
+          const drawn = bankMultipleChoice(objective, req.difficulty, marks, bankSession, req.subjectId, req.gradeId);
+          return drawn && { ...drawn, objectiveId: objective.id };
+        });
         if (mcq) {
-          questions.push({
-            type: "multiple_choice",
-            body: mcq.body,
-            expectedAnswer: mcq.expectedAnswer,
-            rubric: null,
-            objectiveId: objective.id,
-            competencyKey: competency,
-            difficulty: req.difficulty,
-            marks,
-            skill: objective.skills?.[0] ?? null,
-            gradingMode: QUESTION_TYPES["multiple_choice"].defaultGradingMode,
-            aiMetadata: {
-              generator: "mock",
-              // Deliberately different wording from the template note below:
-              // this one is a real item with a known answer, not a restated
-              // objective, and a teacher reviewing the paper should be able to
-              // tell those apart.
-              note: "drawn from the curated concrete maths bank; not model-authored",
-              objectiveBloomsSource: objective.bloomsSource,
-            },
-          });
+          questions.push(bankQuestion(mcq));
           continue;
         }
       }
@@ -898,6 +982,36 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
           generatedAt: new Date().toISOString(),
         },
       });
+    }
+  }
+
+  // A paper still short once every slot has had its turn is topped up from the
+  // bank: first the items set aside for a slot of the other demand, then fresh
+  // draws, each labelled for what it asks. The slots' mix is a target the
+  // bank's own items cannot always meet; a paper that is honest about its mix
+  // and full beats one that is either short or mislabelled.
+  if (mcqAvailable) {
+    let misses = 0;
+    while (questions.length < req.count && misses < objectives.length) {
+      const objective = objectives[objectiveCursor % objectives.length]!;
+      objectiveCursor += 1;
+      const mcq = takeBankFor(null, true, () => {
+        const drawn = bankMultipleChoice(
+          objective,
+          req.difficulty,
+          MARKS_BY_COMPETENCY.application,
+          bankSession,
+          req.subjectId,
+          req.gradeId,
+        );
+        return drawn && { ...drawn, objectiveId: objective.id };
+      });
+      if (!mcq) {
+        misses += 1;
+        continue;
+      }
+      misses = 0;
+      questions.push(bankQuestion(mcq));
     }
   }
 

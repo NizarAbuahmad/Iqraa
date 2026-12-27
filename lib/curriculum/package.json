@@ -17,6 +17,7 @@
     "./skills": "./src/skills.ts",
     "./arabic": "./src/arabic/index.ts",
     "./music": "./src/music/index.ts",
+    "./art": "./src/art/index.ts",
     "./math-formulas": "./src/mathFormulas.ts",
     "./quran-titles": "./src/quranTitles.ts",
     "./quran-memorize": "./src/quranMemorize.ts",
@@ -35,6 +36,7 @@
     "./englishLinks": "./src/englishLinks.ts",
     "./passages": "./src/passages.ts",
     "./bookItems": "./src/bookItems.ts",
+    "./book-lessons": "./src/bookLessons.ts",
     "./glossary": "./src/glossary.ts",
     "./catalogs/*": "./src/catalogs/*.ts",
     "./validateCurriculum": "./src/validateCurriculum.ts"

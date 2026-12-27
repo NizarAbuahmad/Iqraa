@@ -66,9 +66,9 @@ describe('ogive: layout', () => {
       }
     }
   });
-  it('Arabic digits in Arabic, Latin digits in English, and the svg is left to right at its root', () => {
+  it('digits 0-9 in Arabic too, and the svg is left to right at its root', () => {
     const ar = layoutChart(resolveChart(OGIVE_MARKS)!, { w: 300, h: 240 }, 'ar');
-    for (const t of texts(ar.prims)) assert.ok(!/[0-9]/.test(t.s), t.s);
+    for (const t of texts(ar.prims)) assert.ok(!/[٠-٩]/.test(t.s), t.s);
     const en = layoutChart(resolveChart(OGIVE_MARKS)!, { w: 300, h: 240 }, 'en');
     for (const t of texts(en.prims)) assert.ok(!/[٠-٩]/.test(t.s), t.s);
     assert.match(figureSvg(resolveChart(OGIVE_MARKS)!, { lang: 'ar', width: 300, height: 240 }), /^<svg [^>]*direction="ltr"/);

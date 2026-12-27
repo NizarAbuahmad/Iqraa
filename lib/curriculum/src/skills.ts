@@ -24,6 +24,16 @@ export type GroupMode = (typeof GROUP_MODES)[number];
 /** The subjects v1 covers. Every routine has at least one example in each. */
 export const SKILLS_SUBJECT_IDS = ['mathematics', 'chemistry'] as const;
 
+/**
+ * The shelf's two headings: the skills that are about working with AI, and the
+ * human ones it does not replace. Every skill is in exactly one (skills.test.ts).
+ */
+export const SKILL_FAMILIES = [
+  { id: 'with-ai', skills: ['check-ai', 'ask-well', 'honest-ai'] },
+  { id: 'human', skills: ['critical', 'creative', 'communicate'] },
+] as const satisfies ReadonlyArray<{ id: string; skills: readonly SkillId[] }>;
+export type SkillFamilyId = (typeof SKILL_FAMILIES)[number]['id'];
+
 /** The lead routine; the only one whose examples carry `aiSolution`. */
 export const FIND_AI_MISTAKE_ID = 'find-ai-mistake';
 
@@ -38,6 +48,29 @@ export interface AiSolution {
   fixEn: string;
 }
 
+export interface BoardText { ar: string; en: string }
+
+/** Show of hands: the teacher taps in the count for each option, then reveals. */
+export interface VoteBoard { kind: 'vote'; options: BoardText[]; answer: number }
+
+/** Put each item in one of the boxes; the reveal says where it belongs and why. */
+export interface SortBoard {
+  kind: 'sort';
+  bins: BoardText[];
+  items: Array<BoardText & { bin: number; whyAr: string; whyEn: string }>;
+}
+
+/** Pick one and defend it. `why` is a criterion that singles the option out; most have one, some do not. */
+export interface PickBoard {
+  kind: 'pick';
+  options: Array<BoardText & { whyAr?: string; whyEn?: string }>;
+}
+
+/** Open work: a model answer shown a part at a time, and a tally of the class's ideas where they are counted. */
+export interface IdeasBoard { kind: 'ideas'; parts: BoardText[]; counter?: boolean }
+
+export type ExampleBoard = VoteBoard | SortBoard | PickBoard | IdeasBoard;
+
 export interface SkillExample {
   /** `kbl-*` lesson id — never a title. */
   lessonId: string;
@@ -46,10 +79,19 @@ export interface SkillExample {
   /** What the board shows. Lines split on \n. */
   promptAr: string;
   promptEn: string;
-  /** Hidden until «أظهر الإجابة». */
+  /** Hidden until «أظهر الإجابة». On an ideas board, the line that introduces the parts. */
   answerAr: string;
   answerEn: string;
   aiSolution?: AiSolution;
+  /** What the class does on the board. Every example has this or `aiSolution`, never both. */
+  board?: ExampleBoard;
+}
+
+/** What the class does on this routine's board: `find` (tap the wrong step) or its boards' kind. */
+export type RoutineAction = 'find' | ExampleBoard['kind'];
+
+export function routineAction(r: SkillRoutine): RoutineAction {
+  return r.examples[0]?.board?.kind ?? 'find';
 }
 
 export interface SkillRoutine {
@@ -57,6 +99,8 @@ export interface SkillRoutine {
   id: string;
   skill: SkillId;
   minutes: number;
+  /** The board's countdown for the students' part. */
+  timerSeconds: number;
   group: GroupMode;
   titleAr: string;
   titleEn: string;
@@ -84,16 +128,15 @@ export function getSkillRoutine(id: string): SkillRoutine | undefined {
   return SKILL_ROUTINES.find(r => r.id === id);
 }
 
-export interface SkillFilter {
-  skill?: SkillId;
-  /** Keeps a routine with at least one example in this subject. */
-  subjectId?: string;
+/** A family's routines in shelf order. */
+export function familyRoutines(id: SkillFamilyId, routines: readonly SkillRoutine[] = SKILL_ROUTINES): SkillRoutine[] {
+  const skills: readonly SkillId[] = SKILL_FAMILIES.find(f => f.id === id)?.skills ?? [];
+  return routines.filter(r => skills.includes(r.skill));
 }
 
-export function filterSkillRoutines(f: SkillFilter = {}, routines: readonly SkillRoutine[] = SKILL_ROUTINES): SkillRoutine[] {
-  return routines.filter(
-    r => (!f.skill || r.skill === f.skill) && (!f.subjectId || r.examples.some(e => e.subjectId === f.subjectId)),
-  );
+/** The examples of one subject, or all of them for null. A chemistry teacher can skip the maths ones. */
+export function examplesFor(r: SkillRoutine, subjectId: string | null): SkillExample[] {
+  return subjectId === null ? r.examples : r.examples.filter(e => e.subjectId === subjectId);
 }
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -118,6 +161,34 @@ function allKeys(v: unknown, out: string[] = []): string[] {
   return out;
 }
 
+const inRange = (n: number, length: number) => Number.isInteger(n) && n >= 0 && n < length;
+
+function boardErrors(b: ExampleBoard): string[] {
+  switch (b.kind) {
+    case 'vote':
+      return [
+        ...(b.options.length < 2 ? ['vote needs at least two options'] : []),
+        ...(inRange(b.answer, b.options.length) ? [] : [`vote answer ${b.answer} is out of range`]),
+      ];
+    case 'sort':
+      return [
+        ...(b.bins.length < 2 ? ['sort needs at least two bins'] : []),
+        ...(b.items.some(i => !inRange(i.bin, b.bins.length)) ? ['sort item in a bin that does not exist'] : []),
+        ...(b.bins.some((_, k) => !b.items.some(i => i.bin === k)) ? ['sort leaves a bin empty'] : []),
+      ];
+    case 'pick':
+      return [
+        ...(b.options.length < 3 ? ['pick needs at least three options'] : []),
+        ...(b.options.filter(o => o.whyAr && o.whyEn).length < 2 ? ['pick needs two options that can be defended'] : []),
+        ...(b.options.some(o => !o.whyAr !== !o.whyEn) ? ['pick reason in one language only'] : []),
+      ];
+    case 'ideas':
+      return b.parts.length < 2 ? ['ideas needs at least two parts'] : [];
+    default:
+      return [`unknown board "${(b as { kind: string }).kind}"`];
+  }
+}
+
 /**
  * Structural problems, as messages prefixed with the routine id. Same posture as
  * `validateLabItems`: this reports, the test decides. Whether a lesson exists in
@@ -134,6 +205,9 @@ export function validateSkillRoutines(routines: readonly SkillRoutine[] = SKILL_
     if (!(SKILL_IDS as readonly string[]).includes(r.skill)) err(`unknown skill "${r.skill}"`);
     if (!(GROUP_MODES as readonly string[]).includes(r.group)) err(`unknown group "${r.group}"`);
     if (!Number.isInteger(r.minutes) || r.minutes < 3 || r.minutes > 20) err(`minutes ${r.minutes} is not 3–20`);
+    if (!Number.isInteger(r.timerSeconds) || r.timerSeconds < 30 || r.timerSeconds > r.minutes * 60) {
+      err(`timerSeconds ${r.timerSeconds} is not between 30 and the routine's own length`);
+    }
 
     for (const s of allStrings(r)) {
       if (!s.trim()) { err('blank text field'); break; }
@@ -156,6 +230,11 @@ export function validateSkillRoutines(routines: readonly SkillRoutine[] = SKILL_
       const sol = e.aiSolution;
       if (r.id === FIND_AI_MISTAKE_ID && !sol) err(`example ${i}: no aiSolution`);
       if (r.id !== FIND_AI_MISTAKE_ID && sol) err(`example ${i}: aiSolution is for only ${FIND_AI_MISTAKE_ID}`);
+      if (!sol === !e.board) err(`example ${i}: needs exactly one of board and aiSolution`);
+      if (e.board) {
+        for (const m of boardErrors(e.board)) err(`example ${i}: ${m}`);
+        if (e.board.kind !== r.examples[0]!.board?.kind) err(`example ${i}: a routine keeps one kind of board`);
+      }
       if (sol) {
         if (sol.stepsAr.length < 3 || sol.stepsAr.length > 6) err(`example ${i}: solution has ${sol.stepsAr.length} steps, need 3–6`);
         if (sol.stepsAr.length !== sol.stepsEn.length) err(`example ${i}: solution steps differ in length between languages`);

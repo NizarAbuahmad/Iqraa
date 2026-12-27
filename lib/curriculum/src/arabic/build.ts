@@ -1,6 +1,6 @@
 import {
-  FATHA, DAMMA, KASRA, TANWEEN_DAMMA, TANWEEN_FATHA, TANWEEN_KASRA,
-  type ArabicActivity, type LetterRow, type Pos, type Row, type TanweenRow,
+  FATHA, DAMMA, KASRA, SHADDA, TANWEEN_DAMMA, TANWEEN_FATHA, TANWEEN_KASRA,
+  type ArabicActivity, type LetterRow, type Pos, type Row, type ShaddaRow, type TanweenRow,
 } from './types.ts';
 
 const POSITIONS: Pos[] = ['initial', 'medial', 'final'];
@@ -58,6 +58,9 @@ function pickDistractors(id: string, cands: Cand[], keyDots: number, need: numbe
   return out;
 }
 
+/** Units 1-5 are semester 1, unit 6 onward semester 2 (a row key is `u<unit>_l<lesson>`). */
+const semesterOf = (key: string): 1 | 2 => (Number(/^u(\d+)_/.exec(key)?.[1] ?? 0) >= 6 ? 2 : 1);
+
 const contextual = (r: LetterRow): string => r.forms.initial ?? r.forms.final;
 
 function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[] {
@@ -96,8 +99,11 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
 
   const letters = [row.glyph, ...(row.alts ?? [])].map(bare);
   const lacksLetter = (w: string): boolean => !letters.some(l => bare(w).includes(l));
+  // Only words of this semester or an earlier one: semester 1 lessons were reviewed and voiced before
+  // semester 2 existed, and must never show a word of a lesson the child has not met.
+  const sem = semesterOf(row.key);
   const pool = Array.from(new Set(
-    rows.filter((r): r is LetterRow => r.kind === 'letter').flatMap(r => r.words.map(w => w.text)),
+    rows.filter((r): r is LetterRow => r.kind === 'letter' && semesterOf(r.key) <= sem).flatMap(r => r.words.map(w => w.text)),
   )).filter(lacksLetter);
 
   let wordsUsed = 0;
@@ -170,7 +176,22 @@ function tanweenActivities(row: TanweenRow): ArabicActivity[] {
   });
 }
 
+function shaddaActivities(row: ShaddaRow, rows: readonly Row[]): ArabicActivity[] {
+  const at = rows.findIndex(r => r.key === row.key);
+  const taught = at < 0 ? rows : rows.slice(0, at);
+  const pool = Array.from(new Set(
+    taught.flatMap(r => (r.kind === 'letter' ? r.words.map(w => w.text) : [])),
+  )).filter(w => !w.includes(SHADDA));
+  return row.words.slice(0, 6).map((word, k) => {
+    const id = `g1-${row.key}-shadda-pick-${k + 1}`;
+    const picks = orderFor(id, pool.length).slice(0, 2).map(i => pool[i]!);
+    const s = shuffled(id, [word, ...picks], 0);
+    return { id, lessonId: row.lessonId, kind: 'shadda-pick' as const, choices: s.choices, answer: s.answer };
+  });
+}
+
 /** Exactly six activities for a row; `rows` is the whole table in teaching order. */
 export function buildActivities(row: Row, rows: readonly Row[]): ArabicActivity[] {
+  if (row.kind === 'shadda') return shaddaActivities(row, rows);
   return row.kind === 'tanween' ? tanweenActivities(row) : letterActivities(row, rows);
 }
