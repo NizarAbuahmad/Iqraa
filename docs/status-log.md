@@ -16,6 +16,30 @@ A live hard quiz asked for 20 marks came back with questions adding up to 22. Th
 
 **Not done:** worksheets and homework print no chosen total and are untouched. No «ما الجديد» entry: a fix, not a feature.
 
+## Maths builds from the book first: the foundation for the per-grade work — 2026-12-26
+
+**What was wrong.** For grades 1–9 the generators saw only a lesson's title, objectives and vocabulary, so questions
+came from a code-written bank; Grade 10's extracted book items fed none of the five tools; several drawing types a
+maths lesson needs did not exist, and some surfaces dropped the ones that did.
+
+**What changed.** A lesson's *book pack* (`lib/curriculum/src/data/book-lessons/`, lazy-loaded) goes first into the
+lesson plan, worksheet and homework, quiz, slides and activity, live and offline, through one composer
+(`services/ai/bookFirst.ts`), with page numbers. Everything else in maths output is labelled «مصدر خارجي — ليس من
+الكتاب». New drawing kinds: fraction, clock, money, flat shapes, solids, nets, Venn, table, coordinate plane, hundreds
+and paired counters. One lesson is transcribed as proof (Grade 1 even and odd). How to add a grade:
+[`adding-a-math-grade.md`](./adding-a-math-grade.md).
+
+**Verified.** Unit tests for the gate, the composer and the pack, and an end-to-end test of the five offline tools on
+that lesson.
+
+**Not checked / limits.** No screen was looked at in a browser or on a device, and no live model was called. PPTX
+drawings are embedded as SVG and were not opened in PowerPoint. Word export prints a drawing's description only.
+Wide-scope papers get labels but no book questions. The server's exam generator does not read packs. The picked
+difficulty does not apply to book questions, the model is still called when a pack fills the whole paper, and the
+lesson flow's exit ticket can repeat a worksheet question. Grade 10's server-side book questions (#1775) are
+recognised by their stem, so they are not repeated or labelled. The drawings are redrawn from the book's page, not the
+book's own pictures.
+
 ## Quiz, worksheet and homework difficulty levels (2026-12-26)
 
 Audit of the offline generators: every maths and chemistry lesson, quiz and worksheet, at easy, medium and hard.

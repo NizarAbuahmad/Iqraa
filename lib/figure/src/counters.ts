@@ -14,9 +14,9 @@ import { isNum, isRec, type Rec } from './labels.ts';
 import { numberIn } from './numberIn.ts';
 import type { CountersFigure } from './types.ts';
 
-const BASE_TEN_KEYS = new Set(['kind', 'mode', 'tens', 'ones']);
+const BASE_TEN_KEYS = new Set(['kind', 'mode', 'tens', 'ones', 'hundreds']);
 const FRAME_KEYS = new Set(['kind', 'mode', 'filled', 'frames']);
-const GROUPS_KEYS = new Set(['kind', 'mode', 'shape', 'groups']);
+const GROUPS_KEYS = new Set(['kind', 'mode', 'shape', 'groups', 'paired']);
 const GROUP_KEYS = new Set(['n', 'crossed']);
 
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -28,9 +28,10 @@ export function resolveCounters(raw: Rec): CountersFigure | null {
 
   if (mode === 'base-ten') {
     if (!onlyKeys(raw, BASE_TEN_KEYS)) return null;
-    const { tens, ones } = raw;
-    if (!isDigit(tens) || !isDigit(ones) || tens + ones < 1) return null;
-    return { kind: 'counters', mode, tens, ones };
+    const { tens, ones, hundreds } = raw;
+    if (!isDigit(tens) || !isDigit(ones) || (hundreds !== undefined && !isDigit(hundreds))) return null;
+    if (tens + ones + (hundreds ?? 0) < 1) return null;
+    return { kind: 'counters', mode, tens, ones, ...(hundreds !== undefined ? { hundreds } : {}) };
   }
 
   if (mode === 'ten-frame') {
@@ -46,6 +47,8 @@ export function resolveCounters(raw: Rec): CountersFigure | null {
     const shape = raw['shape'];
     if (shape !== 'circle' && shape !== 'square' && shape !== 'star') return null;
     const list = raw['groups'];
+    const paired = raw['paired'];
+    if (paired !== undefined && paired !== true) return null;
     // An empty list is a figure that draws nothing: refused, not quietly dropped.
     if (!Array.isArray(list) || list.length < 1 || list.length > L.maxGroups) return null;
     const groups: { n: number; crossed?: number }[] = [];
@@ -60,7 +63,7 @@ export function resolveCounters(raw: Rec): CountersFigure | null {
       groups.push(crossed === undefined ? { n } : { n, crossed });
     }
     if (total > L.maxGroupTotal) return null;
-    return { kind: 'counters', mode, shape, groups };
+    return { kind: 'counters', mode, shape, groups, ...(paired ? { paired: true as const } : {}) };
   }
 
   return null;
@@ -76,7 +79,9 @@ const rhs = (a: string): string => {
 function determined(f: CountersFigure): Set<number> {
   const ok = new Set<number>();
   if (f.mode === 'base-ten') {
-    ok.add(10 * f.tens + f.ones).add(f.tens).add(f.ones);
+    const h = f.hundreds ?? 0;
+    ok.add(100 * h + 10 * f.tens + f.ones).add(f.tens).add(f.ones);
+    if (h) ok.add(h);
   } else if (f.mode === 'ten-frame') {
     const cap = L.frameCells * (f.frames ?? 1);
     ok.add(f.filled).add(cap - f.filled);

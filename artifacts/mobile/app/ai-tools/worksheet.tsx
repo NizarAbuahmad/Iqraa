@@ -1232,6 +1232,7 @@ export default function WorksheetScreen() {
                 containerStyle={{ marginBottom: 8 }}
                 style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 24, textAlign: outRTL ? 'right' : 'left' }}
               />
+              {result.workedExample.visual ? <DrawnFigure figure={result.workedExample.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
               {result.workedExample.steps.map((step, i) => (
                 <View key={i} style={[styles.optionRow, { flexDirection: outRTL ? 'row-reverse' : 'row', alignItems: 'flex-start' }]}>
                   <Text style={[styles.optLabel, { color: accentInk, fontFamily: 'ReadexPro_600SemiBold' }]}>{i + 1}.</Text>

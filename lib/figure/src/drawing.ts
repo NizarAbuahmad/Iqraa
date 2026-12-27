@@ -11,7 +11,7 @@ import type { AngleArc, AnglesFigure } from './types.ts';
 export type Tone = 'ink' | 'accent' | 'muted' | 'mark';
 export type Prim =
   | { t: 'line'; a: Pt; b: Pt; tone: Tone; dash?: boolean }
-  | { t: 'path'; d: string; tone: Tone }
+  | { t: 'path'; d: string; tone: Tone; fill?: Tone }
   | { t: 'text'; at: Pt; s: string; tone: Tone; anchor?: 'start' | 'middle' | 'end'; size?: number; bold?: boolean }
   | { t: 'dot'; at: Pt; r: number; tone: Tone };
 export type Drawing = { w: number; h: number; prims: Prim[] };
@@ -177,7 +177,7 @@ export function drawingSvg(d: Drawing, alt: string, ltr = false): string {
     if (p.t === 'line') {
       out.push(`<line x1="${f1(p.a.x)}" y1="${f1(p.a.y)}" x2="${f1(p.b.x)}" y2="${f1(p.b.y)}" stroke="${TONE[p.tone]}" stroke-width="2"${p.dash ? ' stroke-dasharray="4 3"' : ''}/>`);
     } else if (p.t === 'path') {
-      out.push(`<path d="${esc(p.d)}" fill="none" stroke="${TONE[p.tone]}" stroke-width="1.8"/>`);
+      out.push(`<path d="${esc(p.d)}" fill="${p.fill ? TONE[p.fill] : 'none'}"${p.fill ? ' fill-opacity="0.3"' : ''} stroke="${TONE[p.tone]}" stroke-width="1.8"/>`);
     } else if (p.t === 'dot') {
       out.push(`<circle cx="${f1(p.at.x)}" cy="${f1(p.at.y)}" r="${p.r}" fill="${TONE[p.tone]}"/>`);
     } else {
