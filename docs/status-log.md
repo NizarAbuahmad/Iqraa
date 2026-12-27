@@ -27,6 +27,12 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## A live quiz's marks add up to the total picked (2026-12-27)
+
+A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
+
+**Not done:** worksheets and homework print no chosen total and are untouched. No «ما الجديد» entry: a fix, not a feature.
+
 ## Grade 10 science builds from the book first, and every subject labels what is not the book's — 2026-12-27
 
 **What changed.** Book packs for Grade 10 biology, chemistry, physics and earth science (both semesters; written by
