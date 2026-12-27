@@ -95,8 +95,8 @@ Pure core `modules/assessment/remedialPlan.ts` (rows in, plan out; the route onl
 - Output: `{ evaluationId, paperCount, objectives: [{ objectiveId, titleAr, title, lessonId, lessonTitleAr, classPercent,
   studentsBelowGap, studentCount, students: [{ studentId, displayName, percent }] }] }`, weakest first, capped at 4.
 - Zero marked papers → `objectives: []`.
-- Student names are returned only to the exam's teacher. Only students on the exam's roster/class appear; an archived or
-  removed roster member is excluded as everywhere else.
+- Student names are returned only to the exam's teacher. Only students on the exam's roster/class appear; an archived roster
+  member is counted but never named (see amendment 6).
 
 The reteach text is **not** returned by this endpoint: the app already holds the recommendations and the tally, so the
 assembler joins them client-side (no duplicated rule logic on the server).
