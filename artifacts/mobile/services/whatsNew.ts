@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'islamic-corner-grade-1',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewIslamicTitle',
+    bodyKey: 'whatsNewIslamicBody',
+    route: '/curriculum/islamic',
+  },
+  {
     id: 'grade-10-science-book-first',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-27',

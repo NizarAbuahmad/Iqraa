@@ -10,6 +10,33 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The Islamic education corner, slice 1: Grade 1 book sentences — 2026-12-27
+
+**What was built.** A new corner, «التربية الإسلامية» (`/curriculum/islamic`, olive hue), for the Grade 1 Islamic
+education book: 19 lessons (10 in semester 1, 9 in semester 2) and 114 activities, six per lesson. The words are the
+book's own main-idea sentence, cut by hand into clauses (`lib/curriculum/src/islamic/rows.ts`); nothing is written by
+a model. Per lesson: pick the lesson of a sentence ×2, pick a lesson's sentence ×2, fill in a word ×1, and a sixth that
+is either put-the-steps-in-order (only the table-manners lesson, `s1:u3_l3`) or a third pick-the-sentence. Wrong
+choices are always true text from other lessons, with `CONFLICTS` pairs keeping overlapping lessons apart; choice order
+is a pure function of the activity id. The corner reuses the shared audio toolchain: the audio scripts take
+`--corner arabic|islamic`. 84 sound clips are planned. «ما الجديد» entry `islamic-corner-grade-1` (teacher, student),
+which says nothing about sound. The design spec was corrected to match the rows (`steps` / `generic`, not `ordered`).
+
+**The corner ships silent.** No clip has been voiced or reviewed: `ISLAMIC_AUDIO_REVIEWED` is empty and
+`ISLAMIC_AUDIO_BASE_URL` is `''`, so no play button is offered.
+
+**Verified.** Curriculum suite: 1155 pass. Mobile suite: 11362 pass, 0 failed, 10 skipped. Root typecheck clean.
+`whatsNew` and `i18n*` tests green. A Playwright check of the hub and lesson `s1:u3_l3` (all six activities) at phone
+390 and desktop 1280, light and dark, Arabic RTL.
+
+**Not verified.** A real phone. The other 18 lessons in a browser. The English UI. The clause cuts and the fill-in
+choices against the printed book (a teacher's job: the sentences are the book's own main ideas, cut by hand). Audio
+(none exists yet). The «ما الجديد» dialog on a real home screen.
+
+**Known limits.** No pictures. No hadith, dua or verse wording. Lessons with one or two plain sentences repeat a
+sentence across question kinds, so a child may see the same sentence twice in six. The fill-in's wrong words are
+hand-judged as clearly wrong in the blank. Every Islamic clip will show the "long" flag on the review page.
+
 ## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
 
 **What was wrong.** The known limit of the team-mode entry. `POST /live-host/games/:id/kick` only set `kicked_at`. In a

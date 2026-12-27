@@ -26,13 +26,15 @@ pictures. Lesson ids come from `g1IslamicSem{1,2}LessonKbId(key)`, never from a 
 
 ## Data
 
-`lib/curriculum/src/islamic/rows.ts`: one row per lesson: `{ key, semester, clauses[], ordered? , cloze[] }`.
+`lib/curriculum/src/islamic/rows.ts`: one row per lesson: `{ key, semester, clauses[], steps?, generic?, cloze[] }`.
 
 - `clauses`: the main idea cut at the book's own commas and conjunctions into 2–5 pieces, each an exact
   substring of `main_idea_ar` (a test checks it, and that the pieces in order, joined, give back the whole
   sentence apart from the cut points). Verbatim, vowelled, no edits.
-- `ordered`: true only where the book states a sequence (the five pillars, the table manners). Used by the
-  order activity.
+- `steps`: present only on the table-manners lesson (`s1:u3_l3`) in this slice; it names the clauses that are
+  steps of a sequence, used by the order activity. The five pillars are left unordered because their words are
+  single words, not sentence-like clauses. `generic`: indices of clauses too plain to tell lessons apart; they
+  are skipped as lesson-title cues.
 - `cloze`: one entry `{ clause, word, wrong[2] }`. `word` is one word of the clause; `wrong` are two
   words hand-picked from other lessons' clauses that cannot also complete the clause. A test checks `word`
   occurs in the clause, `wrong` do not occur in it, and each wrong word occurs in another lesson.
@@ -48,8 +50,8 @@ The 19 rows are written once, by hand, and the owner or a teacher can check them
    other lessons.
 3. `cloze` (×1): the clause with one word blanked, pick the word; the full clause is shown and spoken after a
    correct answer.
-4. `order` (×1, ordered rows only): put the clauses of the sentence in the book's order.
-   Rows without a sequence take a third `lesson-clause` instead, so every lesson has exactly six. A row with fewer than three clauses repeats none: its activities use each clause at most once per kind, and the row must have at least two clauses (a test).
+4. `order` (×1, rows with `steps` only: `s1:u3_l3`): put the clauses of the sentence in the book's order.
+   Rows without a sequence take a third `lesson-clause` instead, so every lesson has exactly six. A row with fewer than three clauses repeats none: its activities use each clause at most once per kind, and the row must have at least two clauses (a test). A row cycles up to three clauses per kind, so a two-clause lesson repeats a clause across kinds (not within a kind, unless the lesson has fewer plain clauses than asks).
 
 Choice order is a pure function of the activity id (reload-stable). No activity needs a picture. Answers are
 all derived from the rows, not written separately.
