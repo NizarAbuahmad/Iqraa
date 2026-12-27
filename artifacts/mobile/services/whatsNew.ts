@@ -40,6 +40,53 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'result-topics-family',
+    date: '2026-12-27',
+    roles: ['student', 'parent'],
+    titleKey: 'whatsNewResultTopicsTitle',
+    bodyKey: 'whatsNewResultTopicsBody',
+    route: '/my-exams',
+  },
+  {
+    id: 'result-topics-teacher',
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewResultTopicsTeacherTitle',
+    bodyKey: 'whatsNewResultTopicsTeacherBody',
+  },
+  {
+    id: 'parent-answer-review',
+    date: '2026-12-27',
+    roles: ['parent'],
+    titleKey: 'whatsNewParentReviewTitle',
+    bodyKey: 'whatsNewParentReviewBody',
+    route: '/my-exams',
+  },
+  {
+    id: 'teacher-answers-reach-parents',
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewAnswersParentsTitle',
+    bodyKey: 'whatsNewAnswersParentsBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'teacher-class-parent-codes',
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewParentCodesTitle',
+    bodyKey: 'whatsNewParentCodesBody',
+    route: '/classes',
+  },
+  {
+    id: 'parent-school-first-projects',
+    date: '2026-12-27',
+    roles: ['parent'],
+    titleKey: 'whatsNewParentSchoolTitle',
+    bodyKey: 'whatsNewParentSchoolBody',
+    route: '/school',
+  },
+  {
     id: 'live-team-answered',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-27',
