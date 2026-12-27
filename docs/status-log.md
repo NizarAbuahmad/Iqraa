@@ -10,6 +10,221 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A live quiz's marks add up to the total picked (2026-12-27)
+
+A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
+
+**Not done:** worksheets and homework print no chosen total and are untouched. No «ما الجديد» entry: a fix, not a feature.
+
+## Grade 10 science builds from the book first, and every subject labels what is not the book's — 2026-12-27
+
+**What changed.** Book packs for Grade 10 biology, chemistry, physics and earth science (both semesters; written by
+`lib/curriculum/scripts/build-science-book-packs.ts` from transcriptions kept outside the repo). The five tools put
+a lesson's printed questions first, with their page, live and offline, as maths already did. Offline, where no
+question bank exists for a lesson, the quiz, worksheet and homework are the book's questions alone instead of an
+error. For **every** subject, what the app or a model wrote now carries «مصدر خارجي — ليس من الكتاب»: questions,
+worksheet sections, plan and activity prose, slide titles, goals that are not the catalog's, and Unsplash credits.
+A plan section quotes at most eight book questions.
+
+**Counts shipped (dropped: no answer / doubtful key / other; left in the sources: need a picture, unanswered).**
+
+| Subject | Shipped | No answer | Doubtful key | Other | Need a picture | Unanswered |
+| --- | --- | --- | --- | --- | --- | --- |
+| Biology | 345 | 8 | 9 | 1 repeated | 91 | 11 |
+| Chemistry | 364 | 16 | 20 | 0 | 73 | 20 |
+| Earth science | 338 | 1 | 14 | 0 | 75 | 4 |
+| Physics | 523 | 18 | 3 | 0 | 118 | 27 |
+
+**Limits.** The questions were transcribed from page images by AI with one proofreading pass; **no teacher has
+reviewed them**, and the keys are the teacher guides' as transcribed. Earth science semester 1 pages come from the
+teacher guide's reproduction of the student book. Questions that need a picture are left out, so some lesson goals
+have no book question; a few shipped stems still mention a figure or adjacent text they were judged to stand without.
+Coverage is what was transcribed: no definitions, examples or activities, and no physics unit 3. Catalog vocabulary
+and summary slides are copied from the books but are still titled external. Activity and lesson materials lists,
+worksheet instructions and deck teacher notes are not labelled. The Start Class deck and the offline
+`classroom` games are not among the five tools and are unchanged.
+
+**Not checked.** No screen in a browser or on a device, no Word/PDF export opened, no live model call.
+
+## Maths builds from the book first: the foundation for the per-grade work — 2026-12-26
+
+**What was wrong.** For grades 1–9 the generators saw only a lesson's title, objectives and vocabulary, so questions
+came from a code-written bank; Grade 10's extracted book items fed none of the five tools; several drawing types a
+maths lesson needs did not exist, and some surfaces dropped the ones that did.
+
+**What changed.** A lesson's *book pack* (`lib/curriculum/src/data/book-lessons/`, lazy-loaded) goes first into the
+lesson plan, worksheet and homework, quiz, slides and activity, live and offline, through one composer
+(`services/ai/bookFirst.ts`), with page numbers. Everything else in maths output is labelled «مصدر خارجي — ليس من
+الكتاب». New drawing kinds: fraction, clock, money, flat shapes, solids, nets, Venn, table, coordinate plane, hundreds
+and paired counters. One lesson is transcribed as proof (Grade 1 even and odd). How to add a grade:
+[`adding-a-math-grade.md`](./adding-a-math-grade.md).
+
+**Verified.** Unit tests for the gate, the composer and the pack, and an end-to-end test of the five offline tools on
+that lesson.
+
+**Not checked / limits.** No screen was looked at in a browser or on a device, and no live model was called. PPTX
+drawings are embedded as SVG and were not opened in PowerPoint. Word export prints a drawing's description only.
+Wide-scope papers get labels but no book questions. The server's exam generator does not read packs. The picked
+difficulty does not apply to book questions, the model is still called when a pack fills the whole paper, and the
+lesson flow's exit ticket can repeat a worksheet question. Grade 10's server-side book questions (#1775) are
+recognised by their stem, so they are not repeated or labelled. The drawings are redrawn from the book's page, not the
+book's own pictures.
+
+## Quiz, worksheet and homework difficulty levels (2026-12-26)
+
+Audit of the offline generators: every maths and chemistry lesson, quiz and worksheet, at easy, medium and hard.
+
+- 44 maths generators ignored `diff`, so easy and hard were the same paper; each level now asks its own kinds (`levelsDiffer.test.ts`). The Grade 5 and 6 fraction and decimal drills differ too.
+- Offline homework ignored the picker; the worksheet word problem was always medium. Both follow the level now.
+- Chemistry: 13 recall items relabelled from hard, 12 new hard items, three flawed options or stems fixed.
+- Maths bank: options where only the right answer carried a label, and six difficulty labels.
+- Live quiz prompt: easy and hard no longer get the rule asking for a spread of cognitive demand. Only easy and hard quiz pool keys move (`QUIZ_LEVEL_CLAUSE_VERSION`).
+- Offline peer teaching draws eight items and pairs same-kind ones: with one kind set per level, a draw of four often left the teacher with no check keys.
+
+**Not done / not verified:** live model output was not generated or read; new questions were not compared with the book pages; 68 Grade 10 bank items still show Arabic options on English papers; the Grade 10 GeoGebra systems lab has only 8 bank items, so it stays short and the same at every level.
+
+## CI's required job had outgrown its 20-minute limit — 2026-12-26
+
+`typecheck + tests` (the check `main` requires) ran 17–20 minutes on 2026-12-26, and
+PR #1776's run passed every step at 19:59 and was then cancelled at the limit, which stalled
+auto-merge until a re-run. The mobile suite was 12 min 36 s of it.
+
+Most of that was sleep. `MockAIService` waits 1–2 s before each offline generation so loading
+states look real, and the suite makes hundreds of them: run alone at four files at a time,
+`activityBlueprints.test.ts` took 505 s and burned ~2 s of CPU. The whole suite used 1.4 of
+4 cores. 22 files already stubbed `delay` by hand; now a test preload turns the latency off
+for every file (`services/ai/mockLatency.ts`, a leaf module, and
+`scripts/preloadNoMockLatency.mjs`, added to `pnpm test`). The app still waits.
+
+The second-longest file, `materialLessonId.test.ts` (280 s), was real work: its `describe` body
+grounds all 3,381 picker lessons by title across the whole KB, ~100 ms a search, because
+`scoreFieldRaw` lowercased and tokenised the same static field and the same query again for
+every one of ~30 fields of every lesson. `preparedText` in `knowledgeBase.ts` now remembers
+that (capped at 60,000 strings, cleared past it like `coverageTokenCache`). Under Node a search
+across all grades went from 76 to 32 ms and a grade-scoped one from 116 to 47 ms, for ~8 MB of
+heap and the same results on the 300 titles compared. The test grounds each of the 2,792
+distinct titles once instead of once per lesson. The app's generator screens and chat
+grounding get the same speed-up (the API does not use this file).
+
+The job's `timeout-minutes` goes from 20 to 30 as well, for headroom. Its name is unchanged.
+
+| Mobile suite, 4-core container | Before | After |
+| --- | --- | --- |
+| Wall time | 11 min 12 s | 4 min 0 s |
+| CPU (user) | 16 min 10 s | 12 min 39 s |
+| `activityBlueprints.test.ts` (4 files at once) | 505 s | 4 s |
+| `materialLessonId.test.ts` | 280 s | 157 s |
+| `questionDifficulty.test.ts` | 116 s | 2 s |
+
+**Verified:** the full mobile suite before and after: 11,317 tests, 11,307 pass, 10 skipped,
+0 fail, both times; each of the 600 files also passes run on its own; `pnpm run typecheck`.
+A fourth test worker (`--test-concurrency=4`) saved 8 s, so concurrency stays at Node's default.
+On CI (this PR's first run) the mobile step took 4 min 51 s instead of 12 min 36 s and the
+whole job 10 min 51 s. **Not done:** no test is
+skipped and the glob is unchanged; the job is not split, so branch protection needs no edit.
+`mathLessonKinds.test.ts` (~87 s, not search-bound) is now the longest file after
+`materialLessonId`.
+
+## «تحقق سريع» is a card in Create → Tools — 2026-12-26
+
+The quick check has always been one of the classroom builder's activities, reachable only
+from inside «الحصة التفاعلية». It now has its own card in «أثناء الحصة», just before
+«غلق الدرس», opening `/ai-tools/classroom/builder` with `activityType=quick-check` — the same
+pattern as the exit ticket (2026-12-21), asked for as "the next new tool". No new generator,
+prompt or screen: the offline quick check (`generators.ts`, four multiple-choice questions
+from the concrete bank, misconception distractors) and the live one (`classroomPrompts.ts`)
+are unchanged. Since the builder change of the same day the card opens on today's lesson.
+
+- Concept `quick-check` (`hand-left-outline`, dark umber `#4A281C`, hue 16°, outside the
+  amber band), picked by searching the colour space against the icon test's own checks:
+  ΔE2000 at least 14.3 from every Tools-tab concept on the light and the dark card, 18.5 from
+  every concept, 17.4 from every shelf, lesson-flow and saved-material colour; white on it 13:1.
+- «ما الجديد» entry `quick-check-in-tools` (teachers, `toolId: 'quick-check'`), so the card
+  wears «جديد» until opened. Opening the builder on the quick check does not clear the exit
+  ticket's badge, or the reverse (`toolIdsForPath` matches `routeParams`).
+- `toolCatalog.test.ts`: `ALLOWED_PRESETS` moves to the file's top and gains `quick-check`, with
+  its reason; the shared-screen rule now lets the allowed presets share the builder, keyed by
+  route and `activityType`, so a third card on the builder without an entry there still fails.
+
+**Verified:** the catalog, «ما الجديد», icon, classroom-routing, generator-screen, glyph and
+tour suites (247 pass, 0 fail); the full mobile suite (11,315 tests: 11,305 pass, 0 fail, 10
+skipped) and the typecheck. In Chromium against a demo web build (fake teacher, stubbed API),
+phone and desktop, light and dark: the card sits before «غلق الدرس» wearing «جديد»; tapping it
+opens the builder with `activityType=quick-check` on today's lesson («الفصل الثاني ·
+الاقترانات» → «تركيب الاقترانات», no «اختر الوحدة»); «جهّز النشاط» made «تحقق سريع – تركيب
+الاقترانات»; no page errors. With the tour's device switch cleared (the demo seed sets it, and
+the dialog honours it) the «ما الجديد» dialog opens with this entry first, and Profile →
+«ما الجديد» lists it first.
+
+**Not verified:** on a phone; a live generation of the quick check from the card.
+
+## The classroom builder opens on today's lesson — 2026-12-26
+
+«غلق الدرس» on Create's tools grid sends today's lesson with it (`topic`, `gradeIdx`,
+`subjectIdx`, `lessonId`, as every tool card does), but `app/ai-tools/classroom/builder.tsx`
+read only `activityType`: the teacher landed on «اختر الوحدة» and had to pick the lesson
+they had just been looking at. The builder now reads those four the way `activity.tsx`
+does: `scopeFromParams` for the grade and subject, the carried lesson's own title for the
+topic (`carriedLessonTopic`, else `topicForScope` / `topicInLang`), and
+`usePickedLesson(params.lessonId, …)`, so the lesson is held by id and never re-derived from
+its title. With no lesson in the route (the classroom hub's cards) nothing changes: the
+teacher's default scope and an empty topic, as before.
+
+Holding the topic was not enough to be seen: `TopicSelector` showed «اختر الوحدة» over any
+topic it had not picked itself (the old «ponytail» note in it). It now takes an optional
+`initialLessonId` and, on mount and only while a topic arrived with it, opens its unit and
+lesson pickers on that lesson (`initialTopicSelection` in `services/pickedLesson.ts`: the
+lesson's own unit, only if this grade and subject's pickers list it). The builder passes it;
+the five ported generator screens hide the pickers inside a closed `LessonCard` and do not.
+A bare title still opens the pickers empty, since a by-title lookup is what drifts.
+
+**Verified:** six tests in `classroomRouting.test.ts` (the card's launch params carry the
+lesson; those params resolve to Grade 10 maths and «تركيب الاقترانات»; the builder's source
+seeds its pickers, topic and lesson id from the route, and fails on the old builder;
+`initialTopicSelection` returns the lesson's unit, and null for another subject or grade, no
+id or an unknown id; `TopicSelector` seeds from it only with a topic); the full mobile suite;
+`pnpm run typecheck`; a demo-mode web build driven in Chromium with a fake teacher and
+stubbed API: the card opens the builder on «الفصل الثاني · الاقترانات» → «تركيب الاقترانات»,
+«جهّز النشاط» makes «غلق الدرس – تركيب الاقترانات» with no page errors, and the bare
+`?activityType=exit-ticket` route still opens on «اختر الوحدة».
+**Not verified:** on a phone; a live generation from the prefilled lesson.
+**No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
+says to open the tool and pick the lesson; the lesson is now picked for the teacher.
+
+## Book questions switched on in production — 2026-12-26
+
+`deploy.yml` now sets `BOOK_ITEMS_LIVE=true` on iqraa-api, at the owner's request: live maths exams, worksheets,
+homework and quizzes for the 15 Grade 10 lessons with items take book questions first. **Not verified:** the
+`computed` items (143 of 263) have not been compared with the printed books, and no paper has been generated with
+the flag on. Switch off by setting it to `false` in the same line.
+
+## Book questions first on worksheets, homework and quizzes (Grade 10 maths) — 2026-12-26
+
+For a lesson with book items, `/generate/worksheet|homework|quiz` now replaces the model's short-answer and
+multiple-choice questions with the book's, keeping each slot's marks; the source goes in the teacher's key. It is
+**off** unless `BOOK_ITEMS_LIVE=true`, which also turns on book items in exams. Printed quizzes keep line breaks.
+15 of the 37 Grade 10 lessons have items; the other 22, lesson plans, slides, activities and the offline generators
+are unchanged. **Not verified:** not run against a live model or in a browser; the items marked `computed` have not
+been compared with the printed books. No «ما الجديد» entry: nothing changes for users while the flag is off.
+
+## Figure labels use 0-9 in Arabic too — 2026-12-26
+
+Every label, scale and alt text `lib/figure` draws now prints digits 0-9 in Arabic, variable or not («8 سم»). Arabic runs
+keep their bidi isolate; class ranges use the same isolate instead of a left-to-right override. «؟» and «٪» are unchanged.
+Not checked in a browser or on a device.
+
+## Maths notation follows the book — 2026-12-26
+
+The NCCD maths books print x, y, sin/cos/tan and digits 0-9. Generated papers already asked for that, but the maths
+corner (calculator, grapher, sketchpad, unit converter, graph grid), figure labels, printed graph grids, the built-in
+«find the mistake» and equation decks, the derivative item display, whiteboard hints and one activity line still wrote
+«س», «ص», «جا» and Arabic-Indic digits. They now write what the book writes. The chat and style prompts say the same,
+and two examples in the exam prompt changed (exam-gen-10 / 11). Input still accepts «ق(س)».
+
+**Not changed:** counts, scores, page numbers and practice-sheet tallies keep Arabic-Indic digits (figure labels
+changed afterwards, see the entry above). The private teacher worksheets in the curriculum data write
+س and ص and are left as they are. **Not verified:** not driven in a browser or on a device.
+
 ## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
 
 **What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on

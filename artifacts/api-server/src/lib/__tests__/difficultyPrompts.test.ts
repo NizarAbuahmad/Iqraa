@@ -123,3 +123,19 @@ describe("quiz duration reaches the prompt", () => {
     });
   }
 });
+
+describe("the quiz variety rule does not contradict the level", () => {
+  const body = { subject: "Mathematics", grade: "Grade 10", topic: "Exponential equations", numQuestions: 10 };
+  it("an easy quiz is not told to include an analysis question, nor a hard one recall", () => {
+    assert.doesNotMatch(quizPromptEn({ ...body, difficulty: "easy" }), /requires analysis/);
+    assert.doesNotMatch(quizPromptEn({ ...body, difficulty: "hard" }), /recall, comprehension/);
+    assert.doesNotMatch(quizPromptAr({ ...body, difficulty: "easy" }), /يتطلب تحليلًا/);
+    assert.doesNotMatch(quizPromptAr({ ...body, difficulty: "hard" }), /استرجاع، فهم/);
+  });
+  it("medium and mixed quizzes still spread the cognitive demand", () => {
+    for (const difficulty of ["medium", "mixed", undefined]) {
+      assert.match(quizPromptEn({ ...body, difficulty }), /requires analysis/);
+      assert.match(quizPromptAr({ ...body, difficulty }), /يتطلب تحليلًا/);
+    }
+  });
+});

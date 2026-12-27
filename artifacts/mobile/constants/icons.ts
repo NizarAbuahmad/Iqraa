@@ -61,6 +61,13 @@ export const CONCEPTS = {
    * and lesson-flow colour of its own, outside the amber hues.
    */
   'exit-ticket': { icon: 'ticket-outline', color: '#405040' },
+  /**
+   * «تحقق سريع»: the classroom builder opened on its quick-check activity, the class raising hands to answer.
+   * Dark umber, hue 16° (outside the amber band): the colour furthest from everything already drawn, ΔE2000 at
+   * least 14.3 from every Tools-tab concept on both cards, 18.5 from every concept and 17.4 from every shelf,
+   * lesson-flow and saved-material colour. White on it is 13:1.
+   */
+  'quick-check': { icon: 'hand-left-outline', color: '#4A281C' },
   /** The board tool and a saved board (`MATERIAL_CONCEPT.board`): slate, the neutral. */
   whiteboard: { icon: 'easel-outline', color: '#475569' },
   'parent-msg': { icon: 'mail-outline', color: '#A21CAF' },

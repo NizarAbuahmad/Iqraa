@@ -67,7 +67,7 @@ export const ANSWER_READABLE_FROM_DRAWING_TOPICS: ReadonlySet<string> = new Set(
 ]);
 
 /** Bumped when the prompt changes shape, so usage rows stay comparable. */
-export const GENERATION_PROMPT_VERSION = "exam-gen-8";
+export const GENERATION_PROMPT_VERSION = "exam-gen-10";
 
 /**
  * What the model is told the official textbook already supplies for this paper
@@ -95,9 +95,9 @@ const hasSupplied = (req: LlmGenerationRequest): req is LlmGenerationRequest & {
 /**
  * The version of a prompt that states the competency mix and fixes the marks
  * (`quota` on the request). Kept apart from `GENERATION_PROMPT_VERSION` because a
- * request without a quota is still exactly the exam-gen-8 prompt.
+ * request without a quota is still exactly the exam-gen-10 prompt.
  */
-export const QUOTA_PROMPT_VERSION = "exam-gen-9";
+export const QUOTA_PROMPT_VERSION = "exam-gen-11";
 
 /** The prompt version to record for a paper made from `req`: each block changes the text, so it changes the version. */
 export function generationPromptVersion(req: Pick<LlmGenerationRequest, "supplied" | "quota">): string {
@@ -149,7 +149,7 @@ export interface LlmGenerationRequest {
    * and the parser gives every question its competency's marks. When `supplied`
    * is set its own `newByCompetency` is the mix, so only the marks line is added.
    *
-   * Absent, the prompt and parsing are exactly exam-gen-8's.
+   * Absent, the prompt and parsing are exactly exam-gen-10's.
    */
   quota?: Record<CompetencyKey, number>;
 }
@@ -473,12 +473,12 @@ export function buildGenerationPrompt(req: LlmGenerationRequest): {
     '    The check answer must be THE SAME answer as the key you give the class — the correct option, the',
     '      accepted blank, or the model answer — written in Latin. It is compared with that key; a check that',
     '      disagrees with it is discarded as unlinked, however correct the maths. State the final answer in',
-    '      the model answer itself (for example "المشتقة هي ٣س² − ٤" for the check answer "3x^2 - 4").',
+    '      the model answer itself (for example "المشتقة هي 3x^2 - 4" for the check answer "3x^2 - 4").',
     '      Per type — multiple choice: the check answer is what the correct option states, as a bare value (the',
     '      option «٧» is "7"), and every option is written in that same form so only one of them matches.',
     '      Fill in the blank: only when ONE blank holds the checked answer by itself; a question with several',
     '      blanks has no single check, so leave it out. Short answer: the model answer states the final answer',
-    '      as its own expression ("س = ٢ أو س = ٣"), with any unit after it.',
+    '      as its own expression ("x = 2 أو x = 3"), with any unit after it.',
     // The permission to omit is deliberate, and now covers a topic that does not
     // fit as well as an answer that is prose: a model badgered into inventing a
     // check for the wrong question produces a key the verifier then judges, which

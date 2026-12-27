@@ -156,6 +156,8 @@ describe('geometry generators: answers recomputed from the stem', () => {
     for (const item of draws('sector_fraction')) {
       const [v, w] = nums(item.promptAr!);
       const p = item.promptAr!;
+      if (has(p, 'ما عدد المشاركين')) { sectorKinds.add('total'); assert.equal((Number(item.answer) * v!) / 360, w!, p); continue; }
+      if (has(p, 'بكم يزيد')) { const [N, x, y] = nums(p); sectorKinds.add('more'); assert.equal(Number(item.answer), (N! * (x! - y!)) / 360, p); continue; }
       if (has(p, 'كم طالبًا')) { sectorKinds.add('count'); assert.equal(Number(item.answer), (v! * w!) / 360, p); continue; }
       if (has(p, 'القطاع الثالث')) { sectorKinds.add('third'); assert.equal(dg(item.answer), 360 - v! - w!, p); continue; }
       if (has(p, 'زاوية قطاع القراءة')) { sectorKinds.add('angle from count'); assert.equal(dg(item.answer), (360 * w!) / v!, p); continue; }
@@ -170,7 +172,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       }
       void w;
     }
-    assert.equal(sectorKinds.size, 5, `sector kinds drawn: ${[...sectorKinds]}`);
+    assert.equal(sectorKinds.size, 7, `sector kinds drawn: ${[...sectorKinds]}`);
     for (const item of draws('circle_circumference')) {
       const p = item.promptAr!, [v, w] = nums(p);
       if (has(p, 'عجلة')) {
@@ -252,6 +254,28 @@ describe('geometry generators: answers recomputed from the stem', () => {
     const ADJ: Record<number, string> = { 3: 'ثلاثي', 4: 'رباعي', 5: 'خماسي', 6: 'سداسي' };
     for (const item of draws('prism_pyramid_parts')) {
       const p = item.promptAr!;
+      const BASE_N: Record<string, number> = { 'مثلث': 3, 'مربع': 4, 'خماسي': 5, 'سداسي': 6, 'مثلثية': 3, 'رباعية': 4, 'خماسية': 5, 'سداسية': 6 };
+      if (has(p, 'مجسم له')) {
+        partKinds.add('name from faces');
+        const n = BASE_N[p.match(/(مثلث|مربع|خماسي|سداسي)(?= |،)/)![1]!]!;
+        assert.equal(item.answer, `${has(p, 'مستطيلات') ? 'منشور' : 'هرم'} ${ADJ[n]}`, p);
+        continue;
+      }
+      if (has(p, 'ما مجموع عدد')) {
+        partKinds.add('faces plus vertices');
+        const n = BASE_N[p.match(/(مثلثية|رباعية|خماسية|سداسية)/)![1]!]!;
+        assert.equal(Number(item.answer), has(p, 'منشور') ? n + 2 + 2 * n : n + 1 + n + 1, p);
+        continue;
+      }
+      if (has(p, '. كم عدد ')) {
+        partKinds.add('count from a count');
+        const prism = p.startsWith('منشور'), [c] = nums(p);
+        const of = (w: string, b: number) => (w === 'أوجهه' ? b + (prism ? 2 : 1) : w === 'أحرفه' ? (prism ? 3 : 2) * b : prism ? 2 * b : b + 1);
+        const [, given, want] = p.match(/عدد (\S+) \d+\. كم عدد (\S+?)؟/)!;
+        const b = [3, 4, 5, 6, 7, 8].find(n => of(given!, n) === c)!;
+        assert.equal(Number(item.answer), of(want!, b), p);
+        continue;
+      }
       if (has(p, 'شبكة')) {
         // two congruent bases and a rectangle per base side fold into a prism; one base and a triangle per side into a pyramid
         partKinds.add('net');
@@ -278,7 +302,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       assert.equal(f - e + v, 2, 'Euler');
       assert.equal(Number(item.answer), has(p, 'أوجه') ? f : has(p, 'أحرف') ? e : v, p);
     }
-    assert.equal(partKinds.size, 3, `prism_pyramid_parts kinds drawn: ${[...partKinds]}`);
+    assert.equal(partKinds.size, 6,`prism_pyramid_parts kinds drawn: ${[...partKinds]}`);
   });
 
   it('angles', () => {
@@ -298,7 +322,9 @@ describe('geometry generators: answers recomputed from the stem', () => {
       const p = item.promptAr!, n = nums(p);
       const total = has(p, 'نقطة') ? 360 : 180;
       let want: number;
-      if (has(p, 'متساوية في القياس')) { saw('angles_line_point', 'equal angles'); want = total / n[0]!; }
+      if (has(p, 'أمثال') || has(p, 'مثلَي')) { saw('angles_line_point', 'times'); want = total / ((has(p, 'مثلَي') ? 2 : n[0]!) + 1); }
+      else if (has(p, 'حول نقطة، قياس إحداهما')) { saw('angles_line_point', 'other round a point'); want = 360 - n[0]!; }
+      else if (has(p, 'متساوية في القياس')) { saw('angles_line_point', 'equal angles'); want = total / n[0]!; }
       else if (has(p, 'متساويتان')) { saw('angles_line_point', 'two equal'); want = (total - n[0]!) / 2; }
       else if (has(p, 'ثلاث زوايا')) { saw('angles_line_point', 'third of three'); want = total - n[0]! - n[1]!; }
       else { saw('angles_line_point', 'other of two'); want = 180 - n[0]!; }
@@ -317,6 +343,13 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     for (const item of draws('triangle_angles')) {
       const p = item.promptAr!, n = nums(p);
+      if (has(p, 'الفرق بين قياسَي')) { saw('triangle_angles', 'from difference'); assert.equal(dg(item.answer), has(p, 'الكبرى') ? (90 + n[0]!) / 2 : (90 - n[0]!) / 2, p); continue; }
+      if (has(p, 'متساويتان في القياس')) {
+        saw('triangle_angles', 'two equal');
+        const other = (180 - n[0]!) / 2;
+        assert.equal(item.answer, n[0] === 90 || other === 90 ? 'قائم الزاوية' : n[0]! > 90 || other > 90 ? 'منفرج الزاوية' : 'حاد الزوايا', p);
+        continue;
+      }
       if (has(p, 'الحادة الأخرى')) { saw('triangle_angles', 'right'); assert.equal(dg(item.answer), 90 - n[0]!, p); continue; }
       if (has(p, 'ما قياس الزاوية C')) { saw('triangle_angles', 'obtuse'); assert.ok(n[0]! > 90, p); assert.equal(dg(item.answer), 180 - n[0]! - n[1]!, p); continue; }
       const two = has(p, 'قياسا زاويتين');
@@ -413,7 +446,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       else if (has(item.promptAr!, 'كل زاوية داخلية')) assert.equal(dg(item.answer), ((n! - 2) * 180) / n!);
       else assert.equal(dg(item.answer), (n! - 2) * 180);
     }
-    const want = { angle_kind: 4, triangle_sides: 4, triangle_angles: 4, angles_line_point: 4, angle_relations: 4, parallel_transversal: 4 };
+    const want = { angle_kind: 4, triangle_sides: 4, triangle_angles: 6, angles_line_point: 6, angle_relations: 4, parallel_transversal: 4 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
   });
 
@@ -435,6 +468,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       const p = item.promptAr!, n = nums(p);
       if (!item.answer.endsWith('°')) { kinds.add('name'); continue; }
       const a = dg(item.answer);
+      if (has(p, 'مثلَي قياس الزاوية الرابعة')) { kinds.add('twice'); assert.equal(n[0]! + n[1]! + 3 * a, 360, p); continue; }
       if (has(p, 'مجموع قياسات')) { kinds.add('sum'); assert.equal(a, 360, p); continue; }
       if (has(p, 'متوازي الأضلاع')) { kinds.add('parallelogram'); assert.equal(a + n[0]!, 180, p); continue; }
       if (has(p, 'متساوية')) { kinds.add('equal'); assert.equal(3 * a + n[0]!, 360, p); continue; }
@@ -443,7 +477,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       assert.equal(a + n[0]! + n[1]! + n[2]!, 360, p);
       assert.ok(a > 0 && a < 180, p);
     }
-    assert.equal(kinds.size, 5, [...kinds].join(', '));
+    assert.equal(kinds.size, 6, [...kinds].join(', '));
   });
 
   it('Grade 5 «تصنيف الأشكال الرباعية» classifies by sides and angles, not only names (2026-11-14)', () => {
@@ -459,13 +493,15 @@ describe('geometry generators: answers recomputed from the stem', () => {
         assert.ok(item.wrongs.every(w => TRUE.has(w) !== wantTrue), p);
         continue;
       }
+      if (has(p, 'ما طول ضلعه')) { kinds.add('side'); assert.equal(4 * Number(item.answer), nums(p)[0], p); continue; }
+      if (has(p, 'الضلع المجاور له')) { kinds.add('side'); const [P, a] = nums(p); assert.equal(2 * (a! + Number(item.answer)), P, p); continue; }
       if (has(p, 'كم زوجًا')) { kinds.add('pairs'); assert.equal(Number(item.answer), has(p, 'شبه المنحرف') ? 1 : 2, p); continue; }
       kinds.add('classify');
       const [a, b, , , angle] = nums(p);
       const want = a === b ? (angle === 90 ? 'مربع' : 'معين') : (angle === 90 ? 'مستطيل' : 'متوازي أضلاع');
       assert.equal(item.answer, want, p);
     }
-    assert.deepEqual([...kinds].sort(), ['classify', 'false', 'name', 'pairs', 'true']);
+    assert.deepEqual([...kinds].sort(), ['classify', 'false', 'name', 'pairs', 'side', 'true']);
   });
 
   it('quadrilaterals, parallel lines, isosceles, congruence, similarity', () => {
@@ -534,6 +570,21 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     for (const item of draws('parallel_proof')) {
       const s = item.promptAr!, x = Number(item.answer);
+      if (has(s, 'متوازيان، وقطعهما')) {
+        saw('parallel_proof', has(s, 'المجاورة على مستقيم') ? 'neighbour measure' : 'measure');
+        const m = s.match(/\((\d+)x \+ (\d+)\)° و \((\d*)x \+ (\d+)\)°/)!;
+        const [p, c1, q, c2] = [Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : 1, Number(m[4])];
+        const v = has(s, 'متحالفتين') ? (180 - c1 - c2) / (p + q) : (c2 - c1) / (p - q);
+        assert.ok(Number.isInteger(v) && v > 0, s);
+        assert.equal(dg(item.answer), has(s, 'المجاورة على مستقيم') ? 180 - (p * v + c1) : p * v + c1, s);
+        continue;
+      }
+      if (has(s, '(x + ') && has(s, 'التي تجعل l ∥ m')) {
+        saw('parallel_proof', 'one step');
+        const [c, a] = nums(s);
+        assert.equal(x + c!, a, s);
+        continue;
+      }
       if (has(s, 'ليكون l ∥ m')) {
         // the converses: corresponding or alternate angles equal, co-interior angles supplementary
         saw('parallel_proof', 'angle needed');
@@ -640,7 +691,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
       else if (has(p, 'محيط')) { saw('similar_triangles', 'perimeter'); assert.equal(Number(item.answer), n[0]! * n[1]!, p); }
       else { saw('similar_triangles', 'side'); assert.equal(Number(item.answer) / n[2]!, n[1]! / n[0]!, p); }
     }
-    const want = { parallelogram_test: 4, congruence_a: 6, congruence_b: 6, similar_triangles: 5, parallelogram_special: 6, parallel_proof: 6 };
+    const want = { parallelogram_test: 4, congruence_a: 6, congruence_b: 6, similar_triangles: 5, parallelogram_special: 6, parallel_proof: 9 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
     for (const item of draws('pythagoras')) {
       const p = item.promptAr!;
@@ -708,13 +759,38 @@ describe('geometry generators: answers recomputed from the stem', () => {
       const [x, y] = pts(p)[0]!;
       const xAxis = has(p, 'السيني');
       const reflect = (q: number[]) => (xAxis ? [q[0]!, -q[1]!] : [-q[0]!, q[1]!]);
+      const quadrant = ([u, v]: number[]) => ['الربع الأول', 'الربع الثاني', 'الربع الثالث', 'الربع الرابع'][u! > 0 ? (v! > 0 ? 0 : 3) : (v! > 0 ? 1 : 2)];
+      if (has(p, 'في أي ربع')) { saw('reflect_axes', 'image quadrant'); assert.equal(item.answer, quadrant(reflect([x, y])), p); continue; }
+      if (has(p, 'حول أي محور')) {
+        saw('reflect_axes', 'which axis');
+        const [u, v] = pts(p)[1]!;
+        assert.equal(item.answer, u === x && v === -y ? 'المحور السيني (x)' : 'المحور الصادي (y)', p);
+        continue;
+      }
+      if (has(p, 'ثم عُكست الصورة')) { saw('reflect_axes', 'two reflections'); assert.deepEqual(pt(item.answer), [-x, -y], p); continue; }
+      if (has(p, 'مساحة المستطيل')) { saw('reflect_axes', 'rectangle'); assert.equal(Number(item.answer), 2 * Math.abs(x) * 2 * Math.abs(y), p); continue; }
       if (has(p, 'المسافة')) { saw('reflect_axes', 'distance'); assert.equal(Number(item.answer), 2 * Math.abs(xAxis ? y : x), p); }
       else if (has(p, 'ما إحداثيات النقطة A')) { saw('reflect_axes', 'original'); assert.deepEqual(reflect(pt(item.answer)), [x, y], p); }
       else { saw('reflect_axes', 'image'); assert.deepEqual(pt(item.answer), reflect([x, y]), p); }
     }
     for (const item of draws('coord_plane_g6')) {
       const p = item.promptAr!;
-      if (has(p, 'نقطة الأصل')) {
+      if (has(p, 'تحرّكت نقطة')) {
+        saw('coord_plane_g6', 'quadrant after a move');
+        let [x, y] = pts(p)[0]!;
+        const d = has(p, 'وحدة واحدة') ? 1 : has(p, 'وحدتين') ? 2 : nums(p.split('مسافة')[1]!)[0]!;
+        if (has(p, 'الأعلى')) y += d; else if (has(p, 'الأسفل')) y -= d; else if (has(p, 'اليمين')) x += d; else x -= d;
+        assert.ok(x !== 0 && y !== 0, p);
+        assert.equal(item.answer, ['الربع الأول', 'الربع الثاني', 'الربع الثالث', 'الربع الرابع'][x > 0 ? (y > 0 ? 0 : 3) : (y > 0 ? 1 : 2)], p);
+      } else if (has(p, 'ثلاثة رؤوس لمستطيل')) {
+        saw('coord_plane_g6', 'fourth vertex');
+        const P = pts(p), once = (vs: number[]) => vs.find(v => vs.filter(u => u === v).length === 1)!;
+        assert.deepEqual(pt(item.answer), [once(P.map(q => q[0])), once(P.map(q => q[1]))], p);
+      } else if (has(p, 'ما محيطه')) {
+        saw('coord_plane_g6', 'perimeter');
+        const [A, B] = pts(p);
+        assert.equal(Number(item.answer), 2 * (Math.abs(A![0] - B![0]) + Math.abs(A![1] - B![1])), p);
+      } else if (has(p, 'نقطة الأصل')) {
         saw('coord_plane_g6', 'moves');
         const [dx, dy] = nums(p);
         assert.deepEqual(pt(item.answer), [(has(p, 'اليسار') ? -1 : 1) * dx!, (has(p, 'الأسفل') ? -1 : 1) * dy!], p);
@@ -752,6 +828,14 @@ describe('geometry generators: answers recomputed from the stem', () => {
     for (const item of draws('rotate')) {
       const p = item.promptAr!;
       const turn = ([x, y]: number[]) => (has(p, '180') ? [-x!, -y!] : has(p, 'عكس') ? [-y!, x!] : [y!, -x!]);
+      if (has(p, 'كم عدد أضلاعه')) { saw('rotate', 'sides'); assert.equal(Number(item.answer), 360 / nums(p)[0]!, p); continue; }
+      if (has(p, 'ثم دُوِّرت الصورة')) {
+        saw('rotate', 'two turns');
+        const [x, y] = pts(p)[0]!;
+        const [u, v] = has(p, 'عكس') ? [-y, x] : [y, -x];
+        assert.deepEqual(pt(item.answer), [-u, -v], p);
+        continue;
+      }
       if (has(p, 'رتبة تماثله')) { saw('rotate', 'order'); assert.equal(Number(item.answer), nums(p)[0], p); continue; }
       if (has(p, 'أصغر زاوية')) { saw('rotate', 'smallest angle'); assert.equal(dg(item.answer), 360 / nums(p)[0]!, p); continue; }
       if (has(p, 'قبل الدوران')) { saw('rotate', 'original'); assert.deepEqual(turn(pt(item.answer)), pts(p)[0], p); continue; }
@@ -760,7 +844,17 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     for (const id of ['dilate_g7', 'dilate_g8']) for (const item of draws(id)) {
       const p = item.promptAr!, P = pts(p);
-      if (has(p, 'ما معامل')) {
+      if (has(p, 'فأصبح محيطها')) {
+        saw(id, 'factor from perimeter');
+        const [a, b, after] = nums(p);
+        assert.equal(Number(item.answer) * 2 * (a! + b!), after, p);
+      } else if (has(p, 'نفسه')) {
+        saw(id, 'second image');
+        const [A, B, C] = P;
+        const k = A![0] !== 0 ? B![0] / A![0] : B![1] / A![1];
+        assert.deepEqual([A![0] * k, A![1] * k], B, p);
+        assert.deepEqual(pt(item.answer), [C![0] * k, C![1] * k], p);
+      } else if (has(p, 'ما معامل')) {
         saw(id, 'factor');
         const k = val(item.answer);
         assert.deepEqual(P[0], [P[1]![0] * k, P[1]![1] * k], p);
@@ -784,7 +878,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
         assert.deepEqual(pt(item.answer), [x * k, y * k], p);
       }
     }
-    const want = { reflect_line: 5, reflect_axes: 3, coord_plane_g6: 3, dilate_g7: 4, dilate_g8: 5, translate_g5: 3, translate_g6: 3, coord_plane_g5: 4, rotate: 4 };
+    const want = { reflect_line: 5, reflect_axes: 7, coord_plane_g6: 6, dilate_g7: 6, dilate_g8: 7, translate_g5: 3, translate_g6: 3, coord_plane_g5: 4, rotate: 6 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
   });
 
@@ -893,6 +987,19 @@ describe('geometry generators: answers recomputed from the stem', () => {
         assert.equal(dot(H, B!, C!, A!), 0, `BH ⟂ AC: ${p}`);
         continue;
       }
+      if (has(p, 'ما إحداثيات الرأس C')) {
+        saw('medians_centroid', 'third vertex');
+        const [G, A, B] = pts(p), C = pt(item.answer);
+        assert.deepEqual([3 * G![0], 3 * G![1]], [A![0] + B![0] + C[0]!, A![1] + B![1] + C[1]!], p);
+        continue;
+      }
+      if (has(p, 'فما قيمة x')) {
+        saw('medians_centroid', 'x');
+        const m = p.match(/AG = \((\d+)x \+ (\d+)\) سم و GD = \((\d*)x \+ (\d+)\) سم/)!;
+        const x = Number(item.answer);
+        assert.equal(Number(m[1]) * x + Number(m[2]), 2 * ((m[3] ? Number(m[3]) : 1) * x + Number(m[4])), p);
+        continue;
+      }
       if (has(p, 'رؤوسه')) {
         saw('medians_centroid', 'centroid');
         const [A, B, C] = pts(p), G = pt(item.answer);
@@ -939,8 +1046,26 @@ describe('geometry generators: answers recomputed from the stem', () => {
         assert.ok(close(val(item.answer), ratioOf(w, opp, adj, hyp)), `${p} → ${item.answer}`);
         continue;
       }
-      saw('trig_ratios', 'ratio from sides');
+      if (has(p, 'أيّ النسب')) {
+        saw('trig_ratios', 'name');
+        const [, r, at] = p.match(/تساوي (sin|cos|tan) ([AB])/)!;
+        // sides 3, 4, 5: BC = 3 opposite A, AC = 4 opposite B
+        const len: Record<string, number> = { BC: 3, AC: 4, AB: 5 };
+        const read = (s: string) => len[s.split('/')[0]!]! / len[s.split('/')[1]!]!;
+        const want = ratioOf(r!, at === 'A' ? 3 : 4, at === 'A' ? 4 : 3, 5);
+        assert.ok(close(read(item.answer), want), p);
+        assert.ok(item.wrongs.every(w => !close(read(w), want)), p);
+        continue;
+      }
       const S = sides(p), name = p.match(/ما قيمة (sin|cos|tan) A/)![1]!;
+      if (Object.keys(S).length === 2) {
+        saw('trig_ratios', 'third side');
+        const AB = S.AB ?? Math.hypot(S.BC!, S.AC!);
+        const BC = S.BC ?? Math.sqrt(AB ** 2 - S.AC! ** 2), AC = S.AC ?? Math.sqrt(AB ** 2 - S.BC! ** 2);
+        assert.ok(close(val(item.answer), ratioOf(name, BC, AC, AB)), p);
+        continue;
+      }
+      saw('trig_ratios', 'ratio from sides');
       assert.equal(S.BC! ** 2 + S.AC! ** 2, S.AB! ** 2, p);
       assert.ok(close(val(item.answer), ratioOf(name, S.BC!, S.AC!, S.AB!)), p);
     }
@@ -949,6 +1074,19 @@ describe('geometry generators: answers recomputed from the stem', () => {
     const rad = (d: number) => (d * Math.PI) / 180;
     for (const item of draws('trig_applications')) {
       const p = item.promptAr!, n = nums(p);
+      if (has(p, 'تبعد النقطة')) {
+        saw('trig_applications', 'distance from height');
+        const height = surd(p.match(/ارتفاعه (\d+(?:√3)?) م/)![1]!), angle = Number(p.match(/(\d+)°/)![1]);
+        assert.ok(Math.abs(Number(item.answer) - height / Math.tan(rad(angle))) < 1e-9, p);
+        continue;
+      }
+      if (has(p, 'انكسرت')) { saw('trig_applications', 'broken tree'); assert.ok(close(Number(item.answer), n[0]! + n[0]! / Math.sin(rad(n[1]!))), p); continue; }
+      if (has(p, 'قاربان')) {
+        saw('trig_applications', 'two boats');
+        const [h, one, top, bottom] = n;
+        assert.ok(close(Number(item.answer), h! / (top! / bottom!) - h! / one!), p);
+        continue;
+      }
       // tan of the angle of elevation is height / distance
       if (has(p, 'زاوية ارتفاع')) { saw('trig_applications', 'elevation'); assert.ok(Math.abs(surd(item.answer) - n[0]! * Math.tan(rad(n[1]!))) < 1e-9, `${p} → ${item.answer}`); continue; }
       if (has(p, 'ما طول السلم')) { saw('trig_applications', 'hypotenuse'); assert.ok(close(Number(item.answer), n[0]! / Math.sin(rad(n[1]!))), p); continue; }
@@ -963,14 +1101,27 @@ describe('geometry generators: answers recomputed from the stem', () => {
       const opposite = p.match(/ما طول الضلع (BC|AC)/)![1] === 'BC';
       assert.ok(close(Number(item.answer), hyp * (opposite ? Math.sin(rad(angle)) : Math.cos(rad(angle)))), p);
     }
-    const want = { distance_plane: 5, distance_point_line: 4, proportional_parts: 5, angle_bisector_thm: 4, medians_centroid: 5, trig_ratios: 4, trig_applications: 4 };
+    const want = { distance_plane: 5, distance_point_line: 4, proportional_parts: 5, angle_bisector_thm: 4, medians_centroid: 7, trig_ratios: 6, trig_applications: 7 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
   });
 
   it('Grade 10: circles, bearings, area by sine', () => {
+    const chordKinds = new Set<string>(), angleKinds = new Set<string>();
     for (const item of draws('circle_chords')) {
       const [a, b] = nums(item.promptAr!);
       const p = item.promptAr!;
+      if (has(p, 'فما طول AM')) { chordKinds.add('half'); assert.equal(2 * Number(item.answer), a, p); continue; }
+      if (has(p, 'فما طول PB')) { chordKinds.add('two tangents'); assert.equal(Number(item.answer), a, p); continue; }
+      if (has(p, 'ونصف القطر OA')) { chordKinds.add('tangent and radius'); assert.equal(dg(item.answer), 90, p); continue; }
+      if (has(p, 'ما طول نصف قطر')) { chordKinds.add('radius'); assert.equal(Number(item.answer), Math.hypot(a! / 2, b!), p); continue; }
+      if (has(p, 'المسافة بينهما')) {
+        chordKinds.add('parallel chords');
+        const [R, c1, c2] = nums(p), d1 = Math.sqrt(R! ** 2 - (c1! / 2) ** 2), d2 = Math.sqrt(R! ** 2 - (c2! / 2) ** 2);
+        assert.equal(Number(item.answer), has(p, 'جهتين مختلفتين') ? d1 + d2 : Math.abs(d1 - d2), p);
+        continue;
+      }
+      if (has(p, 'OAPB')) { chordKinds.add('kite'); assert.equal(Number(item.answer), 2 * (b! + Math.sqrt(a! ** 2 - b! ** 2)), p); continue; }
+      chordKinds.add(has(p, 'بُعد الوتر') ? 'distance' : has(p, 'ما طول الوتر') ? 'length' : 'tangent');
       if (has(p, 'بُعد الوتر')) assert.equal(Number(item.answer), Math.sqrt(a! ** 2 - (b! / 2) ** 2), p);
       else if (has(p, 'ما طول الوتر')) assert.equal(Number(item.answer), 2 * Math.sqrt(a! ** 2 - b! ** 2), p);
       else assert.equal(Number(item.answer), Math.sqrt(a! ** 2 - b! ** 2), p);
@@ -978,18 +1129,42 @@ describe('geometry generators: answers recomputed from the stem', () => {
     for (const item of draws('circle_angles')) {
       const p = item.promptAr!;
       const [a] = nums(p);
+      if (has(p, 'ADB')) { angleKinds.add('same arc'); assert.equal(dg(item.answer), a, p); continue; }
+      if (has(p, 'CBA')) { angleKinds.add('diameter triangle'); assert.equal(dg(item.answer), 90 - a!, p); continue; }
+      if (has(p, 'AOB')) { angleKinds.add('minor arc'); assert.equal(dg(item.answer), (360 - a!) / 2, p); continue; }
+      if (has(p, 'الرباعي الدائري') && has(p, 'x')) {
+        angleKinds.add('cyclic x');
+        const [l, r] = [...p.matchAll(/\((\d+)x \+ (\d+)\)°/g)].map(m => [Number(m[1]), Number(m[2])]);
+        const x = (180 - l![1]! - r![1]!) / (l![0]! + r![0]!);
+        assert.equal(dg(item.answer), l![0]! * x + l![1]!, p);
+        continue;
+      }
+      if (has(p, 'ما قيمة x')) {
+        angleKinds.add('central x');
+        const [, k, c] = p.match(/\((\d+)x\)°.*\(x \+ (\d+)\)°/)!;
+        const x = Number(item.answer);
+        assert.equal(Number(k) * x, 2 * (x + Number(c)), p);
+        continue;
+      }
+      angleKinds.add(has(p, 'قطر الدائرة') ? 'diameter' : has(p, 'الرباعي الدائري') ? 'cyclic' : has(p, 'ما قياس الزاوية المحيطية') ? 'inscribed' : 'central');
       if (has(p, 'قطر الدائرة')) assert.equal(dg(item.answer), 90);
       else if (has(p, 'الرباعي الدائري')) assert.equal(dg(item.answer), 180 - a!);
       else if (has(p, 'ما قياس الزاوية المحيطية')) assert.equal(dg(item.answer), a! / 2);
       else assert.equal(dg(item.answer), a! * 2);
     }
+    assert.equal(chordKinds.size, 9, `chord kinds drawn: ${[...chordKinds]}`);
+    assert.equal(angleKinds.size, 9, `circle angle kinds drawn: ${[...angleKinds]}`);
     const mod = (n: number) => ((n % 360) + 360) % 360;
     const COMPASS: Record<string, number> = { 'الشمال الشرقي': 45, 'الجنوب الشرقي': 135, 'الجنوب الغربي': 225, 'الشمال الغربي': 315, 'الشرق': 90, 'الجنوب': 180, 'الغرب': 270 };
     const kinds = new Set<string>();
     for (const item of draws('bearing')) {
       const p = item.promptAr!;
       const n = nums(p);
-      if (has(p, 'ما اتجاه A من B')) { kinds.add('back'); assert.equal(dg(item.answer), mod(n[0]! + 180), p); }
+      if (has(p, 'أيّ الجهات')) { kinds.add('name of a bearing'); assert.equal(COMPASS[item.answer], n[0], p); continue; }
+      if (has(p, 'مقيسة مع')) { kinds.add('angle with north'); assert.equal(dg(item.answer), n[0], p); continue; }
+      if (has(p, 'قطع بالاتجاه')) { kinds.add('leg'); assert.equal(Number(item.answer), Math.sqrt(n[3]! ** 2 - n[0]! ** 2), p); continue; }
+      if (has(p, 'تعود')) { kinds.add('return'); assert.equal(dg(item.answer), mod(n[0]! + (has(p, ' مع ') ? n[1]! : -n[1]!) + 180), p); }
+      else if (has(p, 'ما اتجاه A من B')) { kinds.add('back'); assert.equal(dg(item.answer), mod(n[0]! + 180), p); }
       else if (has(p, 'لجهة')) { kinds.add('compass'); assert.equal(dg(item.answer), COMPASS[p.match(/لجهة (.+)؟/)![1]!], p); }
       else if (has(p, 'تنعطف')) { kinds.add('turn'); assert.equal(dg(item.answer), mod(n[0]! + (has(p, ' مع ') ? n[1]! : -n[1]!)), p); }
       else if (has(p, 'كيلومترًا')) { kinds.add('distance'); assert.equal(Number(item.answer), Math.hypot(n[0]!, n[2]!), p); }
@@ -998,12 +1173,25 @@ describe('geometry generators: answers recomputed from the stem', () => {
       if (!has(p, 'كيلومترًا') && !has(p, 'الزاوية BAC')) assert.match(item.answer, /^\d{3}°$/, p);
       for (const w of item.wrongs) assert.notEqual(w, item.answer, p);
     }
-    assert.equal(kinds.size, 5, `bearing kinds drawn: ${[...kinds]}`);
+    assert.equal(kinds.size, 9, `bearing kinds drawn: ${[...kinds]}`);
     const heron = (a: number, b: number, c: number) => { const s = (a + b + c) / 2; return Math.sqrt(s * (s - a) * (s - b) * (s - c)); };
     const areaKinds = new Set<string>();
     for (const item of draws('sine_area')) {
       const p = item.promptAr!;
       const n = nums(p);
+      if (has(p, 'وجيب الزاوية')) {
+        areaKinds.add('sine given');
+        const [a, b, top, bottom] = n;
+        assert.equal(Number(item.answer), (a! * b! * top!) / (2 * bottom!), p);
+        continue;
+      }
+      if (has(p, 'المثلث ABC')) { areaKinds.add('named'); assert.equal(Number(item.answer), (n[0]! * n[1]!) / 4, p); continue; }
+      if (has(p, 'الفرق بين مساحتيهما')) {
+        areaKinds.add('compare');
+        const [a, b, , c, e] = n;
+        assert.equal(Number(item.answer), Math.abs((a! * b!) / 2 - (c! * e!) / 4), p);
+        continue;
+      }
       if (has(p, 'أطوال أضلاعه')) {
         areaKinds.add('heron');
         const [a, b, c] = n;
@@ -1025,7 +1213,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
         assert.equal(Number(item.answer), Math.round(0.5 * a! * b! * Math.sin((C! * Math.PI) / 180) * 1e6) / 1e6);
       }
     }
-    assert.equal(areaKinds.size, 4, `area kinds drawn: ${[...areaKinds]}`);
+    assert.equal(areaKinds.size, 7,`area kinds drawn: ${[...areaKinds]}`);
   });
 
   it('units and time', () => {

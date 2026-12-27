@@ -12,6 +12,7 @@ import { layoutFactTriangle } from './factTriangleLayout.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutHundredChart } from './hundredChartLayout.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
+import { isPictureFigure, layoutPicture } from './pictures.ts';
 import { layoutShape } from './shapeLayout.ts';
 import { layoutTriangles } from './trianglesLayout.ts';
 import type { Figure } from './types.ts';
@@ -38,6 +39,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   // Left to right in Arabic too: the numbers of a chart increase along the row.
   if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
   if (figure.kind === 'fact-triangle') return drawingSvg(layoutFactTriangle(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
+  // The layout places Arabic reading order itself, so the SVG stays left to right.
+  if (isPictureFigure(figure)) return drawingSvg(layoutPicture(figure, { w, h }, lang), figureAltText(figure, lang), true);
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);
@@ -65,8 +68,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   const labelX = Math.min(w - 28, Math.max(4, (axisX ?? 0) + 5));
   for (const t of xs) if (t.value !== 0) out.push(text({ x: t.px, y: labelY }, String(t.value), '#6b7280', 10, 'middle'));
   for (const t of ys) if (t.value !== 0) out.push(text({ x: labelX, y: t.px - 3 }, String(t.value), '#6b7280', 10));
-  if (axisY !== null) out.push(text({ x: w - 14, y: axisY - 5 }, lang === 'ar' ? 'س' : 'x', '#374151'));
-  if (axisX !== null) out.push(text({ x: axisX + 6, y: 14 }, lang === 'ar' ? 'ص' : 'y', '#374151'));
+  if (axisY !== null) out.push(text({ x: w - 14, y: axisY - 5 }, 'x', '#374151'));
+  if (axisX !== null) out.push(text({ x: axisX + 6, y: 14 }, 'y', '#374151'));
 
   for (const c of lay.curves) {
     for (const s of c.segments) {

@@ -491,7 +491,7 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'exp-h3', family: 'exp_eq', diff: 'hard', eq: '4^{x} = 8^{x-1}', answer: 'x = 3', wrongs: ['x = 2', 'x = 1', 'x = 4'] },
   { id: 'exp-h4', family: 'exp_eq', diff: 'hard', eq: '2^{x+2} = 2^x + 12', answer: 'x = 2', wrongs: ['x = 1', 'x = 3', 'x = 4'] },
   {
-    id: 'exp-h5', family: 'exp_eq', diff: 'hard', eq: '2^t = 32', answer: 't = 5', wrongs: ['t = 4', 't = 6', 't = 32'], kind: 'word', story: true,
+    id: 'exp-h5', family: 'exp_eq', diff: 'easy', eq: '2^t = 32', answer: 't = 5', wrongs: ['t = 4', 't = 6', 't = 32'], kind: 'word', story: true,
     wordAr: 'تتضاعف مستعمرة بكتيريا كل ساعة: N = N₀ · 2^t. متى تصبح المستعمرة 32 ضعف الحجم الابتدائي؟ اكتب المعادلة وحلّها.',
     wordEn: 'Bacteria double each hour: N = N₀ · 2^t. After how many hours is the colony 32× initial size? Write and solve.',
   },
@@ -569,9 +569,9 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'qq-s1', family: 'quad_system', diff: 'easy', eq: 'y = x² + 4x', eq2: 'y = x² − 2x + 12', answer: '2', wrongs: ['−2', '12', '6'], promptAr: 'في النظام الآتي اطرح المعادلتين للتخلص من x². ما قيمة x الناتجة؟\ny = x² + 4x\ny = x² − 2x + 12', promptEn: 'Subtract the two equations to eliminate x². What value of x do you get?\ny = x² + 4x\ny = x² − 2x + 12' },
 
   // ── Simplify exponents ──
-  { id: 'se-e1', family: 'simplify_exp', diff: 'easy', eq: '2^3 · 2^4', answer: '2^7 = 128', wrongs: ['2^{12}', '8^4', '2^1'], kind: 'simplify', promptAr: 'بسّط: 2³ · 2⁴', promptEn: 'Simplify: 2³ · 2⁴' },
-  { id: 'se-e2', family: 'simplify_exp', diff: 'easy', eq: '5^7 / 5^3', answer: '5^4 = 625', wrongs: ['5^{10}', '5^2', '1'], kind: 'simplify', promptAr: 'بسّط: 5⁷ ÷ 5³', promptEn: 'Simplify: 5⁷ ÷ 5³' },
-  { id: 'se-e3', family: 'simplify_exp', diff: 'easy', eq: '(3^2)^3', answer: '3^6 = 729', wrongs: ['3^5', '6^3', '3^9'], kind: 'simplify', promptAr: 'بسّط: (3²)³', promptEn: 'Simplify: (3²)³' },
+  { id: 'se-e1', family: 'simplify_exp', diff: 'easy', eq: '2^3 · 2^4', answer: '2^7', wrongs: ['2^{12}', '4^7', '2^1'], kind: 'simplify', promptAr: 'بسّط: 2³ · 2⁴', promptEn: 'Simplify: 2³ · 2⁴' },
+  { id: 'se-e2', family: 'simplify_exp', diff: 'easy', eq: '5^7 / 5^3', answer: '5^4', wrongs: ['5^{10}', '5^2', '1'], kind: 'simplify', promptAr: 'بسّط: 5⁷ ÷ 5³', promptEn: 'Simplify: 5⁷ ÷ 5³' },
+  { id: 'se-e3', family: 'simplify_exp', diff: 'easy', eq: '(3^2)^3', answer: '3^6', wrongs: ['3^5', '6^3', '3^9'], kind: 'simplify', promptAr: 'بسّط: (3²)³', promptEn: 'Simplify: (3²)³' },
   { id: 'se-m1', family: 'simplify_exp', diff: 'medium', eq: '8^{2/3}', answer: '4', wrongs: ['2', '16', '8'], kind: 'simplify', promptAr: 'بسّط: 8^(2/3)', promptEn: 'Simplify: 8^(2/3)' },
   { id: 'se-m2', family: 'simplify_exp', diff: 'medium', eq: '27^{2/3}', answer: '9', wrongs: ['3', '18', '81'], kind: 'simplify', promptAr: 'بسّط: 27^(2/3)', promptEn: 'Simplify: 27^(2/3)' },
   { id: 'se-m3', family: 'simplify_exp', diff: 'medium', eq: '(2^3 · 2^{-1}) / 2', answer: '2', wrongs: ['4', '1', '8'], kind: 'simplify', promptAr: 'بسّط: (2³ · 2⁻¹) ÷ 2', promptEn: 'Simplify: (2³ · 2⁻¹) ÷ 2' },
@@ -591,15 +591,15 @@ export const MATH_BANK: ConcreteItem[] = [
   // ── Circle ──
   { id: 'c-e1', family: 'circle', diff: 'easy', eq: 'r = 5', answer: 'محيط = 10π', wrongs: ['5π', '25π', '20π'], promptAr: 'دائرة نصف قطرها 5. أوجد محيطها بدلالة π.', promptEn: 'A circle has radius 5. Find its circumference in terms of π.' },
   { id: 'c-e2', family: 'circle', diff: 'easy', eq: 'r = 4', answer: 'مساحة = 16π', wrongs: ['8π', '4π', '32π'], promptAr: 'دائرة نصف قطرها 4. أوجد مساحتها بدلالة π.', promptEn: 'A circle has radius 4. Find its area in terms of π.' },
-  { id: 'c-m1', family: 'circle', diff: 'medium', eq: '(x−2)² + (y+1)² = 9', answer: 'المركز (2, −1) ، r = 3', wrongs: ['(−2, 1) ، r = 9', '(2, 1) ، r = 3', '(0, 0) ، r = 3'], promptAr: 'من معادلة الدائرة (x−2)² + (y+1)² = 9 أوجد المركز ونصف القطر.', promptEn: 'From (x−2)² + (y+1)² = 9 find centre and radius.' },
-  { id: 'c-m2', family: 'circle', diff: 'medium', eq: 'r = 6, θ = 60°', answer: 'طول القوس = 2π', wrongs: ['π', '6π', '3π'], promptAr: 'دائرة r = 6 وقطاع زاويته المركزية 60°. أوجد طول القوس بدلالة π.', promptEn: 'Circle r = 6, central angle 60°. Find arc length in terms of π.' },
-  { id: 'c-h1', family: 'circle', diff: 'hard', eq: 'x² + y² − 6x + 4y − 3 = 0', answer: 'المركز (3, −2) ، r = 4', wrongs: ['(−3, 2) ، r = 4', '(3, 2) ، r = √3', '(6, −4) ، r = 3'], promptAr: 'حوّل x² + y² − 6x + 4y − 3 = 0 إلى الصورة القياسية ثم أوجد المركز و r.', promptEn: 'Rewrite x² + y² − 6x + 4y − 3 = 0 in standard form; find centre and r.' },
+  { id: 'c-m1', family: 'circle', diff: 'medium', eq: '(x−2)² + (y+1)² = 9', answer: 'المركز (2, −1) ، r = 3', wrongs: ['المركز (−2, 1) ، r = 9', 'المركز (2, 1) ، r = 3', 'المركز (0, 0) ، r = 3'], promptAr: 'من معادلة الدائرة (x−2)² + (y+1)² = 9 أوجد المركز ونصف القطر.', promptEn: 'From (x−2)² + (y+1)² = 9 find centre and radius.' },
+  { id: 'c-m2', family: 'circle', diff: 'medium', eq: 'r = 6, θ = 60°', answer: '2π', wrongs: ['π', '6π', '3π'], promptAr: 'دائرة r = 6 وقطاع زاويته المركزية 60°. أوجد طول القوس بدلالة π.', promptEn: 'Circle r = 6, central angle 60°. Find arc length in terms of π.' },
+  { id: 'c-h1', family: 'circle', diff: 'hard', eq: 'x² + y² − 6x + 4y − 3 = 0', answer: 'المركز (3, −2) ، r = 4', wrongs: ['المركز (−3, 2) ، r = 4', 'المركز (3, 2) ، r = √3', 'المركز (6, −4) ، r = 3'], promptAr: 'حوّل x² + y² − 6x + 4y − 3 = 0 إلى الصورة القياسية ثم أوجد المركز و r.', promptEn: 'Rewrite x² + y² − 6x + 4y − 3 = 0 in standard form; find centre and r.' },
 
   // ── Trig ──
   { id: 't-e1', family: 'trig', diff: 'easy', eq: 'sin 30°', answer: '1/2', wrongs: ['√3/2', '√2/2', '0'], promptAr: 'أوجد قيمة sin 30°.', promptEn: 'Find sin 30°.' },
   { id: 't-e2', family: 'trig', diff: 'easy', eq: 'cos 60°', answer: '1/2', wrongs: ['√3/2', '0', '1'], promptAr: 'أوجد قيمة cos 60°.', promptEn: 'Find cos 60°.' },
   { id: 't-e3', family: 'trig', diff: 'easy', eq: 'tan 45°', answer: '1', wrongs: ['0', '√3', 'غير معرّف'], promptAr: 'أوجد قيمة tan 45°.', promptEn: 'Find tan 45°.' },
-  { id: 't-m1', family: 'trig', diff: 'medium', eq: 'sin θ = 1/2', answer: 'θ = 30° أو 150° (خلال دورة)', wrongs: ['θ = 60° فقط', 'θ = 90°', 'θ = 0°'], promptAr: 'حل: sin θ = 1/2 حيث 0° ≤ θ < 360°.', promptEn: 'Solve sin θ = 1/2 for 0° ≤ θ < 360°.' },
+  { id: 't-m1', family: 'trig', diff: 'medium', eq: 'sin θ = 1/2', answer: 'θ = 30° أو 150°', wrongs: ['θ = 60° فقط', 'θ = 90°', 'θ = 0°'], promptAr: 'حل: sin θ = 1/2 حيث 0° ≤ θ < 360°.', promptEn: 'Solve sin θ = 1/2 for 0° ≤ θ < 360°.' },
   { id: 't-m2', family: 'trig', diff: 'medium', eq: 'cos²θ + sin²θ', answer: '1', wrongs: ['0', '2', 'cos 2θ'], promptAr: 'بسّط: cos²θ + sin²θ', promptEn: 'Simplify: cos²θ + sin²θ' },
   // «حل المعادلات المثلثية» on its own: cos θ = 0 (the axes), tan θ = 1, a
   // linear sin equation with √3, tan negative, sin negative, a quadratic in
@@ -618,7 +618,7 @@ export const MATH_BANK: ConcreteItem[] = [
     wordAr: 'ارتفاع مقعد في دولاب هواء عن الأرض بالأمتار h = 10 − 8 cos θ، حيث θ الزاوية التي دارها الدولاب. خلال الدورة الأولى (0° ≤ θ < 360°)، عند أيّ زاوية يكون ارتفاع المقعد 14 مترًا؟',
     wordEn: 'A Ferris wheel seat is h = 10 − 8 cos θ metres above the ground, where θ is the angle the wheel has turned. During the first turn (0° ≤ θ < 360°), at which angles is the seat 14 m high?',
   },
-  { id: 't-h1', family: 'trig', diff: 'hard', eq: '2 cos θ = 1', answer: 'θ = 60° أو 300°', wrongs: ['θ = 30° فقط', 'θ = 90°', 'θ = 45°'], promptAr: 'حل: 2 cos θ = 1 حيث 0° ≤ θ < 360°.', promptEn: 'Solve 2 cos θ = 1 for 0° ≤ θ < 360°.' },
+  { id: 't-h1', family: 'trig', diff: 'medium', eq: '2 cos θ = 1', answer: 'θ = 60° أو 300°', wrongs: ['θ = 30° فقط', 'θ = 90°', 'θ = 45°'], promptAr: 'حل: 2 cos θ = 1 حيث 0° ≤ θ < 360°.', promptEn: 'Solve 2 cos θ = 1 for 0° ≤ θ < 360°.' },
 
   // ── Trig applications ──
   { id: 'ta-e1', family: 'trig_apps', diff: 'easy', eq: 'a=5, b=5, included=60°', answer: 'مساحة = (25√3)/4', wrongs: ['25', '12.5', '5√3'], promptAr: 'مثلث فيه ضلعان 5 و 5 والزاوية المحصورة 60°. أوجد المساحة باستخدام (1/2)ab sin C.', promptEn: 'Triangle sides 5, 5 with included angle 60°. Find area using (1/2)ab sin C.' },
@@ -675,7 +675,7 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'f-e2', family: 'functions', diff: 'easy', eq: 'f(x)=x²−1, f(3)', answer: '8', wrongs: ['9', '2', '−1'], promptAr: 'إذا كان f(x) = x² − 1، أوجد f(3).', promptEn: 'If f(x) = x² − 1, find f(3).' },
   { id: 'f-m1', family: 'functions', diff: 'medium', eq: 'f(x)=x², g(x)=x+1, (f∘g)(2)', answer: '9', wrongs: ['5', '4', '3'], promptAr: 'f(x)=x² و g(x)=x+1. أوجد (f∘g)(2).', promptEn: 'f(x)=x², g(x)=x+1. Find (f∘g)(2).' },
   { id: 'f-m2', family: 'functions', diff: 'medium', eq: 'f(x)=2x−6, f⁻¹', answer: 'f⁻¹(x) = (x+6)/2', wrongs: ['2x+6', 'x/2 − 6', '6 − 2x'], promptAr: 'أوجد الاقتران العكسي لـ f(x) = 2x − 6.', promptEn: 'Find the inverse of f(x) = 2x − 6.' },
-  { id: 'f-h1', family: 'functions', diff: 'hard', eq: 'a_n = 3n − 1', answer: 'a_5 = 14', wrongs: ['15', '12', '8'], promptAr: 'متتالية حسابية a_n = 3n − 1. أوجد a_5.', promptEn: 'Arithmetic sequence a_n = 3n − 1. Find a_5.' },
+  { id: 'f-h1', family: 'functions', diff: 'easy', eq: 'a_n = 3n − 1', answer: 'a_5 = 14', wrongs: ['15', '12', '8'], promptAr: 'متتالية حسابية a_n = 3n − 1. أوجد a_5.', promptEn: 'Arithmetic sequence a_n = 3n − 1. Find a_5.' },
   // «الاقتران العكسي» on its own: undoing an addition and a multiplication, then
   // two-step linear functions (one with a negative slope), a value of f⁻¹ read
   // without finding it first, a cube, a square with its domain restricted, and
@@ -707,7 +707,7 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'd-e2', family: 'derivative', diff: 'easy', eq: 'f(x)=5x', answer: "f'(x) = 5", wrongs: ['5x', '0', 'x'], promptAr: 'أوجد مشتقة f(x) = 5x.', promptEn: 'Find the derivative of f(x) = 5x.' },
   { id: 'd-m1', family: 'derivative', diff: 'medium', eq: 'f(x)=x³ − 4x', answer: "f'(x) = 3x² − 4", wrongs: ['3x²', 'x² − 4', '3x − 4'], promptAr: 'أوجد f′(x) إذا كان f(x) = x³ − 4x.', promptEn: 'Find f′(x) for f(x) = x³ − 4x.' },
   { id: 'd-m2', family: 'derivative', diff: 'medium', eq: 'f(x)=x², slope at x=3', answer: 'الميل = 6', wrongs: ['3', '9', '2'], promptAr: 'ما ميل مماس منحنى y = x² عند x = 3؟', promptEn: 'What is the slope of the tangent to y = x² at x = 3?' },
-  { id: 'd-h1', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 3x', answer: 'قيم حرجة عند x = ±1', wrongs: ['x = 0 فقط', 'x = 3', 'لا قيم حرجة'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 3x.', promptEn: 'Find the critical points of f(x) = x³ − 3x.' },
+  { id: 'd-h1', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 3x', answer: 'x = ±1', wrongs: ['x = 0 فقط', 'x = 3', 'لا قيم حرجة'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 3x.', promptEn: 'Find the critical points of f(x) = x³ − 3x.' },
   { id: 'd-e3', family: 'derivative', diff: 'easy', eq: 'f(x)=x³', answer: "f'(x) = 3x²", wrongs: ['3x', 'x²', '3x³'], promptAr: 'أوجد مشتقة f(x) = x³.', promptEn: 'Find the derivative of f(x) = x³.' },
   { id: 'd-e4', family: 'derivative', diff: 'easy', eq: 'f(x)=x + 7', answer: "f'(x) = 1", wrongs: ['7', 'x', '0'], promptAr: 'أوجد مشتقة f(x) = x + 7.', promptEn: 'Find the derivative of f(x) = x + 7.' },
   { id: 'd-e5', family: 'derivative', diff: 'easy', eq: 'f(x)=4x²', answer: "f'(x) = 8x", wrongs: ['4x', '8', '2x'], promptAr: 'أوجد مشتقة f(x) = 4x².', promptEn: 'Find the derivative of f(x) = 4x².' },
@@ -720,9 +720,9 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'd-m8', family: 'derivative', diff: 'medium', eq: 'f(x)=x² − 4x + 3, critical point', answer: 'x = 2', wrongs: ['x = −2', 'x = 4', 'x = 3'], promptAr: 'أوجد القيمة الحرجة لـ f(x) = x² − 4x + 3.', promptEn: 'Find the critical point of f(x) = x² − 4x + 3.' },
   { id: 'd-m9', family: 'derivative', diff: 'medium', eq: 'f(x)=x², secant x=1 to x=3', answer: 'الميل = 4', wrongs: ['8', '2', '6'], promptAr: 'ما ميل القاطع المار بالنقطتين على منحنى f(x) = x² عند x = 1 وx = 3؟', promptEn: 'What is the slope of the secant line through the points on the curve f(x) = x² at x = 1 and x = 3?' },
   { id: 'd-h2', family: 'derivative', diff: 'hard', eq: 'f(x)=x² − 4x + 3, minimum value', answer: '−1', wrongs: ['2', '3', '−4'], promptAr: 'ما القيمة الصغرى للاقتران f(x) = x² − 4x + 3؟', promptEn: 'What is the minimum value of f(x) = x² − 4x + 3?' },
-  { id: 'd-h3', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 12x', answer: 'قيم حرجة عند x = ±2', wrongs: ['x = 0 فقط', 'x = ±4', 'لا قيم حرجة'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 12x.', promptEn: 'Find the critical points of f(x) = x³ − 12x.' },
+  { id: 'd-h3', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 12x', answer: 'x = ±2', wrongs: ['x = 0 فقط', 'x = ±4', 'لا قيم حرجة'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 12x.', promptEn: 'Find the critical points of f(x) = x³ − 12x.' },
   { id: 'd-h4', family: 'derivative', diff: 'hard', eq: 'f(x)=−x² + 6x, maximum value', answer: '9', wrongs: ['3', '6', '18'], promptAr: 'ما القيمة العظمى للاقتران f(x) = −x² + 6x؟', promptEn: 'What is the maximum value of f(x) = −x² + 6x?' },
-  { id: 'd-h5', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 3x²', answer: 'قيم حرجة عند x = 0 و x = 2', wrongs: ['x = 0 فقط', 'x = 2 فقط', 'x = 3'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 3x².', promptEn: 'Find the critical points of f(x) = x³ − 3x².' },
+  { id: 'd-h5', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 3x²', answer: 'x = 0 و x = 2', wrongs: ['x = 0 فقط', 'x = 2 فقط', 'x = 3'], promptAr: 'أوجد القيم الحرجة لـ f(x) = x³ − 3x².', promptEn: 'Find the critical points of f(x) = x³ − 3x².' },
   { id: 'd-h6', family: 'derivative', diff: 'hard', eq: 'f(x)=x³ − 3x on [0,2], absolute maximum', answer: '2', wrongs: ['0', '−2', '8'], promptAr: 'أوجد القيمة العظمى المطلقة للاقتران f(x) = x³ − 3x على الفترة [0, 2].', promptEn: 'Find the absolute maximum of f(x) = x³ − 3x on the interval [0, 2].' },
   { id: 'd-h7', family: 'derivative', diff: 'hard', eq: 'f(x)=x² − 4x, decreasing', answer: 'متناقص عندما x < 2', wrongs: ['متناقص عندما x > 2', 'متزايد عندما x < 2', 'متناقص عندما x < 4'], promptAr: 'متى يكون الاقتران f(x) = x² − 4x متناقصًا؟', promptEn: 'When is f(x) = x² − 4x decreasing?' },
 
@@ -795,7 +795,7 @@ export const MATH_BANK: ConcreteItem[] = [
     wordAr: 'يشدّ طفلان صندوقًا بحبلين في الوقت نفسه: الأول بقوة F₁ = ⟨9, 4⟩ نيوتن، والثاني بقوة F₂ = ⟨−3, 4⟩ نيوتن. أوجد متجه القوة المحصلة على الصندوق، ثم أوجد مقدارها.',
     wordEn: 'Two children pull a box with ropes at the same time: one with force F₁ = ⟨9, 4⟩ N, the other with F₂ = ⟨−3, 4⟩ N. Find the resultant force vector on the box, then its magnitude.',
   },
-  { id: 'v-h1', family: 'vectors', diff: 'hard', eq: 'u=⟨1,0⟩, v=⟨0,1⟩', answer: 'متعامدان (الضرب القياسي = 0)', wrongs: ['متوازيان', 'نفس الاتجاه', 'غير معرّف'], promptAr: 'هل ⟨1, 0⟩ و ⟨0, 1⟩ متعامدان؟ برّر بالضرب القياسي.', promptEn: 'Are ⟨1, 0⟩ and ⟨0, 1⟩ perpendicular? Justify with the dot product.' },
+  { id: 'v-h1', family: 'vectors', diff: 'easy', eq: 'u=⟨1,0⟩, v=⟨0,1⟩', answer: 'متعامدان', wrongs: ['متوازيان', 'نفس الاتجاه', 'غير معرّف'], promptAr: 'هل ⟨1, 0⟩ و ⟨0, 1⟩ متعامدان؟ برّر بالضرب القياسي.', promptEn: 'Are ⟨1, 0⟩ and ⟨0, 1⟩ perpendicular? Justify with the dot product.' },
 
   // ── Stats / probability ──
   { id: 's-e1', family: 'stats', diff: 'easy', eq: '2,4,6,8', answer: 'المتوسط = 5', wrongs: ['4', '6', '8'], promptAr: 'أوجد المتوسط الحسابي للبيانات: 2، 4، 6، 8.', promptEn: 'Find the mean of 2, 4, 6, 8.' },
@@ -812,9 +812,9 @@ export const MATH_BANK: ConcreteItem[] = [
   { id: 'a-m2', family: 'algebra', diff: 'medium', eq: 'x² = 49', answer: 'x = ±7', wrongs: ['x = 7 فقط', 'x = 24.5', 'x = ±49'] },
   { id: 'a-m3', family: 'algebra', diff: 'medium', eq: '2x + y = 7', eq2: 'y = 3', answer: 'x = 2 ، y = 3', wrongs: ['x = 3 ، y = 2', 'x = 7', 'x = 5'], kind: 'system' },
   { id: 'a-h1', family: 'algebra', diff: 'hard', eq: 'x² − 4x + 1 = 0', answer: 'x = 2 ± √3', wrongs: ['x = ±2', 'x = 4', 'x = 1'], promptAr: 'حل بالقانون العام: x² − 4x + 1 = 0', promptEn: 'Solve with the quadratic formula: x² − 4x + 1 = 0' },
-  { id: 'a-h2', family: 'algebra', diff: 'hard', eq: 'x² − 9 = 0', answer: 'x = ±3', wrongs: ['x = 9', 'x = 3 فقط', 'x = 0'] },
+  { id: 'a-h2', family: 'algebra', diff: 'medium', eq: 'x² − 9 = 0', answer: 'x = ±3', wrongs: ['x = 9', 'x = 3 فقط', 'x = 0'] },
   {
-    id: 'a-h3', family: 'algebra', diff: 'hard', eq: '2^n = 16', answer: 'n = 4', wrongs: ['n = 8', 'n = 2', 'n = 16'], kind: 'word', story: true,
+    id: 'a-h3', family: 'algebra', diff: 'easy', eq: '2^n = 16', answer: 'n = 4', wrongs: ['n = 8', 'n = 2', 'n = 16'], kind: 'word', story: true,
     wordAr: 'عدد يتضاعف كل يوم بدءًا من 1. بعد كم يوم يصبح 16؟ اكتب معادلة أسية وحلّها.',
     wordEn: 'A quantity doubles each day from 1. After how many days is it 16? Write and solve an exponential equation.',
   },
@@ -928,7 +928,9 @@ function formatBody(item: ConcreteItem, lang: Lang, type: QType): { text: string
 
   if (type === 'true_false') {
     const sayTrue = item.id.charCodeAt(item.id.length - 1) % 2 === 0;
-    const value = sayTrue ? item.answer : item.wrongs[0];
+    // Shaped as the choices are: a label only the right answer carries tells the student it is right.
+    const level = levelOptionShape(item.answer, item.wrongs);
+    const value = sayTrue ? level.correct : level.wrongs[0];
     // Question, then the claim, then the judgement — an error-analysis item.
     // A prompt is an imperative («أوجد مشتقة…»); there is no mechanical way
     // to turn one into a statement, and the old attempt produced «حل / ناتج

@@ -23,7 +23,8 @@ describe("style rule", () => {
   });
 
   it("does not contradict the figure rule's latin-variable requirement", () => {
-    assert.match(SYSTEM_AR, /الاستثناء الوحيد معادلات الرسوم البيانية/);
+    assert.match(SYSTEM_AR, /x و y دائمًا/);
+    assert.doesNotMatch(SYSTEM_AR, /\(كـ س، ص، ع\)/);
     assert.match(SYSTEM_EN, /does not override the figures rule/);
   });
 });

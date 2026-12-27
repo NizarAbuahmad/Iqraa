@@ -544,7 +544,7 @@ export function buildLessonPlanHTML(
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', plan.assessment)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', plan.differentiation)}
     ${section(L('الواجب البيتي', 'Homework'), '🏠', '#F59E0B', plan.homework)}
-    ${figuresSectionHTML(figures, isAr)}
+    ${(plan.bookVisuals ?? []).map(f => questionVisualHTML(f, isAr)).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'lesson');
 }
@@ -687,6 +687,7 @@ export function buildWorksheetHTML(
   const worked = ex
     ? `<div class="worked"><div class="worked-label">${L('مثال محلول', 'Worked example')}</div>`
       + `<div class="worked-problem">${esc(ex.problem)}</div>`
+      + questionVisualHTML(ex.visual, isAr)
       + `<ol class="worked-steps">${ex.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>`
       + (ex.selfExplain
         ? `<div class="worked-self">${esc(ex.selfExplain)}</div><div class="q-lines">${ANSWER_RULES.slice(0, 2).map(() => '<div class="q-rule"></div>').join('')}</div>`
@@ -811,7 +812,7 @@ export function buildQuizHTML(
       return `<div class="q-card">
       <div class="q-head">
         <span class="q-num">${i + 1}</span>
-        <span class="q-text">${esc(q.text)}</span>
+        <span class="q-text">${escLines(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
       ${questionVisualHTML(q.visual, isAr)}
@@ -873,7 +874,7 @@ export function buildActivityHTML(
     <div class="step-card">
       <span class="step-num">${s.stepNumber}</span>
       <div class="step-body">
-        <div class="step-title">${esc(s.title)}<span class="q-pts" style="margin-${isAr ? 'right' : 'left'}:8px;display:inline">${s.durationMin} ${L('د', 'min')}</span></div>
+        <div class="step-title">${esc(s.title)}<span class="q-pts" style="margin-${isAr ? 'right' : 'left'}:8px;display:inline">${s.durationMin ? `${s.durationMin} ${L('د', 'min')}` : ''}</span></div>
         <div class="step-desc">${esc(s.description)}</div>
       </div>
     </div>`).join('');
@@ -891,7 +892,7 @@ export function buildActivityHTML(
     ${section(L('نصائح للمعلم', 'Teacher Tips'), '💡', '#F59E0B', `<ul>${activity.teacherTips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', `<div class="body-text">${esc(activity.differentiation)}</div>`)}
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', `<div class="body-text">${esc(activity.assessment)}</div>`)}
-    ${figuresSectionHTML(figures, isAr)}
+    ${(activity.bookVisuals ?? []).map(f => questionVisualHTML(f, isAr)).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'activity');
 }
@@ -1119,7 +1120,7 @@ export function buildActivitySlidesHTML(
         <div class="step-head">
           <span class="step-num">${s.stepNumber}</span>
           <span class="step-title">${esc(s.title)}</span>
-          <span class="step-dur">${s.durationMin} ${L('د', 'min')}</span>
+          ${s.durationMin ? `<span class="step-dur">${s.durationMin} ${L('د', 'min')}</span>` : ''}
         </div>
         <p class="step-desc">${esc(s.description)}</p>
       </div>`).join('');
@@ -1267,7 +1268,7 @@ export function buildWorksheetSlidesHTML(
     ${header(L('مثال محلول', 'Worked example'))}
     <div class="slide-body">
       ${sBlock('✍️', L('مثال محلول', 'Worked example'),
-        `<p>${e(ws.workedExample.problem)}</p><ol>${ws.workedExample.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
+        `<p>${e(ws.workedExample.problem)}</p>${questionVisualHTML(ws.workedExample.visual, isAr)}<ol>${ws.workedExample.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
         + (ws.workedExample.selfExplain ? `<p>${e(ws.workedExample.selfExplain)}</p>` : ''))}
     </div>
     ${footer(slideNum++)}</div>` : '';
@@ -1566,7 +1567,7 @@ export function buildQuizSlidesHTML(
           <span class="type-badge">${typeLabel(q.type)}</span>
           <span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span>
         </div>
-        <div class="q-text">${e(q.text)}</div>
+        <div class="q-text">${escLines(q.text)}</div>
         ${questionVisualHTML(q.visual, isAr)}
         ${opts}
       </div>`;
@@ -1684,10 +1685,11 @@ export function buildLessonFlowHTML(
        </div>
      </div>`;
 
-  const questionBlock = (q: { text: string; options?: string[]; correctAnswer?: string; points: number }, idx: number) =>
+  const questionBlock = (q: { text: string; options?: string[]; correctAnswer?: string; points: number; visual?: unknown }, idx: number) =>
     `<div class="q-block">
        <div class="q-top"><span class="q-num">${idx + 1}</span><span class="q-pts">${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`}</span></div>
        <div class="q-text">${esc(q.text)}</div>
+       ${questionVisualHTML(q.visual, isAr)}
        ${q.options ? `<div class="q-opts">${q.options.map(o => `<span class="q-opt">○ ${esc(o)}</span>`).join('')}</div>` : ''}
      </div>`;
 

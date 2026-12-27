@@ -12,7 +12,7 @@ import type { Box } from './geometry.ts';
 export type Attempt = { drawing: Drawing; fits: boolean };
 
 export const f1 = (v: number) => Math.round(v * 10) / 10;
-/** The bidi controls `mathText` and `rangeText` add (isolates and a left-to-right override) have no width of their own. */
+/** The bidi controls `mathText` and `rangeText` add (isolates) have no width of their own. */
 export const strip = (s: string) => s.replace(/[⁦⁧⁩\u202D\u202C]/g, '');
 export const SIZES = [12, 10, 9] as const;
 /** The width of a label of font size `size`, as the tests and every renderer take it: 8 px a character at 14. */

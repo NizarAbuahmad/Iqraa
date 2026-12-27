@@ -40,6 +40,59 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'grade-10-science-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewScienceBookTitle',
+    bodyKey: 'whatsNewScienceBookBody',
+  },
+  {
+    id: 'math-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookMathTitle',
+    bodyKey: 'whatsNewBookMathBody',
+  },
+  {
+    id: 'difficulty-levels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDifficultyTitle',
+    bodyKey: 'whatsNewDifficultyBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'quick-check-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuickCheckTitle',
+    bodyKey: 'whatsNewQuickCheckBody',
+    route: '/ai-tools/classroom/builder?activityType=quick-check',
+    toolId: 'quick-check',
+  },
+  {
+    id: 'grade-10-book-questions',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookQuestionsTitle',
+    bodyKey: 'whatsNewBookQuestionsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'maths-written-as-the-book',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewBookNotationTitle',
+    bodyKey: 'whatsNewBookNotationBody',
+    route: '/curriculum/math',
+  },
+  {
     id: 'remedial-plan',
     // The day it merges — re-date it if the merge is another day.
     date: '2026-12-26',

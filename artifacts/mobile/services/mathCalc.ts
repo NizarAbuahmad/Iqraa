@@ -3,11 +3,10 @@
  *
  * The line is a list of atomic entries, one per key press, so DEL removes a
  * whole «sin(» and not a letter of it. Entries are latin (`sin(`, `*`, `pi`);
- * `entriesToDisplay` is the only place they become «جا(» «×» «π» and Arabic
- * digits, and `entriesToSource` hands the latin form to `mathExpr`.
+ * `entriesToDisplay` is the only place they become «×» «π» and «sin⁻¹», and `entriesToSource` hands the latin form to `mathExpr`.
  */
 import { evaluate, autoCloseBrackets, type AngleMode, type EvalResult } from './mathExpr.ts';
-import { formatScientific, toArabicDigits } from './labFormat.ts';
+import { formatScientific } from './labFormat.ts';
 
 type Lang = 'ar' | 'en';
 
@@ -92,58 +91,14 @@ export function entriesToSource(entries: string[]): string {
   return entries.join('');
 }
 
-const DISPLAY: Record<Lang, Record<string, string>> = {
-  en: {
-    '*': '×', '/': '÷', '-': '−', 'pi': 'π', '^2': '²',
-    'sqrt(': '√(', 'asin(': 'sin⁻¹(', 'acos(': 'cos⁻¹(', 'atan(': 'tan⁻¹(',
-  },
-  ar: {
-    '*': '×', '/': '÷', '-': '−', 'pi': 'π', '^2': '²',
-    'sqrt(': '√(', 'sin(': 'جا(', 'cos(': 'جتا(', 'tan(': 'ظا(',
-    'asin(': 'جا⁻¹(', 'acos(': 'جتا⁻¹(', 'atan(': 'ظا⁻¹(',
-  },
+const DISPLAY: Record<string, string> = {
+  '*': '×', '/': '÷', '-': '−', 'pi': 'π', '^2': '²',
+  'sqrt(': '√(', 'asin(': 'sin⁻¹(', 'acos(': 'cos⁻¹(', 'atan(': 'tan⁻¹(',
 };
 
-export function entriesToDisplay(entries: string[], lang: Lang): string {
-  return entries
-    .map(atom => {
-      const mapped = DISPLAY[lang][atom];
-      if (mapped !== undefined) return mapped;
-      return lang === 'ar' && /^[0-9.]$/.test(atom) ? toArabicDigits(atom) : atom;
-    })
-    .join('');
-}
-
-export type DisplaySegment = { text: string; word: boolean };
-
-const WORD_PREFIX = /^((?:(?=\p{L})\p{Script=Arabic})+[⁻¹]*)(.*)$/u;
-
-/**
- * The line as runs for the screen. Each Arabic function word is its own run and
- * everything else (digits, operators, brackets) is merged, so the screen can
- * lay the runs out in a row in typed order and force LTR only on the non-word
- * ones. Mixing «جا» with digits inside one string leaves the order to the bidi
- * algorithm, which swaps the runs (see `forceLtr`). Rejoined, the segments are
- * exactly `entriesToDisplay`.
- */
-export function entriesToSegments(entries: string[], lang: Lang): DisplaySegment[] {
-  const out: DisplaySegment[] = [];
-  const add = (text: string, word: boolean) => {
-    const last = out[out.length - 1];
-    if (!word && last && !last.word) last.text += text;
-    else out.push({ text, word });
-  };
-  for (const atom of entries) {
-    const shown = entriesToDisplay([atom], lang);
-    const m = WORD_PREFIX.exec(shown);
-    if (m) {
-      add(m[1], true);
-      if (m[2] !== '') add(m[2], false);
-    } else {
-      add(shown, false);
-    }
-  }
-  return out;
+/** The line as the book writes it, in Arabic as in English. */
+export function entriesToDisplay(entries: string[]): string {
+  return entries.map(atom => DISPLAY[atom] ?? atom).join('');
 }
 
 export function press(state: CalcState, key: CalcKey, angle: AngleMode): CalcState {
@@ -186,7 +141,7 @@ export function pressAll(state: CalcState, keys: CalcKey[], angle: AngleMode): C
 }
 
 const MINUS = '−';
-const TIMES_TEN: Record<Lang, string> = { ar: ' × ١٠', en: ' × 10' };
+const TIMES_TEN = ' × 10';
 
 /**
  * A result for the display. Ordinary magnitudes print in up to 10 significant
@@ -194,15 +149,15 @@ const TIMES_TEN: Record<Lang, string> = { ar: ' × ١٠', en: ' × 10' };
  * back separately so the screen can raise it (Arabic-Indic digits have no
  * superscript forms).
  */
-export function formatCalcNumber(n: number, lang: Lang): { text: string; exponent: string | null } {
+export function formatCalcNumber(n: number, _lang: Lang): { text: string; exponent: string | null } {
   if (!Number.isFinite(n)) return { text: '—', exponent: null };
   const sign = n < 0 ? MINUS : '';
   const abs = Math.abs(n);
   if (abs !== 0 && (abs < 1e-6 || abs >= 1e10)) {
-    const { mantissa, exponent } = formatScientific(abs, lang, 10);
-    return { text: `${sign}${mantissa}${TIMES_TEN[lang]}`, exponent };
+    const { mantissa, exponent } = formatScientific(abs, 'en', 10);
+    return { text: `${sign}${mantissa}${TIMES_TEN}`, exponent };
   }
   const plain = String(Number(abs.toPrecision(10)));
-  const body = lang === 'ar' ? toArabicDigits(plain) : plain;
+  const body = plain;
   return { text: abs === 0 ? body : `${sign}${body}`, exponent: null };
 }
