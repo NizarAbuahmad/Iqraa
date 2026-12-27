@@ -10,6 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
+
+120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
+probability (two lessons), so 28 of 37 lessons now have some. `scripts/read_book_items.py` holds them, typed from the
+rendered pages (the text layer flattens exponents and drops figures); answers are calculated, status `computed`.
+Near-duplicates and questions that need the page's figure are left out. **Not covered:** circle lessons 1-3 (figures),
+statistics lessons 1-3 (graphs and tables), the three GeoGebra labs. **Not checked:** the answers against a printed key
+(none was read), the typing by a second reader, or a paper made in the live app.
+
 ## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
 
 Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
