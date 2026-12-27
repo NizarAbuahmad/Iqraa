@@ -40,15 +40,16 @@ function InfoRow({ icon, label, value, color, isRTL }: { icon: keyof typeof Ioni
   );
 }
 
-function SettingRow({ icon, glyph, label, onPress, destructive, dot, isRTL, colors }: {
+function SettingRow({ icon, glyph, label, onPress, destructive, dot, dotLabel, isRTL, colors }: {
   icon: keyof typeof Ionicons.glyphMap; glyph?: GlyphId; label: string; onPress: () => void;
-  destructive?: boolean; dot?: boolean; isRTL: boolean; colors: ReturnType<typeof useColors>;
+  destructive?: boolean; dot?: boolean; dotLabel?: string; isRTL: boolean; colors: ReturnType<typeof useColors>;
 }) {
   const surface = useSurface();
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
+      aria-label={dot && dotLabel ? `${label}${isRTL ? '،' : ','} ${dotLabel}` : undefined}
       style={[styles.settingRow, surface, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
     >
       <IconTile icon={icon} glyph={glyph} color={destructive ? colors.destructive : colors.primary} size={36} />
@@ -480,6 +481,7 @@ export default function ProfileScreen() {
               label={t('ideaRepliesTitle')}
               onPress={() => router.push('/my-suggestions' as any)}
               dot={(ideas?.unseen ?? 0) > 0}
+              dotLabel={t('ideaRepliesNewReply')}
               isRTL={isRTL}
               colors={colors}
             />

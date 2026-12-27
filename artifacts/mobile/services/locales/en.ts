@@ -1868,6 +1868,7 @@ export const en = {
   ideaRepliesError: "We couldn't load your ideas.",
   ideaRepliesRetry: 'Try again',
   ideaRepliesFromTeam: 'Reply from the Iqrra team',
+  ideaRepliesNewReply: 'New reply',
   suggestFeatureSeeMine: 'See replies to your ideas',
   suggestFeatureFailed: "Couldn't send your suggestion. Check your connection and try again — your text is still here.",
   suggestFeatureSessionExpired: 'Your session has ended. Sign in again, then send your suggestion.',

@@ -1972,6 +1972,7 @@ export const ar = {
   ideaRepliesError: 'تعذّر تحميل اقتراحاتك.',
   ideaRepliesRetry: 'إعادة المحاولة',
   ideaRepliesFromTeam: 'ردّ فريق إقرأ',
+  ideaRepliesNewReply: 'ردّ جديد',
   suggestFeatureSeeMine: 'شاهد ردود اقتراحاتك',
   suggestFeatureFailed: 'تعذّر إرسال اقتراحك. تحقّق من اتصالك وحاول مرة أخرى — نصّك ما زال هنا.',
   suggestFeatureSessionExpired: 'انتهت جلستك. سجّل الدخول من جديد ثم أرسل اقتراحك.',

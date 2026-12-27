@@ -61,7 +61,12 @@ export default function MySuggestionsScreen() {
                   <View style={[styles.chip, { borderColor: colors.border }]}>
                     <Text style={[styles.chipText, { color: colors.foreground }]}>{ideaStatusLabel(idea.status, language)}</Text>
                   </View>
-                  {idea.unseen ? <View aria-hidden style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+                  {idea.unseen ? (
+                    <View style={[styles.newChip, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                      <View aria-hidden style={[styles.dot, { backgroundColor: colors.primary }]} />
+                      <Text style={[styles.chipText, { color: colors.primary }]}>{t('ideaRepliesNewReply')}</Text>
+                    </View>
+                  ) : null}
                 </View>
                 <Text style={[styles.idea, { color: colors.foreground, textAlign: align }]} numberOfLines={6}>{idea.comment}</Text>
                 {idea.reply ? (
@@ -93,6 +98,7 @@ const styles = StyleSheet.create({
   cardTop: { alignItems: 'center', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   chipText: { fontFamily: 'ReadexPro_500Medium', fontSize: 12 },
+  newChip: { alignItems: 'center', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   idea: { fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 22 },
   reply: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },

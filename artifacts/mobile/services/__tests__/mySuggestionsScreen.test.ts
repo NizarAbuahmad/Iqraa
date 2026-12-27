@@ -18,6 +18,13 @@ describe('«اقتراحاتي»', () => {
       }
     }
   });
+  it('names the unseen reply in words, not only with a dot', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      assert.ok((translations[lang] as unknown as Record<string, string>)['ideaRepliesNewReply'], `ideaRepliesNewReply (${lang})`);
+    }
+    assert.match(screen, /ideaRepliesNewReply/);
+    assert.match(profile, /ideaRepliesNewReply/);
+  });
   it('is a registered route', () => {
     assert.match(layout, /name="my-suggestions"/);
   });
