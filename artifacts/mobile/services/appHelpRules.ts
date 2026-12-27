@@ -1817,6 +1817,13 @@ export const RULE_PLACES: { id: string; res: RegExp[] }[] = [
     ],
   },
   {
+    id: 'idea-replies',
+    res: [
+      new RegExp(EN_RULE_LEAD + String.raw`(?:see|check|find|open|read|get)\s+(?:the\s+)?(?:replies|answers|responses)\s+(?:to|for|on)\s+(?:my\s+)?(?:suggestions?|ideas?|feature\s+requests?)` + EN_RULE_TAIL),
+      new RegExp(AR_RULE_LEAD + String.raw`(?:اشوف|اطلع|افتح|اقرا|اعرف)\s+(?:ال)?رد(?:ود)?\s+(?:علي|على)\s+(?:ال)?اقتراح(?:ات)?(?:ي)?` + AR_RULE_TAIL),
+    ],
+  },
+  {
     id: 'exam-analysis',
     res: [
       new RegExp(EN_RULE_LEAD + String.raw`(?:see|check|find)\s+(?:the\s+)?class(?:es)?['’]?\s*performance\s+(?:in|on)\s+(?:a\s+|one\s+)?(?:specific\s+)?objective` + EN_RULE_TAIL),
