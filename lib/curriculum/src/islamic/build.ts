@@ -41,6 +41,18 @@ export const CLOZE_POOL: readonly { word: string; semester: IslamicSemester; key
   { word: 'حَليمَةُ', semester: 2, key: 'u3_l3' },
 ];
 
+/**
+ * Pairs of lessons ('s<semester>:<key>') whose meanings overlap. A wrong choice must never also be right, so one of
+ * the pair is never offered as a distractor beside the other.
+ */
+export const CONFLICTS: readonly (readonly [string, string])[] = [
+  ['s1:u3_l3', 's1:u1_l3'],
+  ['s2:u2_l3', 's2:u3_l2'],
+];
+const tagOf = (r: Pick<IslamicRow, 'key' | 'semester'>): string => `s${r.semester}:${r.key}`;
+const conflicts = (a: IslamicRow, b: IslamicRow): boolean =>
+  CONFLICTS.some(([x, y]) => (x === tagOf(a) && y === tagOf(b)) || (y === tagOf(a) && x === tagOf(b)));
+
 /** Permutes `canonical` by `orderFor` and returns the new index of `answer`. */
 function shuffled<T>(id: string, canonical: T[], answer: number): { choices: T[]; answer: number } {
   const order = orderFor(id, canonical.length);
@@ -58,7 +70,7 @@ export function buildIslamicActivities(row: IslamicRow, rows: readonly IslamicRo
   const lessonId = lessonIdOf(row);
   const idOf = (kind: string, n: number) => `g1-isl-s${row.semester}-${row.key}-${kind}-${n}`;
   // Other lessons of the same semester and a different unit: where wrong titles and clauses come from.
-  const others = rows.filter(r => r.semester === row.semester && unitOf(r) !== unitOf(row));
+  const others = rows.filter(r => r.semester === row.semester && unitOf(r) !== unitOf(row) && !conflicts(r, row));
   const mine = plainClauses(row);
 
   const clauseLesson = (n: number): IslamicActivity => {

@@ -2,11 +2,39 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ISLAMIC_ROWS, ISLAMIC_ACTIVITIES, ISLAMIC_LESSONS, activitiesForLesson, rawLesson, titleOf, lessonIdOf, unitOf,
-  buildIslamicActivities, CLOZE_POOL, BLANK, type IslamicRow,
+  buildIslamicActivities, CLOZE_POOL, BLANK, CONFLICTS, type IslamicRow,
 } from '../islamic/index.ts';
+import raw1 from '../data/iqra_curriculum_g1_islamic_sem1.json' with { type: 'json' };
+import raw2 from '../data/iqra_curriculum_g1_islamic_sem2.json' with { type: 'json' };
 
 const tag = (r: { semester: number; key: string }) => `s${r.semester}:${r.key}`;
 const rowOf = (lessonId: string) => ISLAMIC_ROWS.find(r => lessonIdOf(r) === lessonId)!;
+
+test('the row set equals the non-surah lessons of both Grade 1 books', () => {
+  const lessons = (raw: unknown) => (raw as { units: { lessons: { id: string; title_ar: string }[] }[] }).units.flatMap(u => u.lessons);
+  const expected = [
+    ...lessons(raw1).filter(l => !l.title_ar.startsWith('سور')).map(l => `s1:${l.id}`),
+    ...lessons(raw2).filter(l => !l.title_ar.startsWith('سور')).map(l => `s2:${l.id}`),
+  ].sort();
+  assert.deepEqual(ISLAMIC_ROWS.map(tag).sort(), expected);
+});
+
+test('conflicting lessons never appear as each other\'s wrong choices', () => {
+  const byTag = (t: string) => ISLAMIC_ROWS.find(r => tag(r) === t);
+  for (const [a, b] of CONFLICTS) {
+    const ra = byTag(a), rb = byTag(b);
+    assert.ok(ra && rb, `${a} / ${b} must be real rows`);
+    for (const [me, other] of [[ra!, rb!], [rb!, ra!]] as const) {
+      const theirs = new Set([titleOf(other), ...other.clauses, other.cloze.word]);
+      for (const act of ISLAMIC_ACTIVITIES.filter(x => x.lessonId === lessonIdOf(me))) {
+        if (act.kind === 'order') continue;
+        act.choices.forEach((c, i) => {
+          if (i !== act.answer) assert.ok(!theirs.has(c), `${act.id}: «${c}» belongs to conflicting ${tag(other)}`);
+        });
+      }
+    }
+  }
+});
 
 test('nineteen rows, one per non-surah Grade 1 lesson (19), none twice, none a surah', () => {
   assert.equal(ISLAMIC_ROWS.length, 19);
