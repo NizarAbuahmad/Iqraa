@@ -1,5 +1,5 @@
 /**
- * Book first. Every math output of the five tools (lesson plan, worksheet and
+ * Book first. Every output of the five tools (lesson plan, worksheet and
  * homework, quiz, slides, activity) passes through here: the lesson's book pack
  * goes in first, and whatever the generators wrote themselves is labelled as an
  * external resource. One place, used for the live and the offline path alike,
@@ -12,13 +12,15 @@ import { bookCitation, bookItemsForLesson, displayMath } from '@workspace/curric
 import { loadBookLesson, type BookLesson, type BookQuestion, type BookVisual } from '@workspace/curriculum/book-lessons';
 import { resolveFigure, type Figure } from '@workspace/figure';
 
+import { EXTERNAL_NOTE } from '../externalNote.ts';
+import { getLessonById } from '../knowledgeBase.ts';
 import { QUIZ_TYPE_ORDER } from '../quizPaper.ts';
 import type {
   ActivityOutput, ActivitySlide, AIRequest, ClassroomActivity, LessonPlanOutput,
   QuizOutput, QuizQuestion, WorksheetOutput, WorksheetQuestion,
 } from './AIService.ts';
 
-export const EXTERNAL_NOTE = { ar: 'مصدر خارجي — ليس من الكتاب', en: 'External resource — not from the book' };
+export { EXTERNAL_NOTE };
 const EXTERNAL_SHORT = { ar: 'مصدر خارجي', en: 'external resource' };
 
 const arDigits = (n: number) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
@@ -38,11 +40,21 @@ export function external(text: string, ar: boolean, short = false): string {
   return short ? `${text} (${note})` : `(${note})\n${text}`;
 }
 
-/** The rules are about maths lessons; other subjects pass through untouched. */
-export const isMathRequest = (req: Pick<AIRequest, 'subject' | 'lessonId'>): boolean =>
-  /رياضيات|math/i.test(req.subject ?? '') || /-math-/.test(req.lessonId ?? '');
-
 const isArabic = (req: Pick<AIRequest, 'language'>) => req.language !== 'english';
+
+/** The goals the lesson's book prints (the catalog copies them); any other goal was written by the app or a model. */
+function bookGoals(lessonId: string | undefined): Set<string> {
+  return new Set((lessonId ? getLessonById(lessonId)?.objectives ?? [] : []).map(o => o.trim()));
+}
+const goalLabeller = (req: Pick<AIRequest, 'lessonId' | 'language'>) => {
+  const printed = bookGoals(req.lessonId);
+  const ar = isArabic(req);
+  return (text: string) =>
+    text && text.split('\n').every(line => printed.has(line.replace(/^[•\-\s]+/, '').trim())) ? text : external(text, ar, true);
+};
+
+/** A lesson can print thirty questions; a plan section quotes this many, spread over the goals. */
+const PLAN_QUESTIONS = 8;
 
 const figureOf = (visual: BookVisual | undefined): Figure | undefined => (visual ? resolveFigure(visual) ?? undefined : undefined);
 
@@ -106,6 +118,35 @@ function wanted(pack: BookLesson | null, req: Pick<AIRequest, 'questionTypes' | 
   const start = 1 + Math.floor(Math.random() * (all.length - 1));
   return [...all.slice(start), ...all.slice(0, start)];
 }
+
+/**
+ * `generate`, then `compose`. The offline generators refuse a lesson they hold no question bank for
+ * (every Grade 10 science lesson's quiz and worksheet, offline); with a pack the paper is the book alone,
+ * built on `empty`. A pack that holds none of the asked kinds leaves the refusal standing.
+ */
+export async function composeBookFirst<T>(
+  req: AIRequest,
+  pack: BookLesson | null,
+  compose: (out: T, pack: BookLesson | null, req: AIRequest) => T,
+  generate: () => Promise<T>,
+  empty?: (req: AIRequest) => T,
+): Promise<T> {
+  let out: T;
+  try {
+    out = await generate();
+  } catch (e) {
+    const noBank = (e as { code?: unknown } | null)?.code === 'no_question_bank';
+    if (!noBank || !empty || wanted(pack, req).length === 0) throw e;
+    const sized = { ...req, numQuestions: req.numQuestions ?? 10 };
+    return compose(empty(sized), pack, sized);
+  }
+  return compose(out, pack, req);
+}
+
+export const emptyQuiz = (req: AIRequest): QuizOutput =>
+  ({ title: req.topic, duration: req.duration ?? 15, totalPoints: 0, questions: [] });
+export const emptyWorksheet = (req: AIRequest): WorksheetOutput =>
+  ({ title: req.topic, instructions: '', sections: [], answerKey: [] });
 
 export function bookQuiz(out: QuizOutput, pack: BookLesson | null, req: AIRequest): QuizOutput {
   const ar = isArabic(req);
@@ -220,6 +261,7 @@ function packVisuals(pack: BookLesson): Figure[] {
 export function bookLessonPlan(out: LessonPlanOutput, pack: BookLesson | null, req: AIRequest): LessonPlanOutput {
   const ar = isArabic(req);
   const plan: LessonPlanOutput = { ...out };
+  if (plan.objectives) plan.objectives = plan.objectives.map(goalLabeller(req));
   for (const key of PLAN_PROSE) {
     if (plan[key]) plan[key] = external(plan[key]!, ar);
   }
@@ -237,7 +279,7 @@ export function bookLessonPlan(out: LessonPlanOutput, pack: BookLesson | null, r
     return at < 0 ? '' : ar ? ` — الرسم ${arDigits(at + 1)}` : ` — drawing ${at + 1}`;
   };
   const questions = (part: BookQuestion['part']) =>
-    pack.questions.filter(q => q.part === part).map(q => `• ${citedQuestion(q, ar)}${drawingOf(q.visual)}`).join('\n');
+    byGoal(pack.questions.filter(q => q.part === part)).slice(0, PLAN_QUESTIONS).map(q => `• ${citedQuestion(q, ar)}${drawingOf(q.visual)}`).join('\n');
   const put = (key: (typeof PLAN_PROSE)[number], heading: string, body: string) => {
     if (body) plan[key] = [`${heading}\n${body}`, plan[key]].filter(Boolean).join('\n\n');
   };
@@ -247,7 +289,7 @@ export function bookLessonPlan(out: LessonPlanOutput, pack: BookLesson | null, r
     ...pack.activities.map(a => `• ${cited(a.title, a.page, ar)}\n${a.steps.join('\n')}`),
   ].join('\n'));
   put('guidedPractice', ar ? 'من الكتاب — أتحقق من فهمي:' : 'From the book — check:', questions('check'));
-  put('independentPractice', ar ? 'من الكتاب — أحل المسألة:' : 'From the book — solve:', [questions('solve'), questions('practice')].filter(Boolean).join('\n'));
+  put('independentPractice', ar ? 'من الكتاب — أحل المسألة:' : 'From the book — solve:', [questions('solve'), questions('practice')].filter(Boolean).join('\n').split('\n• ').slice(0, PLAN_QUESTIONS).join('\n• '));
   put('homework', ar ? 'من الكتاب — نشاط منزلي:' : 'From the book — at home:', questions('home'));
   if (visuals.length) plan.bookVisuals = visuals;
   const materials = pack.activities.flatMap(a => a.materials);
@@ -259,6 +301,7 @@ export function bookActivity(out: ActivityOutput, pack: BookLesson | null, req: 
   const ar = isArabic(req);
   const steps = out.steps.map(s => ({ ...s, title: external(s.title, ar, true) }));
   const prose = {
+    objective: out.objective && goalLabeller(req)(out.objective),
     teacherTips: out.teacherTips.map(t => external(t, ar, true)),
     differentiation: external(out.differentiation, ar),
     assessment: external(out.assessment, ar),
@@ -279,6 +322,16 @@ export function bookActivity(out: ActivityOutput, pack: BookLesson | null, req: 
   };
 }
 
+/**
+ * Every slide that is not the book's takes the note — also the ones a screen adds after `bookDeck`
+ * (lab sheets, attached resources, a searched video). Safe to run twice. The cover carries no content
+ * to source; a divider only names a section.
+ */
+export function labelExternalSlides(slides: ActivitySlide[], ar: boolean): ActivitySlide[] {
+  return slides.map((s, i) =>
+    i === 0 || s.fromBook || s.type === 'divider' ? s : { ...s, title: external(s.title, ar, true) });
+}
+
 export function bookDeck(deck: ClassroomActivity, pack: BookLesson | null, req: Pick<AIRequest, 'language'>): ClassroomActivity {
   const ar = isArabic(req);
   const slide = (s: Omit<ActivitySlide, 'slideNumber' | 'durationSeconds' | 'fromBook'>, visual?: BookVisual): ActivitySlide => {
@@ -296,9 +349,7 @@ export function bookDeck(deck: ClassroomActivity, pack: BookLesson | null, req: 
       ...(q.options ? { options: q.options, correctIndex: q.options.indexOf(q.answer) } : {}),
     }, q.visual)),
   ];
-  // The cover carries no content to source; a divider only names a section.
-  const labelled = deck.slides.map((s, i) =>
-    i === 0 || s.fromBook || s.type === 'divider' ? s : { ...s, title: external(s.title, ar, true) });
+  const labelled = labelExternalSlides(deck.slides, ar);
   // After the cover and the outcomes, before anything generated.
   let at = 1;
   while (at < labelled.length && labelled[at]!.fromBook) at += 1;

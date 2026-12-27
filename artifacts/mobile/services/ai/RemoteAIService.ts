@@ -12,7 +12,7 @@
  * teacher holding the result.
  */
 import type { BookLesson } from '@workspace/curriculum/book-lessons';
-import { bookActivity, bookContext, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, isMathRequest } from './bookFirst.ts';
+import { bookActivity, bookContext, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, composeBookFirst, emptyQuiz, emptyWorksheet } from './bookFirst.ts';
 import { plainActivity, plainLessonPlan } from './activityText';
 import {
   ActivityOutput, AIRequest, AIService,
@@ -136,8 +136,8 @@ async function bookFirst<T>(
   req: AIRequest,
   compose: (out: T, pack: BookLesson | null, req: AIRequest) => T,
   generate: (live: AIRequest) => Promise<T>,
+  empty?: (req: AIRequest) => T,
 ): Promise<T> {
-  if (!isMathRequest(req)) return generate(req);
   const pack = await bookLessonFor(req.lessonId);
   const live: AIRequest = pack
     ? {
@@ -146,18 +146,20 @@ async function bookFirst<T>(
       contextSource: req.additionalContext ? req.contextSource : 'curriculum',
     }
     : req;
-  return compose(await generate(live), pack, req);
+  return composeBookFirst(req, pack, compose, () => generate(live), empty);
 }
 
 export class RemoteAIService extends AIService {
   private fallback = new MockAIService();
 
   async generateLessonPlan(req: AIRequest, opts?: GenerateOptions): Promise<LessonPlanOutput> {
-    return bookFirst(opts?.plain ? { ...req, subject: '', lessonId: undefined } : req, bookLessonPlan, async live => plainLessonPlan(await generateWithProvenance(
+    const plan = async (live: AIRequest) => plainLessonPlan(await generateWithProvenance(
       'lesson-plan',
-      () => postJSON<LessonPlanOutput>('/generate/lesson-plan', opts?.plain ? req : live, opts, DOCUMENT_TIMEOUT_MS),
+      () => postJSON<LessonPlanOutput>('/generate/lesson-plan', live, opts, DOCUMENT_TIMEOUT_MS),
       () => this.fallback.generateLessonPlan(req),
-    )));
+    ));
+    // `plain`: the deck builder's connective tissue, which `bookDeck` labels itself.
+    return opts?.plain ? plan(req) : bookFirst(req, bookLessonPlan, plan);
   }
 
   async generateWorksheet(req: AIRequest, opts?: GenerateOptions): Promise<WorksheetOutput> {
@@ -176,7 +178,7 @@ export class RemoteAIService extends AIService {
         splitFormatTypes(req.questionTypes ?? []).formats,
       ),
       () => this.fallback.generateWorksheet(req),
-    ));
+    ), emptyWorksheet);
   }
 
   async generateQuiz(req: AIRequest, opts?: GenerateOptions): Promise<QuizOutput> {
@@ -184,7 +186,7 @@ export class RemoteAIService extends AIService {
       'quiz',
       async () => tagQuizLessons(await postJSON<QuizOutput>('/generate/quiz', live, opts, DOCUMENT_TIMEOUT_MS), req),
       () => this.fallback.generateQuiz(req),
-    ));
+    ), emptyQuiz);
   }
 
   async generateActivity(req: AIRequest, opts?: GenerateOptions): Promise<ActivityOutput> {
@@ -210,7 +212,7 @@ export class RemoteAIService extends AIService {
       'homework',
       async () => tagWorksheetLessons(await postJSON<WorksheetOutput>('/generate/homework', live, opts), req),
       () => this.fallback.generateHomework(req),
-    ));
+    ), emptyWorksheet);
   }
 
   async generateClassroomActivity(req: ClassroomActivityRequest, opts?: GenerateOptions): Promise<ClassroomActivity> {
