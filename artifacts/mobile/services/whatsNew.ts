@@ -42,10 +42,19 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'math-book-first',
     // The day it merges: re-date it if the merge is another day.
-    date: '2026-12-26',
+    date: '2026-12-27',
     roles: ['teacher'],
     titleKey: 'whatsNewBookMathTitle',
     bodyKey: 'whatsNewBookMathBody',
+  },
+  {
+    id: 'difficulty-levels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDifficultyTitle',
+    bodyKey: 'whatsNewDifficultyBody',
+    route: '/ai-tools/quiz',
   },
   {
     id: 'quick-check-in-tools',

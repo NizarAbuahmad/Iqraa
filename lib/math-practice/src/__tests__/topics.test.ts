@@ -863,11 +863,25 @@ describe('answers recomputed from the stem', () => {
     for (const { item } of draws('rat_compare', 300)) {
       const p = item.promptAr!;
       if (has(p, 'الإشارة')) { cmp.add('sign'); const [l, r] = fracsIn(p.split('\n')[1]!); assert.equal(item.answer, l! < r! ? '<' : '>', p); continue; }
+      if (has(p, 'أيّ العددين النسبيين أكبر')) {
+        cmp.add('bigger');
+        const [l, r] = fracsIn(p).map((_, i) => sval(p.match(/−?\d+\/\d+|(?<=: | أم )−?\d+/g)![i]!));
+        assert.equal(sval(item.answer), Math.max(l!, r!), p);
+        continue;
+      }
+      if (has(p, 'يقع بين')) {
+        cmp.add('between');
+        const m = p.match(/يقع بين (.+) و (.+?): (.+)؟$/)!;
+        const [lo, hi] = [sval(m[1]!), sval(m[2]!)];
+        for (const o of m[3]!.split(' ، ')) assert.equal(sval(o) > lo && sval(o) < hi, o === item.answer, `${p}: ${o}`);
+        continue;
+      }
       const xs = listOf(p).map(sval);
+      if (has(p, 'تنازليًّا')) { cmp.add('descending'); assert.deepEqual(item.answer.split(' ، ').map(sval), [...xs].sort((a, b) => b - a), p); continue; }
       if (has(p, 'تصاعديًا')) { cmp.add('order'); assert.deepEqual(item.answer.split(' ، ').map(sval), [...xs].sort((a, b) => a - b), p); }
       else { cmp.add('extreme'); assert.equal(sval(item.answer), has(p, 'أكبر') ? Math.max(...xs) : Math.min(...xs), p); }
     }
-    assert.equal(cmp.size, 3, [...cmp].join());
+    assert.equal(cmp.size, 6, [...cmp].join());
     for (const t of ['rat_addsub', 'rat_muldiv']) {
       const kinds = new Set<string>();
       for (const { item } of draws(t, 300)) {
@@ -891,7 +905,18 @@ describe('answers recomputed from the stem', () => {
     const rep = new Set<string>();
     for (const { item } of draws('repeating', 300)) {
       const p = item.promptAr!;
-      if (has(p, 'ما الأرقام التي تتكرر')) {
+      if (has(p, 'المتكررة في العدد')) {
+        rep.add('read');
+        const shown = p.match(/(0\.\d+…)/)![1]!;
+        assert.ok(readRepeating(shown).endsWith(item.answer.repeat(2)) || readRepeating(shown).includes(item.answer.repeat(3)), `${p}: ${item.answer}`);
+      } else if (has(p, 'عدد عشري دوري:')) {
+        rep.add('which');
+        for (const o of listOf(p)) assert.equal(o.endsWith('…'), o === item.answer, `${p}: ${o}`);
+      } else if (has(p, 'الذي ترتيبه')) {
+        rep.add('place');
+        const [n, d, at] = nums(p);
+        assert.equal(item.answer, expansion(n!, d!, at!)[at! - 1], p);
+      } else if (has(p, 'ما الأرقام التي تتكرر')) {
         rep.add('block');
         const [n, d] = nums(p);
         // the answer's digits must be the cycle of n/d: long-divide and look for it
@@ -912,7 +937,7 @@ describe('answers recomputed from the stem', () => {
         assert.equal(item.answer, want, p);
       } else assert.fail(`unknown stem: ${p}`);
     }
-    assert.equal(rep.size, 3, [...rep].join());
+    assert.equal(rep.size, 6, [...rep].join());
   });
 
   it('exponent laws', () => {

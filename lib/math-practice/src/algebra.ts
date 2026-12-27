@@ -8,7 +8,7 @@
  * product), so the answer is known by construction — and `algebra.test.ts`
  * recomputes it from the printed stem by a different route.
  */
-import { dinars, gcd, int, lcm, nz, pick, sfrac, signed, sup, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { dinars, gcd, int, kindFor, lcm, nz, pick, sfrac, signed, sup, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
 // ─── polynomial and expression formatting ───────────────────────────────────
 
@@ -251,9 +251,8 @@ const oneStep = (id: string, match: RegExp, kinds: Array<'add' | 'sub' | 'mul' |
       : kind === 'sub' ? [`x − ${a} = ${x}`, x + a, [x - a, x, a]]
       : kind === 'mul' ? [`${a}x = ${a * x}`, x, [a * x - a, a * x, a]]
       : [`x ÷ ${a} = ${x}`, x * a, [x + a, x, x - a]]) as [string, number, number[]];
-    // the story and the written equation are one sentence per operation
-    const per = kinds.length > 2 ? 0.4 : 0.6;
-    const form = wpick(rng, [[0, 1], [1, 1], [2, per], [3, per]] as const);
+    // easy: solve or try the listed numbers; hard: build or work back from a sentence
+    const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 2], hard: [2, 3] });
     if (form === 1) return whichSolves(eq, ans, others(ans, w, true));
     if (form === 2) {
       const [ar, en] = kind === 'add' ? [`فكّرت سلمى في عدد، ثم أضافت إليه ${a} فكان الناتج ${x + a}. ما العدد الذي فكّرت فيه؟`, `Salma thinks of a number and adds ${a} to it; the result is ${x + a}. What is her number?`]
@@ -282,11 +281,11 @@ const oneStep = (id: string, match: RegExp, kinds: Array<'add' | 'sub' | 'mul' |
 
 const equations = topic('eq_mixed', /^المعادلات$/, [4, 6], ({ rng, diff, grade }) => {
   if (grade < 6) return oneStep('x', /./, ['add', 'sub', 'mul', 'div'], [4, 5]).make({ rng, diff, grade });
-  const x = int(rng, 1, 9), a = int(rng, 2, 6), b = int(rng, 1, 12);
+  const x = int(rng, diff === 'hard' ? 6 : 1, span(diff) + 3), a = int(rng, 2, diff === 'easy' ? 4 : 9), b = int(rng, 1, diff === 'easy' ? 9 : 25);
   const c = a * x + b;
   const eq = `${a}x + ${b} = ${c}`;
   const w = [c - a, (c + b) / a, x + b, x + a, c - b];
-  const form = pick(rng, [0, 1, 2]);
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 1, 2], hard: [2] });
   if (form === 1) return whichSolves(eq, x, others(x, w, true));
   if (form === 2) return { eq, answer: String(x), wrongs: num(x, w.filter(Number.isInteger), String), ar: `فكّر خالد في عدد، ثم ضربه في ${a} وأضاف إلى الناتج ${b} فكان الناتج ${c}. ما العدد الذي فكّر فيه؟`, en: `Khaled thinks of a number, multiplies it by ${a} and adds ${b}; the result is ${c}. What is his number?` };
   return { eq, answer: String(x), wrongs: num(x, [a * x + b - a, (a * x) / a + b, x + b, x + a], String), ar: `حلّ المعادلة: ${eq}`, en: `Solve the equation: ${eq}` };
@@ -760,13 +759,13 @@ const ineqWrongs = (s: string, bound: string, v = 'x') => {
   return [`${v} ${others[0]} ${bound}`, `${v} ${others[1]} ${bound}`, `${v} ${others[2]} ${bound}`];
 };
 
-const writeIneq = topic('ineq_write', /^كتابه المتباينات وتمثيلها$/, [8, 8], ({ rng }) => {
+const writeIneq = topic('ineq_write', /^كتابه المتباينات وتمثيلها$/, [8, 8], ({ rng, diff }) => {
   const n = int(rng, -5, 20);
   const [s, ar, en] = pick(rng, [
     ['>', 'أكبر من', 'greater than'], ['<', 'أقل من', 'less than'], ['≥', 'لا يقل عن', 'at least'], ['≤', 'لا يزيد على', 'at most'],
   ] as const);
   const ans = `x ${s} ${signed(n)}`;
-  const form = pick(rng, [0, 1, 2, 3]);
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 2, 3], hard: [2, 3] });
   // is a value a solution; how the inequality is drawn; and the inequality a drawing shows
   if (form === 1) return ineqExtras(rng, 'check', ans, s, n);
   if (form === 2) return ineqExtras(rng, 'line', ans, s, n);
@@ -852,8 +851,8 @@ const ineqMul = topic('ineq_mul', /^حل المتباينات بالضرب وا�
 
 /** Grade 8: multi-step — and check a number, draw the solution, and a number described in words. */
 const ineqMulti = topic('ineq_multi', /^حل المتباينات متعدده الخطوات$/, [8, 8], ({ rng, diff }) => {
-  // the story is one sentence per comparison word and per operation
-  const form = wpick(rng, [[0, 1], [1, 1], [2, 1], [3, 0.2]] as const);
+  // easy: test a number, or solve with a positive coefficient; hard: from words, or solve then draw
+  const form = kindFor(rng, diff, { easy: [1, 0], medium: [0, 1, 2], hard: [3, 2] });
   if (form === 3) {
     const a = int(rng, 2, 6), b = int(rng, 1, 12), x0 = int(rng, -5, 9), plus = rng() < 0.5;
     const c = plus ? a * x0 + b : a * x0 - b;
@@ -866,8 +865,8 @@ const ineqMulti = topic('ineq_multi', /^حل المتباينات متعدده �
       en: `A number is multiplied by ${a}, then ${b} is ${plus ? 'added' : 'subtracted'}; the result is ${we} ${signed(c)}. Which inequality gives the values of the number x?`,
     };
   }
-  const x0 = int(rng, -5, 9), a = nz(rng, 6), b = nz(rng, 9);
-  if (Math.abs(a) === 1) return ineqMulti.make({ rng, diff, grade: 8 });
+  // easy keeps the sign (a > 0); hard always has to turn it (a < 0)
+  const x0 = int(rng, -5, 9), a = pick(rng, diff === 'easy' ? [2, 3, 4] : diff === 'hard' ? [-6, -5, -4, -3, -2] : [-6, -5, -4, -3, -2, 2, 3, 4, 5, 6]), b = nz(rng, 9);
   const s = pick(rng, SYM);
   const eq = `${polyStr([b, a])} ${s} ${signed(a * x0 + b)}`;
   const rs = a < 0 ? flip(s) : s;
@@ -887,8 +886,17 @@ const swapStrict = (s: string) => (s === '<' ? '≤' : s === '≤' ? '<' : s ===
 /** Grade 9: solve a compound inequality — and since 2026-10-16 write one from words, and give the solution as an interval. */
 const compound = topic('ineq_compound', /^حل المتباينات المركبه$/, [9, 9], ({ rng, diff }) => {
   const lo = int(rng, -6, 4), hi = lo + int(rng, 2, 9), a = int(rng, 2, 4), b = nz(rng, 7);
-  // the words kind is one sentence per pair of comparison words
-  const form = wpick(rng, [[0, 1], [1, 0.7], [2, 0.3], [3, 1.2]] as const);
+  // easy: write it from words, or two one-step parts (أو); medium: the chain too; hard: a negative coefficient, or an interval
+  const form = kindFor(rng, diff, { easy: [2, 1], medium: [0, 1, 2], hard: [0, 3] });
+  if (form === 0 && diff === 'hard') {
+    const [s1, s2] = pick(rng, [['<', '<'], ['<', '≤'], ['≤', '<'], ['≤', '≤']] as const);
+    const lhs = (v: number) => signed(b - a * v);
+    const eq = `${lhs(hi)} ${s1} ${polyStr([b, -a])} ${s2} ${lhs(lo)}`;
+    const c = (p: string, q: string) => `${signed(lo)} ${p} x ${q} ${signed(hi)}`;
+    const open = (s: string) => (s === '<' ? '≤' : '<');
+    // the strictness of each end, and the division by −a left undone
+    return { eq, answer: c(s2, s1), wrongs: [c(open(s2), s1), c(s2, open(s1)), `${signed(-a * hi)} ${s2} x ${s1} ${signed(-a * lo)}`], ar: `حلّ المتباينة المركبة: ${eq}`, en: `Solve the compound inequality: ${eq}` };
+  }
   if (form === 2) {
     if (rng() < 0.6) {
       const [s1, s2] = pick(rng, [['<', '<'], ['<', '≤'], ['≤', '<'], ['≤', '≤']] as const);
@@ -923,9 +931,10 @@ const compound = topic('ineq_compound', /^حل المتباينات المركب
 });
 
 /** Grade 9: an inequality as an interval — and since 2026-10-16 an interval as an inequality, and a set of integers in roster form. */
-const intervals = topic('intervals', /^المجموعات والفترات$/, [9, 9], ({ rng }) => {
+const intervals = topic('intervals', /^المجموعات والفترات$/, [9, 9], ({ rng, diff }) => {
   const a = int(rng, -6, 5), b = a + int(rng, 2, 8);
-  const form = pick(rng, [0, 1, 2, 3, 4]);
+  // easy: rewrite one notation as the other; medium: list or classify a set; hard: solve first, or classify
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 2, 3], hard: [3, 4] });
   if (form === 3) {
     // The type of a set, as the book sorts them by how many elements they have (S1 p.10): empty,
     // singleton, finite, infinite. This asked «ما نوع الفترة» — closed / open / half-open — until
@@ -941,8 +950,7 @@ const intervals = topic('intervals', /^المجموعات والفترات$/, [9
   }
   if (form === 4) {
     // solve, then write the solution set with set-builder notation
-    const x0 = int(rng, -5, 6), c = nz(rng, 5), d = nz(rng, 9);
-    if (Math.abs(c) === 1) return intervals.make({ rng, diff: 'medium', grade: 9 });
+    const x0 = int(rng, -5, 6), c = pick(rng, [-5, -4, -3, -2, 2, 3, 4, 5]), d = nz(rng, 9);
     const s = pick(rng, SYM), rs = c < 0 ? flip(s) : s;
     const eq = `${polyStr([d, c])} ${s} ${signed(c * x0 + d)}`;
     const set = (o: string, v: number) => `{x | x ${o} ${signed(v)}}`;
@@ -1004,9 +1012,10 @@ const sysWrongs = (x: number, y: number) => {
  * lessons' situations: two numbers from their sum and difference, and tickets.
  */
 const systemTopic = (id: string, match: RegExp, mode: 'graph' | 'sub' | 'elim') => topic(id, match, [8, 8], ({ rng, diff }) => {
-  const form = pick(rng, [0, 1, 2, 3]);
+  // easy: test listed pairs, or two numbers from sum and difference; hard: solve the system itself, or set up the tickets
+  const form = kindFor(rng, diff, { easy: [1, 2], medium: [0, 2], hard: [0, 3] });
   if (form === 2) {
-    const L = int(rng, 10, 40), s = int(rng, 2, L - 1), S = L + s, D = L - s;
+    const L = int(rng, 10, diff === 'easy' ? 20 : 40), s = int(rng, 2, L - 1), S = L + s, D = L - s;
     return { eq: `x + y = ${S} ، x − y = ${D}`, answer: String(L), wrongs: num(L, [s, D, S - D, Math.floor(S / 2)], String), ar: `مجموع عددين ${S}، والفرق بينهما ${D}. ما العدد الأكبر؟`, en: `Two numbers have sum ${S} and difference ${D}. What is the larger number?` };
   }
   if (form === 3) {
@@ -1024,6 +1033,8 @@ const systemTopic = (id: string, match: RegExp, mode: 'graph' | 'sub' | 'elim') 
     if (mode === 'elim') {
       const a = int(rng, 1, 4), b = nz(rng, 4), c = int(rng, 1, 4) * (rng() < 0.5 ? 1 : -1), d = nz(rng, 4);
       if (a * d - b * c === 0) continue;
+      // hard: neither variable is ready to eliminate, so both equations are scaled first
+      if (tier(diff) === 2 && (a === Math.abs(c) || Math.abs(b) === Math.abs(d))) continue;
       e1 = lineEq(a, b, a * x + b * y); e2 = lineEq(c, d, c * x + d * y);
     } else {
       const m1 = nz(rng, 3);
@@ -1050,8 +1061,9 @@ const systemTopic = (id: string, match: RegExp, mode: 'graph' | 'sub' | 'elim') 
   throw new Error('system generator found no draw');
 });
 
-const standardForm = topic('line_standard', /^المعادله الخطيه بالصوره القياسيه$/, [8, 8], ({ rng }) => {
-  const form = pick(rng, [0, 1, 2]);
+const standardForm = topic('line_standard', /^المعادله الخطيه بالصوره القياسيه$/, [8, 8], ({ rng, diff }) => {
+  // 0 an intercept, 1 a table row, 2 a situation, 3 rewrite in standard form (hard: with a fraction to clear)
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [3, 1, 0], hard: [3, 2] });
   if (form === 1) {
     // a row of the table of values: y from x
     const A = int(rng, 1, 5), B = pick(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]), x0 = int(rng, -3, 5), y0 = int(rng, -5, 5);
@@ -1073,7 +1085,14 @@ const standardForm = topic('line_standard', /^المعادله الخطيه با
       en: `The equation ${eq} describes buying x balls and y rackets for ${C} dinars: a ball costs ${A} dinars and a racket ${B}. ${balls ? 'How many balls can be bought with all the money if no racket is bought?' : 'How many rackets can be bought with all the money if no ball is bought?'}`,
     };
   }
-  if (rng() < 0.4) {
+  if (form === 3 && diff === 'hard') {
+    // y = (p/q)x + b  →  px − qy = −qb
+    const q = pick(rng, [2, 3, 5, 7]), p = (rng() < 0.5 ? -1 : 1) * pick(rng, [1, 4, 6, 8, 9, 11].filter(v => v % q)), b = nz(rng, 9);
+    const [A, B, C] = p > 0 ? [p, -q, -q * b] : [-p, q, q * b];
+    const src = `y = ${p < 0 ? '−' : ''}(${Math.abs(p)}/${q})x ${b < 0 ? '−' : '+'} ${Math.abs(b)}`;
+    return { eq: src, answer: lineEq(A, B, C), wrongs: [lineEq(A, -B, C), lineEq(A, B, -C), lineEq(-A, B, C)], ar: `اكتب المعادلة ${src} بالصورة القياسية Ax + By = C.`, en: `Write ${src} in standard form Ax + By = C.` };
+  }
+  if (form === 3) {
     // y = mx + b  →  mx − y = −b, with the x coefficient positive
     const m = nz(rng, 5), b = nz(rng, 9);
     const [A, B, C] = m > 0 ? [m, -1, -b] : [-m, 1, b];
@@ -1142,8 +1161,9 @@ const sideStr = (v: string, k: number) => `${v} ${k < 0 ? '+' : '−'} ${Math.ab
 const psForm = (m: number, x1: number, y1: number) => `${sideStr('y', y1)} = ${m < 0 ? `(${signed(m)})` : String(m)}(${sideStr('x', x1)})`;
 
 /** Grade 8: point-slope form from a slope and a point, from two points, and (since 2026-10-16) rewritten as y = mx + b. */
-const pointSlope = topic('line_point_slope', /^معادله المستقيم بصيغه الميل ونقطه$/, [8, 8], ({ rng }) => {
-  const form = pick(rng, [0, 1, 2]);
+const pointSlope = topic('line_point_slope', /^معادله المستقيم بصيغه الميل ونقطه$/, [8, 8], ({ rng, diff }) => {
+  // easy: substitute a slope and a point; hard: find the slope first, or expand into y = mx + b
+  const form = kindFor(rng, diff, { easy: [0], medium: [0, 2], hard: [1, 2] });
   if (form === 1) {
     const m = nz(rng, 4), x1 = nz(rng, 7), y1 = nz(rng, 7), dx = nz(rng, 3), x2 = x1 + dx, y2 = y1 + m * dx;
     const ans = psForm(m, x1, y1);
@@ -1157,7 +1177,8 @@ const pointSlope = topic('line_point_slope', /^معادله المستقيم ب�
       en: `Write, in point-slope form using ${pair(x1, y1)}, the equation of the line through ${pair(x1, y1)} and ${pair(x2, y2)}.`,
     };
   }
-  const m = nz(rng, 6), x1 = nz(rng, 7), y1 = nz(rng, 7);
+  // with m = −1 the swapped-coordinates distractor of form 0 is the same line
+  const m = pick(rng, [-6, -5, -4, -3, -2, 1, 2, 3, 4, 5, 6]), x1 = nz(rng, 7), y1 = nz(rng, 7);
   if (form === 2) {
     const ps = psForm(m, x1, y1), b = y1 - m * x1;
     const ans = `y = ${polyStr([b, m])}`;
@@ -1166,8 +1187,6 @@ const pointSlope = topic('line_point_slope', /^معادله المستقيم ب�
       ar: `اكتب المعادلة ${ps} بصيغة الميل والمقطع.`, en: `Write ${ps} in slope-intercept form.`,
     };
   }
-  // with m = −1 the swapped-coordinates distractor is the same line
-  if (m === -1) return pointSlope.make({ rng, diff: 'easy', grade: 8 });
   const side = sideStr;
   const mm = m < 0 ? `(${signed(m)})` : String(m);
   const ans = `${side('y', y1)} = ${mm}(${side('x', x1)})`;
@@ -1322,7 +1341,13 @@ const quadFunction = topic('quad_function', /^الاقتران التربيعي$
   const a = pick(rng, [1, 2, -1, -2, 3]), h = int(rng, -5, 6), c = nz(rng, 9), b = -2 * a * h;
   const k = a * h * h + b * h + c;
   const f = `y = ${polyStr([c, b, a])}`;
-  const t = pick(rng, [0, 1, 2]);
+  // 0 vertex x, 1 max/min value, 2 y-intercept, 3 the max height of a thrown ball
+  const t = kindFor(rng, diff, { easy: [0, 2], medium: [0, 1], hard: [1, 3] });
+  if (t === 3) {
+    const u = int(rng, 1, 4), s = int(rng, 1, 20), top = 5 * u * u + s;
+    const g = `y = ${polyStr([s, 10 * u, -5])}`;
+    return { eq: g, answer: String(top), wrongs: num(top, [s, 5 * u * u, u, 10 * u + s], String), ar: `يمثّل الاقتران ${g} ارتفاع كرة y بالأمتار بعد x ثانية من قذفها. ما أقصى ارتفاع تبلغه الكرة؟`, en: `The function ${g} gives the height y, in metres, of a ball x seconds after it is thrown. What is the greatest height it reaches?` };
+  }
   if (t === 0) return { eq: f, answer: signed(h), wrongs: num(h, [-h, b, b / 2, h + 1].filter(Number.isInteger).concat([h - 1])), ar: `أوجد الإحداثي السيني لرأس القطع المكافئ ${f}.`, en: `Find the x-coordinate of the vertex of ${f}.` };
   if (t === 1) return { eq: f, answer: signed(k), wrongs: num(k, [c, -k, a * h * h + c, k + a]), ar: `أوجد القيمة ${a > 0 ? 'الصغرى' : 'العظمى'} للاقتران ${f}.`, en: `Find the ${a > 0 ? 'minimum' : 'maximum'} value of ${f}.` };
   return { eq: f, answer: signed(c), wrongs: num(c, [-c, b, a, c + 1].filter(x => x !== c)), ar: `أوجد المقطع y للمنحنى ${f}.`, en: `Find the y-intercept of ${f}.` };
@@ -1337,8 +1362,9 @@ const vform = (a: number, h: number, k: number) =>
  * translation that gives a curve, the curve a translation gives, and the axis of
  * symmetry.
  */
-const quadVertex = topic('quad_vertex', /التحويلات الهندسيه.*التربيعي/, [9, 9], ({ rng }) => {
-  const form = pick(rng, [0, 1, 2, 3]);
+const quadVertex = topic('quad_vertex', /التحويلات الهندسيه.*التربيعي/, [9, 9], ({ rng, diff }) => {
+  // easy: read the vertex or the axis; hard: name the translation, or work back to the function
+  const form = kindFor(rng, diff, { easy: [0, 3], medium: [1, 2, 0], hard: [1, 2] });
   if (form === 1) {
     const n = int(rng, 1, 6), pos = rng() < 0.5, horiz = rng() < 0.5;
     const f = horiz ? vform(1, pos ? n : -n, 0) : vform(1, 0, pos ? n : -n);
@@ -1508,12 +1534,19 @@ const radicalEq = topic('radical_eq', /^حل المعادلات الجذريه$/
 });
 
 /** Grade 9: multiply and divide rational expressions — and since 2026-10-16 the values that leave one undefined, and one simplified by factoring. */
-const ratMulDiv = topic('rat_expr_muldiv', /^ضرب المقادير الجبريه النسبيه وقسمتها$/, [9, 9], ({ rng }) => {
-  const [a, b, c] = [nz(rng, 7), nz(rng, 7), nz(rng, 7)];
-  if (new Set([a, b, c]).size < 3) return ratMulDiv.make({ rng, diff: 'easy', grade: 9 });
-  const form = pick(rng, [0, 1, 2]);
+const ratMulDiv = topic('rat_expr_muldiv', /^ضرب المقادير الجبريه النسبيه وقسمتها$/, [9, 9], ({ rng, diff }) => {
+  const [a, b, c, d] = [nz(rng, 7), nz(rng, 7), nz(rng, 7), nz(rng, 7)];
+  if (new Set([a, b, c, d]).size < 4) return ratMulDiv.make({ rng, diff, grade: 9 });
+  // 0 cancel a factor, 1 where it is undefined, 2 factor a fraction, 3 factor then divide
+  const form = kindFor(rng, diff, { easy: [1, 0], medium: [0, 2], hard: [2, 3] });
+  if (form === 3) {
+    const P = (u: number, v: number) => polyStr(mul([u, 1], [v, 1]));
+    const eq = `(${P(a, b)})/(${lin(1, c)}) ÷ (${P(a, d)})/(${lin(1, c)})`;
+    const G = (u: number, v: number) => `(${lin(1, u)})/(${lin(1, v)})`;
+    return { eq, answer: G(b, d), wrongs: [G(d, b), G(b, a), G(a, d)], ar: `اكتب المقدار ${eq} في أبسط صورة.`, en: `Write ${eq} in simplest form.` };
+  }
   if (form === 1) {
-    if (b === -c) return ratMulDiv.make({ rng, diff: 'easy', grade: 9 });
+    if (b === -c) return ratMulDiv.make({ rng, diff, grade: 9 });
     const expr = `(${lin(1, a)})/(${fac(1, b)}${fac(1, c)})`;
     return { eq: expr, answer: rootPair(-b, -c), wrongs: [rootPair(b, c), [-a, -b, -c].sort((p, q) => p - q).map(signed).join(' ، '), signed(-a)], ar: `ما القيم التي تجعل المقدار ${expr} غير معرّف؟`, en: `For which values of x is ${expr} not defined?` };
   }
@@ -1522,7 +1555,8 @@ const ratMulDiv = topic('rat_expr_muldiv', /^ضرب المقادير الجبر�
     const G = (u: number, v: number) => `(${lin(1, u)})/(${lin(1, v)})`;
     return { eq: `(${top})/(${bottom})`, answer: G(b, c), wrongs: [G(c, b), `(${polyStr([a * b, a + b])})/(${polyStr([a * c, a + c])})`, G(a, c)], ar: `اكتب المقدار (${top})/(${bottom}) في أبسط صورة.`, en: `Write (${top})/(${bottom}) in simplest form.` };
   }
-  const div = rng() < 0.5;
+  // easy multiplies; medium also has to invert first
+  const div = diff !== 'easy' && rng() < 0.5;
   const F = (u: number, v: number) => `(${lin(1, u)})/(${lin(1, v)})`;
   const eq = div ? `${F(a, b)} ÷ ${F(c, b)}` : `${F(a, b)} × ${F(b, c)}`;
   const ans = F(a, c);
@@ -1530,11 +1564,23 @@ const ratMulDiv = topic('rat_expr_muldiv', /^ضرب المقادير الجبر�
 });
 
 /** Grade 9: add and subtract over a common denominator — and since 2026-10-16 the LCM of two monomials, and unlike denominators. */
-const ratAddSub = topic('rat_expr_addsub', /^جمع المقادير الجبريه النسبيه وطرحها$/, [9, 9], ({ rng }) => {
-  const form = pick(rng, [0, 1, 2]);
+const ratAddSub = topic('rat_expr_addsub', /^جمع المقادير الجبريه النسبيه وطرحها$/, [9, 9], ({ rng, diff }) => {
+  // 0 same denominator, 1 LCM of two monomials, 2 unlike denominators, 3 one denominator has to be factored first
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 2], hard: [2, 3] });
+  if (form === 3) {
+    for (;;) {
+      const a = int(rng, 1, 9), b = int(rng, 1, 5), p = nz(rng, 6), q = nz(rng, 6), s = rng() < 0.5 ? -1 : 1;
+      if (p === q || a + s * b * q === 0 || a + s * b * (q - p) === 0) continue;
+      const expr = `${a}/(${polyStr(mul([p, 1], [q, 1]))}) ${s < 0 ? '−' : '+'} ${b}/(${lin(1, p)})`;
+      const den = `${fac(1, p)}${fac(1, q)}`;
+      const F = (u: number, v: number) => `(${polyStr([v, u])})/(${den})`;
+      const ans = F(s * b, a + s * b * q);
+      return { eq: expr, answer: ans, wrongs: [F(s * b, a + s * b * q + 1), F(s * b, a - s * b * q), `${signed(a + s * b)}/(${den})`], ar: `أوجد ناتج ${expr} في أبسط صورة.`, en: `Find ${expr} in simplest form.` };
+    }
+  }
   if (form === 1) {
     const p = int(rng, 2, 12), q = int(rng, 2, 12), i = int(rng, 1, 4), j = int(rng, 1, 4);
-    if (p === q) return ratAddSub.make({ rng, diff: 'easy', grade: 9 });
+    if (p === q) return ratAddSub.make({ rng, diff, grade: 9 });
     const L = lcm(p, q), hi = Math.max(i, j), ans = monoStr(L, hi);
     return { eq: `${monoStr(p, i)} ، ${monoStr(q, j)}`, answer: ans, wrongs: wrongsFrom(ans, [monoStr(p * q, hi), monoStr(L, i + j), monoStr(gcd(p, q), Math.min(i, j)), monoStr(L, Math.min(i, j))], k => monoStr(L * (Math.abs(k) + 1), hi)), ar: `ما المضاعف المشترك الأصغر للحدّين ${monoStr(p, i)} و ${monoStr(q, j)}؟`, en: `What is the least common multiple of ${monoStr(p, i)} and ${monoStr(q, j)}?` };
   }
@@ -1573,13 +1619,14 @@ const ratAddSub = topic('rat_expr_addsub', /^جمع المقادير الجبر�
 /** Grade 9: rational equations — and since 2026-10-16 cross-multiplication with x on both sides, and a shared-work problem. */
 // 3–10 hours each, so the noun is «ساعات» throughout and the sentence never changes shape
 const WORK: Array<[number, number]> = [[3, 6], [6, 3], [4, 4], [6, 6], [8, 8], [10, 10]];
-const ratEq = topic('rat_eq', /^حل المعادلات النسبيه$/, [9, 9], ({ rng }) => {
+const ratEq = topic('rat_eq', /^حل المعادلات النسبيه$/, [9, 9], ({ rng, diff }) => {
   const x = int(rng, -5, 9), b = nz(rng, 6);
-  const form = pick(rng, [0, 1, 2]);
+  // easy: one fraction; hard: x on both sides, or a shared-work story
+  const form = kindFor(rng, diff, { easy: [0], medium: [0, 1], hard: [1, 2] });
   if (form === 1) {
     const p = nz(rng, 6), q = nz(rng, 6), t = int(rng, 1, 3);
     const u = x + p, v = x + q;
-    if (p === q || u <= 0 || v <= 0) return ratEq.make({ rng, diff: 'easy', grade: 9 });
+    if (p === q || u <= 0 || v <= 0) return ratEq.make({ rng, diff, grade: 9 });
     const eq = `${t * u}/(${lin(1, p)}) = ${t * v}/(${lin(1, q)})`;
     return { eq, answer: signed(x), wrongs: num(x, [-x, x + 1, t * (u - v), u + v]), ar: `حلّ المعادلة باستعمال الضرب التبادلي: ${eq}`, en: `Solve by cross-multiplying: ${eq}` };
   }
@@ -1589,7 +1636,7 @@ const ratEq = topic('rat_eq', /^حل المعادلات النسبيه$/, [9, 9]
   }
   if (rng() < 0.5) {
     const m = int(rng, 2, 6);
-    if (x + b === 0) return ratEq.make({ rng, diff: 'easy', grade: 9 });
+    if (x + b === 0) return ratEq.make({ rng, diff, grade: 9 });
     // m = k / (x + b) with k chosen so m is an integer
     const kk = m * (x + b);
     const eq = `${signed(kk)}/(${lin(1, b)}) = ${m}`;
@@ -1636,8 +1683,9 @@ const irrational = topic('sqrt_between', /^الجذور الصماء$/, [8, 8], 
 });
 
 /** Grade 8: the smallest set a number belongs to — and since 2026-10-16 telling rational from irrational, and ordering real numbers. */
-const realNumbers = topic('real_numbers', /^الاعداد الحقيقيه$/, [8, 8], ({ rng }) => {
-  const form = pick(rng, [0, 1, 2]);
+const realNumbers = topic('real_numbers', /^الاعداد الحقيقيه$/, [8, 8], ({ rng, diff }) => {
+  // easy: classify one number or pick by kind; hard: compare four numbers of different forms
+  const form = kindFor(rng, diff, { easy: [0, 1], medium: [0, 1, 2], hard: [2] });
   if (form === 1) {
     const d = pick(rng, [3, 4, 5, 7]), n = int(rng, 1, d - 1);
     const RAT = shuffled(rng, [`√${pick(rng, [4, 9, 16, 25, 36, 49, 64])}`, `${n}/${d}`, `${int(rng, 1, 9)}.${int(rng, 1, 9)}`, signed(-int(rng, 1, 30)), `−${n}/${d}`]);
@@ -1807,8 +1855,9 @@ const CONVERSIONS: ReadonlyArray<{ a: UnitForm; b: UnitForm; f: number; aEn: str
 const unitCount = (n: number, u: UnitForm) => `${n} ${tamyiz(n, u[0], u[1], u[2])}`;
 const whole = (cands: number[]) => cands.filter(v => Number.isInteger(v) && v > 0);
 
-const interpretGraphs: Topic = topic('interpret_graphs', /^تفسير التمثيلات البيانيه$/, [9, 9], ({ rng }) => {
-  const kind = wpick(rng, [[0, 1], [1, 0.8], [2, 1.2], [3, 0.8], [4, 0.5], [5, 0.7], [6, 0.9]] as const);
+const interpretGraphs: Topic = topic('interpret_graphs', /^تفسير التمثيلات البيانيه$/, [9, 9], ({ rng, diff }) => {
+  // easy: read or compare; medium: work a rate out; hard: predict a later position, or where two graphs cross
+  const kind = kindFor(rng, diff, { easy: [0, 4, 5], medium: [1, 2], hard: [3, 6] });
 
   if (kind === 0 || kind === 1) {
     // a conversion curve: a straight line through the origin and one point read off it

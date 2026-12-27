@@ -3603,6 +3603,8 @@ export const en = {
   whatsNewLibraryMathsSheetsBody: 'The library now has ready-made worksheets for maths lessons from grade 1 to grade 9, with answer keys. Pick your grade and lesson, then open the sheet and print it.',
   whatsNewG10EnglishTrackTitle: 'A whole vocational English track',
   whatsNewG10EnglishTrackBody: 'The Grade 10 vocational English books (commerce, agriculture, hospitality, industrial) now have «Entire … track» in the unit list: make a quiz, worksheet, plan or slides from every unit of the track at once, instead of one unit at a time. For an exam, pick the track’s book and «Entire book (all lessons)».',
+  whatsNewDifficultyTitle: 'Difficulty levels that really differ',
+  whatsNewDifficultyBody: 'Easy, medium and hard now ask different questions in quizzes and worksheets, and homework follows the level you pick.',
   whatsNewCloseCollectTitle: 'Closing an exam hands in unfinished papers',
   whatsNewCloseCollectBody: 'When you close a published exam, the papers of students who started and saved answers but never pressed «Hand in» are handed in and marked, so their answers are not lost. You see how many after closing.',
   whatsNewBookMathTitle: 'Maths: the book comes first',

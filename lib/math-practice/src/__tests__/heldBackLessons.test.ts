@@ -151,6 +151,22 @@ describe('«كتابة العدد النسبي بالصورة العشرية» (
     for (const item of draws('rat_to_dec_g7', 7)) {
       const p = item.promptAr!;
       assert.doesNotMatch(p, /بين أيّ|غير فعلي|على صورة كسر/, `another lesson's question: ${p}`);
+      const repeats = (s: string) => {
+        const [n, d] = s.split('/').map(Number);
+        let k = d! / gcd(n!, d!);
+        while (k % 2 === 0) k /= 2;
+        while (k % 5 === 0) k /= 5;
+        return k !== 1;
+      };
+      if (p.startsWith('أيّ الأعداد النسبية')) {
+        for (const o of p.slice(p.indexOf(': ') + 2, -1).split(' ، ')) assert.equal(repeats(o), o === item.answer, `${p}: ${o}`);
+        continue;
+      }
+      if (p.startsWith('استعمل الصورة العشرية')) {
+        const [, n, d, other] = p.match(/(\d+)\/(\d+) ___ ([\d.]+)/)!;
+        assert.equal(item.answer, Number(n) / Number(d) < Number(other) ? '<' : '>', p);
+        continue;
+      }
       const m = p.replace(/−/g, '-').match(/(-?)(?:(\d+) )?(\d+)\/(\d+)/)!;
       assert.ok(m, p);
       const sign = m[1] ? -1 : 1, whole = Number(m[2] ?? 0), n = Number(m[3]), d = Number(m[4]);

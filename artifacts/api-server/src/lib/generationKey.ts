@@ -64,6 +64,13 @@ export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
  */
 export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-17";
 
+/**
+ * The date easy and hard quizzes stopped getting the rule asking for a spread of cognitive demand
+ * (`quizVarietyRule` in prompts.ts). Only those two levels are keyed with it, so a pooled one written
+ * under that rule is not served again and medium and mixed pools carry on.
+ */
+export const QUIZ_LEVEL_CLAUSE_VERSION = "2026-12-26";
+
 export function asksForPriorReview(body: Record<string, unknown>): boolean {
   const concepts = Boolean(body.includePriorReview)
     && Array.isArray(body.priorKnowledge) && body.priorKnowledge.length > 0;
@@ -323,6 +330,8 @@ export function generationKeys(
     // example may carry a `visual`. Never served to a request that was not offered them, nor the reverse; absent
     // otherwise, so with the flag off (the default) no key changes and no existing pool is orphaned.
     slideFigures: kind === "lesson-teaching" && slideFigureKindsFor("lesson-teaching", body).length > 0 ? true : undefined,
+    // Only on an easy or a hard quiz: its variety rule keeps to that level.
+    quizLevel: kind === "quiz" && (body.difficulty === "easy" || body.difficulty === "hard") ? QUIZ_LEVEL_CLAUSE_VERSION : undefined,
     // Only on a lesson plan that asks for a prior-knowledge review.
     priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };
