@@ -20,6 +20,12 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified / limits.** Live AI was not called. «رتّب» and «أين الخطأ؟» still need hand-written steps, so most Grade 1–8 maths lessons grey them; «ارسم» stays greyed on almost all maths lessons outside a few.
 
+## A live quiz's marks add up to the total picked (2026-12-27)
+
+A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
+
+**Not done:** worksheets and homework print no chosen total and are untouched. No «ما الجديد» entry: a fix, not a feature.
+
 ## Grade 10 science builds from the book first, and every subject labels what is not the book's — 2026-12-27
 
 **What changed.** Book packs for Grade 10 biology, chemistry, physics and earth science (both semesters; written by
