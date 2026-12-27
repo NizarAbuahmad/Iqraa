@@ -2826,6 +2826,16 @@ describe('howIdeaReplies answer', () => {
     assert.match(text('ar'), /«اقتراحاتي»/);
     assert.match(text('en'), /«My suggestions»/);
   });
+  it('states when the notification arrives: notifications on, not 22:00-07:00', () => {
+    assert.match(text('ar'), /الإشعارات مفعّلة/);
+    assert.match(text('en'), /notifications are on/i);
+    assert.match(text('ar'), /22:00.*07:00/s);
+    assert.match(text('en'), /22:00.*07:00/s);
+  });
+  it('says an idea sent without signing in gets no reply', () => {
+    assert.match(text('ar'), /دون تسجيل الدخول.*لا (?:يصله|يصلها|تصلها|يصل) ردّ/s);
+    assert.match(text('en'), /without signing in.*no reply/is);
+  });
 });
 
 describe('howRemedialPlan answer', () => {
