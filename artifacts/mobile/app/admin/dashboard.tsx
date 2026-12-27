@@ -45,6 +45,8 @@ const PERIOD_LABEL: Record<GrowthPeriod, { ar: string; en: string }> = {
   all: { ar: 'منذ البداية', en: 'All time' },
 };
 import { BackButton } from '@/components/ui/BackButton';
+import { IdeaReplySheet } from '@/components/admin/IdeaReplySheet';
+import { IDEA_STATUSES, ideaStatusLabel, type IdeaStatus } from '@/services/ideaReplies';
 
 const ADMIN_ROLES = ['school_admin', 'system_admin'];
 
@@ -113,6 +115,9 @@ type FeedbackItem = {
   userLastName: string;
   /** A parent or student account may have no email (users.email is nullable). */
   userEmail: string | null;
+  /** Only an idea carries these (the admin's answer). */
+  status?: IdeaStatus;
+  reply?: string;
 };
 
 type RatingFilter = 'all' | 'up' | 'down' | 'idea';
@@ -131,6 +136,9 @@ export default function AdminDashboardScreen() {
   const [items, setItems] = useState<FeedbackItem[]>([]);
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState<RatingFilter>('all');
+  // Ideas open on what still waits for an answer; the second chip row only exists while the idea filter is on.
+  const [statusFilter, setStatusFilter] = useState<'all' | IdeaStatus>('received');
+  const [replyTo, setReplyTo] = useState<FeedbackItem | null>(null);
   const [range, setRange] = useState<Range>(EMPTY_RANGE);
   const [aiPlatform, setAiPlatform] = useState<AiPlatform>('all');
   const [aiCosts, setAiCosts] = useState<AiCosts | null>(null);
@@ -144,8 +152,9 @@ export default function AdminDashboardScreen() {
   const isDesktop = Platform.OS === 'web' && viewportW >= DESKTOP_BREAKPOINT;
   const centered = { width: '100%' as const, maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' as const };
 
-  const load = useCallback(async (nextFilter: RatingFilter, r: Range, offset: number) => {
-    const ratingParam = nextFilter === 'all' ? '' : `&rating=${nextFilter}`;
+  const load = useCallback(async (nextFilter: RatingFilter, r: Range, offset: number, nextStatus: 'all' | IdeaStatus = 'all') => {
+    const statusParam = nextFilter === 'idea' && nextStatus !== 'all' ? `&status=${nextStatus}` : '';
+    const ratingParam = (nextFilter === 'all' ? '' : `&rating=${nextFilter}`) + statusParam;
     const [summaryRes, feedbackRes, metricsRes] = await Promise.all([
       offset === 0 ? apiJson<UsageSummary>('/admin/usage-summary') : Promise.resolve(null),
       apiJson<{ items: FeedbackItem[]; total: number }>(`/feedback?limit=${PAGE_SIZE}&offset=${offset}${ratingParam}${rangeQuery(r)}`),
@@ -161,7 +170,7 @@ export default function AdminDashboardScreen() {
     if (!isAdmin) return;
     setLoading(true);
     setError('');
-    load(filter, range, 0)
+    load(filter, range, 0, statusFilter)
       // Show what actually failed. A bare "couldn't load" sent this screen's
       // first real user hunting through browser devtools for a 500 that turned
       // out to be a missing table — the message was already in the error.
@@ -170,7 +179,7 @@ export default function AdminDashboardScreen() {
         + (e instanceof Error ? e.message : String(e)),
       ))
       .finally(() => setLoading(false));
-  }, [isAdmin, filter, range, load, lang]);
+  }, [isAdmin, filter, statusFilter, range, load, lang]);
 
   // The AI section's tables follow the platform chips, so they come from the
   // same endpoint as the AI costs page (current month by default) rather than
@@ -197,6 +206,9 @@ export default function AdminDashboardScreen() {
   const removeFeedback = async (item: FeedbackItem) => {
     const ok = await confirm({
       title: lang === 'ar' ? 'حذف هذه الملاحظة؟' : 'Delete this note?',
+      ...(item.rating === 'idea'
+        ? { message: lang === 'ar' ? 'لن يُبلَّغ صاحب الاقتراح بالحذف.' : 'The author is not told when an idea is deleted.' }
+        : {}),
       confirmLabel: lang === 'ar' ? 'حذف' : 'Delete',
       cancelLabel: lang === 'ar' ? 'إلغاء' : 'Cancel',
       destructive: true,
@@ -215,7 +227,7 @@ export default function AdminDashboardScreen() {
     if (loadingMore || items.length >= total) return;
     setLoadingMore(true);
     try {
-      await load(filter, range, items.length);
+      await load(filter, range, items.length, statusFilter);
     } catch {
       // A failed "load more" just leaves the list where it was.
     } finally {
@@ -571,6 +583,14 @@ export default function AdminDashboardScreen() {
                 <FilterChip label="👎" active={filter === 'down'} onPress={() => setFilter('down')} colors={colors} />
                 <FilterChip label={lang === 'ar' ? 'اقتراحات' : 'Ideas'} active={filter === 'idea'} onPress={() => setFilter('idea')} colors={colors} />
               </View>
+              {filter === 'idea' && (
+                <View style={[styles.filterRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  <FilterChip label={lang === 'ar' ? 'الكل' : 'All'} active={statusFilter === 'all'} onPress={() => setStatusFilter('all')} colors={colors} />
+                  {IDEA_STATUSES.map(s => (
+                    <FilterChip key={s} label={ideaStatusLabel(s, lang === 'ar' ? 'ar' : 'en')} active={statusFilter === s} onPress={() => setStatusFilter(s)} colors={colors} />
+                  ))}
+                </View>
+              )}
               <DateRange value={range} onChange={setRange} ar={lang === 'ar'} isRTL={isRTL} colors={colors} />
 
               {items.length === 0 ? (
@@ -581,11 +601,18 @@ export default function AdminDashboardScreen() {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                   {items.map(item => (
                     <View key={item.id} style={{ width: isDesktop ? '32%' : '100%' }}>
-                      <FeedbackRow item={item} isRTL={isRTL} colors={colors} onDelete={() => removeFeedback(item)} />
+                      <FeedbackRow item={item} isRTL={isRTL} colors={colors} onDelete={() => removeFeedback(item)} onReply={() => setReplyTo(item)} lang={lang === 'ar' ? 'ar' : 'en'} />
                     </View>
                   ))}
                 </View>
               )}
+              <IdeaReplySheet
+                item={replyTo ? { id: replyTo.id, comment: replyTo.comment, status: replyTo.status ?? 'received', reply: replyTo.reply ?? '' } : null}
+                ar={lang === 'ar'}
+                isRTL={isRTL}
+                onClose={() => setReplyTo(null)}
+                onSaved={n => setItems(cur => cur.map(i => i.id === n.id ? { ...i, status: n.status, reply: n.reply } : i))}
+              />
 
               {items.length < total && (
                 <Pressable onPress={loadMore} disabled={loadingMore} style={{ alignItems: 'center', padding: 14 }}>
@@ -806,7 +833,7 @@ function GrowthSection({ metrics, onSaved, isRTL, ar, colors }: {
   );
 }
 
-function FeedbackRow({ item, isRTL, colors, onDelete }: { item: FeedbackItem; isRTL: boolean; colors: any; onDelete: () => void }) {
+function FeedbackRow({ item, isRTL, colors, onDelete, onReply, lang }: { item: FeedbackItem; isRTL: boolean; colors: any; onDelete: () => void; onReply?: () => void; lang: 'ar' | 'en' }) {
   const date = new Date(item.createdAt).toLocaleDateString();
   const email = item.userEmail ?? '';
   // Only a note with words and an address can be answered; see adminReplyMail.ts.
@@ -840,9 +867,26 @@ function FeedbackRow({ item, isRTL, colors, onDelete }: { item: FeedbackItem; is
           {item.comment}
         </Text>
       )}
+      {item.rating === 'idea' && (
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+          {ideaStatusLabel(item.status ?? 'received', lang) + (item.reply ? ' · ' + item.reply : '')}
+        </Text>
+      )}
       <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
         {[`${item.userFirstName} ${item.userLastName}`.trim(), email].filter(Boolean).join(' · ')}
       </Text>
+      {item.rating === 'idea' && !!onReply && (
+        <Pressable
+          onPress={onReply}
+          accessibilityRole="button"
+          style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={ACCENT} />
+          <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+            {isRTL ? 'ردّ' : 'Reply'}
+          </Text>
+        </Pressable>
+      )}
       {!!reply && (
         <Pressable
           onPress={() => { setNoMailApp(false); void openMailto(reply).then(ok => { if (!ok) setNoMailApp(true); }); }}

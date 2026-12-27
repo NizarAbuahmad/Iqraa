@@ -52,3 +52,17 @@ export async function getMyIdeasSummary(): Promise<{ total: number; unseen: numb
 export async function markMyIdeasSeen(): Promise<void> {
   await readOk(await apiFetch('/feedback/mine/seen', { method: 'POST' }), 'Marking your ideas as seen');
 }
+
+/** Admin only: answer an idea with a status and/or a one-line reply (PATCH /feedback/:id). */
+export async function answerIdea(
+  id: string,
+  body: { status?: IdeaStatus; reply?: string },
+): Promise<{ changed: boolean; status: IdeaStatus; reply: string }> {
+  const res = await apiFetch(`/feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  if (!res.ok) {
+    let detail = '';
+    try { detail = ((await res.json()) as { error?: string }).error ?? ''; } catch { /* not JSON */ }
+    throw new Error(detail || `Answering the idea failed: ${res.status}`);
+  }
+  return (await res.json()) as { changed: boolean; status: IdeaStatus; reply: string };
+}
