@@ -385,6 +385,8 @@ export interface WorksheetAnswerKeyItem {
   answer: string;
   /** The working behind `answer`, one line per step — teacher's copy only. */
   solution?: string[];
+  /** `solution` names the book page the question came from; it is not working anyone wrote. */
+  fromBook?: true;
 }
 
 export interface QuizOutput {

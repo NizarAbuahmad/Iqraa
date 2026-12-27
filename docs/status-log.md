@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
+
+Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
+`11, 20, 35`) printed last part first: `escLines` and question stems now lay such a line out left to right. The
+books' composition sign «◦» was missing from the maths run class, so `(f◦g)(x) = −4` split. And a book row's
+citation counted as unreviewed AI working: the API now marks it `fromBook`, which drops the warning and the step
+numbers. **Not checked:** the app's screens in a browser, Word and slide exports, and a sheet from a live model.
+
 ## A live quiz's marks add up to the total picked (2026-12-27)
 
 A live hard quiz asked for 20 marks came back with questions adding up to 22. The quiz route now rescales them with the evaluations' `scaleMarks` (`fitQuizTotal`), after book questions and on pooled quizzes too. The offline generator already did this.
