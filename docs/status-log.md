@@ -35,6 +35,24 @@ include a question where one team has all answered and another has not.
 **Limits.** Counts are read from the host's poll, so they trail by up to a poll interval. A child who was kicked is not
 counted (the host list already drops them). The row shows during the question only; the reveal keeps the standings.
 
+## Number lists and ratios read in order inside Arabic sentences — 2026-12-27
+
+An electron arrangement «2, 8, 1» in an Arabic stem displayed as «1 ,8 ,2», and a
+ratio «3 : 2» as «2 : 3», on screen and in the printed paper (rendered in Chrome
+before and after). `isolateForeignRuns` now isolates a spaced latin-comma number
+list and a ratio with a space on both sides of its colon. Separately, the option
+marker strippers (`optionLabels.ts`, and `OPTION_MARKER` in the API's
+`fromWorksheet.ts`) read «3 :» as list marker 3, so the option «3 : 2» printed as
+«2»; both now keep it.
+
+**Behaviour change:** a latin-comma list in prose («انظر الصفحات 3, 4») is now
+left to right too. A «،» list is unchanged.
+
+**Not verified:** not run inside the app or on a phone. The screen render is an
+RTL `div` holding the function's real output; the paper is the real
+`buildQuizHTML`. Not covered: lists of letters («C, H, O»), Arabic-Indic digits,
+editable text inputs in the quiz editor.
+
 ## Remedial plan per exam, «خطة العلاج» (2026-12-27)
 
 **What changed.** Workshop item 17 («تحليل الاختبار → خطط علاجية»). After marking, the exam's results screen has a **«خطة العلاج»** button (shown only when some objective is under 60 %). It opens one plan per exam: for each weak objective (class percent under 60, weakest by marks lost first, at most four), the class result, the students under the line **in this exam**, the most common wrong answer where there is enough data, what to reteach, a **ورقة علاجية** button, a **تهيئة** (warm-up) button and a printed re-check line. It prints (colour, ink, large), exports to Word and shares as text.
