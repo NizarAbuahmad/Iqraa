@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<title>Iqrra — hook reels</title>
+<!--
+  Three 9:16 hook reels, one file. ?v=1|2|3 picks the reel, and render(t) draws
+  the frame at t seconds — render.cjs steps t at 30 fps and screenshots each frame,
+  so the video is deterministic and every Arabic glyph is shaped by Chrome.
+  App screens are the same mock-ups as marketing/reel/slides.html (Arabic-Indic
+  digits everywhere: mixing scripts inside an expression lets bidi reorder it).
+-->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#081B3A; --teal:#00A99D; --aqua:#34D6C6; --lightgray:#F5F7FA;
+  --darkgray:#1D2939; --muted:#6B7A8D; --border:#DDE6E8; --success:#10B981;
+  --coral:#FF8A7A; --r:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--navy)}
+body{font-family:"Almarai",sans-serif;direction:rtl}
+template{display:none}
+
+.sc{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;display:none;transform-origin:50% 40%}
+.bg{position:absolute;inset:0;background:
+  radial-gradient(900px 700px at 70% 10%, rgba(52,214,198,.20), transparent 62%),
+  radial-gradient(700px 600px at 12% 92%, rgba(0,169,157,.16), transparent 65%),
+  var(--navy)}
+.bg.warm{background:
+  radial-gradient(900px 700px at 70% 12%, rgba(255,138,122,.16), transparent 62%),
+  radial-gradient(700px 600px at 12% 92%, rgba(52,214,198,.12), transparent 65%),
+  #0A1A33}
+
+/* brand watermark + url, on every scene but the end card */
+.wm{position:absolute;top:96px;right:80px;display:flex;align-items:center;gap:16px;z-index:5}
+.wm img{width:58px;height:58px;border-radius:15px}
+.wm b{font-family:"Cairo";font-weight:900;font-size:38px;color:#fff;line-height:1}
+.wm i{font-style:normal;font-family:"Cairo";font-weight:600;font-size:20px;color:rgba(255,255,255,.6);display:block;direction:ltr;text-align:right;margin-top:3px}
+.url{position:absolute;bottom:56px;left:0;right:0;text-align:center;font-family:"Cairo";font-weight:700;font-size:30px;color:rgba(255,255,255,.5);direction:ltr}
+
+/* hook typography */
+.hook{position:absolute;left:70px;right:70px;text-align:center}
+.big{font-family:"Cairo";font-weight:900;font-size:108px;line-height:1.2;color:#fff;letter-spacing:-.01em}
+.mid{font-family:"Cairo";font-weight:800;font-size:64px;line-height:1.35;color:#fff}
+.hl{color:var(--aqua)}
+.co{color:var(--coral)}
+.w{display:inline-block;white-space:pre}
+.kick{display:inline-block;font-family:"Cairo";font-weight:800;font-size:36px;color:var(--aqua);
+  background:rgba(52,214,198,.14);padding:12px 30px;border-radius:999px}
+.under{position:relative;display:inline-block;z-index:0}
+.under>.ul{position:absolute;right:0;left:0;bottom:6px;height:22px;background:rgba(52,214,198,.35);border-radius:6px;z-index:-1;transform-origin:right}
+
+/* content-scene heading */
+.head{position:absolute;top:250px;right:70px;left:70px;text-align:center}
+.head h1{font-family:"Cairo";font-weight:900;font-size:70px;line-height:1.25;color:#fff;text-wrap:balance}
+.head .sub{font-size:36px;line-height:1.5;color:#9DB2C8;margin-top:18px}
+.num{display:inline-grid;place-items:center;width:92px;height:92px;border-radius:50%;background:var(--aqua);
+  color:var(--navy);font-family:"Cairo";font-weight:900;font-size:56px;vertical-align:middle;margin-left:18px;
+  box-shadow:0 0 0 10px rgba(52,214,198,.16)}
+
+/* phone + app screens (from marketing/reel/slides.html) */
+.phone{position:absolute;top:640px;right:190px;width:700px;
+  background:var(--lightgray);border:14px solid #0A1E42;border-radius:58px;
+  box-shadow:0 0 0 3px rgba(52,214,198,.22), 0 60px 120px rgba(0,0,0,.55);
+  overflow:hidden;padding-bottom:30px}
+.notch{height:46px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 34px;background:#fff;font-family:"Cairo";font-weight:600;font-size:22px;color:var(--navy)}
+.appbar{background:#fff;padding:18px 30px 20px;border-bottom:1px solid var(--border)}
+.appbar .t{font-family:"Cairo";font-weight:700;font-size:38px;color:var(--navy)}
+.appbar .s{font-size:25px;color:var(--muted);margin-top:8px}
+.screen{padding:24px 28px 0;display:flex;flex-direction:column;gap:18px}
+.chip{display:inline-flex;align-items:center;gap:10px;background:#E6F7F6;color:#00786F;
+  font-family:"Cairo";font-weight:700;font-size:24px;padding:10px 20px;border-radius:999px}
+.btn{position:relative;background:var(--teal);color:#fff;font-family:"Cairo";font-weight:700;font-size:30px;
+  padding:22px;border-radius:var(--r);text-align:center;box-shadow:0 10px 24px rgba(0,169,157,.28)}
+.unit{background:linear-gradient(135deg,#00A99D,#0E8F86);color:#fff;border-radius:var(--r);padding:24px 26px}
+.unit .u1{font-family:"Cairo";font-weight:900;font-size:35px}
+.unit .u2{font-size:25px;opacity:.92;margin-top:9px}
+.row{position:relative;background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.row .n{font-family:"Cairo";font-weight:700;font-size:28px;color:var(--navy);line-height:1.35}
+.row .p{font-size:23px;color:var(--muted);white-space:nowrap}
+.row.ck{border:3px solid var(--teal);background:#F2FBFA;box-shadow:0 0 0 6px rgba(0,169,157,.12)}
+.secl{font-family:"Cairo";font-weight:700;font-size:26px;color:var(--muted);margin:2px 4px -2px}
+.doc{background:#fff;border-radius:14px;padding:28px 28px 24px;border:1px solid var(--border)}
+.doc h3{font-family:"Cairo";font-weight:900;font-size:33px;color:var(--navy);line-height:1.3}
+.doc .meta{display:flex;gap:12px;margin:15px 0 8px;flex-wrap:wrap}
+.doc .lab{font-family:"Cairo";font-weight:700;font-size:26px;color:var(--teal);margin:18px 0 10px;display:flex;align-items:center;gap:10px}
+.doc .lab::before{content:"";width:8px;height:22px;background:var(--teal);border-radius:4px}
+.doc li,.doc p{font-size:24px;line-height:1.6;color:var(--darkgray)}
+.doc ul{padding-inline-start:28px;display:flex;flex-direction:column;gap:7px}
+.q{display:flex;gap:14px;font-size:25px;color:var(--darkgray);line-height:1.7;padding:13px 0;border-bottom:1px dashed var(--border)}
+.q b{font-family:"Cairo";color:var(--navy);flex:none}
+.math{font-family:"Cairo";font-weight:700;white-space:nowrap}
+sup{font-size:.6em;vertical-align:super;line-height:0}
+.vbadge{display:inline-flex;align-items:center;gap:12px;background:#E9FBF3;border:2px solid var(--success);color:#067A55;
+  font-family:"Cairo";font-weight:700;font-size:26px;padding:14px 22px;border-radius:999px}
+.vdot{width:32px;height:32px;border-radius:50%;background:var(--success);display:grid;place-items:center}
+.opt{position:relative;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:17px 20px;
+  display:flex;align-items:center;gap:14px;font-size:26px;color:var(--darkgray)}
+.opt .box{width:34px;height:34px;border-radius:8px;border:2px solid var(--border);flex:none;display:grid;place-items:center}
+.opt .box svg{opacity:0}
+.opt.ck{border-color:var(--teal);background:#F2FBFA}
+.opt.ck .box{background:var(--teal);border-color:var(--teal)}
+.opt.ck .box svg{opacity:1}
+.mini{flex:1;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.mini .ml{font-size:22px;color:var(--muted)}
+.mini .mv{font-family:"Cairo";font-weight:700;font-size:30px;color:var(--navy);margin-top:6px}
+.codebox{background:linear-gradient(135deg,#00A99D,#0E8F86);color:#fff;border-radius:var(--r);padding:30px 26px;text-align:center}
+.codebox .cl{font-size:24px;opacity:.92}
+.codebox .cv{font-family:"Cairo";font-weight:900;font-size:78px;letter-spacing:.12em;margin-top:10px;min-height:110px;direction:ltr}
+.hint{font-size:23px;color:var(--muted);line-height:1.55;text-align:center;padding:0 6px}
+.cam{position:relative;background:#0A1E42;border-radius:var(--r);padding:24px;overflow:hidden}
+.paper{background:#fff;border-radius:8px;padding:18px 22px}
+.mk{display:flex;justify-content:space-between;align-items:center;font-size:25px;color:var(--darkgray);padding:11px 0;border-bottom:1px dashed var(--border)}
+.mk b{font-family:"Cairo";color:var(--teal);font-size:28px}
+.camlab{display:flex;align-items:center;justify-content:center;gap:10px;color:#34D6C6;font-family:"Cairo";font-weight:700;font-size:24px;margin-bottom:16px}
+.scan{position:absolute;left:24px;right:24px;height:6px;border-radius:3px;background:var(--aqua);
+  box-shadow:0 0 24px 8px rgba(52,214,198,.55);top:80px;opacity:0}
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:22px 26px;display:flex;align-items:baseline;justify-content:space-between}
+.stat .sl{font-size:26px;color:var(--muted)}
+.stat .sv{font-family:"Cairo";font-weight:900;font-size:58px;color:var(--teal)}
+.bar{display:flex;align-items:center;gap:14px;font-size:24px;color:var(--darkgray)}
+.bar .bn{width:104px;flex:none}
+.bar .bt{flex:1;height:24px;background:#EEF4F4;border-radius:999px;overflow:hidden}
+.bar .bf{display:block;height:100%;width:0;background:var(--teal);border-radius:999px}
+.bar .bc{width:52px;flex:none;text-align:left;font-family:"Cairo";font-weight:700;color:var(--navy)}
+
+/* touch feedback, injected into every [data-tap] */
+.rip{position:absolute;top:50%;left:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+  border:6px solid rgba(255,255,255,.95);background:rgba(255,255,255,.28);pointer-events:none;opacity:0;
+  box-shadow:0 0 0 4px rgba(8,27,58,.25)}
+
+/* verified card */
+.vcard{position:absolute;top:720px;right:110px;width:860px;background:#fff;border-radius:22px;padding:44px 46px;box-shadow:0 50px 110px rgba(0,0,0,.55)}
+
+/* versus cards (reel 3) */
+.round{position:absolute;top:250px;left:0;right:0;text-align:center}
+.vs{position:absolute;right:70px;left:70px;border-radius:28px;padding:40px 44px;display:flex;gap:30px;align-items:flex-start}
+.vs.bad{top:420px;background:rgba(255,138,122,.10);border:3px solid rgba(255,138,122,.55)}
+.vs.good{top:1000px;background:rgba(52,214,198,.10);border:3px solid rgba(52,214,198,.7)}
+.vs .ico{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center}
+.vs.bad .ico{background:var(--coral)}
+.vs.good .ico{background:var(--aqua)}
+.vs .who{font-family:"Cairo";font-weight:800;font-size:32px}
+.vs.bad .who{color:var(--coral)}
+.vs.good .who{color:var(--aqua)}
+.vs .say{font-family:"Cairo";font-weight:800;font-size:54px;line-height:1.35;color:#fff;margin-top:8px}
+.vs .snip{margin-top:26px;background:#fff;border-radius:16px;padding:20px 24px}
+.vsbadge{position:absolute;top:900px;left:50%;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+  background:var(--navy);border:4px solid rgba(255,255,255,.25);display:grid;place-items:center;
+  font-family:"Cairo";font-weight:900;font-size:44px;color:#fff;direction:ltr;z-index:3}
+
+/* end card */
+.end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 90px;gap:34px}
+.end .icon{width:180px;height:180px;border-radius:46px;box-shadow:0 30px 80px rgba(0,169,157,.35)}
+.end .name{font-family:"Cairo";font-weight:900;font-size:120px;color:#fff;line-height:1}
+.end .lat{font-family:"Cairo";font-weight:700;font-size:40px;color:rgba(255,255,255,.6);direction:ltr;margin-top:-18px}
+.end .line{font-family:"Cairo";font-weight:800;font-size:58px;color:#fff;line-height:1.4}
+.end .sub{font-size:38px;color:rgba(255,255,255,.75);line-height:1.6}
+.end .cta{margin-top:16px;font-family:"Cairo";font-weight:900;font-size:50px;background:var(--aqua);color:var(--navy);
+  padding:24px 56px;border-radius:999px;box-shadow:0 20px 50px rgba(52,214,198,.35)}
+.end .cta span{direction:ltr;display:inline-block}
+</style>
+
+<!-- SVG glyphs, referenced with <use> -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+</svg>
+
+<!-- ============================================================
+     REEL 1 — «المعلّم الناجح ما بيقضي ساعات بتحضير الحصة…»
+     ============================================================ -->
+<template id="v1">
+  <section class="sc" data-t0="0" data-t1="3.6">
+    <div class="bg"></div>
+    <div class="hook" style="top:560px">
+      <div class="big" data-words="0.15" data-stagger="0.16"><span class="hl">المعلّم الناجح</span><br>ما بيقضي ساعات<br>بتحضير الحصة…</div>
+      <div class="mid" style="margin-top:60px;color:#9DB2C8;font-size:52px" data-in="1.75" data-fx="up">هاد اللي بيعمله بدالها</div>
+      <div data-in="2.1" data-fx="pop" style="margin-top:26px"><div data-bob="1" style="color:var(--aqua)"><svg width="90" height="90"><use href="#i-down"/></svg></div></div>
+    </div>
+  </section>
+
+  <section class="sc" data-t0="3.6" data-t1="8.2">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up"><span class="num">١</span>بيبدأ من <span class="hl">كتابه نفسه</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">الصف، الوحدة، الدرس — من المنهاج الأردني</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>٩:٤١</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">المنهاج</div>
+        <div class="s"><bdi>الرياضيات</bdi> · <bdi>الصف العاشر</bdi> · <bdi>الفصل الأول</bdi></div></div>
+      <div class="screen">
+        <div class="unit" data-in="0.7" data-fx="up"><div class="u1">الوحدة ١ — الأسس والمعادلات</div>
+          <div class="u2"><bdi>٥ دروس</bdi> — <bdi>١٧ حصة</bdi></div></div>
+        <div class="row" data-in="0.85" data-fx="up"><div class="n">حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية</div><div class="p">٤ حصص</div></div>
+        <div class="row" data-in="1.0" data-fx="up"><div class="n">حل نظام مكوَّن من معادلتين تربيعيتين</div><div class="p">٣ حصص</div></div>
+        <div class="row" data-in="1.15" data-fx="up"><div class="n">تبسيط المقادير الأسية</div><div class="p">٣ حصص</div></div>
+        <div class="row" data-in="1.3" data-fx="up" data-check="2.25" data-tap="2.1"><div class="n">حل المعادلة الأسية</div><div class="p">٣ حصص</div></div>
+        <div class="btn" data-in="1.45" data-fx="up" data-tap="3.4">حضّر خطة درس</div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="8.2" data-t1="12.6">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up"><span class="num">٢</span>خطة درس <span class="hl">على مقاس صفّه</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">يختار أسلوب التدريس ومدة الحصة… والخطة كلها تتغيّر</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>٩:٤٢</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">خطة الدرس جاهزة</div><div class="s">الصف العاشر · الرياضيات</div></div>
+      <div class="screen">
+        <div class="doc">
+          <h3>حل المعادلة الأسية</h3>
+          <div class="meta"><span class="chip" data-in="0.8" data-fx="pop">٤٥ دقيقة</span><span class="chip" data-in="0.95" data-fx="pop">التعلم التعاوني</span></div>
+          <div data-in="1.2" data-fx="up"><div class="lab">النتاجات التعليمية</div>
+            <ul><li>حل معادلات أسية.</li><li>حل أنظمة معادلات أسية.</li></ul></div>
+          <div data-in="1.6" data-fx="up"><div class="lab">النشاط الرئيسي <span style="color:#6B7A8D;font-weight:400">(١٥ دقيقة)</span></div>
+            <p>مجموعات من ٣–٤: لكل فرد بطاقة مهمة مختلفة، يتقنها ثم يشرحها لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على اللوح.</p></div>
+          <div data-in="2.0" data-fx="up"><div class="lab">التقويم</div>
+            <p>تكويني: راجع ألواح المجموعات بحثًا عن بطاقة ضعيفة باستمرار — تلك التي تحتاج إعادة شرح للصف كله.</p></div>
+          <div data-in="2.4" data-fx="up"><div class="lab">المواد</div>
+            <p>الكتاب المدرسي · السبورة وأقلام ملوّنة · <bdi>بطاقات مهمة مرقّمة ١–٤</bdi></p></div>
+        </div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="12.6" data-t1="17.0">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up"><span class="num">٣</span>ورقة العمل <span class="hl">من نفس الدرس</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">تدريب موجّه ومستقل — ومفتاح الإجابات معها</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>٩:٤٣</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">ورقة العمل جاهزة</div>
+        <div class="s"><bdi>حل المعادلة الأسية</bdi> — <bdi>٦ أسئلة</bdi></div></div>
+      <div class="screen">
+        <div class="doc">
+          <h3 style="text-align:center">ورقة عمل — حل المعادلة الأسية</h3>
+          <p style="text-align:center;color:#6B7A8D;font-size:22px;margin-top:10px">الاسم: ....................... الشعبة: ..........</p>
+          <div class="lab" style="margin-top:22px">التدريب الموجّه</div>
+          <div class="q" data-in="0.8" data-fx="right"><b>١.</b><span>حل المعادلة: <span class="math">٢<sup>س+١</sup> = ٣٢</span></span></div>
+          <div class="q" data-in="1.0" data-fx="right"><b>٢.</b><span>حل المعادلة: <span class="math">٣<sup>٢س</sup> = ٨١</span></span></div>
+          <div class="q" data-in="1.2" data-fx="right"><b>٣.</b><span>بسّط المقدار: <span class="math">(س<sup>٣</sup>)<sup>٢</sup> × س<sup>٤</sup></span></span></div>
+          <div class="lab" data-in="1.4" data-fx="fade">التدريب المستقل</div>
+          <div class="q" data-in="1.55" data-fx="right"><b>٤.</b><span>حل المعادلة: <span class="math">٥<sup>س−١</sup> = ١٢٥</span></span></div>
+          <div class="q" data-in="1.75" data-fx="right"><b>٥.</b><span>حل المعادلة: <span class="math">٩<sup>س</sup> = ٢٧</span></span></div>
+          <div class="q" style="border:0" data-in="1.95" data-fx="right"><b>٦.</b><span>حل النظام: <span class="math">٢<sup>س</sup> × ٢<sup>ص</sup> = ٦٤</span> و <span class="math">س − ص = ٢</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="17.0" data-t1="21.2">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up"><span class="num">٤</span>وما بيحلّ المفتاح <span class="hl">بإيده</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">مفاتيح إجابات الرياضيات يفحصها البرنامج رمزيًا<br>قبل ما توصل لطلابه</div>
+    </div>
+    <div class="vcard" data-in="0.45" data-fx="phone">
+      <div style="font-size:26px;color:#6B7A8D"><bdi>السؤال ١</bdi> — <bdi>حل المعادلة الأسية</bdi></div>
+      <div class="math" style="font-size:60px;color:#081B3A;margin-top:18px">٢<sup>س+١</sup> = ٣٢</div>
+      <div style="height:1px;background:#DDE6E8;margin:32px 0"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:20px">
+        <div data-in="1.0" data-fx="up"><div style="font-size:26px;color:#6B7A8D">مفتاح الإجابة</div>
+          <div class="math" style="font-size:56px;color:#00A99D;margin-top:8px">س = ٤</div></div>
+        <div class="vbadge" data-in="1.7" data-fx="pop"><span class="vdot"><svg width="22" height="22" style="color:#fff"><use href="#i-check"/></svg></span>مفتاح مُتحقَّق منه</div>
+      </div>
+      <div style="font-size:24px;color:#6B7A8D;margin-top:26px;line-height:1.5" data-in="2.1" data-fx="fade">
+        حسبها المُحقِّق مستقلًّا: <span class="math" style="color:#1D2939">٤</span></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="21.2" data-t1="24.3">
+    <div class="bg"></div>
+    <div class="hook" style="top:700px">
+      <div class="mid" style="color:#9DB2C8" data-words="0.1" data-stagger="0.13">النجاح مش بعدد الساعات…</div>
+      <div class="big" style="margin-top:40px;font-size:124px" data-in="1.0" data-fx="pop"><span class="under">بالأداة الصح.<span class="ul" data-in="1.45" data-fx="sx"></span></span></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="24.3" data-t1="28.0" data-end
+    data-line="حضّر حصة بكرا<br>من كتابك نفسه" data-sub="خطة · ورقة عمل · اختبار — وفق المنهاج الأردني"></section>
+</template>
+
+<!-- ============================================================
+     REEL 2 — «POV: الساعة ١١ بالليل… وبكرا عندك امتحان»
+     ============================================================ -->
+<template id="v2">
+  <section class="sc" data-t0="0" data-t1="3.8">
+    <div class="bg warm"></div>
+    <div class="hook" style="top:420px">
+      <div data-in="0" data-fx="pop" data-d="0.3"><span class="kick" style="font-size:48px;direction:ltr;padding:14px 40px">POV</span></div>
+      <div class="big" style="font-size:190px;margin-top:40px;direction:ltr;font-family:Cairo" data-seq="١٠:٥٨|١٠:٥٩|١١:٠٠" data-seqt="0|0.7|1.4">١٠:٥٨</div>
+      <div class="big" style="font-size:92px;margin-top:40px" data-words="0.35" data-stagger="0.14">الساعة ١١ بالليل…<br>وبكرا عندك <span class="co">امتحان</span></div>
+      <div class="mid" style="margin-top:44px;color:#9DB2C8;font-size:56px" data-in="2.1" data-fx="up">ولسّا ما كتبت ولا سؤال</div>
+    </div>
+  </section>
+
+  <section class="sc" data-t0="3.8" data-t1="8.8">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up">بتفتح <span class="hl">إقرأ</span>… وبتختار النتاجات</h1>
+      <div class="sub" data-in="0.35" data-fx="up">والأسئلة تتولّد من نتاجات المنهاج نفسها</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>١١:٠١</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">تقييم جديد</div><div class="s">الصف العاشر · الرياضيات</div></div>
+      <div class="screen">
+        <div class="secl">نتاجات التعلّم</div>
+        <div class="opt" data-in="0.6" data-fx="up" data-tap="1.1" data-check="1.2"><span class="box"><svg width="22" height="22" style="color:#fff"><use href="#i-check"/></svg></span><span>حل معادلات أسية</span></div>
+        <div class="opt" data-in="0.75" data-fx="up" data-tap="1.7" data-check="1.8"><span class="box"><svg width="22" height="22" style="color:#fff"><use href="#i-check"/></svg></span><span>حل أنظمة معادلات أسية</span></div>
+        <div class="opt" data-in="0.9" data-fx="up"><span class="box"><svg width="22" height="22" style="color:#fff"><use href="#i-check"/></svg></span><span>تعرُّف الأسس النسبية وخصائصها</span></div>
+        <div class="secl" data-in="1.0" data-fx="fade">أنواع الأسئلة</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <span class="chip" data-in="2.2" data-fx="pop">اختيار من متعدد</span><span class="chip" data-in="2.35" data-fx="pop">إجابة قصيرة</span></div>
+        <div style="display:flex;gap:14px" data-in="1.1" data-fx="up">
+          <div class="mini"><div class="ml">المستوى</div><div class="mv">متوسط</div></div>
+          <div class="mini"><div class="ml">عدد الأسئلة</div><div class="mv">١٠</div></div>
+        </div>
+        <div class="btn" data-in="1.2" data-fx="up" data-tap="3.6">أنشئ وولّد الأسئلة</div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="8.8" data-t1="12.9">
+    <div class="bg"></div>
+    <div class="head">
+      <div data-in="0" data-fx="pop"><span class="kick">تاني يوم بالصف</span></div>
+      <h1 style="margin-top:22px" data-in="0.15" data-fx="up">بتعطيهم <span class="hl">رمز واحد</span></h1>
+      <div class="sub" data-in="0.4" data-fx="up">الطالب بيفتحه وبيختار اسمه — بلا حساب ولا تطبيق</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone" style="top:720px">
+      <div class="notch"><span>٨:٠٢</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">رابط الطلاب</div><div class="s">حل المعادلة الأسية</div></div>
+      <div class="screen">
+        <div class="codebox"><div class="cl">رمز الدخول</div><div class="cv" data-type="٤٧٢٩١٨" data-in="0.8" data-d="1.0"></div></div>
+        <p class="hint" data-in="1.9" data-fx="fade">اكتب الرمز على اللوح، أو أرسل الرابط.<br>يفتحه الطالب ويختار اسمه.</p>
+        <div class="btn" data-in="1.9" data-fx="up" data-tap="2.9">انسخ الرابط</div>
+        <div class="row" data-in="2.1" data-fx="up"><div class="n">حالة التقييم</div>
+          <div class="p" style="color:#10B981;font-family:Cairo;font-weight:700">منشور</div></div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="12.9" data-t1="17.3">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up">الامتحان ورقي؟ <span class="hl">صوّره</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">بعد التصحيح بتصوّر الورقة… والخانات بتنعبى</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>١:١٥</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">امسح العلامات من الورقة</div><div class="s">العاشر رياضيات أ</div></div>
+      <div class="screen">
+        <div class="cam">
+          <div class="camlab"><svg width="28" height="28"><use href="#i-cam"/></svg>جارٍ قراءة العلامات…</div>
+          <div class="paper">
+            <div class="mk"><span>أحمد خالد</span><b data-in="1.2" data-fx="pop">١٨ / ٢٠</b></div>
+            <div class="mk"><span>ليان محمود</span><b data-in="1.6" data-fx="pop">١٦ / ٢٠</b></div>
+            <div class="mk"><span>عمر الزعبي</span><b data-in="2.0" data-fx="pop">١١ / ٢٠</b></div>
+            <div class="mk" style="border:0"><span>سارة العموش</span><b data-in="2.4" data-fx="pop">١٩ / ٢٠</b></div>
+          </div>
+          <div class="scan" data-scan="0.8" data-scanend="2.8"></div>
+        </div>
+        <p class="hint" data-in="2.6" data-fx="fade">تُملأ الخانات ولا يُحفظ شيء حتى تراجعها.</p>
+        <div class="btn" data-in="1.0" data-fx="up" data-tap="3.7">سلّم وصحّح</div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="17.3" data-t1="21.5">
+    <div class="bg"></div>
+    <div class="head">
+      <h1 data-in="0.1" data-fx="up">والنتائج <span class="hl">جاهزة</span></h1>
+      <div class="sub" data-in="0.35" data-fx="up">المتوسط، والمستويات، والكفايات — وشو اللي فات الصف</div>
+    </div>
+    <div class="phone" data-in="0.3" data-fx="phone">
+      <div class="notch"><span>١:١٨</span><span>▮▮▮</span></div>
+      <div class="appbar"><div class="t">لوحة النتائج</div><div class="s">٢٦ طالبًا</div></div>
+      <div class="screen">
+        <div class="stat"><span class="sl">المتوسط العام</span><span class="sv" data-count="74" data-suffix="٪" data-in="0.6" data-d="1.2">٠٪</span></div>
+        <div class="secl">توزيع المستويات</div>
+        <div class="bar"><span class="bn">متقدّم</span><span class="bt"><span class="bf" data-w="19" data-in="0.8" data-d="0.8"></span></span><span class="bc">٥</span></div>
+        <div class="bar"><span class="bn">متمكّن</span><span class="bt"><span class="bf" data-w="42" data-in="0.9" data-d="0.8"></span></span><span class="bc">١١</span></div>
+        <div class="bar"><span class="bn">نامٍ</span><span class="bt"><span class="bf" data-w="27" data-in="1.0" data-d="0.8"></span></span><span class="bc">٧</span></div>
+        <div class="bar"><span class="bn">مبتدئ</span><span class="bt"><span class="bf" data-w="12" data-in="1.1" data-d="0.8"></span></span><span class="bc">٣</span></div>
+        <div class="secl">الكفايات</div>
+        <div class="bar"><span class="bn">المعرفة</span><span class="bt"><span class="bf" data-w="82" data-in="1.4" data-d="0.9"></span></span><span class="bc">٨٢٪</span></div>
+        <div class="bar"><span class="bn">الفهم</span><span class="bt"><span class="bf" data-w="76" data-in="1.5" data-d="0.9"></span></span><span class="bc">٧٦٪</span></div>
+        <div class="bar"><span class="bn">التطبيق</span><span class="bt"><span class="bf" data-w="61" data-in="1.6" data-d="0.9"></span></span><span class="bc">٦١٪</span></div>
+      </div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="21.5" data-t1="24.4">
+    <div class="bg"></div>
+    <div class="hook" style="top:640px">
+      <div data-in="0.1" data-fx="pop" style="color:#FFD58A"><svg width="170" height="170"><use href="#i-moon"/></svg></div>
+      <div class="big" style="margin-top:40px" data-words="0.4" data-stagger="0.16">ولحقت <span class="hl">تنام.</span></div>
+      <div class="mid" style="margin-top:40px;color:#9DB2C8;font-size:46px" data-in="1.3" data-fx="up">والامتحان من نتاجات المنهاج، مش من النت</div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="24.4" data-t1="28.0" data-end
+    data-line="امتحانك من نتاجات المنهاج<br>يُصحَّح ويُحلَّل" data-sub="رمز واحد للطلاب · صوّر الورقي · النتائج جاهزة"></section>
+</template>
+
+<!-- ============================================================
+     REEL 3 — «في نوعين من المعلمين… إنت أيّ واحد؟»
+     ============================================================ -->
+<template id="v3">
+  <section class="sc" data-t0="0" data-t1="3.8">
+    <div class="bg"></div>
+    <div class="hook" style="top:520px">
+      <div class="big" data-words="0.1" data-stagger="0.15">في نوعين<br>من المعلّمين…</div>
+      <div style="display:flex;justify-content:center;gap:28px;margin-top:60px">
+        <span class="kick" style="color:var(--coral);background:rgba(255,138,122,.15);font-size:46px;padding:16px 40px" data-in="1.1" data-fx="right">المرهَق</span>
+        <span class="kick" style="font-size:46px;padding:16px 40px" data-in="1.35" data-fx="left">المرتاح</span>
+      </div>
+      <div class="big" style="font-size:96px;margin-top:70px" data-in="2.0" data-fx="pop">إنت <span class="hl">أيّ واحد؟</span></div>
+    </div>
+  </section>
+
+  <section class="sc" data-t0="3.8" data-t1="8.6">
+    <div class="bg"></div>
+    <div class="round" data-in="0" data-fx="pop"><span class="kick">١ · تحضير الحصة</span></div>
+    <div class="vs bad" data-in="0.2" data-fx="right">
+      <div class="ico"><svg width="56" height="56" style="color:#fff"><use href="#i-x"/></svg></div>
+      <div><div class="who">المرهَق</div><div class="say">بيكتب الخطة من الصفر…<br>كل يوم</div></div>
+    </div>
+    <div class="vsbadge" data-in="1.0" data-fx="pop">VS</div>
+    <div class="vs good" data-in="1.3" data-fx="left">
+      <div class="ico"><svg width="56" height="56" style="color:var(--navy)"><use href="#i-check"/></svg></div>
+      <div style="flex:1"><div class="who">المرتاح</div><div class="say">بيختار الدرس من كتابه…<br>والخطة جاهزة</div>
+        <div class="snip" data-in="2.1" data-fx="up">
+          <div style="font-family:Cairo;font-weight:900;font-size:32px;color:var(--navy)">حل المعادلة الأسية</div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><span class="chip">٤٥ دقيقة</span><span class="chip">النتاجات</span><span class="chip">النشاط</span><span class="chip">التقويم</span></div>
+        </div></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="8.6" data-t1="13.4">
+    <div class="bg"></div>
+    <div class="round" data-in="0" data-fx="pop"><span class="kick">٢ · ورقة العمل</span></div>
+    <div class="vs bad" data-in="0.2" data-fx="right">
+      <div class="ico"><svg width="56" height="56" style="color:#fff"><use href="#i-x"/></svg></div>
+      <div><div class="who">المرهَق</div><div class="say">بيدوّر بالجروبات على ورقة<br>تناسب الدرس</div></div>
+    </div>
+    <div class="vsbadge" data-in="1.0" data-fx="pop">VS</div>
+    <div class="vs good" data-in="1.3" data-fx="left">
+      <div class="ico"><svg width="56" height="56" style="color:var(--navy)"><use href="#i-check"/></svg></div>
+      <div style="flex:1"><div class="who">المرتاح</div><div class="say">ورقة على نفس الدرس…<br>ومفتاحها معها</div>
+        <div class="snip" data-in="2.1" data-fx="up">
+          <div class="q" style="border:0;padding:0"><b>١.</b><span>حل المعادلة: <span class="math">٢<sup>س+١</sup> = ٣٢</span></span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+            <span class="math" style="font-size:34px;color:#00A99D">س = ٤</span>
+            <span class="vbadge" style="font-size:22px;padding:8px 16px" data-in="2.7" data-fx="pop"><span class="vdot" style="width:26px;height:26px"><svg width="18" height="18" style="color:#fff"><use href="#i-check"/></svg></span>مُتحقَّق منه</span>
+          </div>
+        </div></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="13.4" data-t1="18.2">
+    <div class="bg"></div>
+    <div class="round" data-in="0" data-fx="pop"><span class="kick">٣ · العلامات</span></div>
+    <div class="vs bad" data-in="0.2" data-fx="right">
+      <div class="ico"><svg width="56" height="56" style="color:#fff"><use href="#i-x"/></svg></div>
+      <div><div class="who">المرهَق</div><div class="say">بيدخّل العلامات<br>وحدة… وحدة</div></div>
+    </div>
+    <div class="vsbadge" data-in="1.0" data-fx="pop">VS</div>
+    <div class="vs good" data-in="1.3" data-fx="left">
+      <div class="ico"><svg width="56" height="56" style="color:var(--navy)"><use href="#i-check"/></svg></div>
+      <div style="flex:1"><div class="who">المرتاح</div><div class="say">بيصوّر الورقة…<br>والخانات بتنعبى</div>
+        <div class="snip" data-in="2.1" data-fx="up" style="padding:10px 24px">
+          <div class="mk"><span>أحمد خالد</span><b data-in="2.5" data-fx="pop">١٨ / ٢٠</b></div>
+          <div class="mk"><span>ليان محمود</span><b data-in="2.8" data-fx="pop">١٦ / ٢٠</b></div>
+          <div class="mk" style="border:0"><span>سارة العموش</span><b data-in="3.1" data-fx="pop">١٩ / ٢٠</b></div>
+        </div></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="18.2" data-t1="21.6">
+    <div class="bg"></div>
+    <div class="hook" style="top:700px">
+      <div class="mid" style="color:#9DB2C8" data-words="0.1" data-stagger="0.14">الفرق مش بالخبرة…</div>
+      <div class="big" style="margin-top:40px;font-size:150px" data-in="1.0" data-fx="pop"><span class="under">بالأداة.<span class="ul" data-in="1.45" data-fx="sx"></span></span></div>
+    </div>
+    <div class="wm" data-brand></div>
+  </section>
+
+  <section class="sc" data-t0="21.6" data-t1="25.3" data-end
+    data-line="خلّيك المعلّم المرتاح" data-sub="خطة · ورقة عمل · امتحان · علامات<br>كلها من كتابك، وفق المنهاج الأردني"></section>
+</template>
+
+<div id="stage"></div>
+
+<script>
+const XF = 0.32;                       // scene cross-fade, seconds
+const ICON = '../design/icon.png';
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const toAr = n => String(n).replace(/\d/g, d => AR[d]);
+const clamp = x => Math.max(0, Math.min(1, x));
+const out3 = p => 1 - Math.pow(1 - p, 3);
+const back = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+
+const v = new URLSearchParams(location.search).get('v') || '1';
+const stage = document.getElementById('stage');
+stage.innerHTML = document.getElementById('v' + v).innerHTML;
+const scenes = [...stage.querySelectorAll('.sc')];
+window.DUR = Math.max(...scenes.map(s => +s.dataset.t1));
+
+const brand = `<img src="${ICON}"><div><b>إقرأ</b><i>Iqrra</i></div>`;
+stage.querySelectorAll('[data-brand]').forEach(el => { el.innerHTML = brand; });
+scenes.forEach(s => {
+  if (s.hasAttribute('data-end')) {
+    s.innerHTML = `<div class="bg"></div><div class="end">
+      <img class="icon" src="${ICON}" data-in="0.1" data-fx="pop">
+      <div data-in="0.25" data-fx="up"><div class="name">إقرأ</div><div class="lat">Iqrra</div></div>
+      <div class="line" data-in="0.5" data-fx="up">${s.dataset.line}</div>
+      <div class="sub" data-in="0.7" data-fx="up">${s.dataset.sub}</div>
+      <div class="cta" data-in="1.0" data-fx="pop">جرّبه مجانًا · <span>app.iqrra.com</span></div></div>`;
+  } else if (!s.querySelector('.url')) {
+    s.insertAdjacentHTML('beforeend', '<div class="url">app.iqrra.com</div>');
+  }
+});
+
+// split [data-words] into word spans that pop in one after another
+stage.querySelectorAll('[data-words]').forEach(el => {
+  const start = +el.dataset.words, step = +(el.dataset.stagger || 0.14);
+  let i = 0;
+  const walk = node => {
+    [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(tok => {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(tok)); return; }
+          const s = document.createElement('span');
+          s.className = 'w'; s.textContent = tok;
+          s.dataset.in = (start + step * i++).toFixed(2); s.dataset.fx = 'word';
+          frag.appendChild(s);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+    });
+  };
+  walk(el);
+});
+stage.querySelectorAll('[data-tap]').forEach(el => el.insertAdjacentHTML('beforeend', '<i class="rip"></i>'));
+stage.querySelectorAll('[data-type]').forEach(el => { el.textContent = ''; });
+
+function fx(el, L) {
+  const tin = +el.dataset.in, d = +(el.dataset.d || 0.45);
+  const p = clamp((L - tin) / d), e = out3(p);
+  const kind = el.dataset.fx;
+  if (el.dataset.w !== undefined) { el.style.width = (e * +el.dataset.w) + '%'; return; }
+  if (el.dataset.count !== undefined) { el.textContent = toAr(Math.round(e * +el.dataset.count)) + (el.dataset.suffix || ''); return; }
+  if (el.dataset.type !== undefined) { const s = el.dataset.type; el.textContent = s.slice(0, Math.round(p * s.length)); return; }
+  let o = 1, tf = '';
+  switch (kind) {
+    case 'up': o = e; tf = `translateY(${(1 - e) * 50}px)`; break;
+    case 'word': o = clamp(p * 1.6); tf = `translateY(${(1 - e) * 36}px) scale(${0.85 + 0.15 * e})`; break;
+    case 'pop': o = clamp(p * 2); tf = `scale(${0.4 + 0.6 * back(p)})`; break;
+    case 'fade': o = e; break;
+    case 'right': o = e; tf = `translateX(${(1 - e) * 160}px)`; break;
+    case 'left': o = e; tf = `translateX(${(1 - e) * -160}px)`; break;
+    case 'sx': tf = `scaleX(${e})`; break;
+    case 'phone': o = clamp(p * 1.5); tf = `translateY(${(1 - e) * 220 + Math.sin(L * 1.3) * 7}px) scale(${0.94 + 0.06 * e})`; break;
+  }
+  el.style.opacity = o;
+  el.style.transform = tf;
+}
+
+window.render = function (t) {
+  scenes.forEach((s, i) => {
+    const t0 = +s.dataset.t0, t1 = +s.dataset.t1;
+    const last = i === scenes.length - 1;
+    const vis = t >= t0 && (t < t1 + XF || (last && t <= t1 + 1));
+    s.style.display = vis ? 'block' : 'none';
+    if (!vis) return;
+    const L = t - t0;
+    const f = i === 0 ? 1 : out3(clamp(L / XF));
+    s.style.opacity = f;
+    s.style.transform = `scale(${1.035 - 0.035 * f})`;
+    s.querySelectorAll('[data-in]').forEach(el => fx(el, L));
+    s.querySelectorAll('[data-check]').forEach(el => el.classList.toggle('ck', L >= +el.dataset.check));
+    s.querySelectorAll('[data-seq]').forEach(el => {
+      const txt = el.dataset.seq.split('|'), ts = el.dataset.seqt.split('|').map(Number);
+      let k = 0; ts.forEach((x, j) => { if (L >= x) k = j; });
+      el.textContent = txt[k];
+    });
+    s.querySelectorAll('[data-tap]').forEach(el => {
+      const k = (L - +el.dataset.tap) / 0.6, r = el.querySelector('.rip');
+      if (k < -0.25 || k > 1) { r.style.opacity = 0; return; }
+      const kk = Math.max(0, k);
+      r.style.opacity = k < 0 ? 0.9 : 0.9 * (1 - kk);
+      r.style.transform = `scale(${k < 0 ? 0.55 : 0.55 + 1.3 * out3(kk)})`;
+    });
+    s.querySelectorAll('[data-scan]').forEach(el => {
+      const a = +el.dataset.scan, b = +el.dataset.scanend;
+      if (L < a || L > b) { el.style.opacity = 0; return; }
+      const ph = ((L - a) / 1.0) % 1, pingpong = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+      el.style.opacity = 1;
+      el.style.top = (70 + pingpong * 330) + 'px';
+    });
+    s.querySelectorAll('[data-bob]').forEach(el => { el.style.transform = `translateY(${Math.abs(Math.sin(L * 4)) * 18}px)`; });
+  });
+};
+
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  render(0);
+  return window.DUR;
+})();
+</script>
+</html>
