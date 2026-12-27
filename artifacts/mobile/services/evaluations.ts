@@ -602,6 +602,19 @@ export async function getClassInsights(evaluationId: string): Promise<{
   return readJson(res, 'Loading class insights');
 }
 
+export interface RemedialPlanStudent { studentId: string; displayName: string; percent: number }
+export interface RemedialPlanObjective {
+  objectiveId: string; title: string; titleAr: string; lessonId: string | null; lessonTitleAr: string;
+  classPercent: number; studentsBelowGap: number; studentCount: number; students: RemedialPlanStudent[];
+}
+export interface RemedialPlanResponse { evaluationId: string; paperCount: number; leftOut: number; objectives: RemedialPlanObjective[] }
+
+/** This exam's weak objectives and who is under the line on each. Teacher only. */
+export async function getRemedialPlan(evaluationId: string): Promise<RemedialPlanResponse> {
+  const res = await apiFetch(`/evaluations/${evaluationId}/remedial-plan`);
+  return readJson(res, 'Loading the remedial plan');
+}
+
 /**
  * Answer diagnosis. The tally is counted by the API from the students' own
  * answers; `aiAvailable` says whether pressing «شخّص الأخطاء» can work (the

@@ -27,6 +27,57 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Remedial plan per exam, «خطة العلاج» (2026-12-27)
+
+**What changed.** Workshop item 17 («تحليل الاختبار → خطط علاجية»). After marking, the exam's results screen has a **«خطة العلاج»** button (shown only when some objective is under 60 %). It opens one plan per exam: for each weak objective (class percent under 60, weakest by marks lost first, at most four), the class result, the students under the line **in this exam**, the most common wrong answer where there is enough data, what to reteach, a **ورقة علاجية** button, a **تهيئة** (warm-up) button and a printed re-check line. It prints (colour, ink, large), exports to Word and shares as text.
+
+- API: `GET /evaluations/:id/remedial-plan` (read-only, owner-checked, finished papers only, same rule as `/insights`), core in `modules/assessment/remedialPlan.ts`. No new AI call, no schema change, nothing stored; the plan is computed each time it is opened.
+- App: pure assembler `services/remedialPlan.ts`, screen `app/evaluations/[id]/plan.tsx`, exports in `exportHtml.ts` / `planDocx.ts` / `planExport.ts`. `ClassGaps`'s warm-up flow moved into `hooks/useGapWarmup.ts` unchanged so the plan reuses it.
+- `worksheetAction` now also carries `lessonId`, so a worksheet button opens the lesson it names even when the title repeats across grades (also fixes the student-record and support-group buttons).
+- «ما الجديد» entry `remedial-plan` and a help answer. No `app.json`, env, flag or schema change.
+
+Spec: `docs/superpowers/specs/2026-12-26-remedial-plan-design.md` (the amendments at the end are binding). Plan: `docs/superpowers/plans/2026-12-26-remedial-plan.md`.
+
+**Verified.** Root typecheck clean. api-server `pnpm build && pnpm test`: 3836 / 3836. Targeted mobile suites for what was touched pass, including after merging `main` (whatsNew, i18n, i18nTerminology, remedialPlan, remedialPlanScreen, planExport, appHelp, tourTargets, ariaState). Every task and the whole branch had an independent review; the final fix wave (dark-mode header contrast, wrong-lesson worksheet fallback, an overstated «اختار معظمهم» line, archived students) was re-reviewed and approved. CI on the merge head found one failure, `ariaState.test.ts` (the screen used `accessibilityState`), fixed with `aria-*` props.
+
+**Browser check (2026-12-27).** The web build was opened in Chromium against a **stand-in API** that serves a plan for three exams (12 papers, 5 papers, none), so this looked at the screen, not at the real route or database. Seen: phone and desktop, Arabic and English, light and dark, no page errors; the dark-mode header is readable; the 5-paper exam shows no wrong-answer lines and the empty exam shows its own message; «ورقة علاجية» opens the worksheet with the lesson id and the wrong-answer items in the URL; the export sheet opens; the downloaded Word file has one table per objective with the right text. Small things seen and left: the reteach bullets are set larger than the lines around them, and in English the lesson sub-line shows the Arabic title (the catalog has only that for these maths lessons).
+
+**Real database (2026-12-27).** A new `remedialPlan.db.test.ts` runs the real route over HTTP against a throwaway Postgres 16 (5/5, none skipped; CI runs it, as it requires a database): 401 / 403 / owned-or-404, an exam with no papers gives an empty plan, finished papers are counted and the unfinished one is left out and counted, only objectives under 60 appear, the class percent counts an archived student while the plan never names them, and a `prior:` objective is planned with `lessonId: null`. It seeds six students, not a class of thirty; the wrong-answer lines come from `/insights`, which has its own test, and were not exercised against a real class.
+
+**Not verified.** The PDF print dialog was not opened, and the Word file was read as XML, not opened in Word. Android was not checked. No live-model run (the feature makes no AI call of its own; the warm-up button reuses the existing generator, and was not pressed).
+
+**Limits.** The re-check is a printed line, not a button: the group-check creation screen (`/evaluations/mini`) is not on `main`; that is PR 2. Names under the line come from this exam only. Unfinished papers are left out and counted. An archived student is counted in «n من N» but never named, so the count can exceed the names listed; a student removed from the class but not archived cannot be told apart for link exams. Fewer than 8 papers: no wrong-answer lines. Objectives with no lesson (readiness-check `prior:` ids) get no worksheet or warm-up button. Reteach lines are fixed advice by recommendation kind, not model-written, and add no maths content of their own. The «ما الجديد» date is 2026-12-27; re-date it if this merges on a later day.
+
+## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
+
+**What was wrong.** The known limit of the team-mode entry. `POST /live-host/games/:id/kick` only set `kicked_at`. In a
+running team game, kicking one of two children left the other alone in a team, and that team's score, shown to the whole
+class, was that single child's own score: the "teams only, no individual ranking" promise broken. A late joiner into the
+game could also be put alone in a team a kick had emptied.
+
+**What changed.** The kick now runs in one transaction under the game row lock the join and deal routes already take. In
+a running team game (state `question` or `reveal`, not ended), if the kick leaves a child alone in a team, that child is
+moved to the smallest other team that has members, the lowest index on a tie (`rebalanceAfterKick` in
+`modules/live/teams.ts`, pure). Two children left alone pair up with each other, because the smallest team is chosen
+afresh after each move. Their points count towards the new team from then on, and the emptied team leaves the standings.
+A late joiner into a running game skips an emptied team (`smallestTeam(sizes, skipEmpty)`, used by `routes/live.ts`).
+The lobby is unchanged: the start gate (`teams_not_ready`) and the lobby card's re-deal already handle it, and a finished
+game's standings are never touched. A game without teams is unchanged. No client change: the host list and each child's
+screen read their team from the server on every poll. No schema change.
+
+**Verified.** `teams.test.ts` (22): the move, the tie-break, two lone children, a chain, no destination, no move into an
+empty team, input untouched, `smallestTeam` skipping an emptied team. `live.db.test.ts` (42, against a local Postgres 16, REQUIRE_DB_TESTS=true):
+a kick in a running game moves the stranded child and nobody else; a kick that keeps every team at two moves nobody; a
+lobby kick moves nobody and the start gate still refuses; a finished game keeps its final teams; a game without teams is
+untouched; a repeat or foreign kick is still 404; a later joiner lands in a live team. The existing «plays a team game»
+test pinned the old behaviour (a kick left team 0 as a team of one scoring 900) and now expects team 1 to take the child:
+(600 + 0 + 900) / 3 = 500, team 0 gone.
+
+**Not verified.** Not on a phone. Limits that remain: with two teams of two, one kick leaves a single team of three, a
+one-team race; if every other team is empty the last child stays alone (nowhere to go); moving a child changes both
+teams' averages mid-game, as a late joiner already does; the moved child is not told, their screen just shows the new
+team's colour on the next poll. No «ما الجديد» entry: a rule behind the scenes, nothing a teacher or student chooses.
+
 ## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
 
 Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,
