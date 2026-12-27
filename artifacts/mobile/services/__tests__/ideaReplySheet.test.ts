@@ -20,6 +20,12 @@ describe('the admin reply sheet', () => {
   it('counts the reply in code points, like the API', () => {
     assert.match(sheet, /\[\.\.\.reply\]\.length/);
   });
+  it('keeps the draft stable: state starts from the item, no effect resets it, a second tap on save is ignored', () => {
+    assert.match(sheet, /useState<IdeaStatus>\(\s*item\?\.status/);
+    assert.match(sheet, /useState\(\s*item\?\.reply/);
+    assert.ok(!/useEffect/.test(sheet), 'a reset effect on the item object wipes the draft on every parent render');
+    assert.match(sheet, /if \(busy\) return;/);
+  });
   it('declares state with aria-* props', () => {
     assert.ok(!sheet.includes('accessibilityState='));
     assert.match(sheet, /aria-selected=/);
@@ -37,6 +43,7 @@ describe('the admin reply sheet', () => {
 describe('the dashboard idea list', () => {
   it('has a reply button on an idea, a status filter, and a delete that says the author is not told', () => {
     assert.match(dash, /IdeaReplySheet/);
+    assert.match(dash, /<IdeaReplySheet\s+key=\{replyTo\.id\}/);
     assert.match(dash, /statusFilter/);
     assert.match(dash, /not told|لن يُبلَّغ/);
   });

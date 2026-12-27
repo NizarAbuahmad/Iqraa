@@ -606,13 +606,16 @@ export default function AdminDashboardScreen() {
                   ))}
                 </View>
               )}
-              <IdeaReplySheet
-                item={replyTo ? { id: replyTo.id, comment: replyTo.comment, status: replyTo.status ?? 'received', reply: replyTo.reply ?? '' } : null}
-                ar={lang === 'ar'}
-                isRTL={isRTL}
-                onClose={() => setReplyTo(null)}
-                onSaved={n => setItems(cur => cur.map(i => i.id === n.id ? { ...i, status: n.status, reply: n.reply } : i))}
-              />
+              {replyTo && (
+                <IdeaReplySheet
+                  key={replyTo.id}
+                  item={{ id: replyTo.id, comment: replyTo.comment, status: replyTo.status ?? 'received', reply: replyTo.reply ?? '' }}
+                  ar={lang === 'ar'}
+                  isRTL={isRTL}
+                  onClose={() => setReplyTo(null)}
+                  onSaved={n => setItems(cur => cur.map(i => i.id === n.id ? { ...i, status: n.status, reply: n.reply } : i))}
+                />
+              )}
 
               {items.length < total && (
                 <Pressable onPress={loadMore} disabled={loadingMore} style={{ alignItems: 'center', padding: 14 }}>

@@ -4,7 +4,7 @@
  * the API refuses banned wording and anything over 300 characters, and its error shows under the box.
  * The counter counts code points, as the API does (the TextInput's maxLength counts UTF-16 units).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
@@ -21,14 +21,12 @@ export function IdeaReplySheet({ item, ar, isRTL, onClose, onSaved }: {
   onSaved: (next: { id: string; status: IdeaStatus; reply: string }) => void;
 }) {
   const colors = useColors();
-  const [status, setStatus] = useState<IdeaStatus>('received');
-  const [reply, setReply] = useState('');
+  // State starts from the idea and is never reset by a re-render: the caller keys the sheet on the
+  // idea's id, so another idea mounts a fresh sheet and a parent re-render keeps the draft.
+  const [status, setStatus] = useState<IdeaStatus>(item?.status ?? 'received');
+  const [reply, setReply] = useState(item?.reply ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    if (!item) return;
-    setStatus(item.status); setReply(item.reply); setError(''); setBusy(false);
-  }, [item]);
   if (!item) return null;
   const lang = ar ? 'ar' : 'en';
   const align = isRTL ? 'right' : 'left';
@@ -36,6 +34,7 @@ export function IdeaReplySheet({ item, ar, isRTL, onClose, onSaved }: {
   const count = [...reply].length;
 
   const save = async () => {
+    if (busy) return;
     setBusy(true); setError('');
     try {
       const r = await answerIdea(item.id, { status, reply });
