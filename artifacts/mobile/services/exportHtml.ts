@@ -22,6 +22,7 @@
  * `row-reverse` is correct because RN has no document direction to inherit.
  */
 import { isNumericOnlyOption, labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
+import { drawingLabel } from './ai/bookFirst.ts';
 import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import { arCountPhrase } from './arCount.ts';
 import { CONCEPTS } from '../constants/icons.ts';
@@ -542,7 +543,7 @@ export function buildLessonPlanHTML(
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', plan.assessment)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', plan.differentiation)}
     ${section(L('الواجب البيتي', 'Homework'), '🏠', '#F59E0B', plan.homework)}
-    ${(plan.bookVisuals ?? []).map(f => questionVisualHTML(f, isAr)).join('')}${figuresSectionHTML(figures, isAr)}
+    ${(plan.bookVisuals ?? []).map((f, i) => `<div style="text-align:center;font-weight:700">${drawingLabel(i, isAr)}</div>${questionVisualHTML(f, isAr)}`).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'lesson');
 }
@@ -861,7 +862,7 @@ export function buildActivityHTML(
     ${section(L('نصائح للمعلم', 'Teacher Tips'), '💡', '#F59E0B', `<ul>${activity.teacherTips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', `<div class="body-text">${esc(activity.differentiation)}</div>`)}
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', `<div class="body-text">${esc(activity.assessment)}</div>`)}
-    ${(activity.bookVisuals ?? []).map(f => questionVisualHTML(f, isAr)).join('')}${figuresSectionHTML(figures, isAr)}
+    ${(activity.bookVisuals ?? []).map((f, i) => `<div style="text-align:center;font-weight:700">${drawingLabel(i, isAr)}</div>${questionVisualHTML(f, isAr)}`).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'activity');
 }

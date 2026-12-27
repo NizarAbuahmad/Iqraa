@@ -22,6 +22,9 @@ export const EXTERNAL_NOTE = { ar: 'مصدر خارجي — ليس من الكت
 const EXTERNAL_SHORT = { ar: 'مصدر خارجي', en: 'external resource' };
 
 const arDigits = (n: number) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
+
+/** The caption under a plan's n-th book drawing, and how its text points at it: one string so the two cannot drift. */
+export const drawingLabel = (index: number, ar: boolean) => (ar ? `الرسم ${arDigits(index + 1)}` : `Drawing ${index + 1}`);
 export const citePage = (page: number, ar: boolean, book?: 'exercise') =>
   book
     ? (ar ? `كتاب التمارين ص ${arDigits(page)}` : `Exercise book p. ${page}`)
@@ -234,7 +237,7 @@ export function bookLessonPlan(out: LessonPlanOutput, pack: BookLesson | null, r
   const drawingOf = (visual: BookVisual | undefined) => {
     const figure = figureOf(visual);
     const at = figure ? shown.indexOf(JSON.stringify(figure)) : -1;
-    return at < 0 ? '' : ar ? ` — الرسم ${arDigits(at + 1)}` : ` — drawing ${at + 1}`;
+    return at < 0 ? '' : ` — ${drawingLabel(at, ar)}`;
   };
   const questions = (part: BookQuestion['part']) =>
     pack.questions.filter(q => q.part === part).map(q => `• ${citedQuestion(q, ar)}${drawingOf(q.visual)}`).join('\n');

@@ -63,7 +63,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
-import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
+import { BookDrawings, DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -652,7 +652,7 @@ function LessonView({ plan, colors, isRTL, t, accent }: {
   ];
   return (
     <>
-      {plan.bookVisuals?.map((figure, i) => <DrawnFigure key={`book${i}`} figure={figure} lang={isRTL ? 'ar' : 'en'} />)}
+      <BookDrawings figures={plan.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
       {sections.map(s => {
         const val = plan[s.key];
         if (!val) return null;
@@ -690,7 +690,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
 }) {
   return (
     <>
-      {activity.bookVisuals?.map((figure, k) => <DrawnFigure key={`book${k}`} figure={figure} lang={isAr ? 'ar' : 'en'} />)}
+      <BookDrawings figures={activity.bookVisuals} lang={isAr ? 'ar' : 'en'} />
       <View
         style={[
           {
