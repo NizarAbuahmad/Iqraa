@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/my-suggestions',
   },
   {
+    id: 'live-team-answered',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamAnsweredTitle',
+    bodyKey: 'whatsNewLiveTeamAnsweredBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
     id: 'grade-10-science-book-first',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-27',

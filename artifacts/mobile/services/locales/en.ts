@@ -3215,6 +3215,8 @@ export const en = {
   whatsNewClassGoalBody: 'A teacher can now set a weekly goal for homework handed in on time (from the Homework tab of a class). Students see a bar on their homework list for each class that has a goal, showing the class\'s percentage and its goal, with no names and no ranking. It does not change marks.',
   whatsNewLiveTeamsTitle: 'Live games in teams',
   whatsNewLiveTeamsBody: 'In a live game, pick the number of teams and tap "Deal teams": the app deals the students out at random, and the team whose members score the best average wins. There is no ranking of individual students, so nobody is singled out.',
+  whatsNewLiveTeamAnsweredTitle: 'Has every team answered?',
+  whatsNewLiveTeamAnsweredBody: 'In a team live game, a chip for each team now sits above the question showing how many of its members have answered. A team turns solid with a tick when everyone is in, so you can see who needs more time without showing any ranking or points.',
   hwNoAccountCount: (n: number) => `${enCountStudents(n)} without an account`,
   // Leading LRM: the Text is dir="auto", so the first strong character picks the
   // paragraph direction, and an Arabic name there would lay the whole English
