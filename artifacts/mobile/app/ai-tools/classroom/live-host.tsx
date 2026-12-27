@@ -36,7 +36,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSurface } from '@/components/ui/Surface';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
-import { LiveText, OptionTile, RankRow, TeamRow } from '@/components/live/LiveBits';
+import { LiveText, OptionTile, RankRow, TeamAnsweredChip, TeamRow } from '@/components/live/LiveBits';
 import { DebriefCard } from '@/components/live/DebriefCard';
 import { TeamsLobbyCard } from '@/components/live/TeamsLobbyCard';
 import { useLivePoll, useNow } from '@/hooks/useLivePoll';
@@ -53,7 +53,7 @@ import {
   type HostGame,
   type LiveAction,
 } from '@/services/liveGame';
-import { liveTeamLook, teamsReadyFor } from '@/services/liveTeams';
+import { liveTeamLook, teamAnsweredOf, teamsReadyFor } from '@/services/liveTeams';
 import { labQrSvg } from '@/services/labQr';
 import { trackEvent } from '@/services/analytics';
 import { confirm } from '@/services/confirm';
@@ -396,6 +396,21 @@ function LiveHostGame({ gameId }: { gameId: string }) {
             {t('liveAnsweredOf', game.answeredCount, players.length)}
           </Text>
         </View>
+        {teamGame && (
+          // Who has answered, team by team, in team order. Not the standings: those come with the reveal.
+          <View style={[styles.teamAnsweredRow, { flexDirection: rowDir }]}>
+            {teamAnsweredOf(players, game.teamCount ?? 0).map(row => (
+              <TeamAnsweredChip
+                key={row.index}
+                index={row.index}
+                done={row.done}
+                caption={t('liveAnsweredOf', row.answered, row.size)}
+                lang={lang}
+                scale={k}
+              />
+            ))}
+          </View>
+        )}
         <View style={[surface, { padding: S(SPACE.xl) }]}>
           <LiveText text={q.content} size={S(TYPE.display)} color={colors.foreground} lang={lang} bold centered />
         </View>
@@ -573,6 +588,7 @@ const styles = StyleSheet.create({
   banner: { textAlign: 'center', fontFamily: 'ReadexPro_600SemiBold', paddingVertical: SPACE.xs },
   scroll: { flexGrow: 1 },
   stack: { gap: SPACE.md },
+  teamAnsweredRow: { flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.sm },
   lobby: { gap: SPACE.lg, alignItems: 'stretch' },
   lobbyCol: { flex: 1, gap: SPACE.lg },
   joinCard: { flex: 1, alignItems: 'center', gap: SPACE.sm },

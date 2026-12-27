@@ -72,6 +72,31 @@ one paper can both see it become final and push twice (the "was open" read is no
 whose press found the student's own paper can still type into it, as on any visit to a student who started. No «ما الجديد» entry: these are repairs of
 things a teacher expected to work.
 
+## Live game: the host sees which teams have answered — 2026-12-27
+
+**What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,
+so a teacher could not tell which team was holding up the question. The team standings appear only at the reveal.
+
+**What changed.** During a question in a team game, a chip per team sits above the question: the team's shape and name and
+«أجاب ٣ من ٤» (the same phrase as the class pill). A team where everyone has answered turns solid with a tick; one still
+thinking is outlined in its colour. The chips are in team order, never score order, and carry no points, so the row says who
+is slow and cannot be read as a ranking. A team nobody is in (a kick can empty one) is left out. Client only: the host
+view already sends each child's `teamIndex` and `answeredCurrent`, so `teamAnsweredOf` (`services/liveTeams.ts`, pure)
+counts them in the app. No server change, no schema change, no API deploy; it ships with the next OTA.
+A «ما الجديد» entry (`live-team-answered`, teachers) tells them.
+
+**Verified.** `liveTeams.test.ts` (16): per-team counts in team order, `done` only when every member answered, an emptied
+team and a child with no team left out, an index outside the dealt count ignored, empty without teams. The whole mobile
+suite passes (11,340 pass, 0 fail, 10 skipped). `tsc` reports 58 errors with and without the change, none in these files
+(the `lib` packages are not built in this container).
+
+**Not verified.** How the chips look on a projector or a phone, in a browser or on a device, in RTL and in dark mode;
+whether six teams wrap well on a narrow phone; the yellow team's chip. Not run in `dev:mobile:web`. The device check should
+include a question where one team has all answered and another has not.
+
+**Limits.** Counts are read from the host's poll, so they trail by up to a poll interval. A child who was kicked is not
+counted (the host list already drops them). The row shows during the question only; the reveal keeps the standings.
+
 ## Number lists and ratios read in order inside Arabic sentences — 2026-12-27
 
 An electron arrangement «2, 8, 1» in an Arabic stem displayed as «1 ,8 ,2», and a
