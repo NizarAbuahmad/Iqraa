@@ -133,4 +133,30 @@ describeDb("teacher answer entry over HTTP, against a real database", () => {
       assert.equal(hand.n, 2, "submitting kept both hand marks");
     });
   });
+
+  describe("after the exam is closed", () => {
+    // Closing hands in every open sitting (evaluationCloseCollect), and those
+    // are exactly the papers that still need their open answers marked. The
+    // marking screen opens a paper through this route, so it must answer.
+    it("opens the paper a student already has, and starts one for a student who has none", async () => {
+      const closed = await call(on, "POST", `/evaluations/${x.exams.exPaperMulti}/close`, w.users.t1);
+      assert.equal(closed.status, 200, on.logs().slice(-1500));
+
+      const existing = await start(w.users.t1, x.exams.exPaperMulti, w.students.sA1);
+      assert.equal(existing.status, 200, JSON.stringify(existing.json));
+      assert.equal(existing.json.created, false);
+      assert.equal(existing.json.attempt.id, attemptId);
+
+      // An absent student's paper typed in afterwards: the mark book allows it
+      // on a closed exam, and the student's link stays shut either way.
+      const fresh = await start(w.users.t1, x.exams.exPaperMulti, w.students.aA);
+      assert.equal(fresh.status, 201, JSON.stringify(fresh.json));
+      await db.pool.query(`DELETE FROM attempts WHERE id = $1`, [fresh.json.attempt.id]);
+    });
+
+    it("still refuses an archived exam", async () => {
+      const archived = await start(w.users.t1, x.exams.exPaperArchived, w.students.sA1);
+      assert.equal(archived.status, 404);
+    });
+  });
 });
