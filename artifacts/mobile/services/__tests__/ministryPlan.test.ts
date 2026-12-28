@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import * as docx from 'docx';
 
-import { buildMinistryPlanDocx, ministryDayAndDate, stagesFromLessonPlan, type MinistryLessonPage } from '../ministryPlan.ts';
+import { buildMinistryPlanDocx, editedPhases, ministryDayAndDate, stagesFromLessonPlan, type MinistryLessonPage } from '../ministryPlan.ts';
 import { learnerRoles } from '../ministryLearnerRoles.ts';
 
 const page: MinistryLessonPage = {
@@ -214,5 +214,14 @@ describe('learnerRoles for a blend', () => {
   it('a single style and an unknown one are unchanged', () => {
     assert.deepEqual(learnerRoles({ lang: 'en', style: 'socratic-seminar' }), learnerRoles({ lang: 'en', style: 'direct' }));
     assert.equal(learnerRoles({ lang: 'ar', style: 'inquiry' }).length, 4);
+  });
+});
+
+describe('editedPhases: a value edit is not an edit of the phases', () => {
+  it('ignores `values`, counts any other field', () => {
+    assert.equal(editedPhases(new Set<string>()), false);
+    assert.equal(editedPhases(new Set(['values'])), false);
+    assert.equal(editedPhases(new Set(['values', 'introduction'])), true);
+    assert.equal(editedPhases(new Set(['closure'])), true);
   });
 });

@@ -54,6 +54,15 @@ export interface MinistryLessonPage {
 }
 
 /**
+ * Did the teacher edit the phases the form's teacher column is built from? An edit of the values card is not one:
+ * the values print on their own line, so the model's `ministryRoles` stay good.
+ */
+export function editedPhases(editedFields: ReadonlySet<string>): boolean {
+  for (const f of editedFields) if (f !== 'values') return true;
+  return false;
+}
+
+/**
  * A generated lesson plan as the form's four stages. Uses the model's own
  * teacher/learner split (`ministryRoles`) when it came back whole; otherwise
  * folds the phases into the teacher column: intro → تهيئة; main + guided →

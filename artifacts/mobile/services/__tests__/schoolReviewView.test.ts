@@ -62,6 +62,19 @@ describe('outlineOf', () => {
     assert.deepEqual(lines.map(l => l.text), ['درس', 'مقدمة', 'أ', 'ب', '2']);
     assert.ok(lines.find(l => l.text === 'أ')!.depth > lines.find(l => l.text === 'درس')!.depth);
   });
+  it('prints a plan value as its name and its sentence only, not the source or the page', () => {
+    const lines = outlineOf({
+      title: 'درس',
+      values: [
+        { value: 'التعاون', how: 'سأوزّع المهمة.', source: 'list' },
+        { value: 'الأمانة', how: 'سأربط الأمانة بالتدقيق.', source: 'book', page: 12 },
+      ],
+    }).map(l => l.text);
+    assert.deepEqual(lines, ['درس', 'التعاون', 'سأوزّع المهمة.', 'الأمانة', 'سأربط الأمانة بالتدقيق.']);
+  });
+  it('still prints a `source` or `page` field that is not on a plan value', () => {
+    assert.deepEqual(outlineOf({ resources: [{ title: 'ت', source: 'وزارة', page: 3 }] }).map(l => l.text), ['ت', 'وزارة', '3']);
+  });
   it('stops at the cap', () => assert.equal(outlineOf(Array.from({ length: 1000 }, (_, i) => `s${i}`), 50).length, 50));
   it('copes with null and primitives', () => {
     assert.deepEqual(outlineOf(null), []);

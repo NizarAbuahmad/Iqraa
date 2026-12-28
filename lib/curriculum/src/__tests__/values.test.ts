@@ -155,3 +155,22 @@ test('clampTeacherValues keeps a teacher\'s own wording and never lets names, so
   assert.deepEqual(clampTeacherValues([], cur), []);
   assert.deepEqual(clampTeacherValues('x', cur), []);
 });
+
+test('safety words are not honesty: «الأمان» / «الأماني» do not give «الأمانة», an «الأمانة» title still does', () => {
+  const names = (title: string) => valuesForLesson({ title, objectives: [] }).map(v => v.value);
+  assert.ok(!names('قواعد الأمان في المختبر').includes('الأمانة'));
+  assert.ok(!names('خِداعُ الأماني').includes('الأمانة'));
+  assert.ok(!names('خداع الأماني').includes('الأمانة'));
+  assert.ok(names('الأمانة').includes('الأمانة'));
+  assert.ok(names('قيمة الأمانة في العمل').includes('الأمانة'));
+});
+
+test('vowel marks and tatweel in a title do not hide a keyword', () => {
+  const names = (title: string) => valuesForLesson({ title, objectives: [] }).map(v => v.value);
+  const plain = 'التعاون';
+  const vowelled = 'ال\u064Eتَّعَاوُنُ';
+  assert.deepEqual(names(vowelled), names(plain));
+  assert.deepEqual(names('التعـــاون'), names(plain));
+  assert.deepEqual(names('\u0627\u0644\u0623\u064E\u0645\u064E\u0627\u0646\u064E\u0629\u064F'), ['الأمانة']);
+  assert.deepEqual(names('بالتَّعَاوُنِ'), ['التعاون']);
+});

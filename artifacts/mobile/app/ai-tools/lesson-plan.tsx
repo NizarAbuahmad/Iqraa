@@ -17,7 +17,7 @@ import { LessonPlanOutput } from '@/services/ai/AIService';
 import { plainLessonPlan } from '@/services/ai/activityText';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import { getLessonById, getLessonsForUnit, getUnitForLesson } from '@/services/knowledgeBase';
-import { stagesFromLessonPlan } from '@/services/ministryPlan';
+import { editedPhases, stagesFromLessonPlan } from '@/services/ministryPlan';
 import { todayISO } from '@/services/planEntries';
 import { useAuth } from '@/context/AuthContext';
 import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topicForScope, subjectPickerLabels } from '@/services/lessonPrep';
@@ -579,11 +579,12 @@ export default function LessonPlanScreen() {
         periods: lesson?.periods ?? null,
         priorLearning: at > 0 ? siblings[at - 1].titleAr : '',
         outcomes: result.objectives,
+        values: result.values?.map(v => v.value),
         section: '',
         date: todayISO(),
         teacher: user?.name ?? '',
         stages: stagesFromLessonPlan(result, {
-          teacherFromPhases: editedFields.size > 0,
+          teacherFromPhases: editedPhases(editedFields),
           lang: outLang === 'ar' ? 'ar' : 'en',
           style: choiceValue(styleChoice),
           topic: (outLang === 'ar' ? lesson?.titleAr : lesson?.titleEn) ?? scope.topic,

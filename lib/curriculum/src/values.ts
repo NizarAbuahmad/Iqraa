@@ -11,6 +11,9 @@ const ARABIC_LETTER = '\\u0621-\\u064A';
 // A keyword counts at the start of a word; the prefixes «ال», «بال», «وال», «لل» and a single و/ف/ب/ك/ل may come before it.
 const keywordRe = (k: string) => new RegExp(`(?<![${ARABIC_LETTER}])(?:[وفبك]?(?:ال|لل)|[وفبكل])?${k}`);
 
+/** Vowel marks (U+064B–U+0652) and tatweel (U+0640) sit between letters in a vowelled title and would hide a keyword. */
+const stripMarks = (s: string) => s.replace(/[\u064B-\u0652\u0640]/g, '');
+
 const BANNED_HOW = [/طلاب/, /اقرأ/, /Iqraa/i, /IQRA\b/, /roster/i, /guardian/i, /رمز الصف/, /منزلي/, /please /i, /تم التحقق/];
 const MAX_HOW = 300;
 
@@ -32,7 +35,7 @@ function bookLines(input: LessonValueInput): PlanValue[] {
 export function valuesForLesson(input: LessonValueInput): PlanValue[] {
   const book = bookLines(input);
   if (book.length) return book;
-  const haystack = `${input.title}\n${input.objectives.join('\n')}`;
+  const haystack = stripMarks(`${input.title}\n${input.objectives.join('\n')}`);
   const scored = VALUES_LIST
     .map((v, index) => ({ v, index, score: v.keywords.filter(k => keywordRe(k).test(haystack)).length }))
     .filter(x => x.score > 0)
