@@ -26,7 +26,7 @@ function captionOf(figure: Figure, ask: Ask): ColourName[] {
  */
 export function PickFigureView({ activity, onDone }: { activity: PickFigureActivity; onDone: (stars: Stars) => void }) {
   const colors = useColors();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const answer = useMemo(() => answerIndex(activity.ask, activity.choices), [activity]);
   const [wrong, setWrong] = useState<number[]>([]);
   const [attempts, setAttempts] = useState(0);
@@ -77,13 +77,14 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
         {activity.choices.map((figure, i) => {
           const isWrong = wrong.includes(i);
           const isRight = solved && i === answer;
+          const names = captionOf(figure, activity.ask).map(c => t(colourKey(c) as TranslationKey));
           return (
             <Pressable
               key={i}
               onPress={() => pick(i)}
               disabled={solved || isWrong}
               accessibilityRole="button"
-              accessibilityLabel={t('artChoiceN', i + 1)}
+              accessibilityLabel={names.length > 0 ? `${t('artChoiceN', i + 1)}: ${names.join(lang === 'ar' ? '، ' : ', ')}` : t('artChoiceN', i + 1)}
               aria-disabled={solved || isWrong}
               aria-selected={isRight}
               style={{
@@ -98,9 +99,18 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
               }}
             >
               <ArtFigure figure={figure} width={wide ? WIDE : NARROW} />
-              {captionOf(figure, activity.ask).length > 0 ? (
+              {names.length > 1 ? (
+                // A pair is drawn left to right whatever the language, so its two names sit in a left-to-right row, each under its own swatch.
+                <View style={{ width: WIDE, flexDirection: 'row', direction: 'ltr', paddingTop: SPACE.xs }}>
+                  {names.map((name, n) => (
+                    <Text key={n} style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: 'center' }}>
+                      {name}
+                    </Text>
+                  ))}
+                </View>
+              ) : names.length === 1 ? (
                 <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: 'center', paddingTop: SPACE.xs }}>
-                  {captionOf(figure, activity.ask).map(c => t(colourKey(c) as TranslationKey)).join(' · ')}
+                  {names[0]}
                 </Text>
               ) : null}
               {isRight ? <SolvedMark /> : null}
