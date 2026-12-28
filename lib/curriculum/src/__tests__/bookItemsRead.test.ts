@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LESSONS } from '../catalog.ts';
-import { bookItemsForLesson, type BookItem } from '../bookItems.ts';
+import { bookItemsForLesson, bookPrompt, type BookItem } from '../bookItems.ts';
 
 const items: BookItem[] = JSON.parse(
   readFileSync(new URL('../data/book-items/g10-math-read.json', import.meta.url), 'utf8'),
@@ -34,6 +34,22 @@ describe('book questions read from the pages', () => {
       assert.equal(item.check, null, item.id);
       assert.equal(item.printedAnswer, null, item.id);
     }
+  });
+
+  it('do not repeat under a question the numbers its sentence already gives', () => {
+    // Word problems, plus three whose line restated or gave away the sentence.
+    const also = new Set(['u1p10-18', 'u8p50-1', 'u8p51-11']);
+    for (const item of items) {
+      // «العلاقة الآتية» announces a formula the sentence does not hold.
+      if (item.instruction.includes('العلاقة الآتية')) {
+        assert.notEqual(item.stem, '', item.id);
+        continue;
+      }
+      if (!item.instruction.endsWith('؟') && !also.has(item.id.split('-read-')[1]!)) continue;
+      assert.equal(item.stem, '', item.id);
+      assert.equal(bookPrompt(item), item.instruction, item.id);
+    }
+    assert.equal(items.filter(i => i.stem === '').length, 14);
   });
 
   it('keep the key in Latin maths', () => {

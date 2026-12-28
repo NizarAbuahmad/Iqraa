@@ -33,12 +33,19 @@ NEAR_DUPLICATES = {
     ('u8_l4', 2), ('u8_l4', 5), ('u8_l5', 10),
 }
 
+# Not questions by their ending, but their line only restated (or, u1_l5 18, gave away) the sentence.
+SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)}
+
 ITEMS: list[dict] = []
 
 
 def add(lesson: str, source: str, page: int, unit: int, number: int, instruction: str, stem: str, answer: str) -> None:
     if (lesson, number) in NEAR_DUPLICATES:
         return
+    # A word problem already states its numbers: no line under it repeating them.
+    # «العلاقة الآتية» announces a formula the sentence does not hold, so that line stays.
+    if (instruction.endswith('؟') and 'العلاقة الآتية' not in instruction) or (lesson, number) in SENTENCE_ONLY:
+        stem = ''
     ITEMS.append({
         'id': f'book-math-g10-{source[5:7]}-read-u{unit}p{page}-{number}',
         'lessonId': f'kbl-math-{source[5:7]}-nccd-{lesson}',
