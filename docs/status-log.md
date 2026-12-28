@@ -20,15 +20,39 @@ The pattern toy's letters now differ by shape, not only by colour. The Make shel
 (`isMakeGrade` in `ArtRoom.tsx`): Grades 4 and 5 have no toys, so a shelf there would link to a not-found page. The grades
 note names Grades 1 to 5, and a «ما الجديد» entry, `art-grades-4-5`, announces it to teachers and students.
 
-**Verified (what Tasks 1–7 ran):** `lib/curriculum` suite 1195 tests, 0 fail, including the art test pinned at 29 lessons /
-145 activities; `pnpm verify` in `lib/curriculum`: 200 files, 3369 lessons, 0 errors, 2400 gaps (the same gap count as
-`main`); root `pnpm run typecheck` clean; the mobile suite 11459 tests, 11449 pass, 0 fail, 10 skipped; the guard suites
-`artRouteKinds`, `whatsNew`, `i18n`, `cornerTheme`, `designScale`, `typeFloor` and `iconSystem` (128 tests, 0 fail). The new
-`artRouteKinds` test fails without the gate and passes with it.
+**Verified, tests (Task 8, on the finished branch):** `lib/curriculum` suite 1195 tests, 0 fail, including the art test pinned
+at 29 lessons / 145 activities; `pnpm verify` in `lib/curriculum`: 200 files, 3369 lessons, 0 errors, 2400 gaps (the same gap
+count as `main`); root `pnpm run typecheck` clean; the mobile suite 11459 tests, 11449 pass, 0 fail, 10 skipped; the guard
+suites `artRouteKinds`, `whatsNew`, `i18n`, `cornerTheme`, `designScale`, `typeFloor` and `iconSystem` (128 tests, 0 fail,
+Task 7). The new `artRouteKinds` test fails without the gate and passes with it. `git diff origin/main --stat` touches
+nothing under `artifacts/api-server` or `lib/db` and shows no `Bin N -> M bytes` line.
 
-**Not verified:** the real routes (the lesson and activity screens for Grades 4 and 5) and the browser matrix: dark mode,
-Arabic/RTL, desktop, a 320px phone, and the Make shelf being hidden on Grades 4 and 5 in a real browser. Task 8 updates this
-section with what it ran.
+**Verified, in a real browser (Task 8):** Chromium driven by Playwright against `pnpm run dev:mobile:web`, signed in as the demo
+teacher of `e2e/fixtures/demoApi.mjs` with every `/api/**` call answered by an empty stub, deviceScaleFactor 1. The driver
+derived each answer in Node from the curriculum package (`answerIndex`, `binOf`) and drove all 55 new activities of the 11
+lessons twice per configuration, once wrong-first-then-right and once first try, reading the live text («Try again» /
+«Well done!», or the Arabic), `aria-disabled` on the wrong choice, and the stored stars (2 after a wrong first touch, 3 first
+try). Five configurations, each 353 checks, 0 failures, 0 console errors, no warning naming the new files: 390×844 light
+English, 390 dark Arabic, 390 light Arabic, 390 dark English, 1280×800 light English. Also read: the hub in all five
+(Grade 4 and Grade 5 chips carry real names, «الصف الرابع» / «الصف الخامس» and «Grade 4» / «Grade 5»; every lesson card shows its
+real title and «5 activities · 0 of 15 stars»; the note names Grades 1 to 5; the Make shelf is in the DOM for Grades 1–3 and
+absent for 4 and 5); the complementary-pair choices print their two colour names and the complement-of swatches print theirs,
+every other pick prints none (checked on every activity); the radial-count prompt shows its number in both languages; the
+value sort's bins read Light / Dark and «فاتح» / «غامق». The screenshots of every activity in light English and dark Arabic
+were opened and read: radial (4, 6, 8 copies; the 8-copy rings do not overlap, the squares touch edge to edge), road,
+strip, shadow (both light sides, heights 1–3), hatch (all four directions, spacings 1–3, cross), space (both fills), pair, rect
+with the reference above the choices, and the value sort. At 320×640 (light English, dark Arabic, dark English) the strip, pair,
+perspective and proportion lessons have `scrollWidth` = `clientWidth` = 320 and every choice sits inside 17–303.
+
+**Defects found, not fixed (both Minor):** (1) in Arabic a pair's caption reads right to left, so «الأحمر · الأزرق» puts «الأحمر» under
+the blue swatch, which is drawn on the right of the pair; (2) the «going farther away» rows (4.3, 4.5) are drawn left to right
+in both languages, so the key (shrinking toward the right) depends on reading direction and the Arabic ask names none.
+
+**Not verified:** a real phone (no touch, no real keyboard, no real fonts, no OTA build); a screen reader (the choices'
+label is still «Picture N», names are drawn text only); a native read of the Arabic asks and colour names; a book check of the
+keys; the Make toys (untouched here); the 1280 width in dark mode and in Arabic, and 320 in light Arabic; any width between 390 and
+1280; the 320 check ran on the first activity of four lessons (strip, pair, perspective, proportion), not every activity;
+the live API, since every `/api` call was stubbed. The hatch lines are clean vector strokes and do not look like pencil.
 
 **Known limits:**
 - The answer keys are «consistent with the figure». They were not checked against the book, whose pages are not in the
