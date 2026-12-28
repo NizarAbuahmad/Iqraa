@@ -387,7 +387,7 @@ export const en = {
   artAskReceding: 'Which row looks as if the shapes are going farther and farther away?',
   artAskMono: 'Which strip uses ONE colour in different tones?',
   artAskNotMono: 'Which strip is NOT one colour in different tones?',
-  artAskShadowSide: 'In which picture is the shadow on the right side, away from the light?',
+  artAskShadowSide: 'In which picture does the shadow fall on the correct side, away from the light?',
   artAskShadowLong: 'In which picture is the shadow the longest?',
   artAskShadowShort: 'In which picture is the shadow the shortest?',
   artAskDominant: 'In which row does one object stand out from the others?',
