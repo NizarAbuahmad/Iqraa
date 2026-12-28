@@ -201,6 +201,15 @@ const DURING_CLASS_ALL: ToolDef[] = [
     route: '/ai-tools/classroom/builder',
     routeParams: { activityType: 'exit-ticket' },
   },
+  // Last five minutes of an English lesson. After the exit ticket so it does not move the
+  // tools Today takes from the front of the list.
+  {
+    id: 'vocab-sheet',
+    titleKey: 'toolVocabSheetTitle',
+    descKey: 'toolVocabSheetDesc',
+    ...look('vocab-sheet'),
+    route: '/ai-tools/vocab-sheet',
+  },
   {
     id: 'geogebra',
     hidden: true,

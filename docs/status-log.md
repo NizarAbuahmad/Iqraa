@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
+
+A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson
+(the English hub's word lists), tick 4–10 words or type your own, and print a
+word search or a missing-letters exercise with its answer key on a second page.
+No model call. Words over 18 letters cannot be ticked (they do not fit the grid);
+grade 7 has no word list, so only typed words work there. Placement is in
+`services/vocabSheet.ts`, the printed page is `buildVocabSheetHTML` in
+`services/exportHtml.ts`.
+
+**Verified:** the root typecheck; the generator and printed-page tests; sample
+pages of both kinds viewed in a browser. On a Windows checkout the full mobile
+suite has 18 failures, in files this change does not edit (CRLF line endings and
+backslash paths). **Not verified:** the screen itself was never run in the app,
+and no real PDF or paper print was made.
+
 ## Live game: the team lobby says "every team needs two" once — 2026-12-28
 
 **What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two
