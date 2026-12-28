@@ -38,7 +38,7 @@ import {
   type BookItemKind,
   bookCitation,
   bookStatusLabel,
-  displayMath,
+  bookPrompt, displayMath,
   takeBookItem,
 } from "@workspace/curriculum/bookItems";
 import type { Difficulty, QuestionType } from "@workspace/db";
@@ -607,7 +607,7 @@ function buildBookQuestion(
 ): GeneratedQuestion | null {
   // Stored Latin, shown converted (x² / −): see displayMath. The instruction
   // too — one of them carries maths («أجد قيمة f′(-1)»).
-  const prompt = displayMath(`${item.instruction}\n${item.stem}`);
+  const prompt = displayMath(bookPrompt(item));
   const common = {
     objectiveId: objective.id,
     competencyKey: competency,
