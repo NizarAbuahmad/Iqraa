@@ -10,6 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Book word problems no longer repeat their numbers — 2026-12-28
+
+14 of the typed Grade 10 questions printed a line of bare data under the sentence that already gave it (one gave away the
+equation the student should set up). The line is dropped; a formula the sentence only announces stays. `bookPrompt` now
+writes the question text in all four places. **Not checked:** a paper or lesson self-test in the live app.
+
 ## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
 
 120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
