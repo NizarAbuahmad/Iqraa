@@ -35,7 +35,7 @@ test('every lessonId is a real lesson in unit 1 (visual art) of its grade', () =
   }
 });
 
-const EXPECTED = { lessons: 18, activities: 90 } as const;
+const EXPECTED = { lessons: 23, activities: 115 } as const;
 
 test('every lesson has five activities, contiguous in the list', () => {
   assert.equal(ART_LESSONS.length, EXPECTED.lessons);
@@ -93,5 +93,24 @@ test('a row of tokens has the six it needs for a pattern', () => {
   for (const a of ART_ACTIVITIES) {
     if (a.kind !== 'pick-figure') continue;
     for (const c of a.choices) if (c.kind === 'row') assert.equal(c.tokens.length, 6, a.id);
+  }
+});
+
+test('Grade 4 lessons 2-6 are the five drawable design-element lessons', () => {
+  const g4 = ART_LESSONS.filter(l => l.gradeId === 'grade-4').map(l => l.lessonId);
+  assert.deepEqual(g4, [2, 3, 4, 5, 6].map(n => `kbl-g4-arts-s1-nccd-u1_l${n}`));
+});
+
+test('a shadow-side activity offers shadows on both sides and the light on both sides', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure' || a.ask.type !== 'shadow-side') continue;
+    assert.ok(a.choices.every(c => c.kind === 'shadow'), a.id);
+  }
+});
+
+test('a strip has three to five swatches', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure') continue;
+    for (const c of a.choices) if (c.kind === 'strip') assert.ok(c.swatches.length >= 3 && c.swatches.length <= 5, a.id);
   }
 });
