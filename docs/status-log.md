@@ -10,6 +10,20 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Deck quick checks no longer put the right answer first — 2026-12-28
+
+**Why.** The 2026-12-20 auditor's review of the Grade 5 decks found the quick checks almost always had أ as the right answer. The Slides Maker's quick checks and exit tickets come from `/generate/classroom-activity` (and a teacher's own deck from `/generate/prompt-slides`); both prompts' JSON example says `"correctIndex": 0`, a model copies its example, and nothing reordered the result. The exam path shuffles its options (`modules/assessment/choiceOrder.ts`); the deck path never did. Measured on the app's offline quiz generator for 40 Grade 5 maths lessons (320 multiple-choice questions): the right answer sits at positions 1-4 as 84 / 70 / 82 / 84, so the skew is the live routes only.
+
+**What.** `lib/deckChoiceOrder.ts`: `shuffleDeckChoices` reorders each multiple-choice slide's options and its `correctIndex` with them, applied on the way out of both routes (after the codes, before `stripUnearnedVerification`, so a pooled deck gets it too). It is seeded from the question's own text, not random, so a deck reads the same every time it is served and `teacher.expectedAnswer` stays on the text it names. Left alone, as the exam path leaves them: options that point at other options («جميع ما سبق», «أ و ب», "All of the above"; the check is `hasPositionalOption`, now exported from `choiceOrder.ts`), and a slide whose stem or teacher notes name an option by its place («الخيار (ب)», "Option C").
+
+**Verified.** `deckChoiceOrder.test.ts` (10): 400 slides all keyed first end up spread over the four places (15-35% each); each key still sits on its own text; only the order changes; same input, same output; the input is not mutated; the positional and place-naming cases and every non-choice slide are untouched; both routes call it. The spread test fails when the shuffle is made a no-op.
+
+**Not verified.** A real model's deck through the route (no model key here). A teacher note that names an option in some other way («الأولى», a number in a sentence) would not be caught and could end up wrong after the shuffle; the guard errs on the side of leaving slides alone. The prompts' `correctIndex: 0` example is unchanged: the prompt text is pinned elsewhere and the shuffle makes it harmless.
+
+**Not done, from the same review.** Weak distractors, and one-digit multipliers in the exit tickets, are prompt content, not order.
+
+**No «ما الجديد» entry:** it fixes how existing checks are ordered; nothing new to open.
+
 ## A printed worksheet no longer leaves page 1 blank — 2026-12-28
 
 A worksheet section was held together on one page, so a long first section moved there whole. It now breaks between
