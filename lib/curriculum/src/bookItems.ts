@@ -141,6 +141,11 @@ export function displayMath(text: string): string {
     .replace(/\bf \(/g, 'f(');
 }
 
+/** The question as asked: the instruction, then its maths where the sentence does not already hold it. */
+export function bookPrompt(item: Pick<BookItem, 'instruction' | 'stem'>): string {
+  return [item.instruction, item.stem].filter(Boolean).join('\n');
+}
+
 const arabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
 
 /** «كتاب التمارين ص ٧٢، س ١١» — Arabic digits at display time only. */

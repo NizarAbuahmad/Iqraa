@@ -13,7 +13,7 @@ import {
   bookCitation,
   bookItemsForLesson,
   bookStatusLabel,
-  displayMath,
+  bookPrompt, displayMath,
   takeBookItem,
   type BookItem,
 } from "@workspace/curriculum/bookItems";
@@ -22,7 +22,7 @@ type Raw = Record<string, unknown>;
 type Slot = "multiple_choice" | "short_answer";
 
 const SHORT: readonly ("exercise" | "unit-test")[] = ["exercise", "unit-test"];
-const promptOf = (item: BookItem) => displayMath(`${item.instruction}\n${item.stem}`);
+const promptOf = (item: BookItem) => displayMath(bookPrompt(item));
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** A multiple-choice item's options and key as printed, or null when the key is not among them. */
