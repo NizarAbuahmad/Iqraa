@@ -10,6 +10,27 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
+
+A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson
+(the English hub's word lists), tick 4–10 words or type your own, and print a
+word search or a missing-letters exercise with its answer key on a second page.
+No model call. Words over 18 letters cannot be ticked (they do not fit the grid);
+grade 7 has no word list, so only typed words work there. Placement is in
+`services/vocabSheet.ts`, the printed page is `buildVocabSheetHTML` in
+`services/exportHtml.ts`.
+
+**Verified:** the root typecheck; the generator and printed-page tests; the
+screen in a local web build with a stubbed API (grade 1's first lesson, the
+pre-ticked words), and the PDF of both kinds downloaded from it, two pages each.
+On a Windows checkout the full mobile suite has 18 failures, in files this change
+does not edit (CRLF line endings and backslash paths). **Not verified:** Android,
+a paper print, typed words, other lessons. **Seen, not fixed:** in that headless
+Chrome run the first PDF exported in a session had wide gaps between Arabic
+words, whichever kind it was; the second did not. Probably the shared exporter
+starting before the font has loaded; not checked on another tool or a real
+browser.
+
 ## The chemistry test "asks about the lesson" no longer fails at random — 2026-12-28
 
 `takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so this change leaves the bank alone. «A printed worksheet no longer leaves page 1 blank» (#1805) has since reworded it to «ما وحدة قياس الكتلة المولية للماء H₂O؟», which stopped the old check failing; the test here does not depend on the wording, so a later easy item without a formula cannot bring the failure back. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
