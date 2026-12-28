@@ -375,7 +375,6 @@ export const ar = {
   artMakeNew: 'لغز جديد',
   artMakeFix: 'ليس تمامًا. صحّح الأماكن ذات الإطار المتقطع ثم تحقّق من جديد.',
   artMakeEmpty: 'فارغ',
-  artMakeTryFirst: 'جرّب',
   artMakeTally: (solved: number, firstTry: number) => `ما حللته: ${solved}${firstTry > 0 ? ` · ${firstTry} من أول محاولة` : ''}`,
   artMakeCell: (row: number, col: number, what: string) => `الصف ${row}، العمود ${col}: ${what}`,
   artMakeBlankN: (n: number, what: string) => `المكان ${n}: ${what}`,

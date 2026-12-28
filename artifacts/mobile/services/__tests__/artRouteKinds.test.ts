@@ -31,3 +31,22 @@ test('every view component the route imports from components/art exists', () => 
     assert.ok(existsSync(join(MOBILE, 'components', 'art', `${name}.tsx`)), `components/art/${name}.tsx is imported by the route but missing`);
   }
 });
+
+const MAKE_ROUTE = join(MOBILE, 'app', 'curriculum', 'arts', 'make', '[toy].tsx');
+
+test('the make route draws a view for every toy, and each view file exists', () => {
+  assert.ok(existsSync(MAKE_ROUTE), 'app/curriculum/arts/make/[toy].tsx is missing');
+  const make = readFileSync(MAKE_ROUTE, 'utf8');
+  for (const toy of ['mirror', 'pattern']) {
+    assert.ok(make.includes(`toyId === '${toy}'`), `the make route has no branch for ${toy}`);
+  }
+  const views = [...make.matchAll(/from '@\/components\/art\/([A-Za-z]+)'/g)].map((m) => m[1]!);
+  assert.deepEqual(views.sort(), ['MirrorToy', 'PatternToy']);
+  for (const name of views) assert.ok(existsSync(join(MOBILE, 'components', 'art', `${name}.tsx`)), `${name}.tsx is missing`);
+});
+
+test('the shelf links every toy to the make route with a grade', () => {
+  const shelf = readFileSync(join(MOBILE, 'components', 'art', 'MakeShelf.tsx'), 'utf8');
+  assert.ok(shelf.includes('/curriculum/arts/make/'), 'the shelf must push the make route');
+  assert.ok(shelf.includes('MAKE_TOYS'), 'the shelf must list the toys from the curriculum package, not its own list');
+});

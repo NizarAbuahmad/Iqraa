@@ -10,6 +10,34 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art room slice 2: the «make» toys, Finish the mirror and Continue the pattern — 2026-12-28
+
+**What.** Two endless toys on a «اصنع» (Make) shelf under the art lessons, for Grades 1–3. *Finish the mirror*: half a
+picture is drawn and the child fills the other half as a mirror would. *Continue the pattern*: a row of shapes or colours
+with empty places to fill. Each puzzle is made from a seed by a generator in `lib/curriculum/src/art/make/`, and the answer
+is derived from the same rule that drew the puzzle, not stored. A Check button marks the places: 3 / 2 / 1 stars by the
+first-try rule, and a «solved N · M on the first try» tally per toy is kept in the existing art device store
+(`useArtProgress().recordMake`) and shown on the shelf. Route `app/curriculum/arts/make/[toy].tsx`, views `MirrorToy` and
+`PatternToy`, shelf `MakeShelf` mounted in `ArtRoom`. A «ما الجديد» entry (`art-make`, teachers and students) tells people.
+
+**Verified.** What Tasks 1–7 ran, as commands:
+the curriculum suite (generators: property tests over 300 seeds per generator), the mobile unit tests added for the tally
+store, the strings (`i18n.test.ts`), `artRouteKinds.test.ts` (the make route has a branch and a view file per toy; the shelf
+pushes the make route and takes its toys from `MAKE_TOYS`), `whatsNew.test.ts`, the guard suites `cornerTheme`,
+`designScale`, `typeFloor` and `iconSystem` (67 pass together), and `pnpm run typecheck` (clean). The whole mobile suite:
+11,409 tests, 11,399 pass, 0 fail, 10 skipped. The whole curriculum suite: 1,150 pass, 0 fail.
+The implementers of the two toy views also looked at each in a throwaway harness at 390×844, light, English, for
+Grades 1–3 (implementer reports).
+
+**Not verified.** The real route and the shelf in a browser or on a phone: dark mode, Arabic / RTL, desktop width, a 320px
+screen, and the shelf tally updating after a solve. The toy views were seen only in that harness, not through
+`/curriculum/arts/make/…`. The Arabic was not read by a native speaker. Nothing was run on a real device. A later task
+runs the browser matrix and updates this section.
+
+**Known limits.** The tally is per device, not per account. The generators are shown correct by property tests over 300
+seeds, not proved for every seed. The Arabic strings are a first draft. Toys have no star line on the lesson rows and no
+teacher view. Client only: no API, schema or deploy change; it ships with the next OTA.
+
 ## Live game: the host sees which teams have answered — 2026-12-27
 
 **What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,

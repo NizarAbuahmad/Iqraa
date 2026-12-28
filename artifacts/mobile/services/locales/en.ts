@@ -354,7 +354,6 @@ export const en = {
   artMakeNew: 'New puzzle',
   artMakeFix: 'Not quite. Fix the places with a dashed border, then check again.',
   artMakeEmpty: 'empty',
-  artMakeTryFirst: 'Try it',
   artMakeTally: (solved: number, firstTry: number) => `Solved ${solved}${firstTry > 0 ? ` · ${firstTry} on the first try` : ''}`,
   artMakeCell: (row: number, col: number, what: string) => `Row ${row}, column ${col}: ${what}`,
   artMakeBlankN: (n: number, what: string) => `Place ${n}: ${what}`,
