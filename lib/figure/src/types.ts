@@ -195,5 +195,19 @@ export type FactTriangleFigure = {
   hidden: 'top' | 'left' | 'right';
 };
 
+/**
+ * A whole number times a one- or two-digit number, written stacked as the Grade 5 book teaches it (see `columnMult.ts`). Unsolved it
+ * prints only the problem; `solved: true` adds the carries (one-digit multiplier), the partial products and the product.
+ */
+export type ColumnMultFigure = {
+  kind: 'column-mult';
+  /** Integer 10-9999. */
+  a: number;
+  /** Integer 2-9, or 11-99 with no zero digit. */
+  b: number;
+  /** Only ever `true`; absent means unsolved. */
+  solved?: true;
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | PictureFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | ColumnMultFigure | PictureFigure;

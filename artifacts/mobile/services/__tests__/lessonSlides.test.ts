@@ -23,7 +23,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, numberedBookTitles, splitChecks, splitExample,
+  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, stackedMultSlides, numberedBookTitles, splitChecks, splitExample,
   splitWarmup, teachingPhotoTargets, usableTeaching, withoutSlide,
 } from '../lessonSlides.ts';
 import { figuresForLesson } from '../bookFigures.ts';
@@ -1389,5 +1389,54 @@ describe('teachingPhotoTargets', () => {
       s({ title: 'b', mediaPrompt: 'y', layout: 'cycle' }),
       s({ title: 'c', mediaPrompt: 'z', aiWritten: undefined }),
     ]), []);
+  });
+});
+
+describe('the multiplying-numbers lesson draws the stacked layout the book teaches (auditor, 2026-12-20: it taught a grid and never drew it)', () => {
+  const ID = 'kbl-g5-math-s1-nccd-u2_l3';
+  const figureOf = (sl: { visual?: unknown }) => (sl.visual as { figure: { kind: string; a: number; b: number; solved?: boolean } }).figure;
+
+  it('two worked examples, each a steps slide then a drawing slide, in both languages', () => {
+    for (const isAr of [true, false]) {
+      const slides = stackedMultSlides(ID, isAr);
+      assert.equal(slides.length, 4);
+      assert.deepEqual(slides.map(sl => sl.layout ?? 'drawing'), ['steps', 'drawing', 'steps', 'drawing']);
+      const [e1, e2] = [figureOf(slides[1]!), figureOf(slides[3]!)];
+      assert.deepEqual([e1.kind, e1.a, e1.b, e1.solved], ['column-mult', 1263, 8, true]);
+      assert.deepEqual([e2.kind, e2.a, e2.b, e2.solved], ['column-mult', 325, 21, true]);
+      assert.equal(new Set(slides.map(sl => sl.title)).size, 4, 'four different titles');
+    }
+  });
+
+  it('the working is the book\'s: every product, carry and sum it writes is arithmetic that holds', () => {
+    const steps = stackedMultSlides(ID, true).filter(sl => sl.layout === 'steps').map(sl => sl.content);
+    const bullets = (c: string) => c.split('\n').filter(l => l.startsWith('• '));
+    assert.equal(bullets(steps[0]!).length, 4);
+    assert.equal(bullets(steps[1]!).length, 3);
+    // every «x × y = z» and «x + y = z» in the slides is true
+    const all = stackedMultSlides(ID, true).map(sl => sl.content).join('\n');
+    const eqs = [...all.matchAll(/(\d+) ([×+]) (\d+) = (\d+)/g)];
+    assert.ok(eqs.length >= 10, `only ${eqs.length} equations`);
+    for (const [m, x, op, y, z] of eqs) assert.equal(op === '×' ? +x! * +y! : +x! + +y!, +z!, m);
+    assert.match(all, /10104/);
+    assert.match(all, /6825/);
+  });
+
+  it('each drawing slide estimates first and ends with the reasonableness check, and writes a hyphen nowhere', () => {
+    const drawings = stackedMultSlides(ID, true).filter(sl => !sl.layout);
+    assert.match(drawings[0]!.content, /8000/);
+    assert.match(drawings[1]!.content, /6000/);
+    for (const sl of drawings) assert.match(sl.content, /معقولة/);
+  });
+
+  it('only this lesson gets them, and the lesson deck carries each once, after the lesson text', () => {
+    assert.deepEqual(stackedMultSlides('kbl-g5-math-s1-nccd-u2_l1', true), []);
+    assert.deepEqual(stackedMultSlides(undefined, true), []);
+    const deck = buildLessonDeck('درس', true, { lesson: { ...LESSON, id: ID } });
+    const drawn = deck.slides.filter(sl => sl.visual?.kind === 'figure' && (sl.visual as { figure: { kind: string } }).figure.kind === 'column-mult');
+    assert.equal(drawn.length, 2);
+    assert.ok(deck.slides.indexOf(drawn[0]!) > 0);
+    const other = buildLessonDeck('درس', true, { lesson: { ...LESSON, id: 'kbl-g5-math-s1-nccd-u2_l1' } });
+    assert.equal(other.slides.some(sl => sl.visual?.kind === 'figure'), false);
   });
 });

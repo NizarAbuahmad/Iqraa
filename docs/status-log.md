@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The stacked multiplication layout, and the Grade 5 «ضَرْبُ الأَعْدادِ» deck from the book — 2026-12-28
+
+**Why.** The 2026-12-20 auditor's review of the Grade 5 vertical-multiplication deck found it taught a grid method the book does not use and never drew the stacked layout. Reading student book pp. 38-39: the book teaches the standard stacked method (estimate, then step by step with the carries written above, then «أتحقق من معقولية الإجابة»), with two examples, 1263 × 8 and 325 × 21. Our own deck for `kbl-g5-math-s1-nccd-u2_l3` was only a cover, the objectives and a summary, so the grid came from the live model, and nothing in the app could draw a stacked sum.
+
+**What.**
+- `lib/figure`: a new kind, `column-mult` (`a` 10-9999, `b` 2-9 or a two-digit number with no zero digit, optional `solved: true`). Unsolved it prints the problem and its rule only; solved it adds the carries (accent, small, over the digit that receives them: one-digit multipliers only, as in the book's panels), the partial products with «+» before the shifted one, and the product. Every digit is its own text on a column grid, so the places line up; left to right in Arabic too, Latin digits as the book prints them. The gate (`columnMult.ts`), layout (`columnMultLayout.ts`), alt text (names the problem, never the product), the answer-key checks (`figureAnswerAgrees` takes the product or a partial product; `figureLeaksAnswer` is true for a solved drawing), the slide rule (an unsolved one asks, so only a question slide may carry it) and the SVG export all know it, and so do `DrawingView` and `FigureView`.
+- `lessonSlides.ts`: `stackedMultSlides` gives that one lesson four slides from the book's two examples, no model: for each, a numbered-steps slide and a drawing slide with the estimate, the product and the reasonableness check.
+
+**Verified.** `columnMult.test.ts` (28: gate accepts and refuses, the rows the layout writes for both book examples, digits aligned on one right edge, carries accent and smaller, Arabic equals English, unsolved prints no digit of the product, slide and answer-key rules, alt, svg) and a block in `lessonSlides.test.ts` (four slides in both languages, every line of arithmetic they write is true, only this lesson gets them; it fails four ways with the lesson id changed). I looked at the drawing in a browser for 1263 × 8, 325 × 21, 3751 × 3 and 9999 × 99.
+
+**Not verified.** The slides on a device or in an export. The Arabic wording of the steps and the check is mine, taken from the book's phrases, and needs a native read. The live model can still add its own slides to a generated deck for this lesson: nothing tells it the book's method.
+
+**Not done.** The «أتحقق من فهمي» items (3751 × 3, and 325 seats × 12 days) as question slides with an unsolved drawing: the figure supports them. Other multiplication lessons, and worksheet working, do not use it yet. No answer view (the key does not redraw the working).
+
+**No «ما الجديد» entry:** a better deck for a lesson that already exists, not a new thing to open.
+
 ## Art room slice 2: the «make» toys, Finish the mirror and Continue the pattern — 2026-12-28
 
 **What.** Two endless toys on a «اصنع» (Make) shelf under the art lessons, for Grades 1–3. *Finish the mirror*: half a

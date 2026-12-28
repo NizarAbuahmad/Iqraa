@@ -12,7 +12,7 @@ import { PICTURE_KINDS } from './pictures.ts';
 import type { Figure } from './types.ts';
 
 /** The kinds a slide may draw. Graphs, vectors, angles, shapes and data charts have their own routes in. */
-export const SLIDE_FIGURE_KINDS = ['number-line', 'counters', 'hundred-chart', 'fact-triangle', ...PICTURE_KINDS] as const;
+export const SLIDE_FIGURE_KINDS = ['number-line', 'counters', 'hundred-chart', 'fact-triangle', 'column-mult', ...PICTURE_KINDS] as const;
 export type SlideFigureKind = (typeof SLIDE_FIGURE_KINDS)[number];
 
 export const isSlideFigureKind = (kind: unknown): kind is SlideFigureKind =>
@@ -24,6 +24,8 @@ export function figureAsks(figure: Figure): boolean {
     case 'number-line': return (figure.points ?? []).some(p => p.show === 'unknown');
     case 'hundred-chart': return figure.hidden.length > 0;
     case 'fact-triangle': return true;
+    // An unsolved stacked sum leaves its product to find.
+    case 'column-mult': return figure.solved !== true;
     default: return false;
   }
 }

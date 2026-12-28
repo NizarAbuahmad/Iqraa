@@ -6,6 +6,7 @@
 import { figureAltText } from './alt.ts';
 import type { FigureSide } from './answerView.ts';
 import { layoutChart } from './chartLayout.ts';
+import { layoutColumnMult } from './columnMultLayout.ts';
 import { layoutCounters } from './countersLayout.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
 import { layoutFactTriangle } from './factTriangleLayout.ts';
@@ -39,6 +40,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   // Left to right in Arabic too: the numbers of a chart increase along the row.
   if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
   if (figure.kind === 'fact-triangle') return drawingSvg(layoutFactTriangle(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
+  // Left to right in Arabic too: the places of a stacked sum never mirror.
+  if (figure.kind === 'column-mult') return drawingSvg(layoutColumnMult(figure, { w, h }, lang), figureAltText(figure, lang), true);
   // The layout places Arabic reading order itself, so the SVG stays left to right.
   if (isPictureFigure(figure)) return drawingSvg(layoutPicture(figure, { w, h }, lang), figureAltText(figure, lang), true);
   const lay = layoutFigure(figure, { w, h });

@@ -251,6 +251,8 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSid
   if (figure.kind === 'chart') return chartAlt(figure, lang);
   if (figure.kind === 'hundred-chart') return hundredChartAlt(lang);
   if (figure.kind === 'fact-triangle') return factTriangleAlt(figure, lang);
+  // The problem is the question's data and is printed; the product never is, so a solved drawing's alt says only that the working is shown.
+  if (figure.kind === 'column-mult') return lang === 'ar' ? `ضرب عمودي: ${figure.a} \u00d7 ${figure.b}${figure.solved ? '، مع خطوات الحل' : ''}` : `Vertical multiplication: ${figure.a} \u00d7 ${figure.b}${figure.solved ? ', with the working shown' : ''}`;
   if (isPictureFigure(figure)) return pictureAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
