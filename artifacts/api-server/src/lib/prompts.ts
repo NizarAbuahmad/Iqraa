@@ -18,6 +18,8 @@ import {
 import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
+import { valuesPromptBlockAr } from "@workspace/curriculum/values";
+import { cleanLessonValues } from "./lessonValues.ts";
 import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
@@ -384,11 +386,12 @@ export function lessonPlanPromptAr(b: any): string {
     : null;
   const priorNotes = typeof b.priorTopicsNotes === "string" ? b.priorTopicsNotes.trim() : "";
   const hasPriorReview = Boolean(priorConcepts || priorNotes);
+  const valueCandidates = cleanLessonValues(b.lessonValues);
   return `أنشئ خطة درس كاملة لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}"، مدتها ${b.duration ?? 45} دقيقة.
 ${b.objectives ? `الأهداف المحددة:\n${b.objectives}` : ""}
 ${b.additionalContext ? `سياق إضافي: ${b.additionalContext}` : ""}
 ${lessonStyleClauseAr(b)}${kindBlockAr(b)}${revisionClauseAr(b, "plan")}${firstGradeClauseAr(b, "plan")}
-${teacherVoiceAr(b, hasPriorReview)}
+${teacherVoiceAr(b, hasPriorReview)}${valuesPromptBlockAr(valueCandidates)}
 ${hasPriorReview ? `
 خصّص 5-10 دقائق في بداية الحصة لمراجعة معارف سابقة قد لا يتقنها بعض الطلبة، واكتب خطة هذه المراجعة في حقل "priorReview". هذه مراجعة تمهيدية وليست من أهداف هذا الدرس، فلا تُدرجها ضمن "objectives".
 ${PRIOR_REVIEW_SHAPE_AR}
@@ -411,7 +414,8 @@ ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد
   "closure": "نص الإغلاق (2-3 جمل)",
   "assessment": "وصف التقييم",
   "differentiation": "استراتيجيات التمييز",
-  "homework": "الواجب البيتي المقترح"${b.ministryRoles ? `,
+  "homework": "الواجب البيتي المقترح"${valueCandidates.length ? `,
+  "values": [ { "value": "اسم قيمة من القائمة", "how": "سأ… جملة واحدة" } ]` : ""}${b.ministryRoles ? `,
   "ministryRoles": [
     { "teacher": "ما سأفعله أنا المعلم في مرحلة التهيئة والاندماج (بصيغة سأ…)", "learner": "دور المتعلم في المرحلة نفسها" },
     { "teacher": "ما سأفعله أنا المعلم في مرحلة الشرح والتفسير (بصيغة سأ…)", "learner": "دور المتعلم في المرحلة نفسها" },
