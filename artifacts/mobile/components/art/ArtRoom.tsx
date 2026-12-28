@@ -10,7 +10,8 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useArtProgress } from '@/hooks/useArtProgress';
 import { getLessonById } from '@/services/knowledgeBase';
-import { artLessonStars } from '@/services/art/progress';
+import { artLessonStars, emptyMade } from '@/services/art/progress';
+import { MakeShelf } from './MakeShelf';
 import { CornerFrame } from '@/components/corners/CornerFrame';
 import { CornerGrid } from '@/components/corners/CornerGrid';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -102,6 +103,7 @@ export function ArtRoom({ switcher }: { switcher: React.ReactNode }) {
           return <LessonRow key={lesson.lessonId} lesson={lesson} earned={earned} possible={possible} />;
         })}
       </CornerGrid>
+      <MakeShelf gradeNumber={gradeNumber(gradeId)} made={ready ? progress.made : emptyMade()} />
     </CornerFrame>
   );
 }
