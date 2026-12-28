@@ -69,8 +69,8 @@ own hue, library tile, locale strings (ar/en parity, no «اقرأ», brand «إ
 Every clause, every lesson title and every cloze word is a clip: voice «Mahmoud - Arabic Teacher», model
 `eleven_v3`, one take each, slowed 15%, processed by the existing rules, hash-bound ear review by the owner.
 The slug is `'i' + 8-hex FNV-1a` of the exact vowelled text, in `artifacts/mobile/public/islamic-audio/`, with a
-manifest, a plan (`islamicAudioPlan`) and a gate (`ISLAMIC_AUDIO_REVIEWED`) that mirror the Arabic ones, so the
-corner ships silent until the owner has listened. The phone-side cache from Arabic slice 3 gets a second root
+manifest, a plan (`islamicAudioPlan`) and a gate (`ISLAMIC_AUDIO_REVIEWED`) that mirror the Arabic ones, so a clip
+plays only once the owner has listened and approved it (all 84 were approved on 2026-12-27; the gate lists them). The phone-side cache from Arabic slice 3 gets a second root
 for this folder. The «صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ» formula is checked by ear first.
 
 ## Shipping

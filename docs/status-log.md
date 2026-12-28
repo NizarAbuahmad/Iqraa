@@ -22,20 +22,27 @@ is a pure function of the activity id. The corner reuses the shared audio toolch
 `--corner arabic|islamic`. 84 sound clips are planned. «ما الجديد» entry `islamic-corner-grade-1` (teacher, student),
 which says nothing about sound. The design spec was corrected to match the rows (`steps` / `generic`, not `ordered`).
 
-**The corner ships silent.** No clip has been voiced or reviewed: `ISLAMIC_AUDIO_REVIEWED` is empty and
-`ISLAMIC_AUDIO_BASE_URL` is `''`, so no play button is offered.
+**The corner is voiced.** All 84 clips were voiced with «Mahmoud - Arabic Teacher»: one take each, plus one retake for
+3 clips (i1cf3a3ef «الصَّلاةُ عَلى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ», i47c89305 «خُلُقِ», i7f96dfa6 «واحِدٌ») after
+the processor's speech-loss check flagged the first take. Every clip is slowed 15% with ffmpeg `atempo=0.85`. The owner
+listened on the review page and approved all 84 in chat. `ISLAMIC_AUDIO_REVIEWED` lists the 84 slugs and
+`ISLAMIC_AUDIO_BASE_URL` is `https://app.iqrra.com/islamic-audio`, so play buttons are offered. The clips reach phones
+only once this merges and the web deploys (they are served from the web host with the web bundle); the OTA reaches
+them with the app.
 
 **Verified.** Curriculum suite: 1155 pass. Mobile suite: 11362 pass, 0 failed, 10 skipped. Root typecheck clean.
 `whatsNew` and `i18n*` tests green. A Playwright check of the hub and lesson `s1:u3_l3` (all six activities) at phone
 390 and desktop 1280, light and dark, Arabic RTL.
 
 **Not verified.** A real phone. The other 18 lessons in a browser. The English UI. The clause cuts and the fill-in
-choices against the printed book (a teacher's job: the sentences are the book's own main ideas, cut by hand). Audio
-(none exists yet). The «ما الجديد» dialog on a real home screen.
+choices against the printed book (a teacher's job: the sentences are the book's own main ideas, cut by hand). Audio on
+a real phone: the 84 clips are on the web host with the web bundle, and nothing has been played on a device or
+over the production URL after deploy. The retake of خُلُقِ (i47c89305) is very short. The owner approved by ear on
+the review page, in chat, not clip-by-clip in a recorded sign-off. The «ما الجديد» dialog on a real home screen.
 
 **Known limits.** No pictures. No hadith, dua or verse wording. Lessons with one or two plain sentences repeat a
 sentence across question kinds, so a child may see the same sentence twice in six. The fill-in's wrong words are
-hand-judged as clearly wrong in the blank. Every Islamic clip will show the "long" flag on the review page.
+hand-judged as clearly wrong in the blank. Every Islamic clip showed the "long" flag on the review page.
 
 ## Live game: a kick in a running team game no longer leaves a team of one — 2026-12-26
 

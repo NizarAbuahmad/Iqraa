@@ -14,7 +14,7 @@ test('islamicClipUrl never doubles the slash', () => {
   assert.equal(islamicClipUrl('iaaaaaaaa', 'https://x.test/islamic-audio//'), 'https://x.test/islamic-audio/iaaaaaaaa.mp3');
 });
 
-test('every reviewed clip is a plan clip with a file and a manifest entry, and a base URL is set only then', async () => {
+test('every reviewed clip is a plan clip with a file and a manifest entry, and the base URL is set', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { ISLAMIC_AUDIO_PLAN } = await import('@workspace/curriculum/islamic');
@@ -26,7 +26,8 @@ test('every reviewed clip is a plan clip with a file and a manifest entry, and a
     assert.ok(existsSync(join(dir, slug + '.mp3')), slug + ' has no clip file');
     assert.ok(manifest[slug], slug + ' has no manifest entry');
   }
-  assert.equal(ISLAMIC_AUDIO_BASE_URL !== '', ISLAMIC_AUDIO_REVIEWED.size > 0);
+  assert.ok(ISLAMIC_AUDIO_BASE_URL !== '', 'base URL is empty');
+  assert.ok(ISLAMIC_AUDIO_REVIEWED.size > 0, 'nothing is reviewed');
 });
 
 test('every lesson has clips to prefetch', async () => {
