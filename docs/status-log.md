@@ -27,6 +27,133 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## The Islamic education corner, slice 1: Grade 1 book sentences — 2026-12-27
+
+**What was built.** A new corner, «التربية الإسلامية» (`/curriculum/islamic`, olive hue), for the Grade 1 Islamic
+education book: 19 lessons (10 in semester 1, 9 in semester 2) and 114 activities, six per lesson. The words are the
+book's own main-idea sentence, cut by hand into clauses (`lib/curriculum/src/islamic/rows.ts`); nothing is written by
+a model. Per lesson: pick the lesson of a sentence ×2, pick a lesson's sentence ×2, fill in a word ×1, and a sixth that
+is either put-the-steps-in-order (only the table-manners lesson, `s1:u3_l3`) or a third pick-the-sentence. Wrong
+choices are always true text from other lessons, with `CONFLICTS` pairs keeping overlapping lessons apart; choice order
+is a pure function of the activity id. The corner reuses the shared audio toolchain: the audio scripts take
+`--corner arabic|islamic`. 83 sound clips are planned. «ما الجديد» entry `islamic-corner-grade-1` (teacher, student),
+which says nothing about sound. The design spec was corrected to match the rows (`steps` / `generic`, not `ordered`).
+
+**The corner is voiced.** 84 clips were voiced with «Mahmoud - Arabic Teacher»: one take each, plus one retake for
+3 clips (i1cf3a3ef «الصَّلاةُ عَلى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ», i47c89305 «خُلُقِ», i7f96dfa6 «واحِدٌ») after
+the processor's speech-loss check flagged the first take. Every clip is slowed 15% with ffmpeg `atempo=0.85`. The owner
+listened on the review page and approved all 84 in chat; a final review then dropped one (below), so
+`ISLAMIC_AUDIO_REVIEWED` lists 83 slugs and
+`ISLAMIC_AUDIO_BASE_URL` is `https://app.iqrra.com/islamic-audio`, so play buttons are offered. The clips reach phones
+only once this merges and the web deploys (they are served from the web host with the web bundle); the OTA reaches
+them with the app.
+
+**Final-review fixes.** Four questions had a wrong choice that was also right (a water or food sentence offered
+against the lesson it overlaps): `CONFLICTS` gained s2:u3_l2–u4_l2, s2:u3_l2–u4_l3, s2:u2_l3–u4_l2 and s2:u2_l2–u4_l2,
+and all 114 activities were re-dumped (count 114, no choice set offering two fitting answers among those pairs;
+the water lesson s2:u4_l2 now repeats its one sentence across kinds, the accepted limit). The s2:u4_l2 clause
+«إِنْ كانَ الْماءُ كَثيرًا» drops the book's «وَ» («وَإِنْ كانَ…», "even if"), so it is marked `generic` rather than
+shown as a lesson's sentence; s1:u1_l3's «لِيَرْضى اللهُ تَعالى عَنّي، وَيَزيدَ حَسَناتي» is marked `generic` too (no
+change to the plan). **One voiced clip was dropped because its sentence is no longer a question's only text:**
+ic0fc00e4 «إِنْ كانَ الْماءُ كَثيرًا» left the plan, the gate (83 slugs, base URL unchanged) and the folder (mp3 and
+manifest entry); the apply script had to be run against the old plan because it refuses a slug that is not in
+the plan. The lesson screen's header stays the neutral corner title while a «لأيّ درس تنتمي هذه الجملة؟» question is
+shown, since the lesson title is that question's answer. Stale "ships silent" comments, the unused locale key
+`islamicOrderPicked`, "all eight" corners in CLAUDE.md and a test title were corrected; a test now pins that the
+reviewed gate equals the plan.
+
+**Verified.** Curriculum suite: 1155 pass; `pnpm run verify` 0 errors. Mobile suite after the final-review fixes:
+11364 tests, 11354 pass, 0 fail, 10 skipped (before them: 11362 tests, 11352 pass, 0 fail, 10 skipped). Root typecheck
+clean. `whatsNew` and `i18n*` tests green. The first Playwright check (hub and lesson `s1:u3_l3`, all six activities,
+phone 390 and desktop 1280, light and dark, Arabic RTL) ran while the gate was still empty, so no Listen button had
+been seen on screen. Re-checked with the gate open, on the web build served by `e2e/serve.mjs` with the stubbed API, at
+390 px: the hub; lessons `s1:u3_l3` (all four kinds, including the order activity) and `s2:u4_l2` in Arabic; `s1:u3_l3` in
+English. Seen in screenshots: a Listen button under the sentence and under every choice (stacked rows), beside each
+step in the order view, three under the fill-in's choices; no clipped or overlapping text, no page errors; the hub
+shows no "silent" note. On the «لأيّ درس تنتمي هذه الجملة؟» questions the header reads the neutral «التربية الإسلامية»
+(English: "Islamic Education"), and on the other kinds it names the lesson. A tap on Listen fired a request for the
+right `.mp3` (answered 200 from the local clip folder by a Playwright route, because production does not serve the
+clips yet); the audio element was not heard.
+
+**Not verified.** A real phone. The other 17 lessons in a browser (only `s1:u3_l3` and `s2:u4_l2` were opened).
+Desktop width and dark mode with the gate open. English UI beyond `s1:u3_l3`. That the clips actually play and sound
+right in a browser or on a phone: the request and a 200 were seen, the sound was not heard, and nothing was played
+over the production URL after deploy. The clause cuts and the fill-in choices against the printed book (a teacher's
+job: the sentences are the book's own main ideas, cut by hand). Possible book vowelling variants, copied as the book
+data has them and voiced as written, unchecked against the print: «مَحَبَتِها» (s2 u4_l3, clip i020af452), «وَهَبٍ» (s1
+u3_l2, i7e49ee3e), «اسْتطاعَ» (s2 u1_l2). The planned step of checking the «صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ» formula by
+ear first was skipped: the owner approved all clips after listening, in chat. The retake of خُلُقِ (i47c89305) is very
+short. The owner approved by ear on the review page, in chat, not clip-by-clip in a recorded sign-off. The «ما الجديد»
+dialog on a real home screen.
+
+**Known limits.** No pictures. No hadith, dua or verse wording. Lessons with one or two plain sentences repeat a
+sentence across question kinds, so a child may see the same sentence twice in six. The fill-in's wrong words are
+hand-judged as clearly wrong in the blank. Every Islamic clip showed the "long" flag on the review page.
+
+## Live game: the team lobby says "every team needs two" once — 2026-12-28
+
+**What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two
+children, the host's lobby drew «يلزم لاعبان على الأقل في كل فريق. أعد التوزيع أولًا.» twice, on the same condition: once
+inside the teams card (`TeamsLobbyCard`) and once above the Start button (`live-host.tsx` footer).
+
+**What changed.** The footer's copy stays, because it sits beside the disabled Start button and says why it is disabled.
+The card's copy and its now-unused `ready` variable and import are gone. Nothing else moved: the start gate on the server
+(`409 teams_not_ready`) and the disabled button are unchanged. A «ما الجديد» entry is not needed: no feature, no flow, one
+line of text fewer.
+
+**Verified.** `liveTeams.test.ts` (17) has a new case that reads both files and requires the hint to be drawn once, in the
+host screen's footer, and not in the card; it failed before the removal. The whole mobile suite passes (11,391 pass, 0 fail,
+10 skipped). `tsc` reports no error in the touched files.
+
+**Not verified.** Not looked at in a browser: the lobby with a short team, on a phone and on a projector. Client only, so it
+reaches installed apps with the next production OTA.
+
+## Art room slice 2: the «make» toys, Finish the mirror and Continue the pattern — 2026-12-28
+
+**What.** Two endless toys on a «اصنع» (Make) shelf under the art lessons, for Grades 1–3. *Finish the mirror*: half a
+picture is drawn and the child fills the other half as a mirror would. *Continue the pattern*: a row of shapes or colours
+with empty places to fill. Each puzzle is made from a seed by a generator in `lib/curriculum/src/art/make/`, and the answer
+is derived from the same rule that drew the puzzle, not stored. A Check button marks the places, and a «solved N · M on the first try» tally per toy is kept in the existing art device store
+(`useArtProgress().recordMake`) and shown on the shelf. Route `app/curriculum/arts/make/[toy].tsx`, views `MirrorToy` and
+`PatternToy`, shelf `MakeShelf` mounted in `ArtRoom`. A «ما الجديد» entry (`art-make`, teachers and students) tells people.
+
+**Verified.** Commands, from the worktree: `pnpm run typecheck` clean; curriculum `pnpm test` 1,150 pass, 0 fail; curriculum
+`pnpm run verify` 0 errors, 2,400 gaps (the same as `main`: the slice adds none); mobile `pnpm test` 11,409 tests, 11,399
+pass, 0 fail, 10 skipped; `git diff origin/main --stat` over `artifacts/api-server` and `lib/db` is empty and no file shows
+`Bin N -> M bytes`.
+**In a real browser** (Playwright / Chromium against `pnpm run dev:mobile:web`, the demo teacher planted in `localStorage`,
+every `/api/**` call answered with the e2e stub, no API running), the real routes `/curriculum/arts/make/{mirror,pattern}?grade=1|2|3`
+and the hub `/curriculum/arts` → Art. The driver read each puzzle off the page (cell colours, token shapes) and played it:
+for each toy and each grade (6 combinations) a first-try solve, «New puzzle» (a different layout every time), then a
+wrong-then-right round (one place left wrong → exactly one dashed border and «Not quite…», fix → solved), then the hub.
+Five configurations, 47 checks each, all passing: 390×844 light English, 390 dark Arabic, 390 light Arabic, 390 dark English,
+1280×800 light English. After the three grades of a toy the shelf read «Solved 6 · 3 on the first try» for it (a
+wrong-then-right adds to solved only, a first-try solve to both), the lesson rows still «0 of 15 stars», and the same text
+after a reload; the store `@iqra_art_v1:<id>` held `made` `{mirror:{solved:6,firstTry:3},pattern:{solved:6,firstTry:3}}`
+and `stars` `{}`. `/make/bogus?grade=1`, `/make/mirror?grade=7`, `/make/pattern?grade=0` and `/make/mirror` (no grade) all show
+«We could not find that page» and no puzzle. 0 console errors in every run, and no warning naming the new files. At 320×640
+(English and Arabic) mirror Grade 3 (6 columns, 44-point cells) is 290 px wide inside the 320 and the page does not scroll
+sideways; pattern Grade 3 wraps to up to three lines with no overflow. In Arabic the grid and the pattern row keep the
+English order (left half given, blanks to the right); only labels and buttons are Arabic. Screenshots were read for the
+solved check mark (top-right corner of the paper, clear in light and dark), the mirror line (through the centre column for an
+odd width, in the gap between the halves for an even one), the active blank in the pattern (not clipped in the frames seen),
+and dark-mode legibility (the paper stays light on the dark page; text and the brush ring read).
+One first run of 390 dark English failed pattern Grade 2 because the app's splash overlay covered the page during the run
+(a test-harness timing fault in a parallel run, not the toy); the repeat, alone, passed all 47.
+
+**Multi-wrong path (after the final review).** The first browser rounds only ever left ONE place wrong. A second run (390×844 light English, mirror and pattern Grade 3) left three wrong, pressed Check, fixed one: the other two stayed dashed (3 px, label «… needs fixing») with «Not quite» still showing, and clearing the last one removed both. In the pattern the active place went to the first wrong one after Check and moved on to the next wrong one after each fix. 12 of 12 checks, 0 console errors; other widths, dark and Arabic were not re-run for this path.
+
+**Not verified.** A real phone or tablet, touch behaviour on a device, a screen reader (the labels were read from the DOM,
+not heard), and a native read of the Arabic (first draft). Only a handful of seeds per toy and grade were drawn in the browser; the
+rest is the 300-seed property tests. Not looked at: other widths between 320 and 1280, landscape, a larger-text setting.
+The 320 px overflow check ignored an app-wide floating note button (♪) that sits 12 px past the edge on every corner screen
+(it is there on the music hub and the art lessons too), so it is not this slice.
+
+**Known limits.** The tally is per account on each device (key `@iqra_art_v1:<accountId>`); it does not follow the child to another phone. The generators are shown correct by property tests over 300
+seeds, not proved for every seed. The Arabic strings are a first draft. The toys award no stars (the stars store is untouched)
+and have no star line on the lesson rows and no teacher view. The mirror line is thin: with an even width it sits in the 2 px gap
+(`SPACE.xxs`, which the line fills) between two dark cell borders and is easy to miss. Client only: no API, schema or deploy change; it ships with the next OTA.
+
 ## Book word problems no longer repeat their numbers — 2026-12-28
 
 14 of the typed Grade 10 questions printed a line of bare data under the sentence that already gave it (one gave away the

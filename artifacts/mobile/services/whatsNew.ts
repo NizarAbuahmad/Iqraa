@@ -42,11 +42,29 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'grade5-slides-rule-and-examples',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-27',
+    date: '2026-12-28',
     roles: ['teacher'],
     titleKey: 'whatsNewBookSlidesTitle',
     bodyKey: 'whatsNewBookSlidesBody',
     route: '/ai-tools/slides',
+  },
+  {
+    id: 'islamic-corner-grade-1',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewIslamicTitle',
+    bodyKey: 'whatsNewIslamicBody',
+    route: '/curriculum/islamic',
+  },
+  {
+    id: 'art-make',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtMakeTitle',
+    bodyKey: 'whatsNewArtMakeBody',
+    route: '/curriculum/arts',
   },
   {
     id: 'live-team-answered',
