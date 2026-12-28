@@ -27,6 +27,11 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Vector lines print in order — 2026-12-28
+
+`a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now
+laid out left to right. **Not checked:** how the on-screen view shows it, or a print from the live app.
+
 ## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
 
 A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson
