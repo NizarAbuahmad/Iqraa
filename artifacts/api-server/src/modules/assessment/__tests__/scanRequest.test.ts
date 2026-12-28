@@ -117,12 +117,20 @@ describe("classScanGate", () => {
     assert.equal(classScanGate({ status: "published", classGroupId: "c1" }, []), null);
   });
 
-  it("refuses a draft or closed exam", () => {
-    for (const status of ["draft", "closed"]) {
-      const r = classScanGate({ status, classGroupId: "c1" }, []);
-      assert.equal(r?.status, 409);
-      assert.equal(r?.code, "not_published");
-    }
+  it("refuses a draft exam", () => {
+    const r = classScanGate({ status: "draft", classGroupId: "c1" }, []);
+    assert.equal(r?.status, 409);
+    assert.equal(r?.code, "not_published");
+  });
+
+  it("lets a closed exam through — a teacher closes the link, then marks the papers", () => {
+    // The mark book (paper-totals) takes a closed exam for the same reason.
+    assert.equal(classScanGate({ status: "closed", classGroupId: "c1" }, []), null);
+  });
+
+  it("refuses an archived exam as not found — closing let it through, archiving must not", () => {
+    const r = classScanGate({ status: "closed", classGroupId: "c1", archivedAt: new Date() }, []);
+    assert.equal(r?.status, 404);
   });
 
   it("refuses an exam with no class — there is no roster to match against", () => {

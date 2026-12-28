@@ -33,8 +33,8 @@ test('an exam is celebrated only for a hand-in the student made, after the serve
   assert.equal(calls.length, 1, 'exactly one place starts the exam celebration');
   assert.match(
     src,
-    /await submitStudentExam\(token\);[^]*?if \(!opts\?\.force\) setCelebrating\(true\);/,
-    'celebrate after submitStudentExam resolves, and not on the forced path (time up / exam closed)',
+    /await submitStudentExam\(token\);[^]*?if \(!opts\?\.force && writeRefusalRef\.current === null\) setCelebrating\(true\);/,
+    'celebrate after submitStudentExam resolves, not on the forced path (time up / exam closed), and not for a press the close overtook',
   );
   assert.match(src, /void hand\(\{ force: true \}\)/, 'the forced hand-in this guards still exists');
 });

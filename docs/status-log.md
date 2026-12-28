@@ -55,6 +55,68 @@ database read to check), so anyone can still have 6 MB parsed there, half the ol
 8 MB, now stops at the parser's 6 MB with the generic 413; no client sends WAV. An access token that expired more than
 30 days ago no longer earns the 12 MB. No «ما الجديد» entry: nothing a user sees changes.
 
+## Exams: a closed exam can be marked, and four other faults from the 2026-12-27 review — 2026-12-27
+
+Five faults from the 2026-12-27 app review (assessment area), all hit while running a real exam.
+
+**1. A closed exam could not be marked.** `POST /evaluations/:id/attempts`, which the marking screen calls to
+open a student's paper, refused anything not `published`, before it looked for the paper. Closing hands every open
+sitting in (close-collect), so the papers that most needed their open answers marked opened on «تعذّر تحميل المحاولة».
+The route now takes `published` or `closed`, as the mark book (paper-totals) already did, and refuses an archived exam
+(404). The class scan's gate (`classScanGate`) takes a closed exam too, and the app offers «مسح أوراق الصف» on a
+closed paper exam and no longer refuses one on the scan screen (`classScanReachable` in `services/paperMarks.ts`).
+
+**2. Opening a student's page during a live exam locked them out.** The answer-entry screen created a
+teacher-entry paper on open, the student's link then answered «name taken», and nothing in the app undid it. The
+screen now reads first (`getEvaluation` + `listAttempts`) and decides with `teacherEntryOpen`
+(`services/teacherEntryOpen.ts`): a paper that exists is opened; on a published exam with a code and anything to
+answer online, a student with no paper gets «لم يبدأ هذا الطالب الامتحان بعد» (with their name, from the class
+roster) and a button that starts the paper only when pressed; otherwise (closed, paper exam, no code) it starts at
+once, as before. The press uses `startAttemptChecked`: if the student started from the link while the card was open,
+it gets back their own paper, says so («بدأ الطالب الامتحان من الرابط للتو») and opens it as any later visit would
+(`teacherEntryAfterPress`).
+
+**3. A student whose time ran out offline could not hand in.** The forced hand-in failed on the network and was
+never tried again; every save then came back `time_up`, so the save queue never emptied and «تسليم» refused for
+ever with «بعض إجاباتك لم تُحفظ بعد». `/take/CODE` now hands in what reached the server once the sitting is over
+(the server refused a save as `time_up`/`exam_closed`, or the clock reached zero — `handInPlan` in
+`services/handIn.ts`), retries a forced hand-in that failed on the network every 5 s (`retryForcedHandIn`), and the
+done screen says how many answers did not reach the teacher instead of dropping them without a word. A refusal that
+lands while «تسليم» is running is read through a ref, so that press hands in too, and the automatic hand-in waits
+for it instead of being spent on a call that returns at once (`autoHandInNow`).
+
+**4. A paper marked while the student was still sitting was skipped at close.** A hand mark recomputes the result
+and moves the paper to `needs_review`/`graded` with `submitted_at` still null; `collectOpenAttempts` took only
+`in_progress`, so that paper was never stamped and never reached the family. It now takes every `student_link`
+sitting with `submitted_at IS NULL` and a saved answer.
+
+**5. A result finished after the release reached the family with no word.** The release announces only the papers
+final at that moment. Now a hand mark (`PUT /attempts/:id/grades/:q`), the teacher's submit, and a student's own
+hand-in (`POST /take/attempt/submit`) announce a paper that this request made open to the family (handed in, not
+provisional), on an exam whose results are released, and so does a close for the papers it collected (an
+instant-feedback exam releases at publish, so these are common; `collectOpenAttempts` now returns their students), through the release's own text (`announceResultOpened`,
+`resultOpenToFamily` in `lib/familyPushEvents.ts`, awaited with `pushWithin`). Unlike the mark book, a correction to a
+result the family can already see is not announced again: one paper can take a mark on every question.
+
+**Verified.** Against a local Postgres 16: `teacherEntry.db.test.ts` (a closed exam opens an existing paper and starts
+a new one; an archived exam is 404), `evaluationCloseCollect.db.test.ts` (a paper marked mid-sitting is collected),
+`lateResultPush.db.test.ts` (new: the last mark tells the guardian before answering; a correction and an unreleased
+exam say nothing; a student's hand-in, the teacher's hand-in and a close's collection on a released exam tell the
+family); `paperTotalsPush` and `resultsPush`
+unchanged. `scanRequest.test.ts` (closed passes the gate, archived is 404 — closing would otherwise have let an
+archived exam spend the scan budget). Mobile: `teacherEntryOpen.test.ts`, `handIn.test.ts`,
+`paperMarks.test.ts` (`classScanReachable`). Full suites and typecheck: see the PR.
+
+**Not verified.** Nothing was run on a phone or in a browser: not the «not started» card, the scan button on a
+closed exam, or a hand-in offline at zero. **Left open:** a teacher's close still gives no grace period — close-collect
+hands a paper in at that moment, so an answer typed in the last second before the close and not yet saved is lost
+(the done screen now says so); the safety routes for a wrong name (`DELETE /attempts/:id`, `PATCH /attempts/:id
+{studentId}`) still have no button; a student with no account still loses the result link after 6 hours
+(`TOKEN_TTL_MS`), deliberately, for a borrowed phone — the owner's call; two hand marks saved at the same instant on
+one paper can both see it become final and push twice (the "was open" read is not under the row lock); a teacher
+whose press found the student's own paper can still type into it, as on any visit to a student who started. No «ما الجديد» entry: these are repairs of
+things a teacher expected to work.
+
 ## The Islamic education corner, slice 1: Grade 1 book sentences — 2026-12-27
 
 **What was built.** A new corner, «التربية الإسلامية» (`/curriculum/islamic`, olive hue), for the Grade 1 Islamic
