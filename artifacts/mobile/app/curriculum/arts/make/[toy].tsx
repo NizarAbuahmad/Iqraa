@@ -5,12 +5,13 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { MAKE_TOYS, isMakeGrade, mirrorPuzzle } from '@workspace/curriculum/art';
+import { MAKE_TOYS, isMakeGrade, mirrorPuzzle, patternPuzzle } from '@workspace/curriculum/art';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useArtProgress } from '@/hooks/useArtProgress';
 import { CornerFrame } from '@/components/corners/CornerFrame';
 import { MirrorToy } from '@/components/art/MirrorToy';
+import { PatternToy } from '@/components/art/PatternToy';
 import { SPACE } from '@/constants/theme';
 
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
@@ -25,6 +26,7 @@ export default function ArtMakeScreen() {
   const g = Number(grade);
   const valid = toyId !== undefined && isMakeGrade(g);
   const mirror = useMemo(() => (valid && toyId === 'mirror' ? mirrorPuzzle(g, seed) : null), [valid, toyId, g, seed]);
+  const pattern = useMemo(() => (valid && toyId === 'pattern' ? patternPuzzle(g, seed) : null), [valid, toyId, g, seed]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/curriculum/arts' as never));
   const title = toyId === 'pattern' ? t('artMakePatternTitle') : t('artMakeMirrorTitle');
 
@@ -36,7 +38,9 @@ export default function ArtMakeScreen() {
         ) : !ready ? (
           <ActivityIndicator color={colors.primary} />
         ) : mirror ? (
-          <MirrorToy key={seed} puzzle={mirror} onSolved={firstTry => recordMake('mirror', firstTry)} onNew={() => setSeed(newSeed())} />
+          <MirrorToy key={`${g}-${seed}`} puzzle={mirror} onSolved={firstTry => recordMake('mirror', firstTry)} onNew={() => setSeed(newSeed())} />
+        ) : pattern ? (
+          <PatternToy key={`${g}-${seed}`} puzzle={pattern} onSolved={firstTry => recordMake('pattern', firstTry)} onNew={() => setSeed(newSeed())} />
         ) : null}
       </View>
     </CornerFrame>
