@@ -10,6 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The chemistry test "asks about the lesson" no longer fails at random — 2026-12-28
+
+`takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so this change leaves the bank alone. «A printed worksheet no longer leaves page 1 blank» (#1805) has since reworded it to «ما وحدة قياس الكتلة المولية للماء H₂O؟», which stopped the old check failing; the test here does not depend on the wording, so a later easy item without a formula cannot bring the failure back. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
+
+**Verified:** 50 runs of the file in a row, all passing; the whole `lib/math-practice` suite (1897 tests); root typecheck. Changing the draw to the hard tier makes the test fail, so it can still catch a wrong draw. **Not verified:** other tests that check one random draw may share this weakness; only this one was looked at.
+
 ## An equation with an empty box prints in order — 2026-12-28
 
 `8x^2y^3 / □ = (2y/x)^2` printed backwards on the Arabic page; a maths line holding `□` is now laid out left to right.

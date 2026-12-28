@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import {
   CHEM_BANK,
   detectChemFamily,
+  formatConcreteItem,
   isChemContext,
   isMathContext,
   takeConcreteChem,
@@ -358,12 +359,37 @@ describe('takeConcreteChem', () => {
   });
 
   it('asks about the lesson, not about the topic word', () => {
+    // The generic templates repeat the topic string and carry the giveaway
+    // distractor «لا شيء مما ذُكر». The proof that a draw is not one of them is
+    // that it is one of the family's own bank items, formatted as the slot
+    // formats it. Every easy item of the family is drawn, not one at random:
+    // this once asserted a formula or a number in the stem, and failed whenever
+    // the draw was ch-ml-x2, then worded «ما وحدة قياس الكتلة المولية؟», a real
+    // bank item with neither (added 2026-12-27; reworded since).
+    const topic = 'المول والكتلة المولية';
+    assert.equal(detectChemFamily(topic), 'mole');
+    const easy = CHEM_BANK.filter(i => i.family === 'mole' && i.diff === 'easy');
+    assert.ok(easy.length >= 2, 'the family has too few easy items to prove anything');
+    const expected = new Map(easy.map(i => [formatConcreteItem(i, 'ar', 'multiple_choice').text, i]));
+    assert.equal(expected.size, easy.length, 'two easy items format to the same stem');
+
     const session = new Set<string>();
-    const q = takeConcreteChem('multiple_choice', 'المول والكتلة المولية', null, 'easy', 'ar', 4, session);
-    // The generic templates all contain the topic string and one of these
-    // giveaway distractors. A bank item contains neither.
-    assert.ok(!q!.options!.includes('لا شيء مما ذُكر'), 'served a template distractor');
-    assert.match(q!.text, /[A-Za-z₀-₉]|\d/, 'expected a formula or a number in the stem');
+    const drawn = new Set<string>();
+    for (let k = 0; k < easy.length; k++) {
+      const q = takeConcreteChem('multiple_choice', topic, null, 'easy', 'ar', 4, session);
+      assert.ok(q, `ran dry at ${k}`);
+      const item = expected.get(q.text);
+      assert.ok(item, `not an easy item of the family: ${q.text}`);
+      assert.ok(!q.options!.includes('لا شيء مما ذُكر'), `served a template distractor: ${q.text}`);
+      assert.deepEqual(
+        [...q.options!].sort(),
+        [...formatConcreteItem(item, 'ar', 'multiple_choice').options!].sort(),
+        `options are not the item's own: ${q.text}`,
+      );
+      drawn.add(q.text);
+    }
+    // Unspent easy items are preferred, so these draws are the whole tier.
+    assert.deepEqual([...drawn].sort(), [...expected.keys()].sort());
   });
 
   it('does not repeat an item within one session', () => {
