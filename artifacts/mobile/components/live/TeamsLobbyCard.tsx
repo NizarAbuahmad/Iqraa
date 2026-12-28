@@ -12,7 +12,7 @@ import { useSurface } from '@/components/ui/Surface';
 import { Button } from '@/components/ui/Button';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { liveNum, type HostGame } from '@/services/liveGame';
-import { MAX_TEAMS, MIN_TEAMS, liveTeamLook, maxTeamsFor, teamSizesOf, teamsReadyFor } from '@/services/liveTeams';
+import { MAX_TEAMS, MIN_TEAMS, liveTeamLook, maxTeamsFor, teamSizesOf } from '@/services/liveTeams';
 
 export function TeamsLobbyCard({
   game, scale, busy, error, picked, onPick, onDeal,
@@ -37,7 +37,6 @@ export function TeamsLobbyCard({
   const dealt = !!game.teamCount;
   const most = Math.min(maxTeamsFor(game.players.length), MAX_TEAMS);
   const count = Math.min(Math.max(picked, MIN_TEAMS), Math.max(most, MIN_TEAMS));
-  const ready = teamsReadyFor(game);
   const canDown = !busy && count > MIN_TEAMS;
   const canUp = !busy && count < most;
 
@@ -90,9 +89,6 @@ export function TeamsLobbyCard({
       {dealt && <Button label={t('liveTeamsOff')} variant="secondary" onPress={() => onDeal(null)} disabled={busy} />}
       {!!error && (
         <Text accessibilityRole="alert" style={[styles.hint, { color: colors.destructive, fontSize: S(TYPE.label), textAlign: align }]}>{error}</Text>
-      )}
-      {dealt && !ready && (
-        <Text style={[styles.hint, { color: colors.destructive, fontSize: S(TYPE.label), textAlign: align }]}>{t('liveTeamsNotReady')}</Text>
       )}
 
       {dealt && (

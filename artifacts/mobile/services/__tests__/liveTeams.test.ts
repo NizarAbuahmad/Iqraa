@@ -128,6 +128,14 @@ describe('the host screen\'s team layout', () => {
     assert.ok(!/\bflex\b/.test(use[1]!), 'the players card must not be given flex inline either');
   });
 
+  it('draws the "every team needs two" hint once: the card and the footer both showed it on the same condition', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const card = readFileSync(resolve(here, '../../components/live/TeamsLobbyCard.tsx'), 'utf8');
+    const drawn = (src: string) => (src.match(/t\('liveTeamsNotReady'\)/g) ?? []).length;
+    assert.equal(drawn(src), 1, 'the host screen\'s footer owns the hint, beside the disabled Start button');
+    assert.equal(drawn(card), 0, 'the teams card must not draw it again');
+  });
+
   it('keeps teams four to six with the podium, ahead of the debrief card', () => {
     const arm = src.slice(src.indexOf('body = teamGame ?'));
     const rest = arm.indexOf('teams.slice(3)');
