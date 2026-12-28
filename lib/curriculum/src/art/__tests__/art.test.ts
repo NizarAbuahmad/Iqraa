@@ -8,7 +8,13 @@ import { findG1CreativeArtsLessonByKbId } from '../../catalogs/g1CreativeArts.ts
 import { findG2CreativeArtsLessonByKbId } from '../../catalogs/g2CreativeArts.ts';
 import { findG3CreativeArtsLessonByKbId } from '../../catalogs/g3CreativeArts.ts';
 
-const FIND = { 'grade-1': findG1CreativeArtsLessonByKbId, 'grade-2': findG2CreativeArtsLessonByKbId, 'grade-3': findG3CreativeArtsLessonByKbId } as const;
+import { findG4CreativeArtsLessonByKbId } from '../../catalogs/g4CreativeArts.ts';
+import { findG5CreativeArtsLessonByKbId } from '../../catalogs/g5CreativeArts.ts';
+
+const FIND = {
+  'grade-1': findG1CreativeArtsLessonByKbId, 'grade-2': findG2CreativeArtsLessonByKbId, 'grade-3': findG3CreativeArtsLessonByKbId,
+  'grade-4': findG4CreativeArtsLessonByKbId, 'grade-5': findG5CreativeArtsLessonByKbId,
+} as const;
 
 test('activity ids are unique and carry their grade and lesson', () => {
   const seen = new Set<string>();
@@ -29,9 +35,11 @@ test('every lessonId is a real lesson in unit 1 (visual art) of its grade', () =
   }
 });
 
-test('eighteen lessons, five activities each, contiguous in the list', () => {
-  assert.equal(ART_LESSONS.length, 18);
-  assert.equal(ART_ACTIVITIES.length, 90);
+const EXPECTED = { lessons: 18, activities: 90 } as const;
+
+test('every lesson has five activities, contiguous in the list', () => {
+  assert.equal(ART_LESSONS.length, EXPECTED.lessons);
+  assert.equal(ART_ACTIVITIES.length, EXPECTED.activities);
   for (const lesson of ART_LESSONS) assert.equal(lesson.activityIds.length, 5, lesson.lessonId);
   assert.deepEqual(ART_LESSONS.flatMap(l => l.activityIds), ART_ACTIVITIES.map(a => a.id));
 });
