@@ -27,8 +27,12 @@ test("publicUrl returns null when R2_PUBLIC_BASE_URL isn't set", () => {
   assert.equal(publicUrl("avatars/foo.jpg"), null);
 });
 
-test("newAvatarKey is namespaced under avatars/ and keeps the given extension", () => {
+test("newAvatarKey is namespaced under user-avatars/ (the private bucket) and keeps the given extension", () => {
+  // The prefix is how lib/avatarStorage.ts tells a private photo from one stored
+  // public under `avatars/` before 2026-12-27; changing it would serve new photos
+  // from the public bucket's URL, where they are not.
   const key = newAvatarKey(".jpg");
-  assert.ok(key.startsWith("avatars/"));
+  assert.ok(key.startsWith("user-avatars/"));
+  assert.ok(!key.startsWith("avatars/"));
   assert.ok(key.endsWith(".jpg"));
 });

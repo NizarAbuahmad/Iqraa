@@ -51,6 +51,11 @@ written by `lib/r2.ts`'s `putPublicObject`/`newAvatarKey`, gated on
 `R2_PUBLIC_BUCKET`/`R2_PUBLIC_BASE_URL` being set (see `LOCAL_SETUP.md`). Same
 account and credentials as `iqraa-media`, just a different `Bucket` name — no
 new secret to rotate, only the token's scope needs to cover both buckets.
+**No longer true since 2026-12-27:** new profile pictures go to the private
+`iqraa-media` under `user-avatars/` and are served by a 7-day signed URL
+(`lib/avatarStorage.ts`) — any account may set one, a student's included, and
+a minor's face has no business at a permanent public URL. Photos already under
+`avatars/` in `iqraa-public` stay there, still public, until they are moved.
 
 **`iqraa-public` also holds every book figure, from 2026-09-22.** Under
 `figures/<sourceId>/<file>`, uploaded by `lib/curriculum/scripts/upload-figures-r2.ts` and
