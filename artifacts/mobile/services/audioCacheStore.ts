@@ -74,3 +74,11 @@ export function arabicAudioCache(urlFor: (slug: string) => string): AudioCache {
   if (!sharedArabic) sharedArabic = createAudioCache({ fs: expoFs, urlFor, root: 'arabic-audio' });
   return sharedArabic;
 }
+
+let sharedIslamic: AudioCache | null = null;
+
+/** The Islamic education corner's own cache: its own folder, so it and the other corners' caches never sweep each other. */
+export function islamicAudioCache(urlFor: (slug: string) => string): AudioCache {
+  if (!sharedIslamic) sharedIslamic = createAudioCache({ fs: expoFs, urlFor, root: 'islamic-audio' });
+  return sharedIslamic;
+}
