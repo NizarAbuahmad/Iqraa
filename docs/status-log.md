@@ -26,6 +26,181 @@ suite has 18 failures, in files this change does not edit (CRLF line endings and
 backslash paths). **Not verified:** the screen itself was never run in the app,
 and no real PDF or paper print was made.
 
+## Printed graph answers read in order — 2026-12-28
+
+A key line such as `sin x > 0: 90° < x < 180°` printed interval first on the Arabic page; a maths line with a colon is now
+laid out left to right, like a comma list. **Not checked:** how the on-screen key shows it, or a print from the live app.
+
+## Profile photos are private, and anonymous requests get a 1 MB body limit — 2026-12-27
+
+Two findings from the 2026-12-27 review (items 9 and 10).
+
+**Profile photos.** `POST /auth/users/avatar` let any account, a student's included, upload a photo, and it went
+to the anonymous-read bucket (`iqraa-public`) at a permanent URL: a minor's face, public for good. Account
+deletion did not remove it either. Nobody but the owner is ever shown the photo (chat, the bell and every list draw
+initials, `components/ui/Avatar.tsx`), so nothing needed it public. New photos go to the private `iqraa-media` under
+`user-avatars/` and are handed back as a 7-day signed URL, signed afresh by `/auth/me` on every launch
+(`lib/avatarStorage.ts`). Replacing, removing or deleting the account deletes the object from whichever bucket holds
+it. The upload now needs only the private bucket's keys (`isR2Configured`), not `R2_PUBLIC_BASE_URL`.
+
+**Body limit.** `express.json({ limit: "12mb" })` applied to every request, and parsing runs before any auth check,
+so an anonymous caller could make the server buffer 12 MB on any path. `lib/bodyLimit.ts` now chooses per request:
+a bearer token this server signed (an access token, expired or not, so an upload sent just after the 15-minute
+token lapsed still gets the 401 the app refreshes on, not a 413) keeps 12 MB; a student sitting from a link (an
+opaque token) gets 6 MB on the read-aloud audio route only (the longest recording is about 5.1 MB of base64); everyone
+else gets 1 MB. The oversized answer is the existing 413 `payload_too_large`.
+
+**Verified.** `avatarPrivate.db.test.ts` (new, local Postgres 16 and the S3 stub, which serves only the private
+bucket): a student's photo is stored privately and answered with a signed URL even with `R2_PUBLIC_BASE_URL` set;
+`/auth/me` signs it again; replacing and removing delete the object; deleting the account deletes it.
+`bodyLimit.test.ts` (6): signed, expired, foreign-secret, refresh-type and non-JWT tokens, the audio path, and the
+audio limit sized from `MAX_AUDIO_SECONDS`. `bodyLimit.boot.test.ts` (built bundle): an anonymous 2 MB body is 413, the
+same body with a signed token is parsed, a small anonymous one is parsed. `r2.test.ts` pins the new prefix. Full API
+suite and typecheck: see the PR.
+
+**Not verified / left open.** Not against the real R2 or on a phone (a signed URL rendering in `<Image>`). **Photos
+already uploaded stay public**: they sit under `avatars/` in `iqraa-public` and keep their URL until
+`scripts/move-legacy-avatars.ts` is run against production (docs/deploying.md, «Moving the old profile photos»). It copies each
+photo, swaps the key only if it is unchanged, and deletes the public object, then sweeps the `avatars/` objects no account
+refers to (deleted accounts' photos among them). A swap that throws is read back before either copy is touched (its
+UPDATE may have committed). The sweep deletes nothing when there are more than 200 orphans, the sign of a database that is
+not the live one. The script refuses a role under row-level security, prints the database's host and account count, and
+lists keys only with `--list`. An independent review found the lost-reply case and the rest; all are fixed. It is tested
+by `avatarMove.test.ts` (16 cases, in memory) and
+`avatarMove.db.test.ts` (Postgres and the stub, both bucket names on one stub bucket). It was also run end to end as a command
+on a throwaway database: dry run, apply, then a second apply with nothing to do. **It has not been run against production**;
+that is the owner's step, after this PR has deployed. A student sitting from a link who sends more than 1 MB anywhere but the audio route is
+now refused; nothing in the app does today. The audio route grants its 6 MB on the path alone (an opaque token needs a
+database read to check), so anyone can still have 6 MB parsed there, half the old exposure on one path; the
+`/take/attempt` rate limiters run after parsing. A WAV recording, which the route lets past the per-second cap up to
+8 MB, now stops at the parser's 6 MB with the generic 413; no client sends WAV. An access token that expired more than
+30 days ago no longer earns the 12 MB. No «ما الجديد» entry: nothing a user sees changes.
+
+## Exams: a closed exam can be marked, and four other faults from the 2026-12-27 review — 2026-12-27
+
+Five faults from the 2026-12-27 app review (assessment area), all hit while running a real exam.
+
+**1. A closed exam could not be marked.** `POST /evaluations/:id/attempts`, which the marking screen calls to
+open a student's paper, refused anything not `published`, before it looked for the paper. Closing hands every open
+sitting in (close-collect), so the papers that most needed their open answers marked opened on «تعذّر تحميل المحاولة».
+The route now takes `published` or `closed`, as the mark book (paper-totals) already did, and refuses an archived exam
+(404). The class scan's gate (`classScanGate`) takes a closed exam too, and the app offers «مسح أوراق الصف» on a
+closed paper exam and no longer refuses one on the scan screen (`classScanReachable` in `services/paperMarks.ts`).
+
+**2. Opening a student's page during a live exam locked them out.** The answer-entry screen created a
+teacher-entry paper on open, the student's link then answered «name taken», and nothing in the app undid it. The
+screen now reads first (`getEvaluation` + `listAttempts`) and decides with `teacherEntryOpen`
+(`services/teacherEntryOpen.ts`): a paper that exists is opened; on a published exam with a code and anything to
+answer online, a student with no paper gets «لم يبدأ هذا الطالب الامتحان بعد» (with their name, from the class
+roster) and a button that starts the paper only when pressed; otherwise (closed, paper exam, no code) it starts at
+once, as before. The press uses `startAttemptChecked`: if the student started from the link while the card was open,
+it gets back their own paper, says so («بدأ الطالب الامتحان من الرابط للتو») and opens it as any later visit would
+(`teacherEntryAfterPress`).
+
+**3. A student whose time ran out offline could not hand in.** The forced hand-in failed on the network and was
+never tried again; every save then came back `time_up`, so the save queue never emptied and «تسليم» refused for
+ever with «بعض إجاباتك لم تُحفظ بعد». `/take/CODE` now hands in what reached the server once the sitting is over
+(the server refused a save as `time_up`/`exam_closed`, or the clock reached zero — `handInPlan` in
+`services/handIn.ts`), retries a forced hand-in that failed on the network every 5 s (`retryForcedHandIn`), and the
+done screen says how many answers did not reach the teacher instead of dropping them without a word. A refusal that
+lands while «تسليم» is running is read through a ref, so that press hands in too, and the automatic hand-in waits
+for it instead of being spent on a call that returns at once (`autoHandInNow`).
+
+**4. A paper marked while the student was still sitting was skipped at close.** A hand mark recomputes the result
+and moves the paper to `needs_review`/`graded` with `submitted_at` still null; `collectOpenAttempts` took only
+`in_progress`, so that paper was never stamped and never reached the family. It now takes every `student_link`
+sitting with `submitted_at IS NULL` and a saved answer.
+
+**5. A result finished after the release reached the family with no word.** The release announces only the papers
+final at that moment. Now a hand mark (`PUT /attempts/:id/grades/:q`), the teacher's submit, and a student's own
+hand-in (`POST /take/attempt/submit`) announce a paper that this request made open to the family (handed in, not
+provisional), on an exam whose results are released, and so does a close for the papers it collected (an
+instant-feedback exam releases at publish, so these are common; `collectOpenAttempts` now returns their students), through the release's own text (`announceResultOpened`,
+`resultOpenToFamily` in `lib/familyPushEvents.ts`, awaited with `pushWithin`). Unlike the mark book, a correction to a
+result the family can already see is not announced again: one paper can take a mark on every question.
+
+**Verified.** Against a local Postgres 16: `teacherEntry.db.test.ts` (a closed exam opens an existing paper and starts
+a new one; an archived exam is 404), `evaluationCloseCollect.db.test.ts` (a paper marked mid-sitting is collected),
+`lateResultPush.db.test.ts` (new: the last mark tells the guardian before answering; a correction and an unreleased
+exam say nothing; a student's hand-in, the teacher's hand-in and a close's collection on a released exam tell the
+family); `paperTotalsPush` and `resultsPush`
+unchanged. `scanRequest.test.ts` (closed passes the gate, archived is 404 — closing would otherwise have let an
+archived exam spend the scan budget). Mobile: `teacherEntryOpen.test.ts`, `handIn.test.ts`,
+`paperMarks.test.ts` (`classScanReachable`). Full suites and typecheck: see the PR.
+
+**Not verified.** Nothing was run on a phone or in a browser: not the «not started» card, the scan button on a
+closed exam, or a hand-in offline at zero. **Left open:** a teacher's close still gives no grace period — close-collect
+hands a paper in at that moment, so an answer typed in the last second before the close and not yet saved is lost
+(the done screen now says so); the safety routes for a wrong name (`DELETE /attempts/:id`, `PATCH /attempts/:id
+{studentId}`) still have no button; a student with no account still loses the result link after 6 hours
+(`TOKEN_TTL_MS`), deliberately, for a borrowed phone — the owner's call; two hand marks saved at the same instant on
+one paper can both see it become final and push twice (the "was open" read is not under the row lock); a teacher
+whose press found the student's own paper can still type into it, as on any visit to a student who started. No «ما الجديد» entry: these are repairs of
+things a teacher expected to work.
+
+## The Islamic education corner, slice 1: Grade 1 book sentences — 2026-12-27
+
+**What was built.** A new corner, «التربية الإسلامية» (`/curriculum/islamic`, olive hue), for the Grade 1 Islamic
+education book: 19 lessons (10 in semester 1, 9 in semester 2) and 114 activities, six per lesson. The words are the
+book's own main-idea sentence, cut by hand into clauses (`lib/curriculum/src/islamic/rows.ts`); nothing is written by
+a model. Per lesson: pick the lesson of a sentence ×2, pick a lesson's sentence ×2, fill in a word ×1, and a sixth that
+is either put-the-steps-in-order (only the table-manners lesson, `s1:u3_l3`) or a third pick-the-sentence. Wrong
+choices are always true text from other lessons, with `CONFLICTS` pairs keeping overlapping lessons apart; choice order
+is a pure function of the activity id. The corner reuses the shared audio toolchain: the audio scripts take
+`--corner arabic|islamic`. 83 sound clips are planned. «ما الجديد» entry `islamic-corner-grade-1` (teacher, student),
+which says nothing about sound. The design spec was corrected to match the rows (`steps` / `generic`, not `ordered`).
+
+**The corner is voiced.** 84 clips were voiced with «Mahmoud - Arabic Teacher»: one take each, plus one retake for
+3 clips (i1cf3a3ef «الصَّلاةُ عَلى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ», i47c89305 «خُلُقِ», i7f96dfa6 «واحِدٌ») after
+the processor's speech-loss check flagged the first take. Every clip is slowed 15% with ffmpeg `atempo=0.85`. The owner
+listened on the review page and approved all 84 in chat; a final review then dropped one (below), so
+`ISLAMIC_AUDIO_REVIEWED` lists 83 slugs and
+`ISLAMIC_AUDIO_BASE_URL` is `https://app.iqrra.com/islamic-audio`, so play buttons are offered. The clips reach phones
+only once this merges and the web deploys (they are served from the web host with the web bundle); the OTA reaches
+them with the app.
+
+**Final-review fixes.** Four questions had a wrong choice that was also right (a water or food sentence offered
+against the lesson it overlaps): `CONFLICTS` gained s2:u3_l2–u4_l2, s2:u3_l2–u4_l3, s2:u2_l3–u4_l2 and s2:u2_l2–u4_l2,
+and all 114 activities were re-dumped (count 114, no choice set offering two fitting answers among those pairs;
+the water lesson s2:u4_l2 now repeats its one sentence across kinds, the accepted limit). The s2:u4_l2 clause
+«إِنْ كانَ الْماءُ كَثيرًا» drops the book's «وَ» («وَإِنْ كانَ…», "even if"), so it is marked `generic` rather than
+shown as a lesson's sentence; s1:u1_l3's «لِيَرْضى اللهُ تَعالى عَنّي، وَيَزيدَ حَسَناتي» is marked `generic` too (no
+change to the plan). **One voiced clip was dropped because its sentence is no longer a question's only text:**
+ic0fc00e4 «إِنْ كانَ الْماءُ كَثيرًا» left the plan, the gate (83 slugs, base URL unchanged) and the folder (mp3 and
+manifest entry); the apply script had to be run against the old plan because it refuses a slug that is not in
+the plan. The lesson screen's header stays the neutral corner title while a «لأيّ درس تنتمي هذه الجملة؟» question is
+shown, since the lesson title is that question's answer. Stale "ships silent" comments, the unused locale key
+`islamicOrderPicked`, "all eight" corners in CLAUDE.md and a test title were corrected; a test now pins that the
+reviewed gate equals the plan.
+
+**Verified.** Curriculum suite: 1155 pass; `pnpm run verify` 0 errors. Mobile suite after the final-review fixes:
+11364 tests, 11354 pass, 0 fail, 10 skipped (before them: 11362 tests, 11352 pass, 0 fail, 10 skipped). Root typecheck
+clean. `whatsNew` and `i18n*` tests green. The first Playwright check (hub and lesson `s1:u3_l3`, all six activities,
+phone 390 and desktop 1280, light and dark, Arabic RTL) ran while the gate was still empty, so no Listen button had
+been seen on screen. Re-checked with the gate open, on the web build served by `e2e/serve.mjs` with the stubbed API, at
+390 px: the hub; lessons `s1:u3_l3` (all four kinds, including the order activity) and `s2:u4_l2` in Arabic; `s1:u3_l3` in
+English. Seen in screenshots: a Listen button under the sentence and under every choice (stacked rows), beside each
+step in the order view, three under the fill-in's choices; no clipped or overlapping text, no page errors; the hub
+shows no "silent" note. On the «لأيّ درس تنتمي هذه الجملة؟» questions the header reads the neutral «التربية الإسلامية»
+(English: "Islamic Education"), and on the other kinds it names the lesson. A tap on Listen fired a request for the
+right `.mp3` (answered 200 from the local clip folder by a Playwright route, because production does not serve the
+clips yet); the audio element was not heard.
+
+**Not verified.** A real phone. The other 17 lessons in a browser (only `s1:u3_l3` and `s2:u4_l2` were opened).
+Desktop width and dark mode with the gate open. English UI beyond `s1:u3_l3`. That the clips actually play and sound
+right in a browser or on a phone: the request and a 200 were seen, the sound was not heard, and nothing was played
+over the production URL after deploy. The clause cuts and the fill-in choices against the printed book (a teacher's
+job: the sentences are the book's own main ideas, cut by hand). Possible book vowelling variants, copied as the book
+data has them and voiced as written, unchecked against the print: «مَحَبَتِها» (s2 u4_l3, clip i020af452), «وَهَبٍ» (s1
+u3_l2, i7e49ee3e), «اسْتطاعَ» (s2 u1_l2). The planned step of checking the «صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ» formula by
+ear first was skipped: the owner approved all clips after listening, in chat. The retake of خُلُقِ (i47c89305) is very
+short. The owner approved by ear on the review page, in chat, not clip-by-clip in a recorded sign-off. The «ما الجديد»
+dialog on a real home screen.
+
+**Known limits.** No pictures. No hadith, dua or verse wording. Lessons with one or two plain sentences repeat a
+sentence across question kinds, so a child may see the same sentence twice in six. The fill-in's wrong words are
+hand-judged as clearly wrong in the blank. Every Islamic clip showed the "long" flag on the review page.
+
 ## Live game: the team lobby says "every team needs two" once — 2026-12-28
 
 **What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two
@@ -529,7 +704,6 @@ read, the limit falls back to once per instance. Tapped, the pushes open `/admin
 **Not verified.** Nothing was opened in a browser or on a phone. No real push or email was sent; the alert dedupe
 was exercised against fakes, not `rate_limit_buckets`. EXIF removal and Android orientation after the re-encode were
 not checked on a geotagged photo. Retry timing was not tried on bad wifi.
-
 
 ## Art room polish: a check on the right choice, the sort mirrored in Arabic (2026-12-25)
 
@@ -1449,8 +1623,6 @@ nothing marked. The second is the same slide with its answer and keeps the same 
 - Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
   file. The «ارسم» answer «رأسه (0, -4)» shows it.
 
-
-
 ## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
 
 Design: `docs/superpowers/specs/2026-12-17-live-team-mode-design.md`; plan: `docs/superpowers/plans/2026-12-17-live-team-mode.md`.
@@ -1586,7 +1758,6 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 - **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
   two methods fit, so most goals show one method there.
 
-
 ## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
 
 **What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
@@ -1608,7 +1779,6 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
-
 
 ## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
 
@@ -1646,7 +1816,6 @@ locally: mobile suite, curriculum, math-verifier (none touched).
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
-
 
 ## «ما الجديد» for admin accounts — 2026-12-18
 
@@ -2092,7 +2261,6 @@ change can do. The route still applies no role check: students and parents may s
 **Not changed.** `question-figures-slides` already says «may». Devices that already saw an entry do not see it again (the id is remembered); the new sentence shows in Profile → «ما الجديد» and for accounts that have not opened it yet.
 
 **Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
-
 
 ## `/healthz/ai-budget` is operator-only — 2026-12-12
 
@@ -3692,7 +3860,6 @@ signed-in screens in a local browser build.
 
 **Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
 
-
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
 **What changed.** Step 4 of the redesign (spec: `docs/superpowers/specs/2026-12-10-first-run-checklist-design.md`). A teacher with no marked paper yet sees, in the slot where the class-result card sits (phone Create and the desktop workspace), four short steps, one main button that does the first step still open, and a preview of the class map. The slot is one component, `CreateResultSlot`, which calls `useClassResult` once: the result card once a class has a marked paper, the checklist until then. No API, schema or migration change.
@@ -4589,7 +4756,6 @@ The stems are six, one per figure kind (line, cross-BOC, cross-COD, right, x on 
 
 **Not verified.** Real-phone touch (a finger jitters more than a mouse: the hold ignores movement under 6 px, which is a guess to tune). Dark mode, Arabic layout of the new rows. Text boxes are estimates, so aligning a text lines up its estimated frame. A slow handwriting stroke that pauses 0.6 s mid-stroke on something line-like will snap to a line. Triangles and arrows do not snap.
 
-
 ## A tool chip draws its drawing, not «✅»; «أنشئ الكل» readable in dark mode — 2026-12-08
 
 **What:** the «قد يفيدك أيضًا» chips under a generated material (`RelatedResourcesPanel`) printed each tool's
@@ -4611,7 +4777,6 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
-
 
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 
@@ -5368,7 +5533,6 @@ deliberately not split. No «ما الجديد» entry: nothing user-visible cha
 - **Limits.** Ink only: text keeps its own move and edit in the text tool. One stroke at a time (no box-select), and a hand-drawn scribble stretches like a shape does. Picking a colour or width while selecting goes back to the pen and does not recolour the selection.
 - **Verified.** `boardTransform.test.ts` (move, scale, flat lines, corners, clamping to the page, a box already off the page), `boardSelect.test.ts` (toolbar ↔ screen ↔ canvas wiring, labels in both languages); in Chromium (throwaway spec, not committed): drew a rectangle, selected it (frame and handles drawn), moved it exactly 120 × 60 px with its size unchanged, resized it by the bottom-right handle with the top-left corner fixed, undid both edits back to the drawn box, and a tap on empty page left one stroke. **Not verified:** touch gestures on a real phone (a handle's 22 px reach on a small screen), dark mode, RTL.
 
-
 ## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
 
 **What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
@@ -5504,7 +5668,6 @@ the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
 **Verified:** typecheck; mobile `activityBlueprints` and `whatsNew` tests; API `activityPrompts`, `revision`, `firstGradePrompts` tests (every format still differs from every other; new tests pin the ladder, both expert rounds, the signed report and the forbidden tail).
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
-
 
 ## Library upload: a grade-wide coverage summary — 2026-12-05
 
@@ -6357,7 +6520,6 @@ role-play scenarios are generic (a school project, a company and an expert, a ne
 the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
 better.
 
-
 ## Library resources under every finished material — 2026-12-04
 
 **What changed.**
@@ -6383,7 +6545,6 @@ sheet for `kbl-math-s1-nccd-u1_l1`): Arabic phone light, Arabic desktop dark, En
 **Not verified.** Native Android/iOS; a real API with real uploads. Only maths grades 1–10 have
 ready-made sheets, so for other subjects the section appears only where staff have uploaded something
 under the lesson. api-server and math-verifier suites not run (no change there).
-
 
 ## A font nobody loads: `Almarai_700Bold` — 2026-12-04
 
@@ -7041,9 +7202,6 @@ renders the same helper in the same kind of `<Text>`), and native Android/iOS, w
 other isolate here does. **Not covered:** intervals `[1, 3]` / `]1, 3[` — square brackets are not in the run
 class, so an interval still reads reversed.
 
-
-
-
 ## Whiteboard: share a board by link (2026-11-25)
 
 A saved board can now be shared the way a paper is: the link icon in the whiteboard's toolbar
@@ -7240,7 +7398,6 @@ wrong, nothing unanswerable, and each of the six fixes seen in the output.
 - Bundle size: the manifest is now ~2.5× its Grade 10 size and is imported statically. The web entry bundle was
   ~21 MB before this; splitting the manifest per grade is a follow-up.
 
-
 ## Grade 10: every page of every served range read — nothing foreign inside, two known cut-offs confirmed — 2026-11-21
 
 «Grade 10 audit…» (2026-11-13) looked at the first and last page of each range. This pass opened **all 2,006 images of
@@ -7354,7 +7511,6 @@ book pages, which the repo does not hold as text.
 - Grade 4 keeps the all-grades templates; it was not swept.
 
 No «ما الجديد» entry: these correct what existing generators write for Grade 3.
-
 
 ## Grade 3 review, third pass: two science crops trimmed to their picture, numbered pictures in the book's order — 2026-11-21
 
@@ -9918,7 +10074,6 @@ as `p080d.png`, with its label, because `p080b` and `p080c` are taken in the buc
 typecheck, the PNG returns 200 from `iqraa-public`. **Not done:** the rest of the arts book has no page images and no
 PDF reachable from here, so its other gaps (the qanun and the Picasso pages) are still open.
 
-
 ## Grade 2 audit: book pages, contents, honorifics and offline maths checked — 2026-11-14
 
 The Grade 3–10 audit («Grade 3 audit…»), repeated for Grade 2 (236 lessons), on top of «Grade 2 review: coverage,
@@ -11593,7 +11748,6 @@ units. Appended as `u*_l10..l12` (no id moved); lesson 2 is «Team Talk» as the
   `extraction` block into `g10_sources.json`. Arabic S1/S2 (22-28% article transposition) are under every limit and stay.
 
 **Not verified:** the pages on a phone; the re-rendering above (needs the PDFs); English grounding (third-party by design).
-
 
 ## Grade 4 review: every book's lessons are in; retrieval finds a lesson's own pages; figures and page links on the wrong lesson removed — 2026-11-13
 
@@ -16770,7 +16924,6 @@ locally (CI runs it), and that this is the reporting teacher's exact case (a tea
 the bare `node --test` runner cannot load. **Not changed:** «توزيع تلقائي» still does nothing, silently,
 when no school day is selected or the start date is invalid; the button is dimmed but says nothing.
 
-
 ## Grade 8 semester 1 word lists in the English corner, 2026-10-25
 
 Grades 6–8 had a tab and a «word games coming» notice (PR #1268) but no words. Grade 8's
@@ -17065,7 +17218,6 @@ rating the app, showing the lesson on a TV, one student's answers on an exam (th
 is built for typing in a paper's answers, so I did not claim it shows an online sitting) and
 «أرى الشعب التي أدرّسها» (the place card is enough).
 
-
 ## Timetable: a period saves with a labelled button, and an empty slot cannot be saved — 2026-10-24
 
 A teacher on app.iqrra.com added their timetable and Today kept saying «أضف جدولك الأسبوعي».
@@ -17212,7 +17364,6 @@ printed page (the filters and two independent samples are not a page-by-page rea
 column of the skim table in `glossary-sheet` would be). The full
 mobile and curriculum suites fail on this Windows checkout for line-ending reasons unrelated to this change
 (`scopeSelection`, the committed-sheet comparisons, `quran_corner.json`).
-
 
 ## English lessons (grades 9-10) get their book pages, 2026-10-25
 
@@ -17595,8 +17746,6 @@ students, three results): «٢ من ٤٥», «طالبان، المتوسط ٧٠
 whole class, and there is no export. Exercises done as homework count here too: the
 exercise screen sends every finished set to `PUT /student/math-practice` as well as to
 the homework.
-
-
 
 ## English audio: a speech-to-text check of every recording — 2026-10-24
 
@@ -18380,7 +18529,6 @@ the exercises are detached; a reload fixes it. Android gets none of this until t
 1.5.0 build ships. A parent sees the line and the child's score and can open the
 exercises, but in learn mode with nothing posted: as with games, only the student's
 own finished set reports.
-
 
 ## Chat app-help, twenty-third live pass: 13 more wordings for answers that already existed — 2026-10-24
 
@@ -19791,7 +19939,6 @@ chips and a per-platform table (calls, cache hits, cost, p50, p95).
   written through `recordGeneration` directly), Android / a device, and a re-screenshot after the last
   12 px of spacing above the chips.
 
-
 ## The primary-grade and remaining books get their lesson pages too, 2026-10-24
 
 The 17 student books that had no PDF on disk (Grades 1-2 Arabic, Islamic and PE; Grades 3-5
@@ -20141,7 +20288,6 @@ them. Parents («نتائج أبنائي»), link-only students (`/take`) and ed
 single step are not built.
 
 ---
-
 
 ## A vowelled unit title gets its icon and photo, 2026-10-23
 
@@ -35767,7 +35913,6 @@ manual marking inside Phase 7 alongside AI grading. This is the manual half
 without the AI half — the review queue, rubric prompts and confidence policy
 are untouched, and `grader: 'ai'` still has no writer.
 
-
 ## Every tool asks which class, and the toast stopped lying, 2026-08-24
 
 **All seven save paths now offer the class sheet.** Previously only the two
@@ -39588,7 +39733,6 @@ new slide type. A `rules` type would theme separately and let the exporters
 treat it differently, but it would touch the type union, `deckTheme`, the
 presenter and both exporters — too much to smuggle into this.
 
-
 ## The favourite star lit whether or not anything was saved, 2026-08-25
 
 Reported from the hosted web build, on a quiz that had just been saved: tapping
@@ -41764,7 +41908,6 @@ Found and not fixed (ranked):
 10. The `iqraa-media` R2 bucket is still public (flagged 2026-08-30, twice).
     **No longer true, verified 2026-09-03** — see the entry below.
 
-
 ## `iqraa-media` is no longer publicly readable, verified 2026-09-03
 
 Probed `https://pub-59ecbec8df5a4adc80bf8f7d1084fdd5.r2.dev/<key>` from a
@@ -41914,7 +42057,6 @@ case.
 
 Verified: curriculum suite 105/105 (was 90), `verify` 0 errors, monorepo
 typecheck clean.
-
 
 ## Source PDFs are no longer committed, 2026-09-16
 
@@ -42500,7 +42642,6 @@ through the class code: the released exam shows its result, an unreleased one
 «سُلِّم — بانتظار النتيجة», no row has a link, and the parent is refused
 `/student/exams`. The release's recipients include both the student's own
 account and the guardian. The push itself was not sent locally.
-
 
 ## Push: asked for in context, one Android channel per kind, an app-icon count, 2026-10-06
 
