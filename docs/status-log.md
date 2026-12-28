@@ -16,6 +16,12 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 equation the student should set up). The line is dropped; a formula the sentence only announces stays. `bookPrompt` now
 writes the question text in all four places. **Not checked:** a paper or lesson self-test in the live app.
 
+## Easy and hard chemistry quizzes draw different questions (2026-12-27)
+
+Each chemistry family held about five easy and four hard items, so a ten-question offline quiz filled both levels from the same medium ones: 21 of 25 lessons shared 80% or more. 107 items with worked steps were added (`chemistryLevels.ts`, `steps-chem-c.ts`), floors raised to eight easy and eight hard per family. Now no lesson is at 80%; the shared part is 33–67%.
+
+**Not verified:** no chemistry teacher has read the new items. Live AI quizzes do not use this bank. No «ما الجديد» entry: the difficulty entry of the same week covers it.
+
 ## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
 
 120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
