@@ -27,13 +27,18 @@ export type ChoiceFrameProps = {
   promptSlug?: string;
   /** One clip slug per choice, in order. */
   choiceSlugs?: string[];
+  /** One choice per row, full width, sentence-sized text: for choices that are whole sentences or titles. */
+  stack?: boolean;
+  /** Draws the Listen control for a slug; defaults to the Arabic corner's. */
+  renderListen?: (slug: string) => React.ReactNode;
 };
 
 /**
  * The prompt and two or three big choices. A wrong tap disables that choice and keeps the rest; the first correct
  * tap hands in `starsForAttempts(attempts)` once. Nothing here needs sound.
  */
-export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, onDone, promptSlug, choiceSlugs }: ChoiceFrameProps) {
+export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, onDone, promptSlug, choiceSlugs, stack, renderListen }: ChoiceFrameProps) {
+  const listen = (slug: string) => (renderListen ? renderListen(slug) : <ListenButton slug={slug} />);
   const colors = useColors();
   const { t, isRTL } = useLanguage();
   const [wrong, setWrong] = useState<number[]>([]);
@@ -59,17 +64,17 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
     <View style={{ gap: SPACE.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.md }}>
         <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: 'center', flexShrink: 1 }}>{prompt}</Text>
-        {promptSlug ? <ListenButton slug={promptSlug} /> : null}
+        {promptSlug ? listen(promptSlug) : null}
       </View>
       {stage}
-      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.md }}>
+      <View style={{ flexDirection: stack ? 'column' : isRTL ? 'row-reverse' : 'row', flexWrap: stack ? 'nowrap' : 'wrap', justifyContent: 'center', ...(stack ? { alignItems: 'stretch' as const } : null), gap: SPACE.md }}>
         {choices.map((choice, i) => {
           const isWrong = wrong.includes(i);
           const isRight = solved === i;
           const shown = labels?.[i] ?? choice;
           const off = isWrong || solved !== null;
           return (
-            <View key={i} style={{ gap: SPACE.xs, alignItems: 'center' }}>
+            <View key={i} style={[{ gap: SPACE.xs, alignItems: 'center' }, stack ? { width: '100%' } : null]}>
               <Pressable
                 onPress={() => pick(i)}
                 disabled={off}
@@ -80,6 +85,7 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
                 style={{
                   minHeight: 64,
                   minWidth: 88,
+                  ...(stack ? { alignSelf: 'stretch' as const, minWidth: 0, paddingVertical: SPACE.md } : null),
                   paddingHorizontal: SPACE.lg,
                   borderRadius: RADIUS.lg,
                   borderWidth: 3,
@@ -92,7 +98,9 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
               >
                 <Text
                   style={
-                    glyphs
+                    stack
+                      ? { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: TYPE.bodyLg * 1.7, textAlign: 'center', writingDirection: 'rtl' }
+                      : glyphs
                       ? { color: colors.foreground, fontSize: CHOICE_GLYPH_SIZE, lineHeight: CHOICE_LINE_HEIGHT, textAlign: 'center', writingDirection: 'rtl' }
                       : { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, textAlign: 'center' }
                   }
@@ -100,7 +108,7 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
                   {choice}
                 </Text>
               </Pressable>
-              {choiceSlugs?.[i] ? <ListenButton slug={choiceSlugs[i]} /> : null}
+              {choiceSlugs?.[i] ? listen(choiceSlugs[i]) : null}
             </View>
           );
         })}

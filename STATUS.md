@@ -282,6 +282,8 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
+- 2026-12-27 — Profile photos are private (signed URLs); anonymous requests get a 1 MB body limit
+- 2026-12-27 — Exams: a closed exam can be marked, and four other faults from the 2026-12-27 review
 - 2026-12-26 — «تحقق سريع» is a card in Create → Tools
 - 2026-12-26 — The classroom builder opens on today's lesson
 - 2026-12-21 — «غلق الدرس» is a card in Create → Tools
@@ -310,8 +312,6 @@ The 30 newest dated entries, titles only; the text of each is in the [log](./doc
 - 2026-10-24 — Tests for the roster consent gate
 - 2026-10-24 — Tests for the login-code reissue route
 - 2026-10-24 — Grade 10 grammar (Semester 2) in the English corner — built, shown to nobody yet
-- 2026-10-24 — English audio: voice register fixed, clips trimmed and levelled, and an audit that needs no keys
-- 2026-10-24 — Tests for the code-only account routes
 
 ## Finding older detail, and recording new work
 

@@ -2,8 +2,11 @@
  * Answer entry for one student — the teacher types or taps in what the
  * student wrote on paper, then submits for grading.
  *
- * Starting the screen finds-or-creates the attempt (idempotent — reopening a
- * student mid-register is the normal flow, not a retry). Each answer saves as
+ * Opening the screen opens the student's paper if they have one. If they have
+ * none it starts the teacher's — except on a live online exam, where it asks
+ * first (`teacherEntryOpen`): a teacher's paper takes the student's one place,
+ * and their own link would then refuse them. Reopening a student
+ * mid-register is the normal flow, not a retry. Each answer saves as
  * it's entered rather than in one batch at the end, so a dropped connection
  * loses at most the field being edited, not the whole sitting.
  *
@@ -33,11 +36,14 @@ import { Toast } from '@/components/ui/Toast';
 import {
   EvaluationError,
   getAttempt,
+  getEvaluation,
+  listAttempts,
   saveAnswer,
   scanMarks,
   setQuestionGrade,
   setTeacherComment,
   startAttempt,
+  startAttemptChecked,
   submitAttempt,
   type AttemptEvaluationSummary,
   type AttemptQuestionGrade,
@@ -50,6 +56,7 @@ import {
   type RecommendationKind,
 } from '@/services/evaluations';
 import { isolateForeignRuns } from '@/services/mathRender';
+import { teacherEntryAfterPress, teacherEntryOpen } from '@/services/teacherEntryOpen';
 import { FillBlankInput, MatchingInput } from '@/components/QuestionInputs';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
@@ -165,6 +172,9 @@ export default function AnswerEntryScreen() {
   const [scope, setScope] = useState<AttemptEvaluationSummary | null>(null);
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(true);
+  /** The link is live and this student has not started: nothing is created until the teacher says so. */
+  const [notStarted, setNotStarted] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [toastMsg, setToastMsg] = useState('');
@@ -172,23 +182,51 @@ export default function AnswerEntryScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
 
+  const loadPaper = async (paperId: string) => {
+    const data = await getAttempt(paperId);
+    setAttemptId(paperId);
+    setQuestions(data.questions);
+    setStudentName(data.student.displayName);
+    setEvaluationTitle(lang === 'ar' ? data.evaluation.titleAr : data.evaluation.title);
+    setScope(data.evaluation);
+    setNextSteps(data.recommendations ?? []);
+    setAnswers(Object.fromEntries(data.answers.map(a => [a.questionId, a.response])));
+    setRecordings(Object.fromEntries(data.answers.flatMap(a => (a.audioUrl ? [[a.questionId, a.audioUrl]] : []))));
+    setGrades(gradeDrafts(data.grades));
+    setComment(data.attempt.teacherComment ?? '');
+    setResult(data.result);
+  };
+
   useEffect(() => {
     if (!id || !studentId) return;
+    setNotStarted(false);
+    setStudentName('');
     (async () => {
       try {
-        const attempt = await startAttempt(id, studentId);
-        const data = await getAttempt(attempt.id);
-        setAttemptId(attempt.id);
-        setQuestions(data.questions);
-        setStudentName(data.student.displayName);
-        setEvaluationTitle(lang === 'ar' ? data.evaluation.titleAr : data.evaluation.title);
-        setScope(data.evaluation);
-        setNextSteps(data.recommendations ?? []);
-        setAnswers(Object.fromEntries(data.answers.map(a => [a.questionId, a.response])));
-        setRecordings(Object.fromEntries(data.answers.flatMap(a => (a.audioUrl ? [[a.questionId, a.audioUrl]] : []))));
-        setGrades(gradeDrafts(data.grades));
-        setComment(data.attempt.teacherComment ?? '');
-        setResult(data.result);
+        // Read first, write only when it is safe to: see `teacherEntryOpen`.
+        const [{ evaluation, questions: live }, attempts] = await Promise.all([getEvaluation(id), listAttempts(id)]);
+        const plan = teacherEntryOpen({
+          status: evaluation.status,
+          shareCode: evaluation.shareCode,
+          questions: live,
+          attempts,
+          studentId,
+        });
+        if (plan.kind === 'open') {
+          await loadPaper(plan.attemptId);
+        } else if (plan.kind === 'start') {
+          await loadPaper((await startAttempt(id, studentId)).id);
+        } else {
+          setEvaluationTitle(lang === 'ar' ? evaluation.titleAr : evaluation.title);
+          setNotStarted(true);
+          // No paper yet, so no name from it: the teacher must see whose paper
+          // they are about to start. The class roster has it.
+          if (evaluation.classGroupId) {
+            getClass(evaluation.classGroupId)
+              .then(({ students }) => setStudentName(students.find(s => s.id === studentId)?.displayName ?? ''))
+              .catch(() => {});
+          }
+        }
       } catch (err) {
         setError(t('attemptLoadFailed'));
       } finally {
@@ -197,6 +235,27 @@ export default function AnswerEntryScreen() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, studentId]);
+
+  /** The teacher chose to type this student's paper in, knowing the link will then refuse them. */
+  const onStartPaper = async () => {
+    if (!id || !studentId || starting) return;
+    setStarting(true);
+    setError('');
+    try {
+      const started = await startAttemptChecked(id, studentId);
+      if (teacherEntryAfterPress(started) === 'student_started') {
+        // Their own paper, from the link: open it to read, as on any later
+        // visit, and say why it is not the empty paper the teacher asked for.
+        showToast(t('entryStudentJustStarted'));
+      }
+      await loadPaper(started.attempt.id);
+      setNotStarted(false);
+    } catch {
+      setError(t('attemptLoadFailed'));
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const setAnswer = useCallback((questionId: string, response: Response) => {
     setAnswers(prev => ({ ...prev, [questionId]: response }));
@@ -441,6 +500,48 @@ export default function AnswerEntryScreen() {
           />
         )}
 
+        {notStarted ? (
+          <View style={{ padding: 20, gap: 12 }}>
+            <View style={[styles.notStartedCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+              <Text accessibilityRole="header" style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
+                {t('entryNotStartedTitle')}
+              </Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 22, textAlign: align }}>
+                {t('entryNotStartedBody')}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => { void onStartPaper(); }}
+              disabled={starting}
+              accessibilityRole="button"
+              style={[styles.submitBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: ACCENT, opacity: starting ? 0.6 : 1 }]}
+            >
+              {starting ? (
+                <ActivityIndicator color={ACCENT} size="small" />
+              ) : (
+                <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                  {t('entryStartPaperBtn')}
+                </Text>
+              )}
+            </Pressable>
+            {nextStudent ? (
+              <Pressable
+                onPress={() => { void goToNextStudent(); }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.submitBtn,
+                  { backgroundColor: ACCENT_FILL, opacity: pressed ? 0.7 : 1, flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 },
+                ]}
+              >
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                  {t('nextStudentBtn', nextStudent.displayName)}
+                </Text>
+                <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={16} color="#fff" />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+        <>
         <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
           <Pressable
             onPress={onScanMarks}
@@ -528,6 +629,8 @@ export default function AnswerEntryScreen() {
             </Pressable>
           ) : null}
         </View>
+        </>
+        )}
         </View>
       </ScrollView>
       <Toast visible={toastVisible} message={toastMsg} onHide={() => setToastVisible(false)} />
@@ -1077,4 +1180,5 @@ const styles = StyleSheet.create({
   textInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
   textArea: { borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 14, minHeight: 80, textAlignVertical: 'top' },
   submitBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 15, borderRadius: 10, marginTop: 4 },
+  notStartedCard: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 },
 });
