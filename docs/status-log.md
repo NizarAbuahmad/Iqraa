@@ -10,6 +10,11 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## An equation with an empty box prints in order — 2026-12-28
+
+`8x^2y^3 / □ = (2y/x)^2` printed backwards on the Arabic page; a maths line holding `□` is now laid out left to right.
+**Not checked:** how the on-screen view shows it, or a print from the live app.
+
 ## Deck quick checks no longer put the right answer first — 2026-12-28
 
 **Why.** The 2026-12-20 auditor's review of the Grade 5 decks found the quick checks almost always had أ as the right answer. The Slides Maker's quick checks and exit tickets come from `/generate/classroom-activity` (and a teacher's own deck from `/generate/prompt-slides`); both prompts' JSON example says `"correctIndex": 0`, a model copies its example, and nothing reordered the result. The exam path shuffles its options (`modules/assessment/choiceOrder.ts`); the deck path never did. Measured on the app's offline quiz generator for 40 Grade 5 maths lessons (320 multiple-choice questions): the right answer sits at positions 1-4 as 84 / 70 / 82 / 84, so the skew is the live routes only.
@@ -23,6 +28,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **Not done, from the same review.** Weak distractors, and one-digit multipliers in the exit tickets, are prompt content, not order.
 
 **No «ما الجديد» entry:** it fixes how existing checks are ordered; nothing new to open.
+
 
 ## A printed worksheet no longer leaves page 1 blank — 2026-12-28
 
