@@ -6,7 +6,7 @@ import {
   initialGridRows, isPaperExam, isQuickPaperExam, mergeTotalsResponse, paperTotalErrorText, paperTotalsFailureKey,
   parsePaperMark, quickPaperQuestions, rowState,
   MARKS_BLOCKER_KEY, countRefused, marksBlocker, refreshStoredMarks, rowProblemCode, saveOutcomeUncertain, savedMarksToClear,
-  markBookReachable, measuredObjectiveId, showGridSummary, foldMarkText, appendSentence, compareStudentNames, sortRoster,
+  markBookReachable, classScanReachable, measuredObjectiveId, showGridSummary, foldMarkText, appendSentence, compareStudentNames, sortRoster,
 } from '../paperMarks.ts';
 import translations, { getT } from '../i18n.ts';
 
@@ -522,6 +522,22 @@ describe('W1: the mark book is reachable from a published or a closed quick pape
     assert.equal(markBookReachable('published', [typedQ]), false);
     assert.equal(markBookReachable('closed', [paperQ, paperQ]), false);
     assert.equal(markBookReachable('closed', []), false);
+  });
+});
+
+describe('the class scan is reachable from a published or a closed paper exam', () => {
+  const paperQ = { gradingMode: 'manual', body: {} } as never;
+  const typedQ = { gradingMode: 'auto', body: { stem: 'x' } } as never;
+  it('is false for a draft, true for published and closed', () => {
+    // A teacher closes the link, then scans the papers; the server takes a
+    // closed exam (scanRequest.ts classScanGate), so the screen must too.
+    assert.equal(classScanReachable('draft', [paperQ, paperQ]), false);
+    assert.equal(classScanReachable('published', [paperQ, paperQ]), true);
+    assert.equal(classScanReachable('closed', [paperQ, paperQ]), true);
+  });
+  it('is false for an exam with any question the app marks itself, or none', () => {
+    assert.equal(classScanReachable('closed', [paperQ, typedQ]), false);
+    assert.equal(classScanReachable('published', []), false);
   });
 });
 
