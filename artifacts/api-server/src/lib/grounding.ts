@@ -31,7 +31,7 @@
  *
  * Imports nothing that touches the OpenAI client — that throws at module scope
  * without a key, which would make this untestable under `node --test`.
- */
+ */
 import { bookMethodNote } from "./bookMethodNotes.ts";
 import { G10_SOURCES, isNccdUnitId, sourceLabel } from "@workspace/curriculum";
 import {
