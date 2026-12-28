@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { loadArtProgress, saveArtProgress } from '@/services/artProgressStorage';
-import { EMPTY_ART_PROGRESS, recordArtStars, type ArtProgress } from '@/services/art/progress';
+import { EMPTY_ART_PROGRESS, recordArtStars, recordMade, type ArtProgress } from '@/services/art/progress';
 import type { Stars } from '@/services/music/taps';
+import type { MakeToy } from '@workspace/curriculum/art';
 
 /** The signed-in account's art progress, and the way to change it. `ready` is false until the store has been read. */
 export function useArtProgress() {
@@ -43,5 +44,12 @@ export function useArtProgress() {
     if (writable.current) void saveArtProgress(accountId, next);
   }, [accountId]);
 
-  return { progress, ready, reload, record };
+  const recordMake = useCallback((toy: MakeToy, firstTry: boolean) => {
+    const next = recordMade(latest.current, toy, firstTry);
+    latest.current = next;
+    setProgress(next);
+    if (writable.current) void saveArtProgress(accountId, next);
+  }, [accountId]);
+
+  return { progress, ready, reload, record, recordMake };
 }
