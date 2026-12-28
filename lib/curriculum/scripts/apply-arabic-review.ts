@@ -10,18 +10,26 @@
  * (the clip was re-processed after it was heard), or if the resulting gate would
  * name clips while the base URL is empty.
  *
- *   node --experimental-strip-types scripts/apply-arabic-review.ts <reviewed.json> [--base-url <url>] [--clips <dir>] [--gate <file>] [--dry-run]
+ *   node --experimental-strip-types scripts/apply-arabic-review.ts <reviewed.json> [--corner arabic|islamic] [--base-url <url>] [--clips <dir>] [--gate <file>] [--dry-run]
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { voicingOrder, parseReview, type Manifest } from '../src/arabic/audioWork.ts';
-import { baseUrlOf, reviewedSlugs, withBaseUrl, withReviewed } from '../src/arabic/gateSource.ts';
 import { flagValue } from '../src/arabic/cliArgs.ts';
+import { audioCorner } from './audioCorner.ts';
+import { gateSourceFor } from '../src/arabic/gateSource.ts';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
+const corner = (() => {
+  try {
+    return audioCorner(args);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(2);
+  }
+})();
+const gate = gateSourceFor(corner.reviewedName, corner.baseName);
 const value = (n: string): string | undefined => {
   try {
     return flagValue(args, n);
@@ -30,22 +38,22 @@ const value = (n: string): string | undefined => {
     process.exit(2);
   }
 };
-const valueFlags = new Set(['--base-url', '--clips', '--gate']);
+const valueFlags = new Set(['--base-url', '--clips', '--gate', '--corner']);
 const reviewedArg = args.find((a, i) => !a.startsWith('--') && !valueFlags.has(args[i - 1] ?? ''));
 if (!reviewedArg) {
   console.error('usage: apply-arabic-review.ts <reviewed.json> [--base-url <url>] [--dry-run]');
   process.exit(2);
 }
-const clipsDir = path.resolve(value('--clips') ?? path.resolve(here, '../../../artifacts/mobile/public/arabic-audio'));
-const gateFile = path.resolve(value('--gate') ?? path.resolve(here, '../../../artifacts/mobile/services/arabic/audioGate.ts'));
+const clipsDir = path.resolve(value('--clips') ?? corner.clipsDir);
+const gateFile = path.resolve(value('--gate') ?? corner.gateFile);
 const baseUrl = value('--base-url');
 const dry = args.includes('--dry-run');
 
-const plan = voicingOrder();
+const plan = voicingOrder(corner.plan);
 const textOf = new Map(plan.map(c => [c.slug, c.text]));
 let review;
 try {
-  review = parseReview(JSON.parse(readFileSync(reviewedArg, 'utf8')));
+  review = parseReview(JSON.parse(readFileSync(reviewedArg, 'utf8')), corner.plan);
 } catch (e) {
   console.error(`bad review file: ${(e as Error).message}`);
   process.exit(2);
@@ -70,19 +78,19 @@ if (problems.length) {
 }
 
 let source = readFileSync(gateFile, 'utf8');
-const before = reviewedSlugs(source);
+const before = gate.reviewedSlugs(source);
 const next = new Set(before);
 for (const s of review.approved) next.add(s);
 for (const s of review.redo) next.delete(s);
 const planned = new Set(plan.map(c => c.slug));
 const ordered = [...plan.map(c => c.slug).filter(s => next.has(s)), ...[...next].filter(s => !planned.has(s))];
-const effectiveBase = baseUrl ?? baseUrlOf(source);
+const effectiveBase = baseUrl ?? gate.baseUrlOf(source);
 if (ordered.length > 0 && effectiveBase === '') {
   console.error('refusing to approve: the gate would name clips but its base URL is empty \u2014 pass --base-url <url>');
   process.exit(2);
 }
-source = withReviewed(source, ordered.map(slug => ({ slug, text: textOf.get(slug) ?? '' })));
-if (baseUrl !== undefined) source = withBaseUrl(source, baseUrl);
+source = gate.withReviewed(source, ordered.map(slug => ({ slug, text: textOf.get(slug) ?? '' })));
+if (baseUrl !== undefined) source = gate.withBaseUrl(source, baseUrl);
 if (!dry) writeFileSync(gateFile, source, 'utf8');
 
 const added = ordered.filter(s => !before.includes(s)).length;
