@@ -16,7 +16,8 @@ test('the values card is text-tagged, labelled, token-spaced and palette-free', 
   assert.ok(src.includes('valueTag'));
   assert.ok(src.includes('sectionValues'));
   assert.ok(src.includes('valuesDelete'));
-  assert.ok(src.includes('sanitizePlanValues'));
+  assert.ok(src.includes('clampTeacherValues'));
+  assert.ok(!src.includes('sanitizePlanValues'));
   assert.ok(!src.includes('accessibilityState='));
   assert.ok(!/\bpalette\b/.test(src));
 });

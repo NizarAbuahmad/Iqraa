@@ -13,7 +13,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { sanitizePlanValues, valueTag, type PlanValue } from '@workspace/curriculum/values';
+import { clampTeacherValues, valueTag, type PlanValue } from '@workspace/curriculum/values';
 import type { LessonPlanOutput } from '@/services/ai/AIService';
 import { EditableList, EditableText } from '@/components/ui/Editable';
 import { MathParagraph } from '@/components/ui/MathParagraph';
@@ -121,10 +121,10 @@ export function LessonPlanView({
 
   // The teacher may reword a list value's «how» or remove a value; nothing else. Names are clamped to the
   // plan's own values, so an edit can never introduce a value the book or the fixed list did not offer.
-  // An empty result is passed through as-is: `sanitizePlanValues` would answer an empty list with the candidates.
+  // `clampTeacherValues` keeps the teacher's own wording (unlike the model-output validator) and returns [] for a delete-all.
   const editValues = (next: PlanValue[]) => {
     if (!onEdit) return;
-    onEdit('values', next.length ? sanitizePlanValues(next, plan.values ?? []) : []);
+    onEdit('values', clampTeacherValues(next, plan.values ?? []));
   };
   const valuesBody = (values: PlanValue[]) => (
     <View style={{ gap: SPACE.sm }}>

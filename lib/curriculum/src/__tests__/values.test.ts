@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VALUES_LIST } from '../valuesList.ts';
 import { BOOK_VALUES } from '../bookValues.ts';
-import { valuesForLesson, sanitizePlanValues, valuesPromptBlockAr, valueTag, type PlanValue } from '../values.ts';
+import { valuesForLesson, sanitizePlanValues, clampTeacherValues, valuesPromptBlockAr, valueTag, type PlanValue } from '../values.ts';
 
 const BANNED = [/طلاب/, /اقرأ/, /Iqraa/i, /IQRA\b/, /roster/i, /guardian/i, /رمز الصف/, /منزلي/, /please /i, /تم التحقق/];
 
@@ -137,4 +137,21 @@ test('a book value with no page drops the page segment', () => {
 
 test('list prompts hold no Latin letters or digits', () => {
   for (const v of VALUES_LIST) assert.ok(!/[A-Za-z0-9\u0660-\u0669]/.test(v.prompt), v.name);
+});
+
+test('clampTeacherValues keeps a teacher\'s own wording and never lets names, source or page change', () => {
+  const cur: PlanValue[] = [
+    { value: 'الأمانة', how: 'سأربط الأمانة بالناتج.', source: 'book', page: 42 },
+    { value: 'التعاون', how: 'سأقسم الطلبة.', source: 'list' },
+  ];
+  const kept = clampTeacherValues([{ value: 'الأمانة', how: 'شيء آخر', source: 'list', page: 1 }], cur);
+  assert.deepEqual(kept, [{ value: 'الأمانة', how: 'شيء آخر', source: 'book', page: 42 }]);
+  const long = clampTeacherValues([{ value: 'التعاون', how: 'س'.repeat(400) }], cur);
+  assert.equal(long[0].how.length, 300);
+  assert.equal(clampTeacherValues([{ value: 'التعاون', how: '   ' }], cur)[0].how, 'سأقسم الطلبة.');
+  const dropped = clampTeacherValues([{ value: 'غريبة', how: 'x' }, { value: 'التعاون', how: 'a' }, { value: 'التعاون', how: 'b' }, null, 5], cur);
+  assert.deepEqual(dropped.map(v => v.how), ['a']);
+  assert.deepEqual(clampTeacherValues([{ value: 'التعاون', how: 'a' }], cur).length, 1);
+  assert.deepEqual(clampTeacherValues([], cur), []);
+  assert.deepEqual(clampTeacherValues('x', cur), []);
 });

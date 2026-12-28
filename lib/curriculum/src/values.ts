@@ -82,6 +82,24 @@ export function sanitizePlanValues(proposed: unknown, candidates: readonly PlanV
   return (out.length ? out : candidates.map(c => ({ ...c }))).slice(0, MAX_VALUES);
 }
 
+/**
+ * A TEACHER's edit of the plan's values (not model output): names are clamped to `current`, source and page never change,
+ * and the teacher's own `how` is kept as typed (trimmed, cut at 300) — no wording check. An empty edit keeps the old line.
+ */
+export function clampTeacherValues(next: unknown, current: readonly PlanValue[]): PlanValue[] {
+  if (!Array.isArray(next)) return [];
+  const byName = new Map(current.map(c => [c.value, c]));
+  const out: PlanValue[] = [];
+  for (const p of next) {
+    if (!p || typeof p !== 'object') continue;
+    const cur = byName.get(typeof p.value === 'string' ? p.value.trim() : '');
+    if (!cur || out.some(o => o.value === cur.value)) continue;
+    const how = String(p.how ?? '').trim().slice(0, MAX_HOW);
+    out.push({ ...cur, how: how || cur.how });
+  }
+  return out.slice(0, MAX_VALUES);
+}
+
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arDigits = (n: number) => String(n).replace(/\d/g, d => AR_DIGITS[Number(d)]);
 
