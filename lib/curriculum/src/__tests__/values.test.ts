@@ -81,9 +81,11 @@ test('real titles of other subjects match nothing', () => {
   assert.deepEqual(valuesForLesson({ title: 'الجدول الدوري', objectives: [] }), []);
   assert.deepEqual(valuesForLesson({ title: 'تحليل المقدار الجبري إلى عوامل', objectives: [] }), []);
   assert.deepEqual(valuesForLesson({ title: 'أسماء العلماء وتحديد الموقع', objectives: [] }), []);
-  for (const title of ['مقارنة الكسور', 'مراجعة الدرس', 'تجربة حرق الشمعة', 'قياس الزوايا', 'تقريب الأعداد', 'الزمن ومعدل التفاعل']) {
+  for (const title of ['مقارنة الكسور', 'مراجعة الدرس', 'تجربة حرق الشمعة', 'قياس الزوايا', 'تقريب الأعداد', 'الزمن ومعدل التفاعل',
+    'التزام بالقواعد', 'الالتزام بقواعد السلامة في المختبر', 'صدق العبارة', 'خطأ شائع في حل المعادلة']) {
     assert.deepEqual(valuesForLesson({ title, objectives: [] }), [], title);
   }
+  assert.ok(valuesForLesson({ title: 'تدقيق المسألة', objectives: [] }).length <= 1);
 });
 
 test('a title naming a value yields exactly that value, with or without an Arabic prefix', () => {
