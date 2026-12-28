@@ -27,6 +27,12 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Book word problems no longer repeat their numbers — 2026-12-28
+
+14 of the typed Grade 10 questions printed a line of bare data under the sentence that already gave it (one gave away the
+equation the student should set up). The line is dropped; a formula the sentence only announces stays. `bookPrompt` now
+writes the question text in all four places. **Not checked:** a paper or lesson self-test in the live app.
+
 ## Easy and hard chemistry quizzes draw different questions (2026-12-27)
 
 Each chemistry family held about five easy and four hard items, so a ten-question offline quiz filled both levels from the same medium ones: 21 of 25 lessons shared 80% or more. 107 items with worked steps were added (`chemistryLevels.ts`, `steps-chem-c.ts`), floors raised to eight easy and eight hard per family. Now no lesson is at 80%; the shared part is 33–67%.
