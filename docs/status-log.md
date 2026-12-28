@@ -20,11 +20,16 @@ grade 7 has no word list, so only typed words work there. Placement is in
 `services/vocabSheet.ts`, the printed page is `buildVocabSheetHTML` in
 `services/exportHtml.ts`.
 
-**Verified:** the root typecheck; the generator and printed-page tests; sample
-pages of both kinds viewed in a browser. On a Windows checkout the full mobile
-suite has 18 failures, in files this change does not edit (CRLF line endings and
-backslash paths). **Not verified:** the screen itself was never run in the app,
-and no real PDF or paper print was made.
+**Verified:** the root typecheck; the generator and printed-page tests; the
+screen in a local web build with a stubbed API (grade 1's first lesson, the
+pre-ticked words), and the PDF of both kinds downloaded from it, two pages each.
+On a Windows checkout the full mobile suite has 18 failures, in files this change
+does not edit (CRLF line endings and backslash paths). **Not verified:** Android,
+a paper print, typed words, other lessons. **Seen, not fixed:** in that headless
+Chrome run the first PDF exported in a session had wide gaps between Arabic
+words, whichever kind it was; the second did not. Probably the shared exporter
+starting before the font has loaded; not checked on another tool or a real
+browser.
 
 ## A printed worksheet no longer leaves page 1 blank — 2026-12-28
 

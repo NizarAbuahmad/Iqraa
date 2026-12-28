@@ -59,7 +59,8 @@ export default function VocabSheetScreen() {
 
   const lessons = lessonsFor(grade);
   const lesson = lessons.find(l => l.id === lessonId);
-  const lessonLabels = lessons.map(l => `${l.unitNumber}. ${lang === 'en' ? l.title : l.titleAr}`);
+  // Unit 0 is a book's opening word list, not a numbered unit.
+  const lessonLabels = lessons.map(l => `${l.unitNumber ? `${l.unitNumber}. ` : ''}${lang === 'en' ? l.title : l.titleAr}`);
 
   const chosen: SheetWord[] = [
     ...(lesson?.words ?? []).filter(w => picked.has(w.en)),

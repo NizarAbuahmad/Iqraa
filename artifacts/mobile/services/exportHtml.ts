@@ -765,7 +765,7 @@ export function buildVocabSheetHTML(
       ? L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا أو قطريًا، ثم ضع دائرة حولها.', 'Find the words across, down or diagonally, and circle them.')
       : L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا، ثم ضع دائرة حولها.', 'Find the words across or down, and circle them.'))}</div>`
       + table(false)
-      + `<ul class="vs-list">${placements.map(p => `<li><span class="vs-box"></span>${ltr(p.en)} ${meaning(p.ar)}</li>`).join('')}</ul>`;
+      + `<div class="vs-list">${placements.map(p => `<div><span class="vs-box"></span>${ltr(p.en)} ${meaning(p.ar)}</div>`).join('')}</div>`;
     key = table(true);
   } else {
     const items = buildMissingLetters(words, seed);
@@ -784,14 +784,14 @@ export function buildVocabSheetHTML(
       .vs-grid { margin: 0 auto 16px; border-collapse: collapse; break-inside: avoid; }
       .vs-grid td { width: 30px; height: 30px; border: 1px solid #9ca3af; text-align: center; font: 700 16px 'Inter', Arial, sans-serif; }
       .vs-grid td.vs-hit { background: #111827; color: #fff; }
-      .vs-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 15px; }
+      .vs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 15px; }
       .vs-box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #374151; margin-inline-end: 8px; }
       .vs-gaps { padding-inline-start: 24px; }
       .vs-gaps li { margin-bottom: 16px; font-size: 15px; }
       .vs-word { display: inline-block; min-width: 220px; font: 700 20px 'Inter', Arial, sans-serif; letter-spacing: 3px; white-space: pre; }
       .vs-ar { color: #4b5563; margin-inline-start: 8px; }
       .vs-bank { border: 1px dashed #6b7280; border-radius: 8px; padding: 10px; margin-bottom: 16px; text-align: center; font-size: 15px; }
-      .vs-key { break-before: page; }
+      .vs-key { break-before: page; padding-top: 8px; }
     </style>
     <div class="doc-title">${esc(title)}</div>
     <div class="exam-fields">${fields}</div>
