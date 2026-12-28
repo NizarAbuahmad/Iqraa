@@ -10,6 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
+
+120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
+probability (two lessons), so 28 of 37 lessons now have some. `scripts/read_book_items.py` holds them, typed from the
+rendered pages (the text layer flattens exponents and drops figures); answers are calculated, status `computed`.
+Near-duplicates and questions that need the page's figure are left out. **Not covered:** circle lessons 1-3 (figures),
+statistics lessons 1-3 (graphs and tables), the three GeoGebra labs. **Not checked:** the answers against a printed key
+(none was read), the typing by a second reader, or a paper made in the live app.
+
 ## A number line through zero for the integers lessons — 2026-12-27
 
 **Why.** The 2026-12-20 auditor's review of the Grade 5 «الأعداد السالبة» deck found no number line drawn anywhere in a lesson about negatives. The figure library's number line started at 0 (`from >= 0`), so there was nothing to draw it with, and the slide drawings were only ever asked of the model for Grades 1-3.
@@ -25,6 +34,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **Not done, from the same review.** The vertical-multiplication deck still teaches a grid and never draws the stacked layout; the video slide is still a title and a link; the quick checks still put the answer first.
 
 **No «ما الجديد» entry:** a better slide in decks that already exist, not a new thing to open.
+
 
 ## Live game: the host sees which teams have answered — 2026-12-27
 
