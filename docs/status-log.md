@@ -56,6 +56,21 @@ seeds, not proved for every seed. The Arabic strings are a first draft. The toys
 and have no star line on the lesson rows and no teacher view. The mirror line is thin: with an even width it sits in the 2 px gap
 (`SPACE.xxs`, which the line fills) between two dark cell borders and is easy to miss. Client only: no API, schema or deploy change; it ships with the next OTA.
 
+## Easy and hard chemistry quizzes draw different questions (2026-12-27)
+
+Each chemistry family held about five easy and four hard items, so a ten-question offline quiz filled both levels from the same medium ones: 21 of 25 lessons shared 80% or more. 107 items with worked steps were added (`chemistryLevels.ts`, `steps-chem-c.ts`), floors raised to eight easy and eight hard per family. Now no lesson is at 80%; the shared part is 33–67%.
+
+**Not verified:** no chemistry teacher has read the new items. Live AI quizzes do not use this bank. No «ما الجديد» entry: the difficulty entry of the same week covers it.
+
+## Grade 10 maths: book questions for 13 more lessons — 2026-12-27
+
+120 exercise-book questions for special equations, the circle equation, unit 3 (four lessons), unit 4 (five lessons) and
+probability (two lessons), so 28 of 37 lessons now have some. `scripts/read_book_items.py` holds them, typed from the
+rendered pages (the text layer flattens exponents and drops figures); answers are calculated, status `computed`.
+Near-duplicates and questions that need the page's figure are left out. **Not covered:** circle lessons 1-3 (figures),
+statistics lessons 1-3 (graphs and tables), the three GeoGebra labs. **Not checked:** the answers against a printed key
+(none was read), the typing by a second reader, or a paper made in the live app.
+
 ## Live game: the host sees which teams have answered — 2026-12-27
 
 **What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,
