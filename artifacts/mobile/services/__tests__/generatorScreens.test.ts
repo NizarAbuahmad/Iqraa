@@ -700,7 +700,7 @@ test('the lesson plan scrolls a refusal, an error or the spinner into view above
 
 test('the lesson plan header keeps its concept and eyebrow, and generation and the result are untouched', () => {
   assert.match(lessonPlanCode, /concept="lesson-plan" eyebrow=\{\{ icon: 'sparkles', label: t\('aiLessonPlanBadge'\) \}\}/);
-  assert.match(lessonPlanCode, /aiService\.generateLessonPlan\(\s*wideReq \?\? buildLessonPlanRequest\(form, grounding\),/);
+  assert.match(lessonPlanCode, /aiService\.generateLessonPlan\(\s*wideReq \?\? \{ \.\.\.buildLessonPlanRequest\(form, grounding\),/);
   assert.match(lessonPlanCode, /buildWideLessonPlanRequest\(form, wideSel\)/);
   assert.match(lessonPlanCode, /groundedSubjectConflict\(/);
   assert.match(lessonPlanCode, /<GeneratorResultActions\b/);

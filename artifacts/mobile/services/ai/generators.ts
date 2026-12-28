@@ -3,6 +3,7 @@ import { mockLatencyMs } from './mockLatency.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
 import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
+import { lessonValuesFor } from '../planValues.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
   ClassroomActivity, ClassroomActivityRequest,
@@ -1597,6 +1598,8 @@ export class MockAIService extends AIService {
     // of it, instead of the paragraph-and-exit-ticket plan below (see
     // `lessonPlanFirstGrade.ts`).
     // Grades 2 and 3 use the same plans, each with its own content and writing (`EarlyGrade`).
+    // Values: Arabic plans only (the list is Arabic), from the grounded lesson's id.
+    const values = lang === 'ar' ? lessonValuesFor(kb, req) : [];
     const earlyPlan = earlyGradeOf(kb, req.grade);
     if (earlyPlan) {
       const g1 = firstGradePlan({ topic, kb, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
@@ -1614,6 +1617,7 @@ export class MockAIService extends AIService {
         assessment: g1.assessment,
         differentiation: g1.differentiation,
         homework: g1.homework,
+        ...(values.length ? { values } : {}),
       };
     }
 
@@ -1632,6 +1636,7 @@ export class MockAIService extends AIService {
         assessment: styleBlueprint.assessment,
         differentiation: styleBlueprint.differentiation,
         homework: lpHomework(topic, 'ar', kind),
+        ...(values.length ? { values } : {}),
       };
     }
     return {
