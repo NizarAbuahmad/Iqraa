@@ -27,6 +27,15 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## A printed worksheet no longer leaves page 1 blank — 2026-12-28
+
+A worksheet section was held together on one page, so a long first section moved there whole. It now breaks between
+question cards, with its heading kept with the first card. Checked with a Chromium PDF. **Not checked:** printing from
+an Android phone or Safari, or the live app.
+
+Also here: the easy chemistry question on the unit of molar mass now names water. It had no formula, so a random draw
+failed `chemistry.test.ts` about 1 run in 8 on `main` (628 of 5,000 draws; 0 after).
+
 ## Printed graph answers read in order — 2026-12-28
 
 A key line such as `sin x > 0: 90° < x < 180°` printed interval first on the Arabic page; a maths line with a colon is now
