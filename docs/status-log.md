@@ -209,13 +209,13 @@ reaches installed apps with the next production OTA.
 
 **What.**
 - `lib/figure`: a new kind, `column-mult` (`a` 10-9999, `b` 2-9 or a two-digit number with no zero digit, optional `solved: true`). Unsolved it prints the problem and its rule only; solved it adds the carries (accent, small, over the digit that receives them: one-digit multipliers only, as in the book's panels), the partial products with «+» before the shifted one, and the product. Every digit is its own text on a column grid, so the places line up; left to right in Arabic too, Latin digits as the book prints them. The gate (`columnMult.ts`), layout (`columnMultLayout.ts`), alt text (names the problem, never the product), the answer-key checks (`figureAnswerAgrees` takes the product or a partial product; `figureLeaksAnswer` is true for a solved drawing), the slide rule (an unsolved one asks, so only a question slide may carry it) and the SVG export all know it, and so do `DrawingView` and `FigureView`.
-- `lessonSlides.ts`: `stackedMultSlides` gives that one lesson four slides from the book's two examples, no model: for each, a numbered-steps slide and a drawing slide with the estimate, the product and the reasonableness check.
+- `lessonSlides.ts`: `stackedMultSlides` gives that one lesson six slides from the book, no model: for each of its two examples a numbered-steps slide and a drawing slide with the estimate, the product and the reasonableness check, then the book's two «أتحقق من فهمي» items (3751 × 3, and the 325-seat theatre over 12 days) as attempt-then-reveal slides that draw the sum UNSOLVED, the answer (11253, 3900) held for the reveal.
 
 **Verified.** `columnMult.test.ts` (28: gate accepts and refuses, the rows the layout writes for both book examples, digits aligned on one right edge, carries accent and smaller, Arabic equals English, unsolved prints no digit of the product, slide and answer-key rules, alt, svg) and a block in `lessonSlides.test.ts` (four slides in both languages, every line of arithmetic they write is true, only this lesson gets them; it fails four ways with the lesson id changed). I looked at the drawing in a browser for 1263 × 8, 325 × 21, 3751 × 3 and 9999 × 99.
 
 **Not verified.** The slides on a device or in an export. The Arabic wording of the steps and the check is mine, taken from the book's phrases, and needs a native read. The live model can still add its own slides to a generated deck for this lesson: nothing tells it the book's method.
 
-**Not done.** The «أتحقق من فهمي» items (3751 × 3, and 325 seats × 12 days) as question slides with an unsolved drawing: the figure supports them. Other multiplication lessons, and worksheet working, do not use it yet. No answer view (the key does not redraw the working).
+**Not done.** Other multiplication lessons, and worksheet working, do not use the drawing yet. No answer view (the key does not redraw the working).
 
 **No «ما الجديد» entry:** a better deck for a lesson that already exists, not a new thing to open.
 

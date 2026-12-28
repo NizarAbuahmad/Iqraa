@@ -580,9 +580,22 @@ export function bookPageSlides(
  * carries written above, then check the answer is reasonable. The auditor's deck (2026-12-20) taught a grid method the book never
  * uses and drew no stacked layout, because the live model invented it. These slides are the book's own two examples, built from the
  * lesson's id with no model, so the working is always the book's and every line of arithmetic is checked in `lessonSlides.test.ts`.
- * Each example is a steps slide, then the stacked drawing with the estimate and the check. The «أتحقق من فهمي» items (3751 × 3 and
- * 325 × 12) are not here yet.
+ * Each example is a steps slide, then the stacked drawing with the estimate and the check. Then the book's two «أتحقق من فهمي» items
+ * (3751 × 3, and the 325-seat theatre over 12 days), each an attempt-then-reveal slide that draws the sum UNSOLVED, so the class
+ * has the stacked layout to work in; the answer waits for the reveal.
  */
+const STACKED_MULT_CHECKS: { a: number; b: number; ar: [string, string]; en: [string, string] }[] = [
+  {
+    a: 3751, b: 3,
+    ar: ['أتحقق من فهمي 1', 'أجد ناتج 3751 × 3'],
+    en: ['Check my understanding 1', 'Find 3751 × 3'],
+  },
+  {
+    a: 325, b: 12,
+    ar: ['أتحقق من فهمي 2', 'عدد مقاعد مسرح 325، وعُرضت مسرحية مدة 12 يومًا، وكان المسرح ممتلئًا في العروض جميعها. كم شخصًا حضر هذه العروض؟'],
+    en: ['Check my understanding 2', 'A theatre has 325 seats. A play ran for 12 days and the theatre was full at every show. How many people came to the shows?'],
+  },
+];
 const STACKED_MULT_LESSON = 'kbl-g5-math-s1-nccd-u2_l3';
 const STACKED_MULT: { a: number; b: number; ar: { steps: [string, string[]]; draw: [string, string] }; en: { steps: [string, string[]]; draw: [string, string] } }[] = [
   {
@@ -636,6 +649,20 @@ export function stackedMultSlides(kbLessonId: string | null | undefined, isAr: b
     if (!visual) continue;
     out.push({ type: 'intro', fromBook: true, title: text.steps[0], content: text.steps[1].map(l => `• ${l}`).join('\n'), layout: 'steps' as const, durationSeconds: 0 });
     out.push({ type: 'intro', fromBook: true, title: text.draw[0], content: text.draw[1], visual, durationSeconds: 0 });
+  }
+  for (const c of STACKED_MULT_CHECKS) {
+    const visual = usableSlideVisual({ kind: 'column-mult', a: c.a, b: c.b }, true);
+    if (!visual) continue;
+    const answer = String(c.a * c.b);
+    const [title, content] = isAr ? c.ar : c.en;
+    out.push({
+      type: 'challenge', fromBook: true, title, content, visual, answer, durationSeconds: EXAMPLE_THINK_SECONDS,
+      teacher: {
+        expectedAnswer: `${c.a} × ${c.b} = ${answer}`,
+        teachingTips: isAr ? 'اتركهم يحاولون أولًا بالترتيب العمودي — اكشف الحل بعد انتهاء المؤقت، ثم قارنوا الناتج بالتقدير.'
+          : 'Let them try it stacked first — reveal after the timer ends, then compare the product with the estimate.',
+      },
+    });
   }
   return out;
 }
