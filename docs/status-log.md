@@ -15,28 +15,44 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **What.** Two endless toys on a «اصنع» (Make) shelf under the art lessons, for Grades 1–3. *Finish the mirror*: half a
 picture is drawn and the child fills the other half as a mirror would. *Continue the pattern*: a row of shapes or colours
 with empty places to fill. Each puzzle is made from a seed by a generator in `lib/curriculum/src/art/make/`, and the answer
-is derived from the same rule that drew the puzzle, not stored. A Check button marks the places: 3 / 2 / 1 stars by the
-first-try rule, and a «solved N · M on the first try» tally per toy is kept in the existing art device store
+is derived from the same rule that drew the puzzle, not stored. A Check button marks the places, and a «solved N · M on the first try» tally per toy is kept in the existing art device store
 (`useArtProgress().recordMake`) and shown on the shelf. Route `app/curriculum/arts/make/[toy].tsx`, views `MirrorToy` and
 `PatternToy`, shelf `MakeShelf` mounted in `ArtRoom`. A «ما الجديد» entry (`art-make`, teachers and students) tells people.
 
-**Verified.** What Tasks 1–7 ran, as commands:
-the curriculum suite (generators: property tests over 300 seeds per generator), the mobile unit tests added for the tally
-store, the strings (`i18n.test.ts`), `artRouteKinds.test.ts` (the make route has a branch and a view file per toy; the shelf
-pushes the make route and takes its toys from `MAKE_TOYS`), `whatsNew.test.ts`, the guard suites `cornerTheme`,
-`designScale`, `typeFloor` and `iconSystem` (67 pass together), and `pnpm run typecheck` (clean). The whole mobile suite:
-11,409 tests, 11,399 pass, 0 fail, 10 skipped. The whole curriculum suite: 1,150 pass, 0 fail.
-The implementers of the two toy views also looked at each in a throwaway harness at 390×844, light, English, for
-Grades 1–3 (implementer reports).
+**Verified.** Commands, from the worktree: `pnpm run typecheck` clean; curriculum `pnpm test` 1,150 pass, 0 fail; curriculum
+`pnpm run verify` 0 errors, 2,400 gaps (the same as `main`: the slice adds none); mobile `pnpm test` 11,409 tests, 11,399
+pass, 0 fail, 10 skipped; `git diff origin/main --stat` over `artifacts/api-server` and `lib/db` is empty and no file shows
+`Bin N -> M bytes`.
+**In a real browser** (Playwright / Chromium against `pnpm run dev:mobile:web`, the demo teacher planted in `localStorage`,
+every `/api/**` call answered with the e2e stub, no API running), the real routes `/curriculum/arts/make/{mirror,pattern}?grade=1|2|3`
+and the hub `/curriculum/arts` → Art. The driver read each puzzle off the page (cell colours, token shapes) and played it:
+for each toy and each grade (6 combinations) a first-try solve, «New puzzle» (a different layout every time), then a
+wrong-then-right round (one place left wrong → exactly one dashed border and «Not quite…», fix → solved), then the hub.
+Five configurations, 47 checks each, all passing: 390×844 light English, 390 dark Arabic, 390 light Arabic, 390 dark English,
+1280×800 light English. After the three grades of a toy the shelf read «Solved 6 · 3 on the first try» for it (a
+wrong-then-right adds to solved only, a first-try solve to both), the lesson rows still «0 of 15 stars», and the same text
+after a reload; the store `@iqra_art_v1:<id>` held `made` `{mirror:{solved:6,firstTry:3},pattern:{solved:6,firstTry:3}}`
+and `stars` `{}`. `/make/bogus?grade=1`, `/make/mirror?grade=7`, `/make/pattern?grade=0` and `/make/mirror` (no grade) all show
+«We could not find that page» and no puzzle. 0 console errors in every run, and no warning naming the new files. At 320×640
+(English and Arabic) mirror Grade 3 (6 columns, 44-point cells) is 290 px wide inside the 320 and the page does not scroll
+sideways; pattern Grade 3 wraps to up to three lines with no overflow. In Arabic the grid and the pattern row keep the
+English order (left half given, blanks to the right); only labels and buttons are Arabic. Screenshots were read for the
+solved check mark (top-right corner of the paper, clear in light and dark), the mirror line (through the centre column for an
+odd width, in the gap between the halves for an even one), the active blank in the pattern (not clipped in the frames seen),
+and dark-mode legibility (the paper stays light on the dark page; text and the brush ring read).
+One first run of 390 dark English failed pattern Grade 2 because the app's splash overlay covered the page during the run
+(a test-harness timing fault in a parallel run, not the toy); the repeat, alone, passed all 47.
 
-**Not verified.** The real route and the shelf in a browser or on a phone: dark mode, Arabic / RTL, desktop width, a 320px
-screen, and the shelf tally updating after a solve. The toy views were seen only in that harness, not through
-`/curriculum/arts/make/…`. The Arabic was not read by a native speaker. Nothing was run on a real device. A later task
-runs the browser matrix and updates this section.
+**Not verified.** A real phone or tablet, touch behaviour on a device, a screen reader (the labels were read from the DOM,
+not heard), and a native read of the Arabic (first draft). Only a handful of seeds per toy and grade were drawn in the browser; the
+rest is the 300-seed property tests. Not looked at: other widths between 320 and 1280, landscape, a larger-text setting.
+The 320 px overflow check ignored an app-wide floating note button (♪) that sits 12 px past the edge on every corner screen
+(it is there on the music hub and the art lessons too), so it is not this slice.
 
 **Known limits.** The tally is per device, not per account. The generators are shown correct by property tests over 300
-seeds, not proved for every seed. The Arabic strings are a first draft. Toys have no star line on the lesson rows and no
-teacher view. Client only: no API, schema or deploy change; it ships with the next OTA.
+seeds, not proved for every seed. The Arabic strings are a first draft. The toys award no stars (the stars store is untouched)
+and have no star line on the lesson rows and no teacher view. The mirror line is thin: with an even width it sits in the 4 px gap
+between two dark cell borders and is easy to miss. Client only: no API, schema or deploy change; it ships with the next OTA.
 
 ## Live game: the host sees which teams have answered — 2026-12-27
 
