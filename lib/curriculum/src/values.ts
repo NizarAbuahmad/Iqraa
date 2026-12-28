@@ -7,8 +7,24 @@ export interface LessonValueInput { lessonId?: string; unitId?: string; title: s
 
 const MAX_VALUES = 3;
 
+const ARABIC_LETTER = '\\u0621-\\u064A';
+// A keyword counts at the start of a word; the prefixes «ال», «بال», «وال», «لل» and a single و/ف/ب/ك/ل may come before it.
+const keywordRe = (k: string) => new RegExp(`(?<![${ARABIC_LETTER}])(?:[وفبك]?(?:ال|لل)|[وفبكل])?${k}`);
+
+const BANNED_HOW = [/طلاب/, /اقرأ/, /Iqraa/i, /IQRA\b/, /roster/i, /guardian/i, /رمز الصف/, /منزلي/, /please /i, /تم التحقق/];
+const MAX_HOW = 300;
+
+function usableHow(how: unknown): string | null {
+  if (typeof how !== 'string') return null;
+  const t = how.trim();
+  if (!t.startsWith('سأ') || t.length > MAX_HOW || BANNED_HOW.some(re => re.test(t))) return null;
+  return t;
+}
+
 function bookLines(input: LessonValueInput): PlanValue[] {
-  const lines = (input.lessonId && BOOK_VALUES[input.lessonId]) || (input.unitId && BOOK_VALUES[input.unitId]) || [];
+  const byLesson = input.lessonId ? BOOK_VALUES[input.lessonId] : undefined;
+  const byUnit = input.unitId ? BOOK_VALUES[input.unitId] : undefined;
+  const lines = byLesson?.length ? byLesson : byUnit?.length ? byUnit : [];
   return lines.slice(0, MAX_VALUES).map(l => ({ value: l.value, how: l.how, source: 'book' as const, page: l.page }));
 }
 
@@ -18,7 +34,7 @@ export function valuesForLesson(input: LessonValueInput): PlanValue[] {
   if (book.length) return book;
   const haystack = `${input.title}\n${input.objectives.join('\n')}`;
   const scored = VALUES_LIST
-    .map((v, index) => ({ v, index, score: v.keywords.filter(k => haystack.includes(k)).length }))
+    .map((v, index) => ({ v, index, score: v.keywords.filter(k => keywordRe(k).test(haystack)).length }))
     .filter(x => x.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, MAX_VALUES);
@@ -39,8 +55,7 @@ export function sanitizePlanValues(proposed: unknown, candidates: readonly PlanV
       const cand = byName.get(name);
       if (!cand || out.some(o => o.value === name)) continue;
       if (cand.source === 'book') { out.push({ ...cand }); continue; }
-      const how = typeof p?.how === 'string' ? p.how.trim() : '';
-      out.push({ value: cand.value, how: how || cand.how, source: 'list' });
+      out.push({ value: cand.value, how: usableHow(p?.how) ?? cand.how, source: 'list' });
     }
   }
   return (out.length ? out : candidates.map(c => ({ ...c }))).slice(0, MAX_VALUES);
@@ -50,7 +65,10 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arDigits = (n: number) => String(n).replace(/\d/g, d => AR_DIGITS[Number(d)]);
 
 export function valueTag(v: PlanValue, isAr: boolean): string {
-  if (v.source === 'book') return isAr ? `من الكتاب · ص${arDigits(v.page ?? 0)}` : `From the book · p. ${v.page ?? ''}`;
+  if (v.source === 'book') {
+    if (!v.page) return isAr ? 'من الكتاب' : 'From the book';
+    return isAr ? `من الكتاب · ص${arDigits(v.page)}` : `From the book · p. ${v.page}`;
+  }
   return isAr ? 'مقترحة' : 'Suggested';
 }
 
@@ -59,6 +77,6 @@ export function valuesPromptBlockAr(candidates: readonly PlanValue[]): string {
   if (!candidates.length) return '';
   const lines = candidates.map(c => `- ${c.value}${c.source === 'book' ? ' (من كتاب الدرس، أبقِ اسمها وسطرها كما هما حرفيًا)' : ''}: ${c.how}`);
   return `
-القيم والاتجاهات: أعد في الحقل "values" مصفوفة، واختر من القائمة الآتية فقط ما يناسب هذا الدرس (قيمة إلى ثلاث)، ولا تضف قيمة من خارجها. اكتب لكل قيمة في الحقل "how" جملة واحدة بصيغة المتكلم المستقبل («سأطلب…») تبيّن أين يمكن تعليمها في هذا الدرس. القيم التي من كتاب الدرس تبقى كما هي:
+القيم والاتجاهات: أعد في الحقل "values" مصفوفة عناصرها كائنات، لكل منها "value" و"how"، واختر من القائمة الآتية فقط ما يناسب هذا الدرس (قيمة إلى ثلاث)، ولا تضف قيمة من خارجها. اكتب لكل قيمة في الحقل "how" جملة واحدة بصيغة المتكلم المستقبل («سأطلب…») تبيّن أين يمكن تعليمها في هذا الدرس. القيم التي من كتاب الدرس تبقى كما هي:
 ${lines.join('\n')}`;
 }

@@ -73,4 +73,63 @@ test('prompt block is empty without candidates and states the rules with them', 
   const block = valuesPromptBlockAr([{ value: 'التعاون', how: 'سأقسم الطلبة إلى مجموعات.', source: 'list' }]);
   assert.ok(block.includes('التعاون'));
   assert.ok(block.includes('"values"'));
+  assert.ok(block.includes('"value"') && block.includes('"how"'));
+});
+
+test('real titles of other subjects match nothing', () => {
+  assert.deepEqual(valuesForLesson({ title: 'المجموعات', objectives: [] }), []);
+  assert.deepEqual(valuesForLesson({ title: 'الجدول الدوري', objectives: [] }), []);
+  assert.deepEqual(valuesForLesson({ title: 'تحليل المقدار الجبري إلى عوامل', objectives: [] }), []);
+  assert.deepEqual(valuesForLesson({ title: 'أسماء العلماء وتحديد الموقع', objectives: [] }), []);
+});
+
+test('a title naming a value yields exactly that value, with or without an Arabic prefix', () => {
+  assert.deepEqual(valuesForLesson({ title: 'التعاون', objectives: [] }).map(v => v.value), ['التعاون']);
+  assert.deepEqual(valuesForLesson({ title: 'تعاون', objectives: [] }).map(v => v.value), ['التعاون']);
+  assert.deepEqual(valuesForLesson({ title: 'مهارات بالتعاون', objectives: [] }).map(v => v.value), ['التعاون']);
+});
+
+test('an empty book entry for the lesson falls back to the unit', () => {
+  const lesson = '__t-lesson__', unit = '__t-unit__';
+  (BOOK_VALUES as Record<string, unknown>)[lesson] = [];
+  (BOOK_VALUES as Record<string, unknown>)[unit] = [{ value: 'الأمانة', how: 'سأربط الأمانة بتدقيق الناتج.', page: 7, source: 's' }];
+  try {
+    const out = valuesForLesson({ lessonId: lesson, unitId: unit, title: 'xyz', objectives: [] });
+    assert.deepEqual(out, [{ value: 'الأمانة', how: 'سأربط الأمانة بتدقيق الناتج.', source: 'book', page: 7 }]);
+  } finally { delete (BOOK_VALUES as Record<string, unknown>)[lesson]; delete (BOOK_VALUES as Record<string, unknown>)[unit]; }
+});
+
+test('sanitize keeps the candidate how when the model how is unusable', () => {
+  const c: PlanValue[] = [{ value: 'التعاون', how: 'سأقسم الطلبة إلى مجموعات.', source: 'list' }];
+  const bad: unknown[] = [
+    '', 42, null, undefined,
+    'اقسم الطلبة إلى مجموعات.',            // not «سأ»
+    'سأطلب من الطلاب أن يتعاونوا.',          // banned wording
+    'سأطلب من الطلبة اقرأ الدرس.',
+    'سأفعل this, please look',               // banned «please »
+    'سأ' + 'ب'.repeat(300),                  // over 300
+  ];
+  for (const how of bad) {
+    const out = sanitizePlanValues([{ value: 'التعاون', how }], c);
+    assert.deepEqual(out, c, `rejected: ${String(how).slice(0, 20)}`);
+  }
+  const ok = sanitizePlanValues([{ value: 'التعاون', how: '  سأطلب من كل مجموعة تقسيم المهام.  ' }], c);
+  assert.equal(ok[0].how, 'سأطلب من كل مجموعة تقسيم المهام.');
+});
+
+test('sanitize de-duplicates, skips non-objects and caps at three', () => {
+  const c: PlanValue[] = ['أ', 'ب', 'ج', 'د'].map(n => ({ value: n, how: `سأ${n}.`, source: 'list' as const }));
+  const out = sanitizePlanValues([null, 5, { value: 'أ' }, { value: 'أ' }, { value: 'ب' }, { value: 'ج' }, { value: 'د' }], c);
+  assert.deepEqual(out.map(v => v.value), ['أ', 'ب', 'ج']);
+  assert.equal(sanitizePlanValues(undefined, c).length, 3);
+});
+
+test('a book value with no page drops the page segment', () => {
+  assert.equal(valueTag({ value: 'a', how: 'b', source: 'book' }, true), 'من الكتاب');
+  assert.equal(valueTag({ value: 'a', how: 'b', source: 'book', page: 0 }, true), 'من الكتاب');
+  assert.equal(valueTag({ value: 'a', how: 'b', source: 'book' }, false), 'From the book');
+});
+
+test('list prompts hold no Latin letters or digits', () => {
+  for (const v of VALUES_LIST) assert.ok(!/[A-Za-z0-9\u0660-\u0669]/.test(v.prompt), v.name);
 });
