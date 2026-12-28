@@ -23,13 +23,13 @@ export function escLines(s: string): string {
 
 /**
  * `esc` for one line. A maths line that lists things with commas («x = −2, x = 1»,
- * «11, 20, 35») is several runs to the bidi algorithm, and a right-to-left page
- * prints them last first: with no Arabic letter in it, the whole line is laid out
- * left to right.
+ * «11, 20, 35») or labels one with a colon («sin x > 0: 90° < x < 180°») is
+ * several runs to the bidi algorithm, and a right-to-left page prints them last
+ * first: with no Arabic letter in it, the whole line is laid out left to right.
  */
 export function escLine(line: string): string {
   const html = esc(line);
-  return line.includes(',') && /[A-Za-z0-9]/.test(line) && !hasArabicLetter(line) ? `<bdi dir="ltr">${html}</bdi>` : html;
+  return /[,:]/.test(line) && /[A-Za-z0-9]/.test(line) && !hasArabicLetter(line) ? `<bdi dir="ltr">${html}</bdi>` : html;
 }
 
 /**

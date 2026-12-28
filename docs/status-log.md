@@ -10,6 +10,11 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Printed graph answers read in order — 2026-12-28
+
+A key line such as `sin x > 0: 90° < x < 180°` printed interval first on the Arabic page; a maths line with a colon is now
+laid out left to right, like a comma list. **Not checked:** how the on-screen key shows it, or a print from the live app.
+
 ## Profile photos are private, and anonymous requests get a 1 MB body limit — 2026-12-27
 
 Two findings from the 2026-12-27 review (items 9 and 10).
