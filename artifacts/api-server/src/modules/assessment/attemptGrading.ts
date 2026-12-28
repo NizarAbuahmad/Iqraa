@@ -256,6 +256,11 @@ export async function gradeSubmission(attempt: Attempt) {
  * student's own submit; a paper that handed in but could not be marked is
  * logged and still counted, because the teacher's «تصحيح» re-runs it.
  *
+ * "Not yet handed in" is `submittedAt IS NULL`, never `status = 'in_progress'`:
+ * a teacher's hand mark recomputes the result and moves a live paper to
+ * `needs_review` or `graded` although nobody handed it in, and such a paper was
+ * once skipped here — never stamped, so never shown to the family.
+ *
  * Call it after the exam is closed: from then on `writeGate` refuses new answers,
  * so the set of papers cannot grow behind the loop. No flag marks a collected
  * paper as forced — it is a hand-in like any other.
@@ -263,7 +268,7 @@ export async function gradeSubmission(attempt: Attempt) {
 export async function collectOpenAttempts(
   evaluationId: string,
   onGradeError: (err: unknown, attemptId: string) => void = () => {},
-): Promise<{ collected: number }> {
+): Promise<{ collected: number; studentIds: string[] }> {
   const candidates = await db
     .select()
     .from(attempts)
@@ -271,22 +276,22 @@ export async function collectOpenAttempts(
       and(
         eq(attempts.evaluationId, evaluationId),
         eq(attempts.source, "student_link"),
-        eq(attempts.status, "in_progress"),
         isNull(attempts.submittedAt),
         exists(db.select({ one: sql`1` }).from(attemptAnswers).where(eq(attemptAnswers.attemptId, attempts.id))),
       ),
     );
 
   let collected = 0;
+  const studentIds: string[] = [];
   for (const candidate of candidates) {
     const now = new Date();
     const handedIn = await db.transaction(async tx => {
       const [open] = await tx
-        .select({ submittedAt: attempts.submittedAt, status: attempts.status })
+        .select({ submittedAt: attempts.submittedAt })
         .from(attempts)
         .where(eq(attempts.id, candidate.id))
         .for("update");
-      if (!open || open.submittedAt || open.status !== "in_progress") return false;
+      if (!open || open.submittedAt) return false;
       const saved = await tx
         .select({ one: sql`1` })
         .from(attemptAnswers)
@@ -305,11 +310,12 @@ export async function collectOpenAttempts(
     });
     if (!handedIn) continue;
     collected += 1;
+    studentIds.push(candidate.studentId);
     try {
       await gradeSubmission({ ...candidate, submittedAt: now });
     } catch (err) {
       onGradeError(err, candidate.id);
     }
   }
-  return { collected };
+  return { collected, studentIds };
 }

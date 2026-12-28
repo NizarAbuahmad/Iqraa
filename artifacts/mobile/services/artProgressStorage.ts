@@ -6,7 +6,7 @@
  * refuses, so a failed read can never be written back over what the device really holds.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { artProgressKey, parseArtProgress, type ArtProgress } from './art/progress.ts';
+import { artProgressKey, cloneMade, emptyMade, parseArtProgress, type ArtProgress } from './art/progress.ts';
 
 export type LoadedArtProgress = { progress: ArtProgress; writable: boolean };
 
@@ -18,14 +18,14 @@ export async function loadArtProgress(accountId: string): Promise<LoadedArtProgr
     const parsed = parseArtProgress(await AsyncStorage.getItem(artProgressKey(accountId)));
     if (parsed === 'unreadable') {
       unreadable.add(accountId);
-      return { progress: { stars: {} }, writable: false };
+      return { progress: { stars: {}, made: emptyMade() }, writable: false };
     }
     unreadable.delete(accountId);
     // A fresh object each time: `parseArtProgress(null)` hands back a shared constant, which must never be mutated.
-    return { progress: { stars: { ...parsed.stars } }, writable: true };
+    return { progress: { stars: { ...parsed.stars }, made: cloneMade(parsed.made) }, writable: true };
   } catch {
     unreadable.add(accountId);
-    return { progress: { stars: {} }, writable: false };
+    return { progress: { stars: {}, made: emptyMade() }, writable: false };
   }
 }
 

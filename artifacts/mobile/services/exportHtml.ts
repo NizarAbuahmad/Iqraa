@@ -48,6 +48,7 @@ import {
   skillLabel,
   supportingLine,
 } from './studentReportView.ts';
+import type { PlanModel } from './remedialPlan.ts';
 import type {
   ActivityOutput,
   LessonFlowOutput,
@@ -178,6 +179,9 @@ function htmlBase(
     .doc-meta { font-size: 12px; color: #6b7280; margin-bottom: 20px; }
     /* Sections */
     .section { margin-bottom: 18px; break-inside: avoid; }
+    /* A worksheet section is many cards: held on one page it left the first one blank. */
+    .ws-section { break-inside: auto; }
+    .ws-section .sec-band { break-after: avoid; }
     .sec-band {
       display: flex; align-items: center; gap: 8px; flex-direction: row;
       padding: 7px 12px; border-radius: 6px; margin-bottom: 10px;
@@ -306,6 +310,7 @@ function htmlBase(
     .marks-table { width: 65%; border-collapse: collapse; font-size: 12px; }
     .marks-table th, .marks-table td { border: 1px solid #d1d5db; padding: 5px 8px; text-align: start; }
     .marks-table th { background: #f3f4f6; font-weight: 700; color: #374151; }
+    .plan-done { width: 22mm; }
     .marks-score { white-space: nowrap; }
     .marks-total td { font-weight: 700; }
     /* A tinted callout for the one line that matters most on the page. */
@@ -648,7 +653,7 @@ export function buildWorksheetHTML(
       qNum++;
       return html;
     }).join('');
-    return `<div class="section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
+    return `<div class="section ws-section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
   }).join('');
 
   // Key rows map to questions by flat position, as `buildDeckFromWorksheet` does.
@@ -757,6 +762,35 @@ function examPaperHTML(quiz: QuizOutput, isAr: boolean): string {
     + `<div class="marks-wrap"><div class="section-title">${L('جدول العلامات (للمصحّح)', 'Marks (for the marker)')}</div>`
     + `<table class="marks-table"><thead><tr><th>${L('الأسئلة', 'Questions')}</th><th>${L('العدد', 'Count')}</th><th>${L('العلامة', 'Score')}</th></tr></thead>`
     + `<tbody>${markRows}<tr class="marks-total"><td>${L('المجموع', 'Total')}</td><td>${quiz.questions.length}</td><td class="marks-score"><bdi dir="ltr">____ / ${quizMarksTotal(rows)}</bdi></td></tr></tbody></table></div>`;
+}
+
+/** «خطة العلاج» printed: one block per weak objective, kept whole across pages. Names appear on the teacher's own copy only. */
+export function buildPlanHTML(model: PlanModel, isRTL: boolean, style: PrintStyle = 'colour'): string {
+  const L = (ar: string, en: string) => (isRTL ? ar : en);
+  const blocks = model.empty
+    ? `<div class="section"><p class="body-text">${esc(model.emptyLine)}</p></div>`
+    : model.cards.map((c, i) => `
+      <div class="section plan-card" style="break-inside:avoid;page-break-inside:avoid">
+        <div class="section-title">${i + 1}. ${esc(c.title)}</div>
+        ${c.lessonTitle ? `<div class="doc-meta">${esc(c.lessonTitle)}</div>` : ''}
+        <p class="body-text"><strong>${esc(c.percentLine)}</strong> · ${esc(c.gapLine)}</p>
+        ${c.names.length ? `<p class="body-text">${L('الطلبة', 'Students')}: ${c.names.map(n => `${esc(n.name)} (${esc(n.percent)})`).join(isRTL ? '، ' : ', ')}</p>` : ''}
+        <ul>${c.reteach.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <p class="body-text">${esc(c.recheck)}</p>
+        <table class="marks-table plan-table"><thead><tr><th>${L('الخطوة', 'Step')}</th><th class="plan-done">${L('تم', 'Done')}</th></tr></thead>
+          <tbody>
+          <tr><td>${L('إعادة الشرح', 'Reteach')}</td><td class="plan-done">&nbsp;</td></tr>
+          <tr><td>${L('الورقة العلاجية', 'Remedial worksheet')}</td><td class="plan-done">&nbsp;</td></tr>
+          <tr><td>${L('التحقق', 'Check')}</td><td class="plan-done">&nbsp;</td></tr>
+          </tbody>
+        </table>
+      </div>`).join('');
+  const content = `
+    <div class="doc-title">${esc(model.title)}</div>
+    <div class="doc-meta">${esc(model.examTitle)} · ${esc(model.paperLine)}</div>
+    ${model.leftOutLine ? `<div class="doc-meta">${esc(model.leftOutLine)}</div>` : ''}
+    ${blocks}`;
+  return htmlBase(content, isRTL, `${model.title} — ${model.examTitle}`, 'quiz', style);
 }
 
 export function buildQuizHTML(
