@@ -21,11 +21,12 @@ test('circular symmetry: equal copies at equal gaps, at least three, in any orde
   assert.ok(!isRadial(odd), 'one copy differs');
 });
 
-test('receding: the same shape getting smaller, never growing, ending smaller than it began', () => {
+test('receding: the same shape changing size one way only, from one end to the other', () => {
   const row = (...sizes: Token['size'][]) => sizes.map((s) => tk('circle', s, 'blue'));
   assert.ok(isReceding(row(3, 3, 2, 2, 1, 1)));
   assert.ok(isReceding(row(3, 2, 1)));
-  assert.ok(!isReceding(row(1, 1, 2, 2, 3, 3)), 'growing is coming closer');
+  assert.ok(isReceding(row(1, 1, 2, 2, 3, 3)), 'growing one way is the same row read from the other end');
+  assert.ok(!isReceding(row(1, 2, 3, 3, 2, 1)), 'a mound turns back');
   assert.ok(!isReceding(row(2, 2, 2, 2, 2, 2)), 'all the same size');
   assert.ok(!isReceding(row(3, 1, 2, 1, 3, 1)), 'up and down');
   assert.ok(!isReceding([tk('circle', 3, 'blue'), tk('square', 2, 'blue'), tk('circle', 1, 'blue')]), 'a different shape is not the same object going away');
@@ -131,7 +132,8 @@ test('every new ask picks out exactly the figure it describes', () => {
   assert.equal(answerIndex({ type: 'dominant', value: true }, [flat, stand]), 1);
   assert.equal(answerIndex({ type: 'dominant', value: false }, [stand, flat]), 1);
   const going = (...sizes: Token['size'][]): Figure => ({ kind: 'row', tokens: sizes.map((s) => tk('circle', s, 'blue')) });
-  assert.equal(answerIndex({ type: 'receding' }, [going(1, 1, 2, 2, 3, 3), going(3, 3, 2, 2, 1, 1), going(2, 2, 2, 2, 2, 2)]), 1);
+  assert.equal(answerIndex({ type: 'receding' }, [going(3, 1, 3, 1, 3, 1), going(3, 3, 2, 2, 1, 1), going(2, 2, 2, 2, 2, 2)]), 1);
+  assert.equal(answerIndex({ type: 'receding' }, [going(2, 2, 2, 2, 2, 2), going(1, 1, 1, 2, 2, 3), going(3, 1, 2, 1, 3, 1)]), 1);
 });
 
 test('the value sort puts tones 0-1 in the light bin, 3-4 in the dark bin, and refuses the middle tone and non-swatches', () => {

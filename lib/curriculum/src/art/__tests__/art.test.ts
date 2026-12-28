@@ -101,7 +101,7 @@ test('Grade 4 lessons 2-6 are the five drawable design-element lessons', () => {
   assert.deepEqual(g4, [2, 3, 4, 5, 6].map(n => `kbl-g4-arts-s1-nccd-u1_l${n}`));
 });
 
-test('a shadow-side activity offers shadows on both sides and the light on both sides', () => {
+test('a shadow-side activity offers only shadows', () => {
   for (const a of ART_ACTIVITIES) {
     if (a.kind !== 'pick-figure' || a.ask.type !== 'shadow-side') continue;
     assert.ok(a.choices.every(c => c.kind === 'shadow'), a.id);

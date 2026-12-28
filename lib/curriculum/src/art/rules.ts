@@ -56,12 +56,20 @@ export function isRadial(copies: readonly Copy[]): boolean {
   });
 }
 
-/** The same object getting smaller from the first to the last, never bigger on the way. */
+/**
+ * The same object (one shape, one colour) in at least three steps whose size changes one way only, from one end to the
+ * other: all non-increasing or all non-decreasing, and the two ends differ. It never turns back, so a mound is not it.
+ * Which end is the far one depends on the child's reading direction, so neither direction is privileged.
+ */
 export function isReceding(tokens: readonly Token[]): boolean {
   if (tokens.length < 3) return false;
   const first = tokens[0]!;
   if (!tokens.every((t) => t.shape === first.shape && t.colour === first.colour)) return false;
-  return tokens.every((t, i) => i === 0 || t.size <= tokens[i - 1]!.size) && first.size > tokens[tokens.length - 1]!.size;
+  const last = tokens[tokens.length - 1]!;
+  if (first.size === last.size) return false;
+  const shrinking = tokens.every((t, i) => i === 0 || t.size <= tokens[i - 1]!.size);
+  const growing = tokens.every((t, i) => i === 0 || t.size >= tokens[i - 1]!.size);
+  return shrinking || growing;
 }
 
 /** One colour in at least two tones, in a strip of at least three. */

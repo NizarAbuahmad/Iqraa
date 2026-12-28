@@ -41,7 +41,7 @@ stores **no answer**: the right choice is the one whose figure matches the ask (
 | Lesson (unit 1) | Activities ask | New figure and rule |
 | --- | --- | --- |
 | G4 L2 circular symmetry | which design repeats evenly around the centre, which does not, which has N repeats | `radial`: one motif repeated around a centre. Symmetric when all copies are equal and the angular gaps are equal. |
-| G4 L3 perspective | which picture shows depth, which row is going away, near or far (existing `scene`) | `road`: two lines that converge or stay parallel. A row of shapes whose sizes strictly shrink is receding. |
+| G4 L3 perspective | which picture shows depth, which row is going away, near or far (existing `scene`) | `road`: two lines that converge or stay parallel. A row of at least three of the same shape and colour whose sizes steadily change one way only (all smaller or all bigger from one end to the other, never back) is receding. |
 | G4 L4 monochrome | which strip uses one colour in different tones, which does not | `strip`: a row of swatches. Monochrome when every swatch is the same colour in at least two tones. |
 | G4 L5 light and shadow | in which picture does the shadow fall on the correct side | `shadow`: a light on one side, an object and its shadow. Correct when the shadow is on the side opposite the light. |
 | G4 L6 dominance | in which picture does one object stand out (by colour, size or shape) | no new kind: uses `row`. A row has a dominant object when exactly one token differs from the rest and the rest are equal. |

@@ -57,7 +57,7 @@ const tones = (colour: ColourName, ...ts: Tone[]): Figure => strip(...ts.map((t)
 const shadow = (shape: Token['shape'], colour: ColourName, light: Side, height: 1 | 2 | 3, shadowSide: Side): Figure => ({
   kind: 'shadow', token: tk(shape, 2, colour), light, height, shadowSide,
 });
-/** Same shape and colour, sizes left to right: shrinking is going away. */
+/** Same shape and colour, sizes left to right: steadily one way (smaller or bigger, never back) is going away. */
 const going = (shape: Token['shape'], colour: ColourName, ...sizes: Array<1 | 2 | 3>): Figure => row(...sizes.map(s => tk(shape, s, colour)));
 /** Five alike and one that differs at `at`. */
 const standout = (base: Token, other: Token, at: number): Figure => row(...Array.from({ length: 6 }, (_, i) => (i === at ? other : base)));
@@ -79,9 +79,9 @@ export const ART_ACTIVITIES_G45: readonly ArtActivity[] = [
   // «فَنُّ المَنْظورِ»
   pick(4, 3, 1, DEPTH, road(false), road(true)),
   pick(4, 3, 2, DEPTH, road(true), road(false)),
-  pick(4, 3, 3, RECEDING, going('circle', 'blue', 1, 1, 2, 2, 3, 3), going('circle', 'blue', 3, 3, 2, 2, 1, 1), going('circle', 'blue', 2, 2, 2, 2, 2, 2)),
+  pick(4, 3, 3, RECEDING, going('circle', 'blue', 3, 1, 3, 1, 3, 1), going('circle', 'blue', 3, 3, 2, 2, 1, 1), going('circle', 'blue', 2, 2, 2, 2, 2, 2)),
   pick(4, 3, 4, NEAR, scene('circle', 'blue', 3, 0.85), scene('circle', 'blue', 1, 0.25)),
-  pick(4, 3, 5, RECEDING, going('triangle', 'red', 3, 1, 2, 1, 3, 1), going('triangle', 'red', 1, 1, 1, 2, 3, 3), going('triangle', 'red', 3, 2, 2, 1, 1, 1)),
+  pick(4, 3, 5, RECEDING, going('triangle', 'red', 3, 1, 2, 1, 3, 1), going('triangle', 'red', 2, 2, 2, 2, 2, 2), going('triangle', 'red', 1, 1, 1, 2, 2, 3)),
   // «الأَلْوانُ الأُحادِيَّةُ»
   pick(4, 4, 1, MONO, strip(['red', 2], ['blue', 2], ['green', 2], ['yellow', 2]), tones('blue', 0, 1, 2, 3, 4)),
   pick(4, 4, 2, NOT_MONO, tones('green', 0, 2, 3, 4), strip(['red', 1], ['blue', 1], ['orange', 1], ['purple', 1]), tones('red', 0, 1, 3, 4)),
@@ -99,7 +99,7 @@ export const ART_ACTIVITIES_G45: readonly ArtActivity[] = [
   pick(4, 6, 2, DOMINANT, row(bc, sq, bc, sq, bc, sq), standout(gs, tk('square', 3, 'green'), 4)),
   pick(4, 6, 3, NO_DOMINANT, standout(bc, tk('triangle', 2, 'blue'), 1), row(bc, sq, tg, bc, sq, tg)),
   pick(4, 6, 4, DOMINANT, row(bc, bc, rcRed, bc, rcRed, bc), row(bc, sq, tg, bc, sq, tg), standout(bc, tk('circle', 3, 'blue'), 2)),
-  pick(4, 6, 5, NO_DOMINANT, row(gs, gs, tk('square', 3, 'green'), gs, gs, tk('square', 3, 'green')), standout(gs, tk('triangle', 2, 'green'), 0), standout(gs, tk('square', 2, 'orange'), 5)),
+  pick(4, 6, 5, NO_DOMINANT, row(gs, gs, tk('square', 3, 'green'), gs, gs, tk('square', 3, 'green')), standout(gs, tk('triangle', 2, 'green'), 0), standout(gs, tk('square', 2, 'yellow'), 5)),
   // Grade 5 — «التَّهْشيرُ وَأَنْواعُهُ»
   pick(5, 1, 1, HATCH_ONE, hatch(2, 0, 90), hatch(2, 45)),
   pick(5, 1, 2, HATCH_TWO, hatch(2, 0, 90), hatch(2, 90)),
