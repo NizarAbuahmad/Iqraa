@@ -42,6 +42,27 @@ export function valuesForLesson(input: LessonValueInput): PlanValue[] {
 }
 
 /**
+ * A value the CLIENT named, rebuilt from our own data: the lesson's (else the unit's) book lines first, then the fixed list.
+ * Only the name is read from the caller; `how`, source and page always come from the data. Null when neither holds the name.
+ * The data arguments exist so a test can supply book lines (the shipped table may be empty).
+ */
+export function resolveValueByName(
+  name: string,
+  ids: { lessonId?: string; unitId?: string },
+  book: Readonly<Record<string, readonly { value: string; how: string; page: number }[]>> = BOOK_VALUES,
+  list: readonly { name: string; prompt: string }[] = VALUES_LIST,
+): PlanValue | null {
+  const n = name.trim();
+  const byLesson = ids.lessonId && Object.hasOwn(book, ids.lessonId) ? book[ids.lessonId] : undefined;
+  const byUnit = ids.unitId && Object.hasOwn(book, ids.unitId) ? book[ids.unitId] : undefined;
+  const lines = byLesson?.length ? byLesson : byUnit?.length ? byUnit : [];
+  const hit = lines.find(l => l.value === n);
+  if (hit) return { value: hit.value, how: hit.how, source: 'book', page: hit.page };
+  const entry = list.find(l => l.name === n);
+  return entry ? { value: entry.name, how: entry.prompt, source: 'list' } : null;
+}
+
+/**
  * Whatever a model (or a teacher's edit) proposes, reduced to what the candidates allow: names outside the candidates are dropped,
  * a book value keeps its words, source and page, and a list value may only change its `how` line. A reply with nothing valid falls back to the candidates.
  */

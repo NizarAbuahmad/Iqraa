@@ -19,7 +19,7 @@ import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { valuesPromptBlockAr } from "@workspace/curriculum/values";
-import { cleanLessonValues } from "./lessonValues.ts";
+import { lessonValueCandidates } from "./lessonValues.ts";
 import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
@@ -386,7 +386,7 @@ export function lessonPlanPromptAr(b: any): string {
     : null;
   const priorNotes = typeof b.priorTopicsNotes === "string" ? b.priorTopicsNotes.trim() : "";
   const hasPriorReview = Boolean(priorConcepts || priorNotes);
-  const valueCandidates = cleanLessonValues(b.lessonValues);
+  const valueCandidates = lessonValueCandidates(b);
   return `أنشئ خطة درس كاملة لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}"، مدتها ${b.duration ?? 45} دقيقة.
 ${b.objectives ? `الأهداف المحددة:\n${b.objectives}` : ""}
 ${b.additionalContext ? `سياق إضافي: ${b.additionalContext}` : ""}
