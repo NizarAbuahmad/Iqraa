@@ -153,3 +153,26 @@ test('music room Arabic number agreement', () => {
   assert.equal(ar.musicBeatsN(3), '3 نبضات');
   assert.equal(ar.musicBeatsN(12), '12 نبضة');
 });
+
+test('the make toys have words in both languages, and the tally reads right', () => {
+  const ar = translations.ar as any;
+  const en = translations.en as any;
+  const plain = ['artMakeShelf', 'artMakeMirrorTitle', 'artMakeMirrorHint', 'artMakePatternTitle', 'artMakePatternHint', 'artMakeMirrorPrompt',
+    'artMakePatternPrompt', 'artMakeCheck', 'artMakeNew', 'artMakeFix', 'artMakeEmpty', 'artMakeNeedsFix', 'artMakeGiven', 'artShapeCircle', 'artShapeSquare',
+    'artShapeTriangle', 'whatsNewArtMakeTitle', 'whatsNewArtMakeBody'];
+  for (const k of plain) {
+    assert.equal(typeof ar[k], 'string', `ar ${k}`);
+    assert.equal(typeof en[k], 'string', `en ${k}`);
+    assert.ok(ar[k].length > 0 && en[k].length > 0);
+  }
+  assert.equal(en.artMakeTally(4, 0), 'Solved 4');
+  assert.equal(en.artMakeTally(4, 3), 'Solved 4 · 3 on the first try');
+  assert.equal(ar.artMakeTally(4, 0), 'ما حللته: 4');
+  assert.equal(ar.artMakeTally(4, 3), 'ما حللته: 4 · 3 من أول محاولة');
+  assert.equal(en.artMakeCell(2, 3, 'red'), 'Row 2, column 3: red');
+  assert.equal(ar.artMakeCell(2, 3, 'أحمر'), 'الصف 2، العمود 3: أحمر');
+  assert.equal(en.artMakeBlankN(1, 'empty'), 'Place 1: empty');
+  assert.equal(ar.artMakeBlankN(1, 'فارغ'), 'المكان 1: فارغ');
+  assert.equal(en.artMakeToken('circle', 'red'), 'circle, red');
+  assert.equal(ar.artMakeToken('دائرة', 'أحمر'), 'دائرة، أحمر');
+});
