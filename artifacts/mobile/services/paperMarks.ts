@@ -411,6 +411,16 @@ export function markBookReachable(status: EvaluationStatus, questions: readonly 
 }
 
 /**
+ * Whether the class scan can be opened: a paper exam (every question a bare
+ * hand mark) that is published OR closed. The server's `classScanGate` takes
+ * both — a teacher closes the link after the sitting and then scans the
+ * papers — so the exam screen's button and the scan screen's own check ask this.
+ */
+export function classScanReachable(status: EvaluationStatus, questions: readonly QuestionShape[]): boolean {
+  return status !== 'draft' && isPaperExam(questions);
+}
+
+/**
  * The objective «مجموع فقط» credits the whole mark to: the first one selected.
  * The new-exam screen names it to the teacher, so what it says and what
  * `quickPaperQuestions` sends are the same function. `null` when none is selected.
