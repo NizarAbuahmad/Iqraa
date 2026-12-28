@@ -3,7 +3,7 @@
 // consistent with the figure, not that it matches the book.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ART_ACTIVITIES, ART_LESSONS, activitiesForLesson, answerIndex, binOf, mix, luminance, toneHex, figuresEqual, type Figure } from '../index.ts';
+import { ART_ACTIVITIES, ART_LESSONS, activitiesForLesson, answerIndex, binOf, mix, luminance, toneHex, figuresEqual, complementOf, hatchDarkness, type Figure } from '../index.ts';
 import { findG1CreativeArtsLessonByKbId } from '../../catalogs/g1CreativeArts.ts';
 import { findG2CreativeArtsLessonByKbId } from '../../catalogs/g2CreativeArts.ts';
 import { findG3CreativeArtsLessonByKbId } from '../../catalogs/g3CreativeArts.ts';
@@ -35,7 +35,7 @@ test('every lessonId is a real lesson in unit 1 (visual art) of its grade', () =
   }
 });
 
-const EXPECTED = { lessons: 23, activities: 115 } as const;
+const EXPECTED = { lessons: 29, activities: 145 } as const;
 
 test('every lesson has five activities, contiguous in the list', () => {
   assert.equal(ART_LESSONS.length, EXPECTED.lessons);
@@ -112,5 +112,51 @@ test('a strip has three to five swatches', () => {
   for (const a of ART_ACTIVITIES) {
     if (a.kind !== 'pick-figure') continue;
     for (const c of a.choices) if (c.kind === 'strip') assert.ok(c.swatches.length >= 3 && c.swatches.length <= 5, a.id);
+  }
+});
+
+test('Grade 5 lessons 1-6 are the six drawable design-element lessons', () => {
+  const g5 = ART_LESSONS.filter(l => l.gradeId === 'grade-5').map(l => l.lessonId);
+  assert.deepEqual(g5, [1, 2, 3, 4, 5, 6].map(n => `kbl-g5-arts-s1-nccd-u1_l${n}`));
+});
+
+test('a shadow-length activity offers only shadows that fall away from the light, so only the length differs', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure' || a.ask.type !== 'shadow-length') continue;
+    for (const c of a.choices) {
+      assert.equal(c.kind, 'shadow', a.id);
+      if (c.kind === 'shadow') assert.notEqual(c.light, c.shadowSide, `${a.id}: a shadow on the lit side`);
+    }
+    const heights = a.choices.map(c => (c.kind === 'shadow' ? c.height : 0));
+    assert.equal(new Set(heights).size, heights.length, `${a.id}: two choices have the same light height`);
+  }
+});
+
+test('rectangles stay within ten units so they fit the drawing, and a proportion activity offers one scaled copy', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure') continue;
+    for (const c of a.choices) if (c.kind === 'rect') assert.ok(c.w >= 1 && c.w <= 10 && c.h >= 1 && c.h <= 10, a.id);
+    if (a.ask.type === 'proportion') {
+      assert.ok(a.ask.w >= 1 && a.ask.w <= 10 && a.ask.h >= 1 && a.ask.h <= 10, `${a.id}: reference outside 1-10`);
+      assert.ok(a.choices.every(c => c.kind === 'rect'), a.id);
+    }
+  }
+});
+
+test('a complement-of activity asks about a colour that has a complement and offers swatches', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure' || a.ask.type !== 'complement-of') continue;
+    const asked = a.ask.colour;
+    assert.ok(complementOf(asked), `${a.id}: ${asked} has no complement`);
+    assert.ok(a.choices.every(c => c.kind === 'swatch'), a.id);
+    assert.ok(!a.choices.some(c => c.kind === 'swatch' && c.colour === asked), `${a.id}: the colour itself is offered`);
+  }
+});
+
+test('hatch patches in one activity are told apart: no two have the same darkness unless the ask is about directions', () => {
+  for (const a of ART_ACTIVITIES) {
+    if (a.kind !== 'pick-figure' || a.ask.type !== 'hatch-dark') continue;
+    const dark = a.choices.map(c => (c.kind === 'hatch' ? hatchDarkness(c.directions, c.spacing) : NaN));
+    assert.equal(new Set(dark).size, dark.length, `${a.id}: two patches are equally dark`);
   }
 });
