@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { answerIndex, type PickFigureActivity } from '@workspace/curriculum/art';
+import { answerIndex, type Ask, type ColourName, type Figure, type PickFigureActivity } from '@workspace/curriculum/art';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
@@ -12,6 +12,13 @@ import { SolvedMark } from './SolvedMark';
 
 const NARROW = 132;
 const WIDE = 264;
+
+/** The words printed under a choice: a pair's two colours, and every swatch when the ask is about a colour's complement. */
+function captionOf(figure: Figure, ask: Ask): ColourName[] {
+  if (figure.kind === 'pair') return [figure.a, figure.b];
+  if (ask.type === 'complement-of' && figure.kind === 'swatch') return [figure.colour];
+  return [];
+}
 
 /**
  * Look at the choices and touch the one the ask describes. A wrong touch greys that choice out; the best stars are the
@@ -25,7 +32,7 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
   const [attempts, setAttempts] = useState(0);
   const [solved, setSolved] = useState(false);
   const doneRef = useRef(false);
-  const wide = activity.choices.some(c => c.kind === 'row' || c.kind === 'ramp');
+  const wide = activity.choices.some(c => c.kind === 'row' || c.kind === 'ramp' || c.kind === 'strip' || c.kind === 'pair');
   const text = askText(activity.ask);
 
   // A new activity starts clean.
@@ -54,8 +61,18 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
   return (
     <View style={{ gap: SPACE.lg }}>
       <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: 'center' }}>
-        {text.colour ? t(text.key as TranslationKey, t(colourKey(text.colour) as TranslationKey)) : t(text.key as TranslationKey)}
+        {text.colour
+          ? t(text.key as TranslationKey, t(colourKey(text.colour) as TranslationKey))
+          : text.n !== undefined
+            ? t(text.key as TranslationKey, text.n)
+            : t(text.key as TranslationKey)}
       </Text>
+      {activity.ask.type === 'proportion' ? (
+        <View style={{ alignItems: 'center', gap: SPACE.xs }}>
+          <ArtFigure figure={{ kind: 'rect', w: activity.ask.w, h: activity.ask.h }} width={NARROW} />
+          <Text style={{ color: colors.mutedForeground, fontSize: TYPE.caption }}>{t('artReferenceLabel')}</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.md }}>
         {activity.choices.map((figure, i) => {
           const isWrong = wrong.includes(i);
@@ -81,6 +98,11 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
               }}
             >
               <ArtFigure figure={figure} width={wide ? WIDE : NARROW} />
+              {captionOf(figure, activity.ask).length > 0 ? (
+                <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: 'center', paddingTop: SPACE.xs }}>
+                  {captionOf(figure, activity.ask).map(c => t(colourKey(c) as TranslationKey)).join(' · ')}
+                </Text>
+              ) : null}
               {isRight ? <SolvedMark /> : null}
             </Pressable>
           );
