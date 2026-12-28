@@ -36,6 +36,8 @@ export const FIGURE_LIMITS = {
   maxMarkCount: 3,
   /** Number lines: whole numbers up to this, ticks every one of these steps, at most this many intervals, points and jumps. */
   maxLineValue: 1000,
+  /** The lowest a number line may start: the Grade 5-6 integers lessons, a line through zero. */
+  minLineValue: -100,
   lineSteps: [1, 2, 5, 10, 20, 50, 100],
   maxLineIntervals: 20,
   maxLinePoints: 3,

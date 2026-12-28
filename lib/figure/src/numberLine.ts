@@ -27,7 +27,7 @@ const onlyKeys = (o: Rec, allowed: Set<string>): boolean => Object.keys(o).every
 export function resolveNumberLine(raw: Rec): NumberLineFigure | null {
   if (!onlyKeys(raw, LINE_KEYS)) return null;
   const { from, to, step, labels } = raw;
-  if (!isInt(from) || !isInt(to) || from < 0 || to > L.maxLineValue || to <= from) return null;
+  if (!isInt(from) || !isInt(to) || from < L.minLineValue || to > L.maxLineValue || to <= from) return null;
   if (!isInt(step) || !(L.lineSteps as readonly number[]).includes(step)) return null;
   if ((to - from) % step !== 0 || (to - from) / step > L.maxLineIntervals) return null;
   if (labels !== 'ends' && labels !== 'every' && labels !== 'none') return null;
@@ -85,6 +85,9 @@ export function resolveNumberLine(raw: Rec): NumberLineFigure | null {
 
   return { kind: 'number-line', from, to, step, labels, ...(points ? { points } : {}), ...(jumps ? { jumps } : {}) };
 }
+
+/** A number as a line prints it: a negative with the real minus sign (U+2212), as the books and `mathRender` write it, never a hyphen. */
+export const lineNumber = (v: number): string => (v < 0 ? `\u2212${-v}` : String(v));
 
 /** A key with exactly one «=» («x = 11», «? = 11») is judged by what follows it; anything else is left whole. */
 const rhs = (a: string): string => {

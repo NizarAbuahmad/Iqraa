@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A number line through zero for the integers lessons — 2026-12-27
+
+**Why.** The 2026-12-20 auditor's review of the Grade 5 «الأعداد السالبة» deck found no number line drawn anywhere in a lesson about negatives. The figure library's number line started at 0 (`from >= 0`), so there was nothing to draw it with, and the slide drawings were only ever asked of the model for Grades 1-3.
+
+**What.**
+- `lib/figure`: a number line may start as low as −100 (`FIGURE_LIMITS.minLineValue`; the upper limit is still 1000). A negative is written with the real minus sign U+2212 (`lineNumber`) in tick labels, given points and the alt text, in both languages. Everything else the gate refused is still refused: negative zero, an unknown point on an end tick, points or jumps off the window, a step that does not divide the span.
+- `artifacts/mobile/services/lessonSlides.ts`: `integersLineSlide` builds one teaching slide from the lesson's own id, no model involved, so the line is always right. Four lessons have one: Grade 5 «الأعداد السالبة» (opposites −3 and 3), Grade 6 «الأعداد الصحيحة والقيمة المطلقة» (|−4| = |4|), «مقارنة الأعداد الصحيحة وترتيبها» (−3 < 2) and «جمع الأعداد الصحيحة» (a jump from 2 to −1). It sits after the lesson's own book figures and carries nothing for the class to find.
+
+**Verified.** `numberLineNegatives.test.ts` (accepts, still refuses, minus sign in both languages, drawn to scale with 0 in the middle, alt text) and a block in `lessonSlides.test.ts` (each of the four lessons carries exactly one line slide that passes the gate; no other lesson gets one). The one older test that pinned «a negative from is refused» now pins the new lower limit. `lib/figure` 2,041 of 2,041.
+
+**Not verified.** How the slide looks on a projector or in an export (the drawing is the same renderer as every other number line). The Arabic wording of the four slides, written by me: it needs a native read before it is shown to a class. Grade 6 subtraction, multiplication and division of integers have no slide yet.
+
+**Not done, from the same review.** The vertical-multiplication deck still teaches a grid and never draws the stacked layout; the video slide is still a title and a link; the quick checks still put the answer first.
+
+**No «ما الجديد» entry:** a better slide in decks that already exist, not a new thing to open.
+
 ## Live game: the host sees which teams have answered — 2026-12-27
 
 **What was missing.** In a team game the teacher's screen showed «أجاب ٣ من ١٢» for the whole class and nothing per team,
