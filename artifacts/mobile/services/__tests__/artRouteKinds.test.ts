@@ -53,7 +53,6 @@ test('the shelf links every toy to the make route with a grade', () => {
 
 test('the art hub shows the Make shelf only for grades that have toys', () => {
   const room = readFileSync(join(MOBILE, 'components', 'art', 'ArtRoom.tsx'), 'utf8');
-  assert.ok(room.includes('isMakeGrade'), 'ArtRoom must gate the shelf on isMakeGrade, or Grades 4 and 5 link to a not-found page');
   assert.match(room, /isMakeGrade\(.*?\)\)\s*\?\s*<MakeShelf/s, 'the shelf is rendered under the gate');
 });
 

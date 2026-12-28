@@ -15,7 +15,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
 
 **What:** eleven lessons (six for Grade 5, five for Grade 4) with 55 activities, which takes the art data to 29 lessons and
-145 activities across Grades 1–5. Eight new figure kinds and thirteen new asks, each with a key derived from the figure.
+145 activities across Grades 1–5. Eight new figure kinds and fourteen new asks, each with a key derived from the figure.
 The pattern toy's letters now differ by shape, not only by colour. The Make shelf is shown only for Grades 1–3
 (`isMakeGrade` in `ArtRoom.tsx`): Grades 4 and 5 have no toys, so a shelf there would link to a not-found page. The grades
 note names Grades 1 to 5, and a «ما الجديد» entry, `art-grades-4-5`, announces it to teachers and students.
