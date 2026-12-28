@@ -44,12 +44,27 @@ strip, shadow (both light sides, heights 1–3), hatch (all four directions, spa
 with the reference above the choices, and the value sort. At 320×640 (light English, dark Arabic, dark English) the strip, pair,
 perspective and proportion lessons have `scrollWidth` = `clientWidth` = 320 and every choice sits inside 17–303.
 
-**Defects found, not fixed (both Minor):** (1) in Arabic a pair's caption reads right to left, so «الأحمر · الأزرق» puts «الأحمر» under
-the blue swatch, which is drawn on the right of the pair; (2) the «going farther away» rows (4.3, 4.5) are drawn left to right
-in both languages, so the key (shrinking toward the right) depends on reading direction and the Arabic ask names none.
+**Defects found in that review and fixed afterwards:** (1) in Arabic a pair's caption read right to left, so «الأحمر · الأزرق» put
+«الأحمر» under the blue swatch: a pair's two names are now a left-to-right row of two equal halves, each under its own swatch
+(`PickFigureView.tsx`); (2) the «going farther away» key depended on reading direction: `isReceding` now accepts one shape and
+colour whose size changes one way only (smaller or bigger from one end to the other, never back; a mound is refused), the ask
+says «from one end to the other» in both languages, and no activity offers both a shrinking and a growing row.
+Also changed in the same wave: the third choice of activity 4-6-5 is a yellow square (it was orange among green, hard for a
+red-green colour-blind child), the what's-new body names dominance, and one test title now says what it asserts.
 
-**Not verified:** a real phone (no touch, no real keyboard, no real fonts, no OTA build); a screen reader (the choices'
-label is still «Picture N», names are drawn text only); a native read of the Arabic asks and colour names; a book check of the
+**Verified after those fixes:** `lib/curriculum` suite 1195 tests, 0 fail; `pnpm run verify` 0 errors, 2400 gaps; root typecheck
+clean; the nine guard suites (`artRules45`/`art` in the curriculum run, then `artAskText`, `artFigureLayout`, `artRouteKinds`, `i18n`,
+`whatsNew`, `cornerTheme`, `designScale`, `typeFloor`, `iconSystem`: 144 tests, 0 fail in the mobile run); the whole mobile suite
+11459 tests, 11449 pass, 0 fail, 10 skipped; `answerIndex` over all 145 activities gives exactly one match for every pick
+and `binOf` gives no null for any sort item. In a browser (the same driver, 390×844 light, Arabic and English, wrong-first and
+first-try) I replayed only the lessons 4.3, 4.6 and Grade 5 lesson 4 (all 5 + 5 + 5 activities): 112 checks per language, 0
+failures, 0 console errors. I read the Arabic screenshot of the Grade 5 lesson 4 pair choices: each name sits under its own
+swatch. I read each pair choice's accessible name from the DOM: «Picture 1: red, blue» in English, «الصورة 1: الأحمر، الأزرق» in
+Arabic; the choices of the other asks stay «Picture N». The five-configuration replay above was **not** repeated after the fixes.
+
+**Not verified:** a real phone (no touch, no real keyboard, no real fonts, no OTA build); a real screen reader (the label was read
+from the DOM, not spoken: pair and complement-of choices now name their colours, other asks stay «Picture N» on purpose, since a
+description there would give the answer away); a native read of the Arabic asks and colour names; a book check of the
 keys; the Make toys (untouched here); the 1280 width in dark mode and in Arabic, and 320 in light Arabic; any width between 390 and
 1280; the 320 check ran on the first activity of four lessons (strip, pair, perspective, proportion), not every activity;
 the live API, since every `/api` call was stubbed. The hatch lines are clean vector strokes and do not look like pencil.
@@ -58,8 +73,8 @@ the live API, since every `/api` call was stubbed. The hatch lines are clean vec
 - The answer keys are «consistent with the figure». They were not checked against the book, whose pages are not in the
   repo, and nothing that only the book decides is asked.
 - The Arabic ask strings are a first draft for a native read.
-- Colour lessons depend on hue by nature. Only the complementary pairs carry colour names, and the screen-reader label of
-  those choices is still «Picture N».
+- Colour lessons depend on hue by nature. Only the complementary pairs and the complement-of swatches carry colour names
+  (drawn, and in the screen-reader label of those choices).
 - Progress is kept on the device only.
 - Some lessons hold near-duplicate activities; the shadow lessons offer little else.
 
