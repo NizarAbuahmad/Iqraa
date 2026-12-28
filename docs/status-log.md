@@ -16,6 +16,11 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Verified:** 50 runs of the file in a row, all passing; the whole `lib/math-practice` suite (1897 tests); root typecheck. Changing the draw to the hard tier makes the test fail, so it can still catch a wrong draw. **Not verified:** other tests that check one random draw may share this weakness; only this one was looked at.
 
+## An equation with an empty box prints in order — 2026-12-28
+
+`8x^2y^3 / □ = (2y/x)^2` printed backwards on the Arabic page; a maths line holding `□` is now laid out left to right.
+**Not checked:** how the on-screen view shows it, or a print from the live app.
+
 ## A printed worksheet no longer leaves page 1 blank — 2026-12-28
 
 A worksheet section was held together on one page, so a long first section moved there whole. It now breaks between
