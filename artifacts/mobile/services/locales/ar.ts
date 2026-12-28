@@ -1127,6 +1127,8 @@ export const ar = {
   sectionClosure: 'الختام',
   sectionAssessment: 'التقويم',
   sectionDifferentiation: 'فروق فردية',
+  sectionValues: 'القيم والاتجاهات',
+  valuesDelete: 'حذف القيمة',
   sectionHomework: 'الواجب البيتي',
 
   // Worksheet generator

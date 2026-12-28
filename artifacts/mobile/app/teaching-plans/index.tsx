@@ -609,6 +609,8 @@ export default function TeachingPlansScreen() {
           let out = await service.generateLessonPlan(req);
           // The live service puts the book first itself; the offline one is composed here.
           if (!fillWithAI) out = bookLessonPlan(out, await bookLessonFor(lesson.id), req);
+          // Names only: the form prints one line, never the plan's "how" sentences.
+          page.values = out.values?.map(v => v.value);
           page.stages = stagesFromLessonPlan(out, { lang: 'ar', topic: lesson.titleAr });
         } catch {
           /* this lesson's stages stay blank */

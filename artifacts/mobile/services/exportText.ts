@@ -20,6 +20,7 @@ import type {
 } from './ai/AIService.ts';
 import type { AttemptResult, CompetencyKey, LevelKey } from './evaluations.ts';
 import { displayObjective } from './objectiveDisplay.ts';
+import { valueTag } from '@workspace/curriculum/values';
 import { drawBlankAltLine, visualAltLine } from './visualAlt.ts';
 
 export function formatLessonPlanText(
@@ -38,6 +39,11 @@ export function formatLessonPlanText(
 
   lines.push(H(isAr ? 'الأهداف' : 'Objectives'));
   plan.objectives.forEach(o => lines.push(`• ${displayObjective(o)}`));
+
+  if (plan.values?.length) {
+    lines.push(H(isAr ? 'القيم والاتجاهات' : 'Values & Attitudes'));
+    plan.values.forEach(v => lines.push(`• ${v.value} (${valueTag(v, isAr)}): ${v.how}`));
+  }
 
   lines.push(H(isAr ? 'المواد اللازمة' : 'Materials Needed'));
   plan.materials.forEach(m => lines.push(`• ${m}`));

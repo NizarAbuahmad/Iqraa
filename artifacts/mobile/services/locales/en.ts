@@ -1078,6 +1078,8 @@ export const en = {
   sectionClosure: 'Closure',
   sectionAssessment: 'Assessment',
   sectionDifferentiation: 'Differentiation',
+  sectionValues: 'Values & Attitudes',
+  valuesDelete: 'Remove value',
   sectionHomework: 'Homework',
 
   createWorksheetTitle: 'Worksheet',

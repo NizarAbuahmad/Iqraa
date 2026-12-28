@@ -69,6 +69,14 @@ describe('buildMinistryPlanDocx', () => {
     ]) assert.ok(xml.includes(s), s);
   });
 
+  it('draws one values line under the outcomes only when the page has values', async () => {
+    const withV = await documentXml([{ ...page, values: ['الأمانة', 'التعاون'] }]);
+    assert.ok(withV.includes('القيم والاتجاهات: '));
+    assert.ok(withV.includes('الأمانة · التعاون'));
+    assert.ok(!(await documentXml([page])).includes('القيم والاتجاهات'));
+    assert.ok(!(await documentXml([{ ...page, values: [] }])).includes('القيم والاتجاهات'));
+  });
+
   it('fixes the role columns at equal width, right to left', async () => {
     const xml = await documentXml([page]);
     assert.equal((xml.match(/<w:gridCol w:w="6650"\/>/g) ?? []).length, 2);

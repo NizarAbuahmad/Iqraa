@@ -11,13 +11,14 @@
  * exporting and previewing want.
  */
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { sanitizePlanValues, valueTag, type PlanValue } from '@workspace/curriculum/values';
 import type { LessonPlanOutput } from '@/services/ai/AIService';
 import { EditableList, EditableText } from '@/components/ui/Editable';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { displayObjective } from '@/services/objectiveDisplay';
-import { TYPE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 
 type Colors = {
   foreground: string;
@@ -118,6 +119,59 @@ export function LessonPlanView({
       />
     );
 
+  // The teacher may reword a list value's «how» or remove a value; nothing else. Names are clamped to the
+  // plan's own values, so an edit can never introduce a value the book or the fixed list did not offer.
+  // An empty result is passed through as-is: `sanitizePlanValues` would answer an empty list with the candidates.
+  const editValues = (next: PlanValue[]) => {
+    if (!onEdit) return;
+    onEdit('values', next.length ? sanitizePlanValues(next, plan.values ?? []) : []);
+  };
+  const valuesBody = (values: PlanValue[]) => (
+    <View style={{ gap: SPACE.sm }}>
+      {values.map((v, i) => (
+        <View key={v.value} style={[styles.valueRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={{ flex: 1, gap: SPACE.xs }}>
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
+                {v.value}
+              </Text>
+              {/* Text, not colour: the tag still reads on a black-and-white print and to a screen reader. */}
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
+                {valueTag(v, isRTL)}
+              </Text>
+            </View>
+            {onEdit ? (
+              <EditableText
+                value={v.how}
+                onChange={next => editValues(values.map((x, n) => (n === i ? { ...x, how: next } : x)))}
+                colors={colors}
+                isRTL={isRTL}
+                placeholder={t('editPlaceholder')}
+                edited={edited.has('values')}
+              />
+            ) : (
+              <MathParagraph
+                text={v.how}
+                style={{ fontSize: styles.bodyText.fontSize, lineHeight: styles.bodyText.lineHeight, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align }}
+                isRTL={isRTL}
+              />
+            )}
+          </View>
+          {onEdit ? (
+            <Pressable
+              onPress={() => editValues(values.filter((_, n) => n !== i))}
+              accessibilityRole="button"
+              aria-label={`${v.value} — ${t('valuesDelete')}`}
+              style={styles.deleteHit}
+            >
+              <Ionicons name="close" size={16} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+
   return (
     <View>
       <Section title={t('sectionObjectives')} icon="flag-outline" isRTL={isRTL} colors={colors} accent={accent}>
@@ -126,6 +180,11 @@ export function LessonPlanView({
       <Section title={t('sectionMaterials')} icon="bag-outline" isRTL={isRTL} colors={colors} accent={accent}>
         {list('materials')}
       </Section>
+      {plan.values?.length ? (
+        <Section title={t('sectionValues')} icon="heart-outline" isRTL={isRTL} colors={colors} accent={accent}>
+          {valuesBody(plan.values)}
+        </Section>
+      ) : null}
       {PROSE_SECTIONS.map(([field, labelKey, icon]) => {
         if (field === 'priorReview' && !String(plan[field] ?? '').trim()) return null;
         return (
@@ -197,4 +256,6 @@ const styles = StyleSheet.create({
   bulletDot: { width: 5, height: 5, borderRadius: 3, marginTop: 8 },
   bulletText: { flex: 1, fontSize: 14, lineHeight: 22 },
   bodyText: { fontSize: 14, lineHeight: 22 },
+  valueRow: { alignItems: 'flex-start', gap: SPACE.sm },
+  deleteHit: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });
