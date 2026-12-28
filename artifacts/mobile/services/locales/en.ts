@@ -358,6 +358,8 @@ export const en = {
   artMakeCell: (row: number, col: number, what: string) => `Row ${row}, column ${col}: ${what}`,
   artMakeBlankN: (n: number, what: string) => `Place ${n}: ${what}`,
   artMakeToken: (shape: string, colour: string) => `${shape}, ${colour}`,
+  artMakeNeedsFix: 'needs fixing',
+  artMakeGiven: 'given',
   artShapeCircle: 'circle',
   artShapeSquare: 'square',
   artShapeTriangle: 'triangle',

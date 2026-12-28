@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import {
   COLOURS, INK, MAKE_FREE, PAPER, checkMirror, emptyMirror, givenCols,
   type Cell, type CellRef, type ColourName, type MirrorPuzzle,
@@ -36,7 +37,7 @@ export function MirrorToy({ puzzle, onSolved, onNew }: { puzzle: MirrorPuzzle; o
 
   const paint = (row: number, col: number) => {
     if (solved) return;
-    setWrong([]);
+    setWrong(w => w.filter(x => x.row !== row || x.col !== col));
     setFilled(f => f.map((r, ri) => (ri !== row ? r : r.map((v, ci) => (ci !== col ? v : v === brush ? null : brush)))));
   };
 
@@ -49,6 +50,7 @@ export function MirrorToy({ puzzle, onSolved, onNew }: { puzzle: MirrorPuzzle; o
       doneRef.current = true;
       setSolved(true);
       setWrong([]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onSolved(next === 1);
     } else {
       setWrong(bad);
@@ -59,7 +61,7 @@ export function MirrorToy({ puzzle, onSolved, onNew }: { puzzle: MirrorPuzzle; o
     width: cell,
     height: cell,
     borderRadius: RADIUS.sm,
-    borderWidth: 2,
+    borderWidth: dashed ? 3 : 2,
     borderStyle: dashed ? ('dashed' as const) : ('solid' as const),
     borderColor: INK,
     backgroundColor: fill,
@@ -77,7 +79,7 @@ export function MirrorToy({ puzzle, onSolved, onNew }: { puzzle: MirrorPuzzle; o
               if (c < gc) {
                 const v = puzzle.given[r]![c]!;
                 return (
-                  <View key={c} accessible accessibilityLabel={t('artMakeCell', r + 1, c + 1, nameOf(v))} style={box(v ? COLOURS[v] : PAPER, false)} />
+                  <View key={c} accessible accessibilityRole="image" accessibilityLabel={`${t('artMakeCell', r + 1, c + 1, nameOf(v))}. ${t('artMakeGiven')}`} style={box(v ? COLOURS[v] : PAPER, false)} />
                 );
               }
               const j = c - gc;
@@ -89,7 +91,7 @@ export function MirrorToy({ puzzle, onSolved, onNew }: { puzzle: MirrorPuzzle; o
                   onPress={() => paint(r, j)}
                   disabled={solved}
                   accessibilityRole="button"
-                  accessibilityLabel={t('artMakeCell', r + 1, c + 1, nameOf(v))}
+                  accessibilityLabel={isWrong ? `${t('artMakeCell', r + 1, c + 1, nameOf(v))}. ${t('artMakeNeedsFix')}` : t('artMakeCell', r + 1, c + 1, nameOf(v))}
                   aria-disabled={solved}
                   style={box(v ? COLOURS[v] : MAKE_FREE, isWrong)}
                 />

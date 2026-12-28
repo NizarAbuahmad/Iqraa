@@ -43,16 +43,18 @@ and dark-mode legibility (the paper stays light on the dark page; text and the b
 One first run of 390 dark English failed pattern Grade 2 because the app's splash overlay covered the page during the run
 (a test-harness timing fault in a parallel run, not the toy); the repeat, alone, passed all 47.
 
+**Multi-wrong path (after the final review).** The first browser rounds only ever left ONE place wrong. A second run (390×844 light English, mirror and pattern Grade 3) left three wrong, pressed Check, fixed one: the other two stayed dashed (3 px, label «… needs fixing») with «Not quite» still showing, and clearing the last one removed both. In the pattern the active place went to the first wrong one after Check and moved on to the next wrong one after each fix. 12 of 12 checks, 0 console errors; other widths, dark and Arabic were not re-run for this path.
+
 **Not verified.** A real phone or tablet, touch behaviour on a device, a screen reader (the labels were read from the DOM,
 not heard), and a native read of the Arabic (first draft). Only a handful of seeds per toy and grade were drawn in the browser; the
 rest is the 300-seed property tests. Not looked at: other widths between 320 and 1280, landscape, a larger-text setting.
 The 320 px overflow check ignored an app-wide floating note button (♪) that sits 12 px past the edge on every corner screen
 (it is there on the music hub and the art lessons too), so it is not this slice.
 
-**Known limits.** The tally is per device, not per account. The generators are shown correct by property tests over 300
+**Known limits.** The tally is per account on each device (key `@iqra_art_v1:<accountId>`); it does not follow the child to another phone. The generators are shown correct by property tests over 300
 seeds, not proved for every seed. The Arabic strings are a first draft. The toys award no stars (the stars store is untouched)
-and have no star line on the lesson rows and no teacher view. The mirror line is thin: with an even width it sits in the 4 px gap
-between two dark cell borders and is easy to miss. Client only: no API, schema or deploy change; it ships with the next OTA.
+and have no star line on the lesson rows and no teacher view. The mirror line is thin: with an even width it sits in the 2 px gap
+(`SPACE.xxs`, which the line fills) between two dark cell borders and is easy to miss. Client only: no API, schema or deploy change; it ships with the next OTA.
 
 ## Live game: the host sees which teams have answered — 2026-12-27
 

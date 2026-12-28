@@ -379,6 +379,8 @@ export const ar = {
   artMakeCell: (row: number, col: number, what: string) => `الصف ${row}، العمود ${col}: ${what}`,
   artMakeBlankN: (n: number, what: string) => `المكان ${n}: ${what}`,
   artMakeToken: (shape: string, colour: string) => `${shape}، ${colour}`,
+  artMakeNeedsFix: 'يحتاج إلى تصحيح',
+  artMakeGiven: 'معطى',
   artShapeCircle: 'دائرة',
   artShapeSquare: 'مربع',
   artShapeTriangle: 'مثلث',

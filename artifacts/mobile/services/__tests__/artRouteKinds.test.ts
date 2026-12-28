@@ -37,8 +37,8 @@ const MAKE_ROUTE = join(MOBILE, 'app', 'curriculum', 'arts', 'make', '[toy].tsx'
 test('the make route draws a view for every toy, and each view file exists', () => {
   assert.ok(existsSync(MAKE_ROUTE), 'app/curriculum/arts/make/[toy].tsx is missing');
   const make = readFileSync(MAKE_ROUTE, 'utf8');
-  for (const toy of ['mirror', 'pattern']) {
-    assert.ok(make.includes(`toyId === '${toy}'`), `the make route has no branch for ${toy}`);
+  for (const view of ['<MirrorToy', '<PatternToy']) {
+    assert.ok(make.includes(view), `the make route never renders ${view}`);
   }
   const views = [...make.matchAll(/from '@\/components\/art\/([A-Za-z]+)'/g)].map((m) => m[1]!);
   assert.deepEqual(views.sort(), ['MirrorToy', 'PatternToy']);

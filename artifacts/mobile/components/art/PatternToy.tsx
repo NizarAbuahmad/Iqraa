@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { INK, PAPER, checkPattern, tokenKey, type PatternPuzzle, type Token } from '@workspace/curriculum/art';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -33,16 +34,18 @@ export function PatternToy({ puzzle, onSolved, onNew }: { puzzle: PatternPuzzle;
 
   const place = (tok: Token) => {
     if (solved) return;
-    setWrong([]);
+    const stillWrong = wrong.filter(i => i !== active);
+    setWrong(stillWrong);
     const next = filled.map((v, i) => (i === active ? tok : v));
     setFilled(next);
     const nextEmpty = next.findIndex((v, i) => v === null && i !== active);
-    setActive(nextEmpty === -1 ? active : nextEmpty);
+    // Fill the next empty place; none left, go to a place still marked wrong (never sit on a correct one).
+    setActive(nextEmpty !== -1 ? nextEmpty : stillWrong.length > 0 ? stillWrong[0]! : active);
   };
 
   const tapBlank = (i: number) => {
     if (solved) return;
-    setWrong([]);
+    setWrong(w => w.filter(x => x !== i));
     setActive(i);
     if (filled[i] !== null) setFilled(f => f.map((v, j) => (j === i ? null : v)));
   };
@@ -56,9 +59,11 @@ export function PatternToy({ puzzle, onSolved, onNew }: { puzzle: PatternPuzzle;
       doneRef.current = true;
       setSolved(true);
       setWrong([]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onSolved(next === 1);
     } else {
       setWrong(bad);
+      setActive(bad[0]!);
     }
   };
 
@@ -79,7 +84,7 @@ export function PatternToy({ puzzle, onSolved, onNew }: { puzzle: PatternPuzzle;
             onPress={() => tapBlank(i)}
             disabled={solved}
             accessibilityRole="button"
-            accessibilityLabel={t('artMakeBlankN', i + 1, describe(tok))}
+            accessibilityLabel={wrong.includes(i) ? `${t('artMakeBlankN', i + 1, describe(tok))}. ${t('artMakeNeedsFix')}` : t('artMakeBlankN', i + 1, describe(tok))}
             aria-selected={!solved && active === i}
             aria-disabled={solved}
             style={{
@@ -88,7 +93,7 @@ export function PatternToy({ puzzle, onSolved, onNew }: { puzzle: PatternPuzzle;
               minWidth: 44,
               minHeight: 44,
               borderRadius: RADIUS.md,
-              borderWidth: !solved && active === i ? 4 : 2,
+              borderWidth: !solved && active === i ? 4 : wrong.includes(i) ? 3 : 2,
               borderStyle: wrong.includes(i) ? 'dashed' : 'solid',
               borderColor: !solved && active === i ? colors.primary : INK,
               backgroundColor: PAPER,
