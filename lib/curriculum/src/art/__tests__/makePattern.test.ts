@@ -1,11 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPattern, patternPuzzle, patternSolution, tokenKey } from '../make/pattern.ts';
+import { ambiguous, checkPattern, patternPuzzle, patternSolution, tokenKey } from '../make/pattern.ts';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 6007 + 3);
 const GRADES = [1, 2, 3] as const;
 const UNIT_LENGTHS = { 1: [2], 2: [2, 3], 3: [3, 4] } as const;
 const BLANKS = { 1: [2, 3], 2: [2, 4], 3: [3, 5] } as const;
+
+const tok = (colour: 'red' | 'blue' | 'green') => ({ shape: 'circle' as const, size: 2 as const, colour });
+const A = tok('red');
+const B = tok('blue');
+const C = tok('green');
+
+test('the uniqueness guard fires on a period that would continue the row differently, and only then', () => {
+  // Period 2 explains A,B,A,B, but would continue it A,B, not A,C.
+  assert.equal(ambiguous([A, B, A, B], [A, C]), true);
+  // Period 2 explains the row and agrees with the continuation.
+  assert.equal(ambiguous([A, B, A, B], [A, B]), false);
+  // Only the full period 3 explains A,B,C,A,B,C; period 1 and 2 do not fit.
+  assert.equal(ambiguous([A, B, C, A, B, C], [A, B]), false);
+});
 
 test('the same seed deals the same puzzle, and seeds vary it', () => {
   for (const g of GRADES) {

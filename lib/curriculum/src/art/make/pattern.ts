@@ -33,9 +33,10 @@ const SHAPES: readonly ShapeName[] = ['circle', 'square', 'triangle'];
 export const tokenKey = (t: Token): string => `${t.shape}/${t.size}/${t.colour}`;
 
 /** True when some shorter period explains `shown` but would continue the row differently from the unit. */
-function ambiguous(shown: readonly Token[], continuation: readonly Token[]): boolean {
+export function ambiguous(shown: readonly Token[], continuation: readonly Token[]): boolean {
   const keys = shown.map(tokenKey);
   const want = continuation.map(tokenKey);
+  // The search stops at half the visible length: a longer «period» would show fewer than two repeats of itself.
   for (let q = 1; q <= Math.floor(keys.length / 2); q++) {
     if (!keys.every((k, i) => k === keys[i % q])) continue;
     if (want.some((k, i) => k !== keys[(keys.length + i) % q])) return true;
