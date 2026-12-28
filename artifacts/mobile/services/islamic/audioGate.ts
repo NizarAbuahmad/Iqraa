@@ -1,7 +1,7 @@
 /**
- * The Islamic education corner's audio gate. The corner ships silent: a clip plays only when its slug is on the
- * reviewed list AND a base URL is configured. Both are empty today, so nothing is audible until the owner has
- * listened to a clip and added its slug here (`pnpm --filter @workspace/curriculum run islamic-audio-apply`).
+ * The Islamic education corner's audio gate. A clip plays only when its slug is on the reviewed list AND a base
+ * URL is configured. Both are filled today (83 clips the owner listened to and approved); a new or re-voiced clip
+ * stays silent until it is listened to and added here (`pnpm --filter @workspace/curriculum run islamic-audio-apply`).
  * Pure: no React Native, loadable by `node --test`.
  */
 
@@ -73,7 +73,6 @@ export const ISLAMIC_AUDIO_REVIEWED: ReadonlySet<string> = new Set<string>([
   'ib87a03ba', // الْحَديثُ الشَّريفُ: آدابُ الطَّعامِ
   'ibf132ad0', // يَشْهَدُ المُسْلِمُ أَنَّ اللهَ تَعالى واحِدٌ
   'ibfbaf326', // وُلِدَ سَيِّدُنا مُحَمَّدٌ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ في مَكَّةَ الْمُكَرَّمَةِ
-  'ic0fc00e4', // إِنْ كانَ الْماءُ كَثيرًا
   'ic745f779', // الشَّهادَتانِ
   'ic83a63a4', // تَدُلُّ عَلى خُلُقِ صاحِبِها
   'ic867bab5', // نَحْمَدُ اللهَ تَعالى في جَميعِ أَحْوالِنا

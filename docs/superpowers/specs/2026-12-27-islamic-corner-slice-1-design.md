@@ -70,7 +70,7 @@ Every clause, every lesson title and every cloze word is a clip: voice «Mahmoud
 `eleven_v3`, one take each, slowed 15%, processed by the existing rules, hash-bound ear review by the owner.
 The slug is `'i' + 8-hex FNV-1a` of the exact vowelled text, in `artifacts/mobile/public/islamic-audio/`, with a
 manifest, a plan (`islamicAudioPlan`) and a gate (`ISLAMIC_AUDIO_REVIEWED`) that mirror the Arabic ones, so a clip
-plays only once the owner has listened and approved it (all 84 were approved on 2026-12-27; the gate lists them). The phone-side cache from Arabic slice 3 gets a second root
+plays only once the owner has listened and approved it (all 84 were approved on 2026-12-27; one was dropped after review, so the gate lists 83). The phone-side cache from Arabic slice 3 gets a second root
 for this folder. The «صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ» formula is checked by ear first.
 
 ## Shipping
@@ -80,7 +80,7 @@ the owner's go-ahead. No native change, no schema change, no API change.
 
 ## Testing
 
-Curriculum: row rules (substring, cloze, ordered), builder determinism and uniqueness of ids, 19×6 = 114
+Curriculum: row rules (substring, cloze, steps/generic), builder determinism and uniqueness of ids, 19×6 = 114
 activities, no activity whose choices repeat, every clip in the plan has a slug without collisions.
 Mobile: view routing, gate, prefetch gap test (only clips with no file), corner guards. A mocked-API browser
 check of the hub and one lesson of each kind.

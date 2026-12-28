@@ -30,6 +30,14 @@ test('every reviewed clip is a plan clip with a file and a manifest entry, and t
   assert.ok(ISLAMIC_AUDIO_REVIEWED.size > 0, 'nothing is reviewed');
 });
 
+test('the reviewed set is exactly the plan: every clip the activities need is reviewed', async () => {
+  const { ISLAMIC_AUDIO_PLAN } = await import('@workspace/curriculum/islamic');
+  const plan = new Set(ISLAMIC_AUDIO_PLAN.map((c: { slug: string }) => c.slug));
+  const missing = [...plan].filter(s => !ISLAMIC_AUDIO_REVIEWED.has(s));
+  assert.deepEqual(missing, [], 'plan clips not in the reviewed gate');
+  assert.equal(ISLAMIC_AUDIO_REVIEWED.size, plan.size);
+});
+
 test('every lesson has clips to prefetch', async () => {
   const { islamicClipsForLesson, ISLAMIC_LESSONS } = await import('@workspace/curriculum/islamic');
   for (const l of ISLAMIC_LESSONS) assert.ok(islamicClipsForLesson(l.lessonId).length > 0, l.lessonId);

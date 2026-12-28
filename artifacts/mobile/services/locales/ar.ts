@@ -311,7 +311,6 @@ export const ar = {
   islamicAskClause: 'اختر الجملة التي تنتمي إلى هذا الدرس',
   islamicAskCloze: 'اختر الكلمة الناقصة',
   islamicAskOrder: 'رتّب الخطوات كما في الكتاب',
-  islamicOrderPicked: 'رتّبتَ',
   musicListen: 'استمع',
   musicYourTurn: 'جرّب أنت',
   musicTapHere: 'انقر هنا مع الإيقاع',

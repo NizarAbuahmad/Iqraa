@@ -62,6 +62,14 @@ test('the lesson screen routes all four kinds and keys every view by the activit
   assert.match(src, /prefetchIslamicLesson/);
 });
 
+test('the header never names the lesson while a clause-lesson question is on screen', () => {
+  const src = read('app', 'curriculum', 'islamic', '[lessonId].tsx');
+  // The title is the answer to «which lesson is this sentence from?», so the header is the neutral corner title then.
+  assert.match(src, /headerTitle\s*=\s*activity\?\.kind === 'clause-lesson' \? t\('islamicTitle'\) : title/);
+  assert.match(src, /<CornerFrame title=\{headerTitle\}/);
+  assert.doesNotMatch(src, /<CornerFrame title=\{title\}/);
+});
+
 test('every lesson of the corner resolves in the knowledge base', async () => {
   const { ISLAMIC_LESSONS } = await import('@workspace/curriculum/islamic');
   const { getLessonById } = await import('../knowledgeBase.ts');

@@ -1,6 +1,6 @@
 /**
- * Playing an Islamic-education-corner clip. The corner ships silent: `playIslamicClip`
- * returns without a sound unless the clip is reviewed and a base URL is set
+ * Playing an Islamic-education-corner clip. `playIslamicClip` plays only reviewed clips: it
+ * returns without a sound unless the clip is on the reviewed list and a base URL is set
  * (`islamic/audioGate.ts`), and it never falls back to the device's own speech —
  * a machine voice reading the Prophet's words is exactly what review exists to keep out.
  *

@@ -48,6 +48,10 @@ export const CLOZE_POOL: readonly { word: string; semester: IslamicSemester; key
 export const CONFLICTS: readonly (readonly [string, string])[] = [
   ['s1:u3_l3', 's1:u1_l3'],
   ['s2:u2_l3', 's2:u3_l2'],
+  ['s2:u3_l2', 's2:u4_l2'],
+  ['s2:u3_l2', 's2:u4_l3'],
+  ['s2:u2_l3', 's2:u4_l2'],
+  ['s2:u2_l2', 's2:u4_l2'],
 ];
 const tagOf = (r: Pick<IslamicRow, 'key' | 'semester'>): string => `s${r.semester}:${r.key}`;
 const conflicts = (a: IslamicRow, b: IslamicRow): boolean =>

@@ -34,6 +34,8 @@ export default function IslamicLessonScreen() {
   const title = kb ? (lang === 'ar' ? kb.titleAr : kb.titleEn) : t('islamicTitle');
   const back = () => (router.canGoBack() ? router.back() : router.replace('/curriculum/islamic' as never));
   const activity = activities[index];
+  // The lesson's title is the answer to «من أي درس هذه الجملة؟», so that question's header stays neutral.
+  const headerTitle = activity?.kind === 'clause-lesson' ? t('islamicTitle') : title;
   const finished = index >= activities.length;
   const onDone = (stars: Stars) => {
     if (activity) record(activity.id, stars);
@@ -41,7 +43,7 @@ export default function IslamicLessonScreen() {
   };
 
   return (
-    <CornerFrame title={title} subtitle={t('islamicTitle')} onBack={back}>
+    <CornerFrame title={headerTitle} subtitle={t('islamicTitle')} onBack={back}>
       <View style={{ padding: 16, gap: 16 }}>
         {activities.length === 0 ? (
           <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('islamicEmpty')}</Text>

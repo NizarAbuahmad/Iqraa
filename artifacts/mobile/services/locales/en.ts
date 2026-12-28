@@ -292,7 +292,6 @@ export const en = {
   islamicAskClause: 'Pick the sentence that belongs to this lesson',
   islamicAskCloze: 'Pick the missing word',
   islamicAskOrder: 'Put the steps in the book\'s order',
-  islamicOrderPicked: 'Placed',
   musicListen: 'Listen',
   musicYourTurn: 'Your turn',
   musicTapHere: 'Tap here to the rhythm',

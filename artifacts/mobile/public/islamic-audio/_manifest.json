@@ -755,18 +755,6 @@
     "bytes": 27117,
     "sha256": "da8c960baa7bcec4cc1bae1d17a592c64b798b753da1720a86e153555bb78cbe"
   },
-  "ic0fc00e4": {
-    "slug": "ic0fc00e4",
-    "text": "إِنْ كانَ الْماءُ كَثيرًا",
-    "kind": "word",
-    "voiceId": "AaPQgKx5hTECmrEMhiZn",
-    "modelId": "eleven_v3",
-    "processVersion": 1,
-    "speechSeconds": 3.64,
-    "rawSpeechSeconds": 3.64,
-    "bytes": 19557,
-    "sha256": "ee5138f72629eb9f32d0e66c777270a85c63f6fb1d372743c3ce55d5689dabaa"
-  },
   "ic745f779": {
     "slug": "ic745f779",
     "text": "الشَّهادَتانِ",

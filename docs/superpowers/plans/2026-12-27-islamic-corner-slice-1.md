@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A new «التربية الإسلامية» corner for the 19 non-surah Grade 1 lessons, built only from the book's own printed sentences, with 114 activities and a voiced-clip pipeline whose clips play only once the owner has listened (Tasks 1–7 ship the gate empty; Task 8 voiced and approved all 84).
+**Goal:** A new «التربية الإسلامية» corner for the 19 non-surah Grade 1 lessons, built only from the book's own printed sentences, with 114 activities and a voiced-clip pipeline whose clips play only once the owner has listened (Tasks 1–7 ship the gate empty; Task 8 voiced and approved all 84; a final review then dropped one, leaving 83).
 
 **Architecture:** The Arabic corner is the model, so each piece has a sibling here. A pure data table (`lib/curriculum/src/islamic/rows.ts`) feeds a pure activity builder. The builder is checked against the book JSON by tests. A thin set of React views draws the activities. The audio plan, gate, cache and the four audio scripts are the Arabic ones, parameterised so a second corner can use them instead of copying them.
 
