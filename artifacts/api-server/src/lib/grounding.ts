@@ -31,7 +31,8 @@
  *
  * Imports nothing that touches the OpenAI client — that throws at module scope
  * without a key, which would make this untestable under `node --test`.
- */
+ */
+import { bookMethodNote } from "./bookMethodNotes.ts";
 import { G10_SOURCES, isNccdUnitId, sourceLabel } from "@workspace/curriculum";
 import {
   passagesForUnit,
@@ -267,14 +268,10 @@ export function withGrounding<T extends Record<string, unknown>>(
   isAr: boolean,
 ): { body: T; grounding: Grounding | null } {
   const grounding = groundingFor(body, isAr);
-  if (!grounding) return { body, grounding: null };
-
+  // The lesson's method, after the book text (see lib/bookMethodNotes.ts): a lesson with no note is untouched.
+  const note = bookMethodNote(body.lessonId, isAr);
   const existing = typeof body.additionalContext === "string" ? body.additionalContext.trim() : "";
-  return {
-    body: {
-      ...body,
-      additionalContext: existing ? `${existing}\n\n${grounding.block}` : grounding.block,
-    },
-    grounding,
-  };
+  const parts = [existing, grounding?.block ?? "", note && !existing.includes(note) ? note : ""].filter(Boolean);
+  if (!grounding && parts.join("") === existing) return { body, grounding: null };
+  return { body: { ...body, additionalContext: parts.join("\n\n") }, grounding };
 }

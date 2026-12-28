@@ -10,6 +10,20 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A generated deck for «ضَرْبُ الأَعْدادِ» is told the book's method — 2026-12-28
+
+**Why.** The 2026-12-20 auditor's review of the Grade 5 multiplying-numbers deck found it taught a grid method the book never uses. The book (student book pp. 38-39) teaches the stacked algorithm only; the prompt had the lesson's objectives and whatever pages retrieval found, and nothing that says «do not teach the grid».
+
+**What.** `lib/bookMethodNotes.ts` holds, per lesson id, the book's method in Arabic and English for the lessons where a model has been seen to teach another: estimate first, stacked steps with the carries, the two-digit multiplier's two partial products, the reasonableness check, the book's two examples worked through, and an explicit ban on grid, box, lattice, table and area-model methods. `withGrounding` appends it after the book text and the caller's own context (which stay first and byte-identical), for every route that already grounds on the lesson: slides plan and checks, the lesson explanation, worksheets, quizzes. One lesson has a note today (`kbl-g5-math-s1-nccd-u2_l3`); any other request is returned as the very same body. The note is part of `additionalContext`, which the generation key hashes, so a pooled deck made before this is not served for that lesson again.
+
+**Verified.** `bookMethodNotes.test.ts` (8): both languages carry the method, the book's two examples, their products and the ban; every equation in them is true; only that lesson has a note; it follows the caller's context, is added even when no book text is found (grounding stays null), is not added twice, and a lesson with no note gets the same body object back. The existing `grounding.test.ts` passes unchanged.
+
+**Not verified.** What a real model now writes for that lesson: there is no model key here, so the rule is untested against one. Read a generated deck for it before relying on this, and if the grid still appears the next step is the slide prompt itself.
+
+**Not done.** Other lessons: add one only after reading its book pages and seeing a deck teach something else. No general maths rule: that would change byte-pinned prompts for the whole subject.
+
+**No «ما الجديد» entry:** a better deck for a lesson that already exists.
+
 ## An equation with an empty box prints in order — 2026-12-28
 
 `8x^2y^3 / □ = (2y/x)^2` printed backwards on the Arabic page; a maths line holding `□` is now laid out left to right.
