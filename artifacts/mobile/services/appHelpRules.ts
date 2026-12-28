@@ -2260,6 +2260,14 @@ export const RULE_PLACES: { id: string; res: RegExp[] }[] = [
     ],
   },
   {
+    id: 'plan-values',
+    res: [
+      new RegExp(EN_RULE_LEAD + String.raw`(?:find|see|get|show|check|edit|remove|delete)\s+(?:the\s+)?values(?:\s+(?:in|of|for|from)\s+(?:the\s+|a\s+|my\s+)?(?:lesson\s+)?plan)?` + EN_RULE_TAIL),
+      new RegExp(AR_RULE_LEAD + String.raw`(?:اجد|الاقي|اشوف|اطلع|احذف|اعدل)\s+(?:ال)?قيم(?:\s+(?:في|ب|ل|لل)\s*(?:ال)?خطه(?:\s+(?:ال)?درس)?)?` + AR_RULE_TAIL),
+      new RegExp(String.raw`^هل\s+(?:اجد|الاقي|اشوف|توجد|يوجد)\s+(?:ال)?قيم\s+(?:في|ب)\s*(?:ال)?خطه(?:\s+(?:ال)?درس)?` + AR_RULE_TAIL),
+    ],
+  },
+  {
     id: 'plan-options',
     res: [
       new RegExp(EN_RULE_LEAD + String.raw`add\s+my\s+own\s+(?:learning\s+)?objectives\s+to\s+(?:the\s+)?(?:lesson\s+)?plan` + EN_RULE_TAIL),

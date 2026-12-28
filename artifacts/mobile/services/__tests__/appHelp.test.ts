@@ -1529,6 +1529,8 @@ describe('families, lesson-plan options, schedule and email (fourteenth live pas
     ['كيف أختار أسلوب التدريس في خطة الدرس؟', 'howPlanOptions'],
     ['كيف أضيف أهدافاً تعليمية لخطة الدرس؟', 'howPlanOptions'],
     ['how do i set the duration of the lesson plan', 'howPlanOptions'],
+    ['هل أجد القيم في خطة الدرس؟', 'howPlanValues'],
+    ['can i see the values in the lesson plan', 'howPlanValues'],
     ['كيف أغير لغة خطة الدرس إلى الإنجليزية؟', 'howPlanLanguage'],
     ['how do i make the worksheet in english', 'howPlanLanguage'],
     ['كيف أبحث عن درس معين في المنهاج؟', 'howSearchLesson'],

@@ -10,6 +10,65 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Values in lesson plans («القيم والاتجاهات») — 2026-12-28
+
+**What shipped.** A lesson plan can carry a «القيم والاتجاهات» section: one to three values, each with a sentence saying where
+in the lesson to teach it (`LessonPlanOutput.values`, optional). Spec `docs/superpowers/specs/2026-12-28-values-in-lesson-plans-design.md`,
+plan `docs/superpowers/plans/2026-12-28-values-in-lesson-plans.md`. Where a lesson's values come from: the book first
+(`BOOK_VALUES`, built by `scripts/extract_book_values.py`), then a fixed list of 12 values matched to the lesson by keyword
+(`lib/curriculum/src/valuesList.ts`, `values.ts`). The plan card shows each value with a tag («من الكتاب» or «مقترحة»; the
+`valueTag` text, also in the text and print exports and as a line in the Ministry form); the teacher can edit the sentence or
+delete a value. «ما الجديد» entry `values-in-plans` and the help answer `howPlanValues` ship with it.
+
+**What a teacher gets today: every value is «مقترحة».** `BOOK_VALUES` is empty. The extractor found the «القيم والاتجاهات»
+heading on pages of only 2 of the 233 books (g5-islamic-s2-teacher-guide p.151, g9-islamic-s2-student-book p.12),
+and both pages name no value, so both were dropped (`names_no_value`). `report.json`: `lessonsWithValues` 0, `lessonsWithoutValuesCount`
+3381; six more heading-like pages examined and dropped for the same reason. So book coverage is **0 lessons, including all of
+Grade 10 maths and chemistry**. Nothing is shown as «من الكتاب» today, and the copy must not promise it. Every value shown is a
+suggestion from the fixed list.
+
+**Trust model (differs from the plan).** On the live path the client sends only value **names** (`lessonValues`); the server
+rebuilds `how`/`source`/`page` from `BOOK_VALUES`/`VALUES_LIST` and the route returns only sanitised values, so a client cannot
+write its own text or a false «من الكتاب» into a pooled plan (pool-poisoning fix). Teacher edits in the card go through
+`clampTeacherValues`, which keeps the teacher's own wording (capped at 300 characters) and returns none for a delete-all.
+**Pool key:** the strict pool key carries a hash of the candidates, so a teacher request that sends candidates **misses** plans
+pregenerated without them. `artifacts/mobile/scripts/pregenerate.ts` sends no `lessonValues`; until it is updated, those pooled plans are
+not served to such requests (a new plan is generated instead, which costs budget).
+
+**Verified (run in `/home/user/wt-values` at the end, on this change).**
+
+| Gate | Result |
+| --- | --- |
+| `pnpm run typecheck` (root) | exit 0 |
+| api-server `pnpm build` then `pnpm test` (throwaway Postgres, `TEST_DATABASE_URL`) | build exit 0; 4647 tests, 4647 pass, 0 fail, 0 skipped |
+| mobile `pnpm test` | exit 0; 11421 tests, 11411 pass, 0 fail, 10 skipped |
+| `lib/curriculum` `pnpm test` | exit 0; 1171 tests, all pass |
+| `lib/curriculum` `pnpm run verify` | exit 0; 200 files, 3369 lessons, 0 errors (2400 content gaps, as before) |
+| `python3 -X utf8 scripts/test_extract_book_values.py` | exit 0; 25 tests OK |
+| `artifacts/math-verifier` `python -X utf8 test_equations.py` | exit 0; 153/153. `sympy` was not installed in the sandbox, so it ran in a throwaway venv with `requirements.txt`; the first run without it failed on the import |
+| `whatsNew.test.ts`, `appHelp.test.ts` | pass (also inside the mobile run) |
+
+**Not verified.**
+- The card and the exports were **not viewed** in a browser, on a device, in RTL or in dark mode. The Ministry form's values line
+  was **not opened in Word**. Slides export is untouched.
+- `values.ts` uses a lookbehind regex (`(?<!…)`) in the keyword matcher. Expo SDK 54.0.37 runs Hermes by default (no `jsEngine`
+  override in `app.json`), but Hermes' support for lookbehind was **not confirmed** and nothing was run on a device: unverified.
+  Check it on an Android build before the next production OTA.
+- No live model call: the live prompt and the sanitiser are pinned by tests, but no real plan was generated and read.
+- The help answer's wording was checked against the code (card sits after «المواد اللازمة»; edit the sentence, delete with ×),
+  not on screen.
+
+**Known limits.**
+- The fixed list of 12 values and their classroom prompts were written by Claude and have **not** been reviewed by the product
+  owner or a values specialist.
+- Keyword matching is deliberately conservative: some lessons get no value, and then the section is absent.
+- Quiz, worksheet, activity and slides tools do not use values.
+- A plan built from an uploaded file and an English plan carry none.
+- Callers other than the lesson-plan screen (`LessonPrepPanel`, `lessonFlowRunner`, `chatArtifacts`, the cqv/batch paths) send no
+  candidates, so on the live path they get no values. The offline/demo path attaches them.
+- Deleting the last value hides the card until the plan is regenerated.
+- Pregenerated pool plans have no values and are not served to requests that carry candidates (see the pool key above).
+
 ## Live game: the team lobby says "every team needs two" once — 2026-12-28
 
 **What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two
