@@ -315,6 +315,12 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python -X utf8 ../../scripts/test_extract_book_items.py
 
+      - name: Book values extractor tests
+        working-directory: artifacts/math-verifier
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -X utf8 ../../scripts/test_extract_book_values.py
+
       - name: Committed book items match the extractor
         env:
           PYTHONIOENCODING: utf-8

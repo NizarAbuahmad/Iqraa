@@ -57,6 +57,19 @@ ARABIC_LETTER = re.compile('[\u0621-\u064A]')
 PUNCT_THEN_DIACRITIC = re.compile(r'[.:؛،,;!?()\[\]«»"\'-][\u064B-\u0652]')
 
 
+def valid_marks(word: str) -> bool:
+    """True when every run of tashkeel marks in the word is one a letter can carry:
+    right after a letter, at most a shadda plus one vowel or tanween. A fully
+    vowelled word passes; marks after punctuation or stacked vowels are soup."""
+    for m in re.finditer('[\u064B-\u0652]+', word):
+        run = m.group(0)
+        if m.start() == 0 or not ARABIC_LETTER.match(word[m.start() - 1]):
+            return False
+        if len(run) > 2 or run.count('\u0651') > 1 or len(run.replace('\u0651', '')) > 1:
+            return False
+    return True
+
+
 def clean_value_line(raw: str) -> str:
     s = raw.replace('\u00a0', ' ').strip()
     s = re.sub(r'\s+', ' ', s)
@@ -68,11 +81,11 @@ def clean_value_line(raw: str) -> str:
     if not letters:
         raise Drop('no_arabic')
     words = s.split(' ')
-    marks = len(DIACRITICS.findall(s))
-    # one tashkeel mark per word is a vowelled word, not soup
-    if PUNCT_THEN_DIACRITIC.search(s) or max(0, marks - len(words)) / letters > 0.15:
+    if PUNCT_THEN_DIACRITIC.search(s) or not all(valid_marks(w) for w in words):
         raise Drop('garbled')
-    if any(len(DIACRITICS.sub('', w)) == 1 for w in words) and len(words) > 1:
+    # a letter split off inside a word («ا لتعاون»); و ب ل ك stand alone legitimately
+    if len(words) > 1 and any(
+            len(DIACRITICS.sub('', w)) == 1 and DIACRITICS.sub('', w) not in 'وبلك' for w in words):
         raise Drop('split_letters')
     if len(words) > MAX_WORDS:
         raise Drop('too_long')
