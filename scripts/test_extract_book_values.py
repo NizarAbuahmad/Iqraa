@@ -36,9 +36,22 @@ class GateHardening(unittest.TestCase):
     def test_soup_still_fails(self):
         with self.assertRaises(x.Drop) as c: x.clean_value_line('قيمِ.َّتَُر اتِ الِموَعالُةًّ')
         self.assertEqual(str(c.exception), 'garbled')
-    def test_standalone_conjunction_or_preposition_is_not_a_split_letter(self):
+    def test_standalone_conjunction_is_not_a_split_letter(self):
         self.assertEqual(x.clean_value_line('التعاون و الاحترام'), 'التعاون و الاحترام')
-        self.assertEqual(x.clean_value_line('حب ل الوطن'), 'حب ل الوطن')
+    def test_standalone_prefix_letters_are_split_letters(self):
+        for raw in ['ك تاب', 'حب ل الوطن', 'تعاون ب ل ك', 'م ن', 'كـ تاب']:
+            with self.subTest(raw), self.assertRaises(x.Drop) as c: x.clean_value_line(raw)
+            self.assertEqual(str(c.exception), 'split_letters', raw)
+    def test_tatweel_alone_is_not_a_letter(self):
+        for raw in ['ـــ', 'ـ', 'ــ ــ']:
+            with self.subTest(raw), self.assertRaises(x.Drop) as c: x.clean_value_line(raw)
+            self.assertEqual(str(c.exception), 'no_arabic', raw)
+    def test_mark_on_a_tatweel_is_garbled(self):
+        with self.assertRaises(x.Drop) as c: x.clean_value_line('التعاون ـُ')
+        self.assertEqual(str(c.exception), 'garbled')
+    def test_tatweel_inside_a_real_word_passes(self):
+        for v in ['التعاونـ', 'التعـــاون']:
+            self.assertEqual(x.clean_value_line(v), v)
     def test_exactly_four_words_passes(self):
         self.assertEqual(x.clean_value_line('احترام الوقت والنظام والترتيب'), 'احترام الوقت والنظام والترتيب')
 

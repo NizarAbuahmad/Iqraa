@@ -53,7 +53,8 @@ class Drop(Exception):
 
 
 DIACRITICS = re.compile('[\u064B-\u0652]')
-ARABIC_LETTER = re.compile('[\u0621-\u064A]')
+TATWEEL = '\u0640'  # sits inside the letter range but is only a stretch, not a letter
+ARABIC_LETTER = re.compile('[\u0621-\u063F\u0641-\u064A]')
 PUNCT_THEN_DIACRITIC = re.compile(r'[.:؛،,;!?()\[\]«»"\'-][\u064B-\u0652]')
 
 
@@ -83,9 +84,10 @@ def clean_value_line(raw: str) -> str:
     words = s.split(' ')
     if PUNCT_THEN_DIACRITIC.search(s) or not all(valid_marks(w) for w in words):
         raise Drop('garbled')
-    # a letter split off inside a word («ا لتعاون»); و ب ل ك stand alone legitimately
-    if len(words) > 1 and any(
-            len(DIACRITICS.sub('', w)) == 1 and DIACRITICS.sub('', w) not in 'وبلك' for w in words):
+    # a letter split off a word («ا لتعاون», «ك تاب»); only the conjunction و stands
+    # alone, since ب ل ك are prefixes written joined to their word
+    bare = [DIACRITICS.sub('', w).replace(TATWEEL, '') for w in words]
+    if len(words) > 1 and any(len(b) <= 1 and b != 'و' for b in bare):
         raise Drop('split_letters')
     if len(words) > MAX_WORDS:
         raise Drop('too_long')
