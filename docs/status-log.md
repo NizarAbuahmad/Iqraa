@@ -72,6 +72,24 @@ one paper can both see it become final and push twice (the "was open" read is no
 whose press found the student's own paper can still type into it, as on any visit to a student who started. No «ما الجديد» entry: these are repairs of
 things a teacher expected to work.
 
+## Live game: the team lobby says "every team needs two" once — 2026-12-28
+
+**What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two
+children, the host's lobby drew «يلزم لاعبان على الأقل في كل فريق. أعد التوزيع أولًا.» twice, on the same condition: once
+inside the teams card (`TeamsLobbyCard`) and once above the Start button (`live-host.tsx` footer).
+
+**What changed.** The footer's copy stays, because it sits beside the disabled Start button and says why it is disabled.
+The card's copy and its now-unused `ready` variable and import are gone. Nothing else moved: the start gate on the server
+(`409 teams_not_ready`) and the disabled button are unchanged. A «ما الجديد» entry is not needed: no feature, no flow, one
+line of text fewer.
+
+**Verified.** `liveTeams.test.ts` (17) has a new case that reads both files and requires the hint to be drawn once, in the
+host screen's footer, and not in the card; it failed before the removal. The whole mobile suite passes (11,391 pass, 0 fail,
+10 skipped). `tsc` reports no error in the touched files.
+
+**Not verified.** Not looked at in a browser: the lobby with a short team, on a phone and on a projector. Client only, so it
+reaches installed apps with the next production OTA.
+
 ## Art room slice 2: the «make» toys, Finish the mirror and Continue the pattern — 2026-12-28
 
 **What.** Two endless toys on a «اصنع» (Make) shelf under the art lessons, for Grades 1–3. *Finish the mirror*: half a
