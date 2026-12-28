@@ -26,6 +26,15 @@ suite has 18 failures, in files this change does not edit (CRLF line endings and
 backslash paths). **Not verified:** the screen itself was never run in the app,
 and no real PDF or paper print was made.
 
+## A printed worksheet no longer leaves page 1 blank — 2026-12-28
+
+A worksheet section was held together on one page, so a long first section moved there whole. It now breaks between
+question cards, with its heading kept with the first card. Checked with a Chromium PDF. **Not checked:** printing from
+an Android phone or Safari, or the live app.
+
+Also here: the easy chemistry question on the unit of molar mass now names water. It had no formula, so a random draw
+failed `chemistry.test.ts` about 1 run in 8 on `main` (628 of 5,000 draws; 0 after).
+
 ## Printed graph answers read in order — 2026-12-28
 
 A key line such as `sin x > 0: 90° < x < 180°` printed interval first on the Arabic page; a maths line with a colon is now

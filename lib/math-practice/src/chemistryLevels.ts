@@ -139,7 +139,7 @@ export const CHEM_LEVEL_ITEMS: ConcreteItem[] = [
     ['ml-x1', 'easy', 'M(CH₄)', '16 g/mol', ['13 g/mol', '28 g/mol', '12 g/mol'],
       'أوجد الكتلة المولية للميثان CH₄. (C = 12، H = 1)', 'Find the molar mass of methane, CH₄. (C = 12, H = 1)'],
     ['ml-x2', 'easy', 'وحدة الكتلة المولية', 'g/mol', ['mol/g', 'g/cm³', 'mol/L'],
-      'ما وحدة قياس الكتلة المولية؟', 'What is the unit of molar mass?'],
+      'ما وحدة قياس الكتلة المولية للماء H₂O؟', 'What is the unit of the molar mass of water, H₂O?'],
     ['ml-x3', 'easy', 'M(MgO)', '40 g/mol', ['28 g/mol', '56 g/mol', '20 g/mol'],
       'أوجد الكتلة المولية لأكسيد المغنيسيوم MgO. (Mg = 24، O = 16)', 'Find the molar mass of MgO. (Mg = 24, O = 16)'],
     ['ml-x4', 'hard', 'أكبر عدد ذرات: 1 mol لكل من He و O₂ و CH₄', '1 mol من CH₄', ['1 mol من He', '1 mol من O₂', 'متساوية جميعًا'],
