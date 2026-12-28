@@ -49,6 +49,16 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arts',
   },
   {
+    id: 'vocab-sheet',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-28',
+    roles: ['teacher'],
+    titleKey: 'whatsNewVocabSheetTitle',
+    bodyKey: 'whatsNewVocabSheetBody',
+    route: '/ai-tools/vocab-sheet',
+    toolId: 'vocab-sheet',
+  },
+  {
     id: 'islamic-corner-grade-1',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-28',
