@@ -33,8 +33,8 @@ const blendWhite = (alpha: number, bg: string) => {
   return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
 };
 
-test('eight corners, in library order', () => {
-  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts', 'arabic']);
+test('nine corners, in library order', () => {
+  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts', 'arabic', 'islamic']);
   for (const id of CORNER_IDS) assert.equal(CORNERS[id].id, id);
 });
 
@@ -148,6 +148,7 @@ test('corner code never imports the global palette', () => {
     join(root, 'components', 'music'),
     join(root, 'components', 'art'),
     join(root, 'components', 'arabic'),
+    join(root, 'components', 'islamic'),
     join(root, 'components', 'corners'),
   ];
   for (const d of dirs) {
@@ -169,7 +170,7 @@ test('the library tiles take each corner its own colour and pattern', () => {
   assert.match(src, /<LibraryTile\b/, 'the front-row tiles are not LibraryTile');
   assert.match(src, /cornerLook\(id\)/, 'cornerTile does not read the corner look');
   assert.match(src, /CORNERS\[id\]\.motif\b/, 'cornerTile does not take the corner motif');
-  for (const id of ['english', 'lab', 'math', 'quran', 'skills', 'arts', 'arabic'] as const) {
+  for (const id of ['english', 'lab', 'math', 'quran', 'skills', 'arts', 'arabic', 'islamic'] as const) {
     assert.match(src, new RegExp(`cornerTile\\('${id}'\\)`), `${id} tile does not wear its corner`);
   }
   // The flat teal icon tint is gone: the curriculum and «my exams» tiles wear the brand look (BRAND_TILE).

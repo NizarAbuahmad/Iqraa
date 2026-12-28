@@ -14,11 +14,14 @@ export const ARABIC_VOICE = {
 /** An isolated vowelled syllable can be 0.1-0.2 s of speech; English's 0.15 s floor would reject it. */
 export const ARABIC_MIN_SPEECH_S = 0.1;
 
+/** A whole sentence of Islamic education is longer than an isolated word: its clips may hold up to 12 s of speech. */
+export const ISLAMIC_MAX_SPEECH_S = 12;
+
 /** The English verdict with the Arabic floor: blank, too short, too long, else ok. */
-export function arabicClipVerdict(stats: ClipStats): ClipVerdict {
+export function arabicClipVerdict(stats: ClipStats, maxSpeechS: number = MAX_SPEECH_S): ClipVerdict {
   if (stats.maxDb < BLANK_MAX_DB || stats.speechS === 0) return { ok: false, reason: 'blank' };
   if (stats.speechS < ARABIC_MIN_SPEECH_S) return { ok: false, reason: 'too-short' };
-  if (stats.speechS > MAX_SPEECH_S) return { ok: false, reason: 'too-long' };
+  if (stats.speechS > maxSpeechS) return { ok: false, reason: 'too-long' };
   return { ok: true };
 }
 
@@ -31,9 +34,9 @@ export const MAX_SHORT_CLIP_LOSS_S = 0.2;
  * `MAX_SHORT_CLIP_LOSS_S` so a long clip cannot lose a third of itself. Attenuating
  * a hot, very short clip pushes its quiet edges under the fixed speech threshold (0.28 s -> 0.15 s).
  */
-export function arabicProcessedVerdict(before: ClipStats, after: ClipStats): ProcessedVerdict {
+export function arabicProcessedVerdict(before: ClipStats, after: ClipStats, maxSpeechS: number = MAX_SPEECH_S): ProcessedVerdict {
   const fail = (detail: string): ProcessedVerdict => ({ ok: false, reason: 'processing', detail });
-  const v = arabicClipVerdict(after);
+  const v = arabicClipVerdict(after, maxSpeechS);
   if (!v.ok) return fail(`result is ${v.reason}`);
   if (after.speechS < before.speechS - Math.max(MAX_SPEECH_LOSS_S, Math.min(0.5 * before.speechS, MAX_SHORT_CLIP_LOSS_S))) {
     return fail(`speech ${before.speechS.toFixed(2)} s \u2192 ${after.speechS.toFixed(2)} s`);

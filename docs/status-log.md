@@ -55,6 +55,69 @@ database read to check), so anyone can still have 6 MB parsed there, half the ol
 8 MB, now stops at the parser's 6 MB with the generic 413; no client sends WAV. An access token that expired more than
 30 days ago no longer earns the 12 MB. No «ما الجديد» entry: nothing a user sees changes.
 
+## The Islamic education corner, slice 1: Grade 1 book sentences — 2026-12-27
+
+**What was built.** A new corner, «التربية الإسلامية» (`/curriculum/islamic`, olive hue), for the Grade 1 Islamic
+education book: 19 lessons (10 in semester 1, 9 in semester 2) and 114 activities, six per lesson. The words are the
+book's own main-idea sentence, cut by hand into clauses (`lib/curriculum/src/islamic/rows.ts`); nothing is written by
+a model. Per lesson: pick the lesson of a sentence ×2, pick a lesson's sentence ×2, fill in a word ×1, and a sixth that
+is either put-the-steps-in-order (only the table-manners lesson, `s1:u3_l3`) or a third pick-the-sentence. Wrong
+choices are always true text from other lessons, with `CONFLICTS` pairs keeping overlapping lessons apart; choice order
+is a pure function of the activity id. The corner reuses the shared audio toolchain: the audio scripts take
+`--corner arabic|islamic`. 83 sound clips are planned. «ما الجديد» entry `islamic-corner-grade-1` (teacher, student),
+which says nothing about sound. The design spec was corrected to match the rows (`steps` / `generic`, not `ordered`).
+
+**The corner is voiced.** 84 clips were voiced with «Mahmoud - Arabic Teacher»: one take each, plus one retake for
+3 clips (i1cf3a3ef «الصَّلاةُ عَلى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ», i47c89305 «خُلُقِ», i7f96dfa6 «واحِدٌ») after
+the processor's speech-loss check flagged the first take. Every clip is slowed 15% with ffmpeg `atempo=0.85`. The owner
+listened on the review page and approved all 84 in chat; a final review then dropped one (below), so
+`ISLAMIC_AUDIO_REVIEWED` lists 83 slugs and
+`ISLAMIC_AUDIO_BASE_URL` is `https://app.iqrra.com/islamic-audio`, so play buttons are offered. The clips reach phones
+only once this merges and the web deploys (they are served from the web host with the web bundle); the OTA reaches
+them with the app.
+
+**Final-review fixes.** Four questions had a wrong choice that was also right (a water or food sentence offered
+against the lesson it overlaps): `CONFLICTS` gained s2:u3_l2–u4_l2, s2:u3_l2–u4_l3, s2:u2_l3–u4_l2 and s2:u2_l2–u4_l2,
+and all 114 activities were re-dumped (count 114, no choice set offering two fitting answers among those pairs;
+the water lesson s2:u4_l2 now repeats its one sentence across kinds, the accepted limit). The s2:u4_l2 clause
+«إِنْ كانَ الْماءُ كَثيرًا» drops the book's «وَ» («وَإِنْ كانَ…», "even if"), so it is marked `generic` rather than
+shown as a lesson's sentence; s1:u1_l3's «لِيَرْضى اللهُ تَعالى عَنّي، وَيَزيدَ حَسَناتي» is marked `generic` too (no
+change to the plan). **One voiced clip was dropped because its sentence is no longer a question's only text:**
+ic0fc00e4 «إِنْ كانَ الْماءُ كَثيرًا» left the plan, the gate (83 slugs, base URL unchanged) and the folder (mp3 and
+manifest entry); the apply script had to be run against the old plan because it refuses a slug that is not in
+the plan. The lesson screen's header stays the neutral corner title while a «لأيّ درس تنتمي هذه الجملة؟» question is
+shown, since the lesson title is that question's answer. Stale "ships silent" comments, the unused locale key
+`islamicOrderPicked`, "all eight" corners in CLAUDE.md and a test title were corrected; a test now pins that the
+reviewed gate equals the plan.
+
+**Verified.** Curriculum suite: 1155 pass; `pnpm run verify` 0 errors. Mobile suite after the final-review fixes:
+11364 tests, 11354 pass, 0 fail, 10 skipped (before them: 11362 tests, 11352 pass, 0 fail, 10 skipped). Root typecheck
+clean. `whatsNew` and `i18n*` tests green. The first Playwright check (hub and lesson `s1:u3_l3`, all six activities,
+phone 390 and desktop 1280, light and dark, Arabic RTL) ran while the gate was still empty, so no Listen button had
+been seen on screen. Re-checked with the gate open, on the web build served by `e2e/serve.mjs` with the stubbed API, at
+390 px: the hub; lessons `s1:u3_l3` (all four kinds, including the order activity) and `s2:u4_l2` in Arabic; `s1:u3_l3` in
+English. Seen in screenshots: a Listen button under the sentence and under every choice (stacked rows), beside each
+step in the order view, three under the fill-in's choices; no clipped or overlapping text, no page errors; the hub
+shows no "silent" note. On the «لأيّ درس تنتمي هذه الجملة؟» questions the header reads the neutral «التربية الإسلامية»
+(English: "Islamic Education"), and on the other kinds it names the lesson. A tap on Listen fired a request for the
+right `.mp3` (answered 200 from the local clip folder by a Playwright route, because production does not serve the
+clips yet); the audio element was not heard.
+
+**Not verified.** A real phone. The other 17 lessons in a browser (only `s1:u3_l3` and `s2:u4_l2` were opened).
+Desktop width and dark mode with the gate open. English UI beyond `s1:u3_l3`. That the clips actually play and sound
+right in a browser or on a phone: the request and a 200 were seen, the sound was not heard, and nothing was played
+over the production URL after deploy. The clause cuts and the fill-in choices against the printed book (a teacher's
+job: the sentences are the book's own main ideas, cut by hand). Possible book vowelling variants, copied as the book
+data has them and voiced as written, unchecked against the print: «مَحَبَتِها» (s2 u4_l3, clip i020af452), «وَهَبٍ» (s1
+u3_l2, i7e49ee3e), «اسْتطاعَ» (s2 u1_l2). The planned step of checking the «صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ» formula by
+ear first was skipped: the owner approved all clips after listening, in chat. The retake of خُلُقِ (i47c89305) is very
+short. The owner approved by ear on the review page, in chat, not clip-by-clip in a recorded sign-off. The «ما الجديد»
+dialog on a real home screen.
+
+**Known limits.** No pictures. No hadith, dua or verse wording. Lessons with one or two plain sentences repeat a
+sentence across question kinds, so a child may see the same sentence twice in six. The fill-in's wrong words are
+hand-judged as clearly wrong in the blank. Every Islamic clip showed the "long" flag on the review page.
+
 ## Live game: the team lobby says "every team needs two" once — 2026-12-28
 
 **What was wrong.** The known limit «the hint shows twice». After dealing teams, when some team had fewer than two

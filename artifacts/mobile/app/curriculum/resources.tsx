@@ -726,6 +726,10 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       key: 'arabic', icon: 'text-outline' as const, title: t('arabicTitle'), desc: t('arabicEntryHint'), ...cornerTile('arabic'),
       go: () => router.push('/curriculum/arabic' as never),
     },
+    {
+      key: 'islamic', icon: 'book-outline' as const, title: t('islamicTitle'), desc: t('islamicEntryHint'), ...cornerTile('islamic'),
+      go: () => router.push('/curriculum/islamic' as never),
+    },
     // «ملخصات الدروس»: a student's revision pass over a lesson that has an approved explanation.
     // The API route is student-only, so the tile is too (a parent's account would be refused).
     ...(isStudent
