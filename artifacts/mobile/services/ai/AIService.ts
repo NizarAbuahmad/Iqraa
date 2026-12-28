@@ -33,6 +33,8 @@ export interface AIRequest {
    * whose titles normalise alike would be served each other's worksheets.
    */
   lessonId?: string;
+  /** Candidate values for a lesson plan, computed by the client from the lesson id; the live prompt shows them to the model. */
+  lessonValues?: PlanValue[];
   /**
    * A scope wider than one lesson — a unit, a semester or the whole book.
    *
@@ -220,6 +222,8 @@ export interface LessonPlanOutput {
   homework: string;
   /** Only when the request set `ministryRoles`: four stages, in form order. */
   ministryRoles?: Array<{ teacher: string; learner: string }>;
+  /** 1–3 values the lesson can teach: the book's own lines or suggestions from the fixed list. Absent on older plans and on plans with no lesson. */
+  values?: PlanValue[];
   /** The drawings of the lesson's book pack (`bookFirst.ts`), shown under the plan. */
   bookVisuals?: Figure[];
   sources?: GroundedSource[];
@@ -887,6 +891,7 @@ export type { InfographicOutput } from './infographic.ts';
 import type { InfographicOutput } from './infographic.ts';
 import type { FormatKind } from '@workspace/math-practice';
 import type { Figure } from '@workspace/figure';
+import type { PlanValue } from '@workspace/curriculum/values';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
 

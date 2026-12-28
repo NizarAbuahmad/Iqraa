@@ -1,0 +1,58 @@
+{
+ "bySource": {
+  "g5-islamic-s2-teacher-guide": {
+   "pagesWithHeading": 1,
+   "kept": 0,
+   "dropped": [
+    {
+     "page": 151,
+     "reason": "names_no_value"
+    }
+   ]
+  },
+  "g9-islamic-s2-student-book": {
+   "pagesWithHeading": 1,
+   "kept": 0,
+   "dropped": [
+    {
+     "page": 12,
+     "reason": "names_no_value"
+    }
+   ]
+  }
+ },
+ "lessonsWithValues": 0,
+ "lessonsWithoutValuesCount": 3381,
+ "examinedVariants": [
+  {
+   "source": "g5-islamic-s1-teacher-guide",
+   "page": 182,
+   "reason": "names_no_value"
+  },
+  {
+   "source": "g9-digital-literacy-s2-student-book",
+   "page": 112,
+   "reason": "names_no_value"
+  },
+  {
+   "source": "g9-digital-literacy-s2-student-book",
+   "page": 124,
+   "reason": "names_no_value"
+  },
+  {
+   "source": "g9-islamic-s2-student-book",
+   "page": 52,
+   "reason": "names_no_value"
+  },
+  {
+   "source": "g9-islamic-s2-student-book",
+   "page": 88,
+   "reason": "names_no_value"
+  },
+  {
+   "source": "g9-islamic-s2-student-book",
+   "page": 118,
+   "reason": "names_no_value"
+  }
+ ]
+}

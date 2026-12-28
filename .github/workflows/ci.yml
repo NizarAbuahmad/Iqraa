@@ -165,6 +165,18 @@ jobs:
       - name: Verify curriculum data
         run: pnpm --filter @workspace/curriculum run verify
 
+      # The book-values extractor shells out to node to list the catalog's lesson
+      # ids (scripts/dump_lesson_titles.mjs imports the app's knowledge base), so
+      # it needs the install above; the `math verifier` job has none.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Book values extractor tests
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -X utf8 scripts/test_extract_book_values.py
+
   # The schema deploys itself: deploy.yml runs `migrate` against production
   # before the API ships. That makes the migration files the contract, so this
   # job proves, while the change is still a PR, that they are complete and that

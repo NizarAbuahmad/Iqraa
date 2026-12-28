@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import * as docx from 'docx';
 
-import { buildMinistryPlanDocx, ministryDayAndDate, stagesFromLessonPlan, type MinistryLessonPage } from '../ministryPlan.ts';
+import { buildMinistryPlanDocx, editedPhases, ministryDayAndDate, stagesFromLessonPlan, type MinistryLessonPage } from '../ministryPlan.ts';
 import { learnerRoles } from '../ministryLearnerRoles.ts';
 
 const page: MinistryLessonPage = {
@@ -67,6 +67,14 @@ describe('buildMinistryPlanDocx', () => {
       'المبحث: الرياضيات', 'الدرس: التصنيف وفق خاصية واحدة', 'عدد الحصص: 1', 'التعلم القبلي: الدرس السابق',
       '1_ يصنف الأشياء', '4_ ', 'الأول أ', 'الأحد 2026-09-20', 'يسأل', 'يجيب', 'يمثّل', 'يراجع', '15د', 'تأكيد التعلم',
     ]) assert.ok(xml.includes(s), s);
+  });
+
+  it('draws one values line under the outcomes only when the page has values', async () => {
+    const withV = await documentXml([{ ...page, values: ['الأمانة', 'التعاون'] }]);
+    assert.ok(withV.includes('القيم والاتجاهات: '));
+    assert.ok(withV.includes('الأمانة · التعاون'));
+    assert.ok(!(await documentXml([page])).includes('القيم والاتجاهات'));
+    assert.ok(!(await documentXml([{ ...page, values: [] }])).includes('القيم والاتجاهات'));
   });
 
   it('fixes the role columns at equal width, right to left', async () => {
@@ -206,5 +214,14 @@ describe('learnerRoles for a blend', () => {
   it('a single style and an unknown one are unchanged', () => {
     assert.deepEqual(learnerRoles({ lang: 'en', style: 'socratic-seminar' }), learnerRoles({ lang: 'en', style: 'direct' }));
     assert.equal(learnerRoles({ lang: 'ar', style: 'inquiry' }).length, 4);
+  });
+});
+
+describe('editedPhases: a value edit is not an edit of the phases', () => {
+  it('ignores `values`, counts any other field', () => {
+    assert.equal(editedPhases(new Set<string>()), false);
+    assert.equal(editedPhases(new Set(['values'])), false);
+    assert.equal(editedPhases(new Set(['values', 'introduction'])), true);
+    assert.equal(editedPhases(new Set(['closure'])), true);
   });
 });

@@ -17,7 +17,7 @@ import { LessonPlanOutput } from '@/services/ai/AIService';
 import { plainLessonPlan } from '@/services/ai/activityText';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import { getLessonById, getLessonsForUnit, getUnitForLesson } from '@/services/knowledgeBase';
-import { stagesFromLessonPlan } from '@/services/ministryPlan';
+import { editedPhases, stagesFromLessonPlan } from '@/services/ministryPlan';
 import { todayISO } from '@/services/planEntries';
 import { useAuth } from '@/context/AuthContext';
 import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topicForScope, subjectPickerLabels } from '@/services/lessonPrep';
@@ -49,6 +49,7 @@ import { usePickedLesson } from '@/hooks/usePickedLesson';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { buildLessonPlanRequest, groundLessonPlanTopic } from '@/services/generatorRequests';
+import { lessonValuesFor } from '@/services/planValues';
 import { useWideScope } from '@/hooks/useWideScope';
 import { scopeLabel, type ScopeSelection } from '@/services/scopeSelection';
 import { lessonPlanExportTitle } from '@/services/exportTitles';
@@ -416,8 +417,10 @@ export default function LessonPlanScreen() {
       const grounding = wideReq
         ? WIDE_GROUNDING
         : groundLessonPlanTopic(form, kbScope, pickedLesson.lessonId);
+      // The candidates come from the grounded lesson's own id, never its title.
+      const lessonValues = lessonValuesFor(grounding.lesson, { lessonId: grounding.lesson?.id });
       const out = await aiService.generateLessonPlan(
-        wideReq ?? buildLessonPlanRequest(form, grounding),
+        wideReq ?? { ...buildLessonPlanRequest(form, grounding), ...(lessonValues.length ? { lessonValues } : {}) },
         { signal: controller.signal },
       );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -576,11 +579,12 @@ export default function LessonPlanScreen() {
         periods: lesson?.periods ?? null,
         priorLearning: at > 0 ? siblings[at - 1].titleAr : '',
         outcomes: result.objectives,
+        values: result.values?.map(v => v.value),
         section: '',
         date: todayISO(),
         teacher: user?.name ?? '',
         stages: stagesFromLessonPlan(result, {
-          teacherFromPhases: editedFields.size > 0,
+          teacherFromPhases: editedPhases(editedFields),
           lang: outLang === 'ar' ? 'ar' : 'en',
           style: choiceValue(styleChoice),
           topic: (outLang === 'ar' ? lesson?.titleAr : lesson?.titleEn) ?? scope.topic,

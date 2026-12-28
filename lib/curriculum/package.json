@@ -8,6 +8,7 @@
     "./catalog": "./src/catalog.ts",
     "./objectives": "./src/objectives.ts",
     "./blooms": "./src/blooms.ts",
+    "./values": "./src/values.ts",
     "./sources": "./src/sources.ts",
     "./bank": "./src/bank.ts",
     "./external": "./src/external.ts",

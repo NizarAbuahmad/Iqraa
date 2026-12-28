@@ -12,6 +12,7 @@
  * teacher holding the result.
  */
 import type { BookLesson } from '@workspace/curriculum/book-lessons';
+import { sanitizePlanValues } from '@workspace/curriculum/values';
 import { bookActivity, bookContext, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, composeBookFirst, emptyQuiz, emptyWorksheet } from './bookFirst.ts';
 import { plainActivity, plainLessonPlan } from './activityText';
 import {
@@ -153,11 +154,18 @@ export class RemoteAIService extends AIService {
   private fallback = new MockAIService();
 
   async generateLessonPlan(req: AIRequest, opts?: GenerateOptions): Promise<LessonPlanOutput> {
-    const plan = async (live: AIRequest) => plainLessonPlan(await generateWithProvenance(
-      'lesson-plan',
-      () => postJSON<LessonPlanOutput>('/generate/lesson-plan', live, opts, DOCUMENT_TIMEOUT_MS),
-      () => this.fallback.generateLessonPlan(req),
-    ));
+    // Candidates are Arabic-only; the reply is cut down to them, never trusted as written.
+    const candidates = req.language === 'english' ? [] : req.lessonValues ?? [];
+    const plan = async (live: AIRequest) => {
+      const out = plainLessonPlan(await generateWithProvenance(
+        'lesson-plan',
+        () => postJSON<LessonPlanOutput>('/generate/lesson-plan', { ...live, ...(candidates.length ? { lessonValues: candidates } : {}) }, opts, DOCUMENT_TIMEOUT_MS),
+        () => this.fallback.generateLessonPlan(req),
+      ));
+      const values = sanitizePlanValues(out.values, candidates);
+      const { values: _drop, ...rest } = out;
+      return values.length ? { ...rest, values } : rest;
+    };
     // `plain`: the deck builder's connective tissue, which `bookDeck` labels itself.
     return opts?.plain ? plan(req) : bookFirst(req, bookLessonPlan, plan);
   }

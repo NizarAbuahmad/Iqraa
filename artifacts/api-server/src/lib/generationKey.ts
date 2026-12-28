@@ -21,6 +21,7 @@ import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade } from "
 import { slideFigureKindsFor, wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 import { parseRemedial } from "./remedial.ts";
+import { valuesKeyOf } from "./lessonValues.ts";
 
 /**
  * The kinds whose prompt carries the Grade 1 clause (`firstGrade.ts`), and the
@@ -368,6 +369,12 @@ export function generationKeys(
       .update(JSON.stringify(coverage.lessons.map((l) => [l.code, l.id, l.title])))
       .digest("hex")
       .slice(0, 16);
+  }
+  // The values clause names the candidates, so a plan made without them (or with another set, once the book's
+  // values fill in) must not be served to a request that has them. Rebuilt server-side from the names only;
+  // absent for every request without candidates, so no existing key moves.
+  if (kind === "lesson-plan") {
+    strict.valuesHash = valuesKeyOf(body);
   }
   if (context.length > 0) {
     strict.contextHash = createHash("sha256").update(context).digest("hex").slice(0, 16);

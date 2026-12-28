@@ -284,6 +284,7 @@ const SCREENS: AppPlace[] = [
   { id: 'login-code-lost', route: '/classes', labelKey: 'myClasses', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howLoginCodeLost' },
   { id: 'family-view', route: '/faq', labelKey: 'faqTitle', pathKeys: [], isTool: false, keywords: [], howKey: 'howFamilyView' },
   { id: 'parent-link', route: '/profile', labelKey: 'tabProfile', pathKeys: [], isTool: false, keywords: [], howKey: 'howParentLink' },
+  { id: 'plan-values', route: '/ai-tools/lesson-plan', labelKey: 'toolLessonPlanTitle', pathKeys: ['tabCreate', 'tabTools', 'toolsBeforeClass'], isTool: false, keywords: [], howKey: 'howPlanValues' },
   { id: 'plan-options', route: '/ai-tools/lesson-plan', labelKey: 'toolLessonPlanTitle', pathKeys: ['tabCreate', 'tabTools', 'toolsBeforeClass'], isTool: false, keywords: [], howKey: 'howPlanOptions' },
   { id: 'plan-language', route: '/settings', labelKey: 'settings', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howPlanLanguage' },
   { id: 'email-material', route: '/faq', labelKey: 'faqTitle', pathKeys: [], isTool: false, keywords: [], howKey: 'howEmailMaterial' },

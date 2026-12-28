@@ -61,6 +61,14 @@ const boolKeyLabel = (k: string, lang: Lang): string => BOOL_KEYS[k]?.[lang] ?? 
 
 const SKIP_KEYS = new Set(['id', 'kind', 'lessonId', 'orderIndex', 'url', 'thumbnailUrl']);
 
+/** A lesson-plan value ({ value, how, source: 'book' | 'list', page? }) reduced to its name and sentence; anything else is returned as it is. */
+function planValueLines(v: unknown): unknown {
+  if (typeof v !== 'object' || v === null) return v;
+  const o = v as Record<string, unknown>;
+  if (typeof o.value !== 'string' || (o.source !== 'book' && o.source !== 'list')) return v;
+  return { value: o.value, how: o.how };
+}
+
 /** A frozen copy as indented lines of text: values only, no keys, so it reads in any language. */
 export function outlineOf(value: unknown, max = 400, lang: Lang = 'ar'): { depth: number; text: string }[] {
   const out: { depth: number; text: string }[] = [];
@@ -76,7 +84,9 @@ export function outlineOf(value: unknown, max = 400, lang: Lang = 'ar'): { depth
       for (const [k, x] of Object.entries(v)) {
         if (SKIP_KEYS.has(k)) continue;
         if (typeof x === 'boolean') { out.push({ depth, text: `${boolKeyLabel(k, lang)}: ${yesNo(x, lang)}` }); continue; }
-        walk(x, depth + (typeof x === 'string' || typeof x === 'number' ? 0 : 1));
+        // A plan's values carry `source` ('book' | 'list') and `page` for the card's tag; a reviewer reads the value and its sentence only.
+        const shown = k === 'values' && Array.isArray(x) ? x.map(planValueLines) : x;
+        walk(shown, depth + (typeof x === 'string' || typeof x === 'number' ? 0 : 1));
       }
     }
   };

@@ -42,6 +42,8 @@ export interface MinistryLessonPage {
   priorLearning: string;
   /** Official curriculum outcomes (النتاجات). */
   outcomes: readonly string[];
+  /** Value names the plan teaches («القيم والاتجاهات»); one line under the outcomes when present. */
+  values?: readonly string[];
   /** Class / section name, e.g. «العاشر أ». */
   section: string;
   /** ISO `YYYY-MM-DD`, the day the plan schedules this lesson. */
@@ -49,6 +51,15 @@ export interface MinistryLessonPage {
   teacher: string;
   /** Teacher- and learner-role text for each of the four stages, in order. */
   stages?: readonly MinistryStage[];
+}
+
+/**
+ * Did the teacher edit the phases the form's teacher column is built from? An edit of the values card is not one:
+ * the values print on their own line, so the model's `ministryRoles` stay good.
+ */
+export function editedPhases(editedFields: ReadonlySet<string>): boolean {
+  for (const f of editedFields) if (f !== 'values') return true;
+  return false;
 }
 
 /**
@@ -234,6 +245,7 @@ export function buildMinistryPlanDocx(pages: readonly MinistryLessonPage[], docx
         children: [cell([
           para('النتاجات التعليمية :', { bold: true, size: 22, after: 60 }),
           ...Array.from({ length: slots }, (_, i) => para(`${i + 1}_ ${p.outcomes[i] ?? ''}`, { size: 20, after: 40 })),
+          ...(p.values?.length ? [para(`القيم والاتجاهات: ${p.values.join(' · ')}`, { size: 20, after: 40 })] : []),
         ], CONTENT_WIDTH)],
       }),
     ], [CONTENT_WIDTH]);

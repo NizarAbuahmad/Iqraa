@@ -67,6 +67,7 @@ import { pushWithin } from "../lib/pushWithin.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
+import { normalizeLessonValues } from "../lib/lessonValues.ts";
 import { parseRemedial } from "../lib/remedial.ts";
 import { useBookQuestions } from "../lib/bookPractice.ts";
 import { fitQuizTotal } from "../modules/assessment/marksTotal.ts";
@@ -791,7 +792,7 @@ generateRouter.post("/generate/lesson-plan", async (req: AuthenticatedRequest, r
       kind: "lesson-plan", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
       maxCompletionTokens: GENERATION_TOKENS, body, isAr, userId: req.user?.id,
     });
-    res.json(withMeta(result, grounding));
+    res.json(withMeta(normalizeLessonValues(result, req.body), grounding));
   } catch (err) {
     respondAiError(err, res, "generate lesson-plan");
   }

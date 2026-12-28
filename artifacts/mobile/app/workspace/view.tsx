@@ -61,6 +61,7 @@ import { goBack } from '@/services/navigation';
 import { palette } from '@/constants/colors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
+import { valueTag } from '@workspace/curriculum/values';
 import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
 import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
@@ -638,7 +639,8 @@ function viewKind(item: SavedMaterial, content: unknown): SavedMaterial['type'] 
 function LessonView({ plan, colors, isRTL, t, accent }: {
   plan: LessonPlanOutput; colors: any; isRTL: boolean; t: any; accent: string;
 }) {
-  const sections: Array<{ key: Exclude<keyof LessonPlanOutput, 'sources' | 'ministryRoles' | 'bookVisuals'>; titleKey: string; icon: string }> = [
+  // `values` is a list of objects, not strings: it is drawn after the string sections, never through them.
+  const sections: Array<{ key: Exclude<keyof LessonPlanOutput, 'sources' | 'ministryRoles' | 'bookVisuals' | 'values'>; titleKey: string; icon: string }> = [
     { key: 'objectives', titleKey: 'sectionObjectives', icon: 'flag-outline' },
     { key: 'materials', titleKey: 'sectionMaterials', icon: 'bag-outline' },
     { key: 'introduction', titleKey: 'sectionIntroduction', icon: 'play-outline' },
@@ -670,6 +672,15 @@ function LessonView({ plan, colors, isRTL, t, accent }: {
           </ContentSection>
         );
       })}
+      {plan.values?.length ? (
+        <ContentSection title={t('sectionValues')} icon={'ribbon-outline' as any} isRTL={isRTL} accent={accent} colors={colors}>
+          {plan.values.map((v, i) => (
+            <Text key={i} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', marginBottom: SPACE.xs }}>
+              {`${v.value} (${valueTag(v, isRTL)}): ${v.how}`}
+            </Text>
+          ))}
+        </ContentSection>
+      ) : null}
     </>
   );
 }

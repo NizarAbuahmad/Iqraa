@@ -30,6 +30,7 @@ import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksT
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { resolveFigure } from '@workspace/figure';
 import { esc, escAttr, escLine, escLines } from './htmlEscape.ts';
+import { valueTag } from '@workspace/curriculum/values';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
@@ -534,6 +535,7 @@ export function buildLessonPlanHTML(
     <div class="doc-title">${esc(title)}</div>
     <div class="doc-meta">${esc(meta.subject)} • ${esc(meta.grade)}${meta.duration ? ` • ${L(arCountPhrase(meta.duration, 'دقيقة', 'دقيقتان', 'دقائق'), `${meta.duration} min`)}` : ''}</div>
     ${bullets(L('الأهداف', 'Objectives'), '🎯', '#081B3A', plan.objectives.map(displayObjective))}
+    ${plan.values?.length ? bullets(L('القيم والاتجاهات', 'Values & Attitudes'), '🌱', '#0F766E', plan.values.map(v => `${v.value} (${valueTag(v, isAr)}): ${v.how}`)) : ''}
     ${bullets(L('المواد اللازمة', 'Materials Needed'), '🧰', '#6B7280', plan.materials)}
     ${plan.priorReview?.trim() ? section(L('مراجعة سابقة', 'Prior Knowledge Review'), '🔁', '#0EA5E9', plan.priorReview) : ''}
     ${section(L('التمهيد', 'Introduction'), '🔥', '#E67E22', plan.introduction)}
