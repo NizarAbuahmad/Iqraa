@@ -400,6 +400,7 @@ export const ar = {
   artShapeCircle: 'دائرة',
   artShapeSquare: 'مربع',
   artShapeTriangle: 'مثلث',
+  artShapeRectangle: 'مستطيل',
   whatsNewArtMakeTitle: 'اصنع في غرفة الفن: انعكاسات وأنماط',
   whatsNewArtMakeBody: 'أكمل صورة الانعكاس وتابع النمط: لعبتان جديدتان في رفّ «اصنع»، بلغز جديد في كل مرة، للصفوف الأول والثاني والثالث.',
   whatsNewArtRoomTitle: 'غرفة الفن: الخطوط والأشكال والألوان',

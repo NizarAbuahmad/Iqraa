@@ -379,6 +379,7 @@ export const en = {
   artShapeCircle: 'circle',
   artShapeSquare: 'square',
   artShapeTriangle: 'triangle',
+  artShapeRectangle: 'rectangle',
   whatsNewArtMakeTitle: 'Make in the Art Room: mirrors and patterns',
   whatsNewArtMakeBody: 'Finish a mirror picture and continue a pattern: two new toys on the Make shelf, with a new puzzle every time, for Grades 1 to 3.',
   whatsNewArtRoomTitle: 'The Art Room is here',
