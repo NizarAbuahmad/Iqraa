@@ -14,6 +14,11 @@ describe('escLine — a labelled maths line', () => {
     assert.ok(isWholeLtr(escLine('cos x < 0: 90° < x < 180°')));
   });
 
+  it('keeps an equation with an empty box in order', () => {
+    assert.ok(isWholeLtr(escLine('8x^2y^3 / □ = (2y/x)^2')));
+    assert.ok(!isWholeLtr(escLine('أضع العدد المناسب في □')));
+  });
+
   it('leaves an Arabic sentence with a colon alone', () => {
     assert.ok(!isWholeLtr(escLine('ناتج القسمة: x + 2')));
   });
