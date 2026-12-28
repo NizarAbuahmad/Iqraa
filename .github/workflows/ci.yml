@@ -287,6 +287,10 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
       - name: Install sympy
         working-directory: artifacts/math-verifier
         run: pip install -r requirements.txt
