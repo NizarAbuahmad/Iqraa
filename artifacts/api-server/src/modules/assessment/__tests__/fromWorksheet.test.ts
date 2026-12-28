@@ -11,7 +11,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { BOOK_FIGURE_BASE_URL } from "@workspace/curriculum";
-import { convertWorksheet, type WorksheetInput } from "../fromWorksheet.ts";
+import { convertWorksheet, OPTION_MARKER, type WorksheetInput } from "../fromWorksheet.ts";
 import { QUESTION_TYPES } from "../questionTypes.ts";
 import { sanitizeQuestionForStudent } from "../studentView.ts";
 import { FIRST_GRADE_EVALUATION_TYPES } from "@workspace/exam-paper";
@@ -37,6 +37,11 @@ const only = (r: ReturnType<typeof convertWorksheet>) => {
 };
 
 describe("convertWorksheet", () => {
+  it("does not read the first number of a spaced ratio as an option marker", () => {
+    assert.equal("3 : 2".replace(OPTION_MARKER, ""), "3 : 2");
+    assert.equal("3: الوقت".replace(OPTION_MARKER, ""), "الوقت");
+  });
+
   it("multiple choice whose key matches an option → auto-marked by option id", () => {
     const q = only(one({ text: "أوجد x: 2^x = 8", options: ["x = 2", "x = 3", "x = 4", "x = 5"], points: 2 }, "x = 3"));
     assert.equal(q.type, "multiple_choice");

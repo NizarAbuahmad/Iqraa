@@ -1810,6 +1810,13 @@ export const RULE_PLACES: { id: string; res: RegExp[] }[] = [
     ],
   },
   {
+    id: 'remedial-plan',
+    res: [
+      new RegExp(EN_RULE_LEAD + String.raw`(?:make|create|build|get|see|open|find|generate)\s+(?:a\s+|the\s+|my\s+)?remedial\s+plan(?:\s+(?:after|for|from)\s+(?:the\s+|an?\s+|my\s+)?(?:exam|test|quiz|evaluation))?` + EN_RULE_TAIL),
+      new RegExp(AR_RULE_LEAD + String.raw`(?:اعمل|اجهز|انشئ|احضر|اسوي|اطلع|اشوف|اري|افتح)\s+(?:ال)?خطه\s+(?:ال)?علاج(?:يه)?(?:\s+(?:بعد|ل|لل|من)\s*(?:ال)?(?:امتحان|اختبار|تقييم))?` + AR_RULE_TAIL),
+    ],
+  },
+  {
     id: 'exam-analysis',
     res: [
       new RegExp(EN_RULE_LEAD + String.raw`(?:see|check|find)\s+(?:the\s+)?class(?:es)?['’]?\s*performance\s+(?:in|on)\s+(?:a\s+|one\s+)?(?:specific\s+)?objective` + EN_RULE_TAIL),
