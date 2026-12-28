@@ -10,6 +10,35 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art room slice 3: Grades 4–5 design elements — 2026-12-28
+
+The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
+
+**What:** eleven lessons (six for Grade 5, five for Grade 4) with 55 activities, which takes the art data to 29 lessons and
+145 activities across Grades 1–5. Eight new figure kinds and thirteen new asks, each with a key derived from the figure.
+The pattern toy's letters now differ by shape, not only by colour. The Make shelf is shown only for Grades 1–3
+(`isMakeGrade` in `ArtRoom.tsx`): Grades 4 and 5 have no toys, so a shelf there would link to a not-found page. The grades
+note names Grades 1 to 5, and a «ما الجديد» entry, `art-grades-4-5`, announces it to teachers and students.
+
+**Verified (what Tasks 1–7 ran):** `lib/curriculum` suite 1195 tests, 0 fail, including the art test pinned at 29 lessons /
+145 activities; `pnpm verify` in `lib/curriculum`: 200 files, 3369 lessons, 0 errors, 2400 gaps (the same gap count as
+`main`); root `pnpm run typecheck` clean; the mobile suite 11459 tests, 11449 pass, 0 fail, 10 skipped; the guard suites
+`artRouteKinds`, `whatsNew`, `i18n`, `cornerTheme`, `designScale`, `typeFloor` and `iconSystem` (128 tests, 0 fail). The new
+`artRouteKinds` test fails without the gate and passes with it.
+
+**Not verified:** the real routes (the lesson and activity screens for Grades 4 and 5) and the browser matrix: dark mode,
+Arabic/RTL, desktop, a 320px phone, and the Make shelf being hidden on Grades 4 and 5 in a real browser. Task 8 updates this
+section with what it ran.
+
+**Known limits:**
+- The answer keys are «consistent with the figure». They were not checked against the book, whose pages are not in the
+  repo, and nothing that only the book decides is asked.
+- The Arabic ask strings are a first draft for a native read.
+- Colour lessons depend on hue by nature. Only the complementary pairs carry colour names, and the screen-reader label of
+  those choices is still «Picture N».
+- Progress is kept on the device only.
+- Some lessons hold near-duplicate activities; the shadow lessons offer little else.
+
 ## The chemistry test "asks about the lesson" no longer fails at random — 2026-12-28
 
 `takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so this change leaves the bank alone. «A printed worksheet no longer leaves page 1 blank» (#1805) has since reworded it to «ما وحدة قياس الكتلة المولية للماء H₂O؟», which stopped the old check failing; the test here does not depend on the wording, so a later easy item without a formula cannot bring the failure back. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
