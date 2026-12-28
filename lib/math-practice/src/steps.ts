@@ -11,6 +11,7 @@ import { MATH_B_STEPS } from './steps-math-b.ts';
 import { MATH_C_STEPS } from './steps-math-c.ts';
 import { CHEM_A_STEPS } from './steps-chem-a.ts';
 import { CHEM_B_STEPS } from './steps-chem-b.ts';
+import { CHEM_C_STEPS } from './steps-chem-c.ts';
 
 export type { SolutionSteps } from './steps-types.ts';
 
@@ -20,6 +21,7 @@ const STEPS: Readonly<Record<string, SolutionSteps>> = {
   ...MATH_C_STEPS,
   ...CHEM_A_STEPS,
   ...CHEM_B_STEPS,
+  ...CHEM_C_STEPS,
 };
 
 /** The authored working for a bank item, or `undefined` when it has none. */
