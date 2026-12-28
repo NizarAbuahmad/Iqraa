@@ -95,6 +95,8 @@ const NON_TEACHER_ROUTES = [
   '/faq',
   // «اقترح ميزة» is linked from the profile tab for every role, like /faq.
   '/suggest-feature',
+  // «اقتراحاتي»: every role can send an idea, so every role can open its replies.
+  '/my-suggestions',
   // «ما الجديد», linked from the profile tab for every role (services/whatsNew.ts).
   '/whats-new',
   '/delete-account',

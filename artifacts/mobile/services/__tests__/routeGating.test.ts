@@ -197,6 +197,12 @@ describe('isNonTeacherRoute', () => {
     }
   });
 
+  it('lets a student or parent open the replies to the idea they sent', () => {
+    // /suggest-feature is open to every role, so the screen that shows the
+    // answer («اقتراحاتي») must be too.
+    assert.equal(isNonTeacherRoute('/my-suggestions'), true);
+  });
+
   it('keeps every teacher screen out — this is the deep-link hole it closes', () => {
     // Each of these rendered for a parent who typed the URL, then answered 403
     // on every call it made.

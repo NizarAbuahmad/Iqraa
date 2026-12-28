@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { queryKeysToRefresh, routeFromNotificationData, threadIdFromNotificationData } from '../notificationDeepLink.ts';
 import { classLinkRequestsQueryKey, linkRequestSummaryQueryKey } from '../rosterQueryKeys.ts';
+import { MY_IDEAS_KEY, MY_IDEAS_SUMMARY_KEY } from '../ideaReplies.ts';
 
 describe('routeFromNotificationData', () => {
   it('opens the manager\'s school screen for a school join-request push', () => {
@@ -27,6 +28,10 @@ describe('routeFromNotificationData', () => {
     assert.equal(routeFromNotificationData({ screen: 'class-link-requests', classGroupId: id }), `/classes/${id}`);
     assert.equal(routeFromNotificationData({ screen: 'class-link-requests', classGroupId: '../admin' }), '/classes');
     assert.equal(routeFromNotificationData({ screen: 'class-link-requests' }), '/classes');
+  });
+
+  it('opens «اقتراحاتي» for an idea-reply push', () => {
+    assert.equal(routeFromNotificationData({ screen: 'my-suggestions' }), '/my-suggestions');
   });
 
   it('opens the admin report queue for an artifact-report push', () => {
@@ -90,6 +95,10 @@ describe('queryKeysToRefresh', () => {
   it('still refreshes the bell when the class id is missing or malformed', () => {
     assert.deepEqual(queryKeysToRefresh({ screen: 'class-link-requests' }), [linkRequestSummaryQueryKey]);
     assert.deepEqual(queryKeysToRefresh({ screen: 'class-link-requests', classGroupId: '../x' }), [linkRequestSummaryQueryKey]);
+  });
+
+  it('marks the idea list and its profile row stale when an idea reply arrives', () => {
+    assert.deepEqual(queryKeysToRefresh({ screen: 'my-suggestions' }), [MY_IDEAS_SUMMARY_KEY, MY_IDEAS_KEY]);
   });
 
   it('refreshes nothing for any other push', () => {

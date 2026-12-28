@@ -4,6 +4,7 @@
  * load (see CLAUDE.md).
  */
 import { classLinkRequestsQueryKey, linkRequestSummaryQueryKey } from './rosterQueryKeys.ts';
+import { MY_IDEAS_KEY, MY_IDEAS_SUMMARY_KEY } from './ideaReplies.ts';
 export function threadIdFromNotificationData(data: unknown): string | null {
   if (typeof data !== 'object' || data === null) return null;
   const threadId = (data as Record<string, unknown>).threadId;
@@ -17,6 +18,8 @@ export function threadIdFromNotificationData(data: unknown): string | null {
  */
 const SCREEN_ROUTES: Record<string, string> = {
   'artifact-reports': '/admin/artifact-reports',
+  // An admin answered the teacher's «اقترح ميزة» idea (api-server lib/ideaReplyNotify.ts).
+  'my-suggestions': '/my-suggestions',
   // A teacher asked to join the school this account manages (api-server lib/schoolJoinNotify.ts).
   'school-join-requests': '/manage-school',
   // A teacher sent work to the school's manager (api-server lib/schoolReviewNotify.ts).
@@ -62,6 +65,8 @@ export function routeFromNotificationData(data: unknown): string | null {
 export function queryKeysToRefresh(data: unknown): readonly (readonly unknown[])[] {
   if (typeof data !== 'object' || data === null) return [];
   const d = data as Record<string, unknown>;
+  // An idea reply: the «اقتراحاتي» list and the profile row's summary.
+  if (d.screen === 'my-suggestions') return [MY_IDEAS_SUMMARY_KEY, MY_IDEAS_KEY];
   if (d.screen !== 'class-link-requests') return [];
   const classId = d.classGroupId;
   return typeof classId === 'string' && UUID.test(classId)

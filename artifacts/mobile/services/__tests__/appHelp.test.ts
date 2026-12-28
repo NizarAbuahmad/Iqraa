@@ -1591,6 +1591,8 @@ describe('chat, homework, results and sign-in (fifteenth live pass)', () => {
     ['how do i let a student retake the exam', 'howExamRetake'],
     ['كيف اعمل خطة علاج بعد الاختبار', 'howRemedialPlan'],
     ['how do i make a remedial plan after the exam', 'howRemedialPlan'],
+    ['كيف اشوف الرد على اقتراحي', 'howIdeaReplies'],
+    ['how do i see the replies to my suggestions', 'howIdeaReplies'],
     ['how are open-ended answers graded', 'howOpenGrading'],
     ['كيف تُصحَّح الأسئلة المقالية في التطبيق؟', 'howOpenGrading'],
     ['كيف أشارك الدرس مع زميل؟', 'howShareMaterial'],
@@ -2815,6 +2817,27 @@ describe('«اقترح طريقة تدريس» is found by what a teacher calls 
 
   it('does not steal the lesson plan', () => {
     assert.equal(top('where is the lesson plan'), 'tool:lesson-plan');
+  });
+});
+
+describe('howIdeaReplies answer', () => {
+  const text = (lang: 'ar' | 'en') => (translations[lang] as unknown as Record<string, string>).howIdeaReplies!;
+  it('names the «اقتراحاتي» / "My suggestions" row', () => {
+    assert.match(text('ar'), /«اقتراحاتي»/);
+    assert.match(text('en'), /«My suggestions»/);
+  });
+  it('states when the notification arrives: notifications on, not 22:00-07:00', () => {
+    assert.match(text('ar'), /الإشعارات مفعّلة/);
+    assert.match(text('en'), /notifications are on/i);
+    assert.match(text('ar'), /22:00.*07:00/s);
+    assert.match(text('en'), /22:00.*07:00/s);
+    // The push is still sent at night — only without sound.
+    assert.match(text('ar'), /بلا صوت/);
+    assert.match(text('en'), /without sound/i);
+  });
+  it('says an idea sent without signing in gets no reply', () => {
+    assert.match(text('ar'), /دون تسجيل الدخول.*لا (?:يصله|يصلها|تصلها|يصل) ردّ/s);
+    assert.match(text('en'), /without signing in.*no reply/is);
   });
 });
 
