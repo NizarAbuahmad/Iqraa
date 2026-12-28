@@ -29,7 +29,8 @@ import { logger } from "../lib/logger.js";
 import { createRateLimiter, createMissLimiter } from "../lib/rateLimit.js";
 import { JOIN_LOOKUP_HOURLY, REDEEM_GUESSES_HOURLY } from "../lib/codeLookupLimits.ts";
 import { emailKey } from "../lib/rateLimitKeys.js";
-import { deleteObject, deletePublicObject, isPublicR2Configured, newAvatarKey, publicUrl, putPublicObject } from "../lib/r2.js";
+import { deleteObject, isR2Configured, newAvatarKey, putObject } from "../lib/r2.js";
+import { avatarUrlFor, deleteAvatarObject } from "../lib/avatarStorage.js";
 import { googleClientIds } from "../lib/googleClients.js";
 import { decideGoogleLink, googleRoleConflict } from "../lib/googleLink.js";
 import { newGoogleAccountRole } from "../lib/googleSignupRole.js";
@@ -90,11 +91,6 @@ import { notifyTeacherOfJoinRequest } from "../lib/joinRequestNotify.js";
 import { pushWithin } from "../lib/pushWithin.js";
 
 const router = Router();
-
-/** null key -> null url, so every response-building site below can stay a one-liner. */
-function avatarUrlFor(avatarKey: string | null): string | null {
-  return avatarKey ? publicUrl(avatarKey) : null;
-}
 
 /*
  * A school is one NAT address. An IP-keyed signup limit is therefore a limit
@@ -756,7 +752,7 @@ router.post("/verify-email", verifyEmailLimiter, verifyEmailAddressLimiter, asyn
         email: verified.email,
         role: verified.role,
         preferredLanguage: verified.preferredLanguage,
-        avatarUrl: avatarUrlFor(verified.avatarKey),
+        avatarUrl: await avatarUrlFor(verified.avatarKey),
         gradeIds: verified.gradeIds,
         subjectIds: verified.subjectIds,
         teachingAssignments: verified.teachingAssignments,
@@ -1472,7 +1468,7 @@ router.get("/join/:code", joinLookupLimiter, joinLookupHourlyLimiter, async (req
  * that mint a session without an email (`/redeem`, `/code-login`), so they
  * cannot drift apart. `email` is null here by construction.
  */
-function codeAccountUser(user: typeof users.$inferSelect, hasRosterLink: boolean) {
+async function codeAccountUser(user: typeof users.$inferSelect, hasRosterLink: boolean) {
   return {
     id: user.id,
     firstName: user.firstName,
@@ -1480,7 +1476,7 @@ function codeAccountUser(user: typeof users.$inferSelect, hasRosterLink: boolean
     email: user.email,
     role: user.role,
     preferredLanguage: user.preferredLanguage,
-    avatarUrl: avatarUrlFor(user.avatarKey),
+    avatarUrl: await avatarUrlFor(user.avatarKey),
     gradeIds: user.gradeIds,
     subjectIds: user.subjectIds,
     teachingAssignments: user.teachingAssignments,
@@ -1651,7 +1647,7 @@ router.post("/redeem", redeemIpLimiter, redeemCodeLimiter, redeemGuessLimiter.gu
       refreshToken: refreshTokenValue,
       loginCode,
       // A held claim has no link yet; the app's routing gate then waits on the teacher.
-      user: codeAccountUser(user, !held),
+      user: await codeAccountUser(user, !held),
       ...(held ? { pending: true, studentName: student.displayName } : {}),
     });
   } catch (err) {
@@ -1713,7 +1709,7 @@ router.post("/code-login", codeLoginLimiter, async (req, res) => {
     res.json({
       accessToken,
       refreshToken: refreshTokenValue,
-      user: codeAccountUser(updated ?? user, await hasLiveRosterLink(user.id)),
+      user: await codeAccountUser(updated ?? user, await hasLiveRosterLink(user.id)),
     });
   } catch (err) {
     logger.error({ err }, "code login failed");
@@ -1948,7 +1944,7 @@ router.post("/login", shedWhenHashingBusy(), loginLimiter, loginEmailLimiter, as
         email: user.email,
         role: user.role,
         preferredLanguage: user.preferredLanguage,
-        avatarUrl: avatarUrlFor(user.avatarKey),
+        avatarUrl: await avatarUrlFor(user.avatarKey),
         gradeIds: user.gradeIds,
         subjectIds: user.subjectIds,
         teachingAssignments: user.teachingAssignments,
@@ -2257,7 +2253,7 @@ router.post("/google", googleLimiter, async (req, res) => {
         email: user.email,
         role: user.role,
         preferredLanguage: user.preferredLanguage,
-        avatarUrl: avatarUrlFor(user.avatarKey),
+        avatarUrl: await avatarUrlFor(user.avatarKey),
         gradeIds: user.gradeIds,
         subjectIds: user.subjectIds,
         teachingAssignments: user.teachingAssignments,
@@ -2465,7 +2461,7 @@ router.get("/me", authMiddleware, async (req: AuthenticatedRequest, res) => {
       email: user.email,
       role: user.role,
       preferredLanguage: user.preferredLanguage,
-      avatarUrl: avatarUrlFor(user.avatarKey),
+      avatarUrl: await avatarUrlFor(user.avatarKey),
       emailVerified: user.emailVerified,
       // Which proof `DELETE /auth/users/me` will accept from this account: a
       // password, or — for a Google-only account, which has no hash to check
@@ -2642,7 +2638,7 @@ router.patch("/users/profile", authMiddleware, async (req: AuthenticatedRequest,
       email: updated.email,
       role: updated.role,
       preferredLanguage: updated.preferredLanguage,
-      avatarUrl: avatarUrlFor(updated.avatarKey),
+      avatarUrl: await avatarUrlFor(updated.avatarKey),
       gradeIds: updated.gradeIds,
       subjectIds: updated.subjectIds,
       teachingAssignments: updated.teachingAssignments,
@@ -2665,7 +2661,7 @@ function fail503Avatar(res: Parameters<Parameters<typeof router.post>[1]>[1]): v
 // POST /users/avatar — set or replace the caller's own profile picture.
 router.post("/users/avatar", authMiddleware, async (req: AuthenticatedRequest, res) => {
   try {
-    if (!isPublicR2Configured()) {
+    if (!isR2Configured()) {
       fail503Avatar(res);
       return;
     }
@@ -2696,7 +2692,7 @@ router.post("/users/avatar", authMiddleware, async (req: AuthenticatedRequest, r
     }
 
     const key = newAvatarKey(extension);
-    await putPublicObject(key, parsed.buffer, parsed.mime);
+    await putObject(key, parsed.buffer, parsed.mime);
 
     const [updated] = await db
       .update(users)
@@ -2710,12 +2706,12 @@ router.post("/users/avatar", authMiddleware, async (req: AuthenticatedRequest, r
     // Best-effort: the new photo is already live, so a failed cleanup must not
     // turn into a 500 that tells the user their change didn't happen.
     if (existing.avatarKey && existing.avatarKey !== key) {
-      await deletePublicObject(existing.avatarKey).catch(err =>
+      await deleteAvatarObject(existing.avatarKey).catch(err =>
         logger.warn({ err, key: existing.avatarKey }, "old avatar delete failed"),
       );
     }
 
-    res.json({ avatarUrl: avatarUrlFor(updated!.avatarKey) });
+    res.json({ avatarUrl: await avatarUrlFor(updated!.avatarKey) });
   } catch (err) {
     logger.error({ err }, "avatar upload failed");
     res.status(500).json({ error: "Failed to update profile picture" });
@@ -2735,7 +2731,7 @@ router.delete("/users/avatar", authMiddleware, async (req: AuthenticatedRequest,
     // account pointing at an object that no longer exists.
     if (existing.avatarKey) {
       await db.update(users).set({ avatarKey: null }).where(eq(users.id, req.user!.id));
-      await deletePublicObject(existing.avatarKey).catch(err =>
+      await deleteAvatarObject(existing.avatarKey).catch(err =>
         logger.warn({ err, key: existing.avatarKey }, "avatar delete failed"),
       );
     }
@@ -2910,6 +2906,14 @@ router.delete(
         ...latePhotos,
       ];
       let orphaned = 0;
+      // The profile photo too, from whichever bucket holds it: it used to be left
+      // behind, at a public URL, after the account was gone.
+      if (account.avatarKey) {
+        await deleteAvatarObject(account.avatarKey).catch(err => {
+          orphaned += 1;
+          logger.error({ err, key: account.avatarKey, userId }, "account deleted but its profile photo remains");
+        });
+      }
       for (const key of keys) {
         try {
           await deleteObject(key);

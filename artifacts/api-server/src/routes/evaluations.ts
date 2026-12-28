@@ -2156,12 +2156,20 @@ router.post("/evaluations/:id/close", async (req: AuthenticatedRequest, res) => 
     // A failure here must not undo or hide the close, so it is logged and the
     // count says what was done; the students can still hand in themselves.
     let collected = 0;
+    let collectedIds: string[] = [];
     try {
-      ({ collected } = await collectOpenAttempts(evaluation.id, (err, attemptId) =>
+      ({ collected, studentIds: collectedIds } = await collectOpenAttempts(evaluation.id, (err, attemptId) =>
         logger.error({ err, attemptId }, "marking a collected paper failed"),
       ));
     } catch (err) {
       logger.error({ err, evaluationId: evaluation.id }, "collecting open papers on close failed");
+    }
+    // Results already released (an instant-feedback exam releases on publish):
+    // a paper the close just handed in and marked is open to its family now,
+    // and nothing else announces it. `announcePaperResults` keeps only the
+    // final ones; a paper still waiting for a hand mark is announced by that mark.
+    if (evaluation.releaseResultsToStudent && collectedIds.length > 0) {
+      await pushWithin("collected results", () => announcePaperResults(evaluation, collectedIds));
     }
     res.json({ evaluation: updated, collected });
   } catch (err) {
@@ -2592,11 +2600,13 @@ router.delete("/evaluations/:id/students/:studentId/unlock", async (req: Authent
 router.post("/evaluations/:id/attempts", async (req: AuthenticatedRequest, res) => {
   try {
     const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
-    if (!evaluation) {
+    if (!evaluation || evaluation.archivedAt) {
       res.status(404).json({ error: "Evaluation not found" });
       return;
     }
-    if (evaluation.status !== "published") {
+    // Published or closed, as the mark book: closing hands in every open
+    // sitting, and those are the papers whose open answers still need marks.
+    if (evaluation.status !== "published" && evaluation.status !== "closed") {
       res.status(409).json({ error: "Publish this evaluation before entering answers" });
       return;
     }
