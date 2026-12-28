@@ -12,9 +12,18 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 ## The chemistry test "asks about the lesson" no longer fails at random — 2026-12-28
 
-`takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so the bank is unchanged. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
+`takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so this change leaves the bank alone. «A printed worksheet no longer leaves page 1 blank» (#1805) has since reworded it to «ما وحدة قياس الكتلة المولية للماء H₂O؟», which stopped the old check failing; the test here does not depend on the wording, so a later easy item without a formula cannot bring the failure back. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
 
 **Verified:** 50 runs of the file in a row, all passing; the whole `lib/math-practice` suite (1897 tests); root typecheck. Changing the draw to the hard tier makes the test fail, so it can still catch a wrong draw. **Not verified:** other tests that check one random draw may share this weakness; only this one was looked at.
+
+## A printed worksheet no longer leaves page 1 blank — 2026-12-28
+
+A worksheet section was held together on one page, so a long first section moved there whole. It now breaks between
+question cards, with its heading kept with the first card. Checked with a Chromium PDF. **Not checked:** printing from
+an Android phone or Safari, or the live app.
+
+Also here: the easy chemistry question on the unit of molar mass now names water. It had no formula, so a random draw
+failed `chemistry.test.ts` about 1 run in 8 on `main` (628 of 5,000 draws; 0 after).
 
 ## Printed graph answers read in order — 2026-12-28
 

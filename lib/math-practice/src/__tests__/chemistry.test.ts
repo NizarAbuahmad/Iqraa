@@ -364,8 +364,8 @@ describe('takeConcreteChem', () => {
     // that it is one of the family's own bank items, formatted as the slot
     // formats it. Every easy item of the family is drawn, not one at random:
     // this once asserted a formula or a number in the stem, and failed whenever
-    // the draw was «ما وحدة قياس الكتلة المولية؟» (ch-ml-x2), a real bank item
-    // with neither (added 2026-12-27).
+    // the draw was ch-ml-x2, then worded «ما وحدة قياس الكتلة المولية؟», a real
+    // bank item with neither (added 2026-12-27; reworded since).
     const topic = 'المول والكتلة المولية';
     assert.equal(detectChemFamily(topic), 'mole');
     const easy = CHEM_BANK.filter(i => i.family === 'mole' && i.diff === 'easy');

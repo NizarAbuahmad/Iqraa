@@ -179,6 +179,9 @@ function htmlBase(
     .doc-meta { font-size: 12px; color: #6b7280; margin-bottom: 20px; }
     /* Sections */
     .section { margin-bottom: 18px; break-inside: avoid; }
+    /* A worksheet section is many cards: held on one page it left the first one blank. */
+    .ws-section { break-inside: auto; }
+    .ws-section .sec-band { break-after: avoid; }
     .sec-band {
       display: flex; align-items: center; gap: 8px; flex-direction: row;
       padding: 7px 12px; border-radius: 6px; margin-bottom: 10px;
@@ -650,7 +653,7 @@ export function buildWorksheetHTML(
       qNum++;
       return html;
     }).join('');
-    return `<div class="section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
+    return `<div class="section ws-section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
   }).join('');
 
   // Key rows map to questions by flat position, as `buildDeckFromWorksheet` does.
