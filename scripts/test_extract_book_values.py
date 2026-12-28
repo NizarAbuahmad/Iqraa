@@ -16,6 +16,46 @@ class Gate(unittest.TestCase):
         with self.assertRaises(x.Drop) as c: x.clean_value_line('كلمة ' * 30)
         self.assertEqual(str(c.exception), 'too_long')
 
+class GateHardening(unittest.TestCase):
+    def test_needs_an_arabic_letter(self):
+        with self.assertRaises(x.Drop) as c: x.clean_value_line('. : -')
+        self.assertEqual(str(c.exception), 'no_arabic')
+    def test_split_letters_are_dropped(self):
+        with self.assertRaises(x.Drop) as c: x.clean_value_line('ا لتعاون')
+        self.assertEqual(str(c.exception), 'split_letters')
+    def test_five_words_is_a_sentence(self):
+        with self.assertRaises(x.Drop) as c: x.clean_value_line('احترام الوقت في كل مكان')
+        self.assertEqual(str(c.exception), 'too_long')
+        self.assertEqual(x.clean_value_line('احترام الوقت والنظام'), 'احترام الوقت والنظام')
+    def test_vowelled_clean_value_passes(self):
+        self.assertEqual(x.clean_value_line('الصدقُ'), 'الصدقُ')
+        self.assertEqual(x.clean_value_line('الأمانةُ والصدقُ'), 'الأمانةُ والصدقُ')
+
+class BuildFrom(unittest.TestCase):
+    SRC = {'s': {'pages': 2, 'text': [
+        {'page': 1, 'text': 'عنوان\n' + x.HEADING + '\nالأمانة\nالصدق\nقيمِ.َّتَُر اتِ\nQR Code\n'},
+        {'page': 2, 'text': x.HEADING + '\nقيمِ.َّتَُر اتِ الِموَعالُةًّ\n'},
+    ]}}
+    PROMPTS = {'الأمانة': 'سأطلب من كل طالب شيئًا.'}
+    def test_kept_entries_and_how(self):
+        v, rep = x.build_from(self.SRC, {('s', 1): ['id-a']}, {'id-a'}, self.PROMPTS)
+        self.assertEqual(v['id-a'], [
+            {'value': 'الأمانة', 'how': 'سأطلب من كل طالب شيئًا.', 'page': 1, 'source': 's'},
+            {'value': 'الصدق', 'how': x.FALLBACK_HOW, 'page': 1, 'source': 's'}])
+        reasons = {d['reason'] for d in rep['s']['dropped'] if d['page'] == 1}
+        self.assertEqual(reasons, {'garbled', 'latin_or_digit'})
+    def test_garbled_page_without_join_is_dropped(self):
+        v, rep = x.build_from(self.SRC, {}, set(), {})
+        self.assertEqual(v, {})
+        self.assertEqual([d['page'] for d in rep['s']['dropped']], [1, 2])
+    def test_garbled_page_with_join_keeps_nothing(self):
+        v, rep = x.build_from(self.SRC, {('s', 2): ['id-a']}, {'id-a'}, {})
+        self.assertEqual(v, {})
+        self.assertIn({'page': 2, 'reason': 'garbled'}, rep['s']['dropped'])
+    def test_unknown_id_raises(self):
+        with self.assertRaises(ValueError):
+            x.build_from(self.SRC, {('s', 1): ['nope']}, {'id-a'}, {})
+
 class RealData(unittest.TestCase):
     def test_every_kept_entry_cites_a_real_page_of_a_real_book(self):
         data = x.build()
@@ -30,11 +70,21 @@ class RealData(unittest.TestCase):
         known = x.known_ids()
         for key in data['values']:
             self.assertIn(key, known, key)
-    def test_every_exact_heading_page_is_accounted_for(self):
-        data = x.build()
-        for sid, rec in data['report']['bySource'].items():
-            self.assertGreaterEqual(rec['pagesWithHeading'], 1, sid)
-            self.assertEqual(rec['kept'] > 0 or len(rec['dropped']) > 0, True, sid)
+    def test_exact_heading_pages_are_exactly_the_two_examined(self):
+        pages = set()
+        for sid, src in x.load_sources().items():
+            for p in src['text']:
+                if x.HEADING in p['text']:
+                    pages.add((sid, p['page']))
+        self.assertEqual(pages, {('g5-islamic-s2-teacher-guide', 151), ('g9-islamic-s2-student-book', 12)})
+    def test_known_ids_is_real(self):
+        known = x.known_ids()
+        self.assertGreater(len(known), 1000)
+        self.assertIn('kbl-eng-s1-nccd-u1_l1', known)
+    def test_report_shape(self):
+        r = x.build()['report']
+        self.assertEqual(set(r), {'bySource', 'lessonsWithValues', 'lessonsWithoutValuesCount', 'examinedVariants'})
+        self.assertEqual({v['reason'] for v in r['examinedVariants']}, {'names_no_value'})
 
 if __name__ == '__main__':
     unittest.main()

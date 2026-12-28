@@ -33,10 +33,14 @@ OUT_REPORT = ROOT / 'lib' / 'curriculum' / 'src' / 'data' / 'book-values' / 'rep
 HEADING = 'القيم والاتجاهات'
 # Looser spelling used only to *find* pages (diacritics, extra spaces); a page
 # that matches this but not HEADING is reported and never kept.
-HEADING_LOOSE = re.compile(r'القيم\s*و?\s*الاتجاهات')
+HEADING_LOOSE = re.compile(r'القيم[\u064B-\u0652]*\s*و?\s*الاتجاهات')
 FALLBACK_HOW = 'سأبيّن للطلبة أين تظهر هذه القيمة في الدرس.'
-MAX_WORDS = 12
+MAX_WORDS = 4  # a value's name, not a sentence
 MAX_PER_LESSON = 3
+
+# Exact-heading pages examined by hand: the heading sits in a learning outcome
+# or self-assessment line and no value is named.
+NAMES_NO_VALUE = {('g5-islamic-s2-teacher-guide', 151), ('g9-islamic-s2-student-book', 12)}
 
 # (sourceId, page) -> [lesson-or-unit id, ...]. Filled by hand, and only for a
 # page that is clean AND names its lesson itself. Empty on purpose today: see
@@ -61,10 +65,16 @@ def clean_value_line(raw: str) -> str:
     if re.search(r'[A-Za-z0-9]', s):
         raise Drop('latin_or_digit')
     letters = len(ARABIC_LETTER.findall(s))
+    if not letters:
+        raise Drop('no_arabic')
+    words = s.split(' ')
     marks = len(DIACRITICS.findall(s))
-    if PUNCT_THEN_DIACRITIC.search(s) or (letters and marks / letters > 0.15):
+    # one tashkeel mark per word is a vowelled word, not soup
+    if PUNCT_THEN_DIACRITIC.search(s) or max(0, marks - len(words)) / letters > 0.15:
         raise Drop('garbled')
-    if len(s.split(' ')) > MAX_WORDS:
+    if any(len(DIACRITICS.sub('', w)) == 1 for w in words) and len(words) > 1:
+        raise Drop('split_letters')
+    if len(words) > MAX_WORDS:
         raise Drop('too_long')
     return s
 
@@ -90,15 +100,25 @@ def discover() -> None:
             print()
 
 
+_TITLES_CACHE: list | None = None
+
+
+def _titles() -> list:
+    """One run of the node dump, shared by known_ids() and all_lesson_ids()."""
+    global _TITLES_CACHE
+    if _TITLES_CACHE is None:
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'titles.json'
+            subprocess.run(
+                ['node', '--experimental-strip-types', str(ROOT / 'scripts' / 'dump_lesson_titles.mjs'), str(out), '--all'],
+                check=True, capture_output=True, cwd=ROOT)
+            _TITLES_CACHE = json.loads(out.read_text(encoding='utf-8'))
+    return _TITLES_CACHE
+
+
 def known_ids() -> set[str]:
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / 'titles.json'
-        subprocess.run(
-            ['node', '--experimental-strip-types', str(ROOT / 'scripts' / 'dump_lesson_titles.mjs'), str(out), '--all'],
-            check=True, capture_output=True, cwd=ROOT)
-        books = json.loads(out.read_text(encoding='utf-8'))
     ids = set()
-    for b in books:
+    for b in _titles():
         for u in b['units']:
             ids.add(u['id'])
             for l in u['lessons']:
@@ -107,13 +127,7 @@ def known_ids() -> set[str]:
 
 
 def all_lesson_ids() -> list[str]:
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / 'titles.json'
-        subprocess.run(
-            ['node', '--experimental-strip-types', str(ROOT / 'scripts' / 'dump_lesson_titles.mjs'), str(out), '--all'],
-            check=True, capture_output=True, cwd=ROOT)
-        books = json.loads(out.read_text(encoding='utf-8'))
-    return [l['id'] for b in books for u in b['units'] for l in u['lessons']]
+    return [l['id'] for b in _titles() for u in b['units'] for l in u['lessons']]
 
 
 def values_list_prompts() -> dict[str, str]:
@@ -131,27 +145,26 @@ def lines_after_heading(text: str) -> list[str]:
     return text[i + len(HEADING):].split('\n')[1:]
 
 
-def build() -> dict:
-    sources = load_sources()
-    known = known_ids() if JOIN else set()
-    prompts = values_list_prompts() if JOIN else {}
+def build_from(sources: dict, join: dict, known: set, prompts: dict) -> tuple[dict, dict]:
+    """Pure core of build(): (values by id, report record by source)."""
     values: dict[str, list[dict]] = {}
     by_source: dict[str, dict] = {}
     for sid, src in sources.items():
-        pages = heading_pages(src)
+        pages = [p for p in src['text'] if HEADING in p['text']]
         if not pages:
             continue
         rec = {'pagesWithHeading': len(pages), 'kept': 0, 'dropped': []}
         by_source[sid] = rec
         for p in pages:
             page = p['page']
-            if HEADING not in p['text']:
-                rec['dropped'].append({'page': page, 'reason': 'heading_variant_not_exact'})
-                continue
-            ids = JOIN.get((sid, page))
+            ids = join.get((sid, page))
             if not ids:
-                rec['dropped'].append({'page': page, 'reason': 'no_unambiguous_join'})
+                reason = 'names_no_value' if (sid, page) in NAMES_NO_VALUE else 'no_unambiguous_join'
+                rec['dropped'].append({'page': page, 'reason': reason})
                 continue
+            for i in ids:
+                if i not in known:
+                    raise ValueError(f'JOIN names unknown id {i}')
             kept_here = []
             for raw in lines_after_heading(p['text']):
                 if len(kept_here) >= MAX_PER_LESSON:
@@ -164,15 +177,25 @@ def build() -> dict:
                     continue
                 kept_here.append({'value': v, 'how': prompts.get(v, FALLBACK_HOW), 'page': page, 'source': sid})
             for i in ids:
-                if i not in known:
-                    raise ValueError(f'JOIN names unknown id {i}')
-                values.setdefault(i, []).extend(kept_here)
+                if kept_here:
+                    values.setdefault(i, []).extend(dict(l) for l in kept_here)
             rec['kept'] += len(kept_here)
-    lessons = all_lesson_ids()
+    return values, by_source
+
+
+def build() -> dict:
+    sources = load_sources()
+    values, by_source = build_from(sources, JOIN, known_ids(), values_list_prompts())
+    variants = []
+    for sid, src in sources.items():
+        for p in heading_pages(src):
+            if HEADING not in p['text']:
+                variants.append({'source': sid, 'page': p['page'], 'reason': 'names_no_value'})
     report = {
         'bySource': by_source,
         'lessonsWithValues': len(values),
-        'lessonsWithoutValues': [l for l in lessons if l not in values],
+        'lessonsWithoutValuesCount': len([l for l in all_lesson_ids() if l not in values]),
+        'examinedVariants': variants,
     }
     return {'values': values, 'report': report}
 
@@ -210,7 +233,7 @@ def main() -> None:
         for d in rec['dropped']:
             reasons[d['reason']] = reasons.get(d['reason'], 0) + 1
     print(f"lessons with book values: {data['report']['lessonsWithValues']}")
-    print(f"lessons without: {len(data['report']['lessonsWithoutValues'])}")
+    print(f"lessons without: {data['report']['lessonsWithoutValuesCount']}")
     print(f"books with the heading: {len(data['report']['bySource'])}; dropped pages by reason: {reasons}")
 
 
