@@ -50,3 +50,13 @@ test('the shelf links every toy to the make route with a grade', () => {
   assert.ok(shelf.includes('/curriculum/arts/make/'), 'the shelf must push the make route');
   assert.ok(shelf.includes('MAKE_TOYS'), 'the shelf must list the toys from the curriculum package, not its own list');
 });
+
+test('the art hub shows the Make shelf only for grades that have toys', () => {
+  const room = readFileSync(join(MOBILE, 'components', 'art', 'ArtRoom.tsx'), 'utf8');
+  assert.match(room, /isMakeGrade\(.*?\)\)\s*\?\s*<MakeShelf/s, 'the shelf is rendered under the gate');
+});
+
+test('the art room lists lessons for Grades 1 to 5', async () => {
+  const { ART_LESSONS } = await import('@workspace/curriculum/art');
+  assert.deepEqual([...new Set(ART_LESSONS.map(l => l.gradeId))].sort(), ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5']);
+});
