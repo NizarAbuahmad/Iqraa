@@ -159,7 +159,7 @@ test('the make toys have words in both languages, and the tally reads right', ()
   const en = translations.en as any;
   const plain = ['artMakeShelf', 'artMakeMirrorTitle', 'artMakeMirrorHint', 'artMakePatternTitle', 'artMakePatternHint', 'artMakeMirrorPrompt',
     'artMakePatternPrompt', 'artMakeCheck', 'artMakeNew', 'artMakeFix', 'artMakeEmpty', 'artMakeNeedsFix', 'artMakeGiven', 'artShapeCircle', 'artShapeSquare',
-    'artShapeTriangle', 'whatsNewArtMakeTitle', 'whatsNewArtMakeBody'];
+    'artShapeTriangle', 'artShapeRectangle', 'whatsNewArtMakeTitle', 'whatsNewArtMakeBody'];
   for (const k of plain) {
     assert.equal(typeof ar[k], 'string', `ar ${k}`);
     assert.equal(typeof en[k], 'string', `en ${k}`);

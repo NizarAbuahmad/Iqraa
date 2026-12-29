@@ -3,7 +3,7 @@
  * file can be tested under bare `node --test`. Pure: no React Native import. A figure never carries a colour of its own
  * beyond its named one, and every primitive is outlined in INK so a pale colour is not lost against the paper.
  */
-import { COLOURS, INK, toneHex, type Figure, type Size, type StrokeStyle, type Token } from '@workspace/curriculum/art';
+import { COLOURS, INK, PAPER, SHADOW, shadowLength, toneHex, type ColourName, type Figure, type HatchAngle, type Size, type StrokeStyle, type Token } from '@workspace/curriculum/art';
 
 export type Prim = {
   /** SVG path data, absolute coordinates in the figure's box. */
@@ -67,6 +67,35 @@ function tokenPrim(token: Token, cx: number, cy: number, unit: number): Prim {
   return { d: pts(p, true), fill, stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(p, OUTLINE / 2) };
 }
 
+type Seg = readonly [readonly [number, number], readonly [number, number]];
+
+/** Pencil lines in one direction, clipped to the box, spaced `gap` apart (measured across the lines). */
+function hatchSegments(angle: HatchAngle, gap: number, x0: number, y0: number, x1: number, y1: number): Seg[] {
+  const out: Seg[] = [];
+  if (angle === 0) {
+    for (let y = y0 + gap / 2; y < y1; y += gap) out.push([[x0, y], [x1, y]]);
+  } else if (angle === 90) {
+    for (let x = x0 + gap / 2; x < x1; x += gap) out.push([[x, y0], [x, y1]]);
+  } else if (angle === 45) {
+    // "/" lines: x + y = c
+    for (let c = x0 + y0 + gap; c < x1 + y1; c += gap * Math.SQRT2) {
+      const a = Math.max(x0, c - y1), b = Math.min(x1, c - y0);
+      if (b > a) out.push([[a, c - a], [b, c - b]]);
+    }
+  } else {
+    // "\" lines: x - y = k
+    for (let k = x0 - y1 + gap; k < x1 - y0; k += gap * Math.SQRT2) {
+      const a = Math.max(x0, y0 + k), b = Math.min(x1, y1 + k);
+      if (b > a) out.push([[a, a - k], [b, b - k]]);
+    }
+  }
+  return out;
+}
+
+const HATCH_GAP: Record<1 | 2 | 3, number> = { 1: 6, 2: 10, 3: 16 };
+const SHAPE_HEIGHT: Record<Token['shape'], number> = { circle: 1, square: 1, triangle: 0.9, rectangle: 0.5 };
+const square = (x0: number, y0: number, x1: number, y1: number): Array<[number, number]> => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
 export function layoutFigure(f: Figure): Layout {
   switch (f.kind) {
     case 'stroke':
@@ -104,6 +133,75 @@ export function layoutFigure(f: Figure): Layout {
     case 'swatch': {
       const p: Array<[number, number]> = [[14, 14], [86, 14], [86, 86], [14, 86]];
       return { w: 100, h: 100, prims: [{ d: pts(p, true), fill: toneHex(f.colour, f.tone), stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(p, OUTLINE / 2) }] };
+    }
+    case 'radial': {
+      // Copies sit on a ring of radius 30; the motif is drawn a little smaller than a lone shape.
+      const prims = f.copies.map((c) => {
+        const a = (c.angle * Math.PI) / 180;
+        return tokenPrim(c.token, 50 + 30 * Math.sin(a), 50 - 30 * Math.cos(a), SIZE_UNIT[c.token.size] * 0.45);
+      });
+      return { w: 100, h: 100, prims };
+    }
+    case 'road': {
+      const horizon: Prim = { d: 'M6 38 L94 38', fill: 'none', stroke: INK, strokeWidth: 2, bbox: [5, 37, 95, 39] };
+      const sides: Array<Array<[number, number]>> = f.converge
+        ? [[[14, 94], [50, 38]], [[86, 94], [50, 38]]]
+        : [[[34, 94], [34, 38]], [[66, 94], [66, 38]]];
+      return { w: 100, h: 100, prims: [horizon, ...sides.map((p): Prim => ({ d: pts(p, false), fill: 'none', stroke: INK, strokeWidth: 5, bbox: boxOf(p, 2.5) }))] };
+    }
+    case 'strip': {
+      const cell = 120 / f.swatches.length;
+      return {
+        w: 120,
+        h: 30,
+        prims: f.swatches.map((s, i) => {
+          const p = square(i * cell + 2, 3, (i + 1) * cell - 2, 27);
+          return { d: pts(p, true), fill: toneHex(s.colour, s.tone), stroke: INK, strokeWidth: 2, bbox: boxOf(p, 1) };
+        }),
+      };
+    }
+    case 'shadow': {
+      const dir = f.shadowSide === 'right' ? 1 : -1;
+      const length = 14 * shadowLength(f.height);
+      const ground: Prim = { d: 'M4 80 L96 80', fill: 'none', stroke: INK, strokeWidth: 2, bbox: [3, 79, 97, 81] };
+      const cast = [[50, 80], [50 + dir * length, 80], [50 + dir * length, 90], [50, 90]] as Array<[number, number]>;
+      const shadow: Prim = { d: pts(cast, true), fill: SHADOW, stroke: INK, strokeWidth: 2, bbox: boxOf(cast, 1) };
+      const sun = tokenPrim({ shape: 'circle', size: 1, colour: 'yellow' }, f.light === 'left' ? 14 : 86, 56 - f.height * 14, 16);
+      const object = tokenPrim(f.token, 50, 79 - (SHAPE_HEIGHT[f.token.shape] * 28) / 2, 28);
+      return { w: 100, h: 100, prims: [ground, shadow, sun, object] };
+    }
+    case 'hatch': {
+      const [x0, y0, x1, y1] = [14, 14, 86, 86];
+      const gap = HATCH_GAP[f.spacing];
+      const segs = f.directions.flatMap((a) => hatchSegments(a, gap, x0, y0, x1, y1));
+      const frame: Prim = { d: pts(square(x0, y0, x1, y1), true), fill: PAPER, stroke: INK, strokeWidth: 3, bbox: [x0 - 1.5, y0 - 1.5, x1 + 1.5, y1 + 1.5] };
+      const lines: Prim = { d: segs.map(([a, b]) => `M${f1(a[0])} ${f1(a[1])} L${f1(b[0])} ${f1(b[1])}`).join(' '), fill: 'none', stroke: INK, strokeWidth: 1.6, bbox: [x0 - 1, y0 - 1, x1 + 1, y1 + 1] };
+      return { w: 100, h: 100, prims: [frame, lines] };
+    }
+    case 'space': {
+      const frame = square(8, 8, 92, 92);
+      const shape = f.points.map(([x, y]) => [50 + x * 36, 50 + y * 36] as [number, number]);
+      const around = f.filled === 'around';
+      return {
+        w: 100,
+        h: 100,
+        prims: [
+          { d: pts(frame, true), fill: around ? COLOURS[f.colour] : PAPER, stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(frame, OUTLINE / 2) },
+          { d: pts(shape, true), fill: around ? PAPER : COLOURS[f.colour], stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(shape, OUTLINE / 2) },
+        ],
+      };
+    }
+    case 'pair': {
+      const swatch = (x0: number, colour: ColourName): Prim => {
+        const p = square(x0, 6, x0 + 52, 54);
+        return { d: pts(p, true), fill: COLOURS[colour], stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(p, OUTLINE / 2) };
+      };
+      return { w: 120, h: 60, prims: [swatch(4, f.a), swatch(64, f.b)] };
+    }
+    case 'rect': {
+      const w = f.w * 8, h = f.h * 8;
+      const p = square(50 - w / 2, 50 - h / 2, 50 + w / 2, 50 + h / 2);
+      return { w: 100, h: 100, prims: [{ d: pts(p, true), fill: COLOURS.blue, stroke: INK, strokeWidth: OUTLINE, bbox: boxOf(p, OUTLINE / 2) }] };
     }
   }
 }
