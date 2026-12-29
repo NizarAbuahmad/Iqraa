@@ -106,6 +106,10 @@ nine words or fewer; no names; not a copy of an item in Grades 5, 8, 9, 10; the 
 the sheet and form are generated from the data and the committed copies equal the generator's output; mobile games build for
 every Grade 6 unit with nothing offered before sign-off.
 
+## Refinements recorded in the plan
+
+Writing the plan (`docs/superpowers/plans/2026-12-25-english-corner-grammar-g6.md`) showed a few more places where a distractor could be real English. They tighten this spec's rule and do not change its scope, sizes or kinds: no `after school`, `today` or bare `now` as a Unit 1 marker; no `on Saturday` as a Unit 7 marker; a fixed list of state verbs; only «cannot stand there» relative-word distractors; only the already/yet, just/yet and yet/just pairs; the Unit 6 `someone-something-somewhere` sub-topic tests the singular verb; no `ago`, weekday, month or meal in `since-for`; `by` kept in the passive-by-agent answer and distractor; `would` nowhere in Unit 8. The plan lists each with its reason, and the final write-up repeats them.
+
 ## Out of scope / known limits
 
 - Grade 7 grammar (needs Grade 7 in the hub, i.e. extracted text, first).
