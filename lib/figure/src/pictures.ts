@@ -7,6 +7,7 @@
 import type { Drawing, Prim, Tone } from './drawing.ts';
 import type { Box, Pt } from './geometry.ts';
 import { isNum, isRec, type Rec } from './labels.ts';
+import { EARLY_KINDS, earlyAlt, isEarlyFigure, layoutEarly, resolveEarly, type EarlyFigure } from './earlyPictures.ts';
 
 export const SOLID_NAMES = ['cube', 'cuboid', 'cylinder', 'cone', 'sphere', 'pyramid', 'prism'] as const;
 export const FLAT_NAMES = ['circle', 'square', 'rectangle', 'triangle', 'pentagon', 'hexagon', 'rhombus', 'trapezoid', 'parallelogram'] as const;
@@ -47,9 +48,9 @@ export type LineItem = { type: 'point' | 'segment' | 'ray' | 'line' | 'curve'; f
 export type LinesFigure = { kind: 'lines'; items: LineItem[]; right?: XY };
 
 export type PictureFigure =
-  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure | LinesFigure;
+  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure | LinesFigure | EarlyFigure;
 
-export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane', 'lines'] as const;
+export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane', 'lines', ...EARLY_KINDS] as const;
 export const isPictureFigure = (f: { kind: string }): f is PictureFigure => (PICTURE_KINDS as readonly string[]).includes(f.kind);
 
 /* ---------- gate ---------- */
@@ -137,7 +138,7 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
     if (!list(items, 1, 6, item) || (right !== undefined && (!xy(right) || items.length < 2 || !items[0]!.to || !items[1]!.to))) return null;
     return { kind, items: [...items], ...(right !== undefined ? { right } : {}) };
   }
-  return null;
+  return resolveEarly(raw);
 }
 
 /* ---------- layout ---------- */
@@ -451,6 +452,7 @@ function lines(f: LinesFigure, box: Box): Prim[] {
 }
 
 export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Drawing {
+  if (isEarlyFigure(f)) return { w: box.w, h: box.h, prims: layoutEarly(f, box, lang) };
   const prims =
     f.kind === 'fraction' ? fraction(f, box)
       : f.kind === 'clock' ? clock(f, box, lang)
@@ -469,6 +471,7 @@ export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Dr
 /** What the picture is, and the givens it prints; never a count, a time, a fraction or a shape's name (those are asked). */
 export function pictureAlt(f: PictureFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
+  if (isEarlyFigure(f)) return earlyAlt(f, lang);
   switch (f.kind) {
     case 'fraction': return ar ? `شكل مقسوم إلى أجزاء متساوية، وبعضها مظلل` : 'A shape cut into equal parts, some of them shaded';
     case 'clock': return f.blank ? (ar ? 'وجه ساعة بلا عقارب' : 'A clock face with no hands') : (ar ? 'ساعة بعقربين' : 'A clock with two hands');

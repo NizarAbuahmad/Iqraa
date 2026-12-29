@@ -54,6 +54,7 @@ export interface BookPackFile {
  */
 const PACKS: Record<string, () => Promise<{ default: BookPackFile }>> = {
   'g1-math-s1': () => import('./data/book-lessons/g1MathS1.ts'),
+  'g1-math-s2': () => import('./data/book-lessons/g1MathS2.ts'),
   'g3-math-s1': () => import('./data/book-lessons/g3MathS1.ts'),
   'g3-math-s2': () => import('./data/book-lessons/g3MathS2.ts'),
   'g10-biology-s1': () => import('./data/book-lessons/g10BioS1.ts'),
