@@ -1,3 +1,4 @@
+import { circleAlt } from './circle.ts';
 import { isPictureFigure, pictureAlt } from './pictures.ts';
 import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
@@ -244,6 +245,7 @@ function factTriangleAnswerAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, la
 export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSide = 'question'): string {
   if (side === 'answer' && figure.kind === 'hundred-chart' && figure.hidden.length > 0) return hundredChartAnswerAlt(figure, lang);
   if (side === 'answer' && figure.kind === 'fact-triangle') return factTriangleAnswerAlt(figure, lang);
+  if (figure.kind === 'circle') return circleAlt(figure, lang);
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'triangles') return trianglesAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
