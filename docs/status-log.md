@@ -78,6 +78,35 @@ the live API, since every `/api` call was stubbed. The hatch lines are clean vec
 - Progress is kept on the device only.
 - Some lessons hold near-duplicate activities; the shadow lessons offer little else.
 
+## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
+
+The ten exercises of exercise-book p.21 are served for `kbl-math-s1-nccd-u2_l3`, all `computed`, written by
+`scripts/read_book_items.py`. Each carries a drawing of a new `lib/figure` kind, `circle`: points on a circle, chords,
+tangents, equal-length ticks and angle marks. The gate refuses a drawing whose printed measure is not the angle drawn
+(within 0.75°) or whose ticked sides are unequal, and `bookCircleFigures.test.ts` (API) measures all twenty keyed angles
+back off the drawings.
+
+**Differences from the page:** the points are named (the book names them only in questions 9-10), each stem says the
+givens in words, and question 8 is drawn to scale (the book's drawing of it is not).
+
+**Checked:** the ten drawings rendered in Chromium and compared with the page by eye. **Not checked:** on a phone or the
+live app; no maths teacher has reviewed the answers. A narrow angle's measure can touch a line (question 5, 38°).
+
+## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
+
+First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
+Two faults: a lesson plan's text said «الرسم ٤» over unnumbered drawings, and on a 1280x720 presentation a
+drawn question pushed the second of two answers off the screen. Both fixed. Checked on the web build in demo
+mode with a stubbed API; no device, no live model, and the PDF/PPTX exports were not opened. On a drawn
+question slide the reveal button still sits below the fold at 720p (scroll to reach it).
+
+## Book questions for circle and statistics lessons — 2026-12-29
+
+21 questions read from the exercise books' page images (`scripts/read_book_items.py`): unit 2 lessons 1-2 (6 and 7) and unit 8
+lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
+question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
+**Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
 ## Vector lines print in order — 2026-12-28
 
 `a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now
