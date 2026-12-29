@@ -254,6 +254,7 @@ describe('Grade 6 authored lessons', () => {
     for (const x of rows('u6_l1', 'someone-something-somewhere')) {
       assert.ok(/\b(someone|somebody|something|somewhere)\b/i.test(x.text), x.text);
       assert.ok(!/n't|\?$/.test(x.text), `${x.text}: a positive statement`);
+      assert.ok(/^(is|was|has|smells|tastes)$/.test(x.choose!.right) && /^(are|were|have|smell|taste)$/.test(x.choose!.wrong), x.text);
     }
   });
 

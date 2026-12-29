@@ -255,9 +255,9 @@ Not reviewed yet — shown to nobody.
 | Somebody has left a bag here. | **has** / have | _Somebody have left a bag here._ |
 | Someone was crying in the hall. | **was** / were | _Someone were crying in the hall._ |
 | Something is wrong with the lift. | **is** / are | _Something are wrong with the lift._ |
-| Somebody plays the piano every evening. | **plays** / play | _Somebody play the piano every evening._ |
+| Somebody is playing the piano upstairs. | **is** / are | _Somebody are playing the piano upstairs._ |
 | Something tastes strange in this soup. | **tastes** / taste | _Something taste strange in this soup._ |
-| Someone knocks on the door every morning. | **knocks** / knock | _Someone knock on the door every morning._ |
+| Someone has parked outside our house. | **has** / have | _Someone have parked outside our house._ |
 | We aren't going anywhere today. | **anywhere** / nowhere | _We aren't going nowhere today._ |
 | She doesn't need anything. | **anything** / nothing | _She doesn't need nothing._ |
 | I didn't see anyone at the park. | **anyone** / no one | _I didn't see no one at the park._ |
@@ -358,7 +358,7 @@ Not reviewed yet — shown to nobody.
 | It has feathers, so it must be a bird. | **must** / can't | _It has feathers, so it can't be a bird._ |
 | There is smoke, so there must be a fire. | **must** / can't | _There is smoke, so there can't be a fire._ |
 | He won every race, so he must be fast. | **must** / can't | _He won every race, so he can't be fast._ |
-| He is in Aqaba, so he can't be here. | **can't** / must | _He is in Aqaba, so he must be here._ |
+| He's in Aqaba, so he can't be in Amman. | **can't** / must | _He's in Aqaba, so he must be in Amman._ |
 | It's a cat, so it can't be a dog. | **can't** / must | _It's a cat, so it must be a dog._ |
 | The baby is tiny, so he can't be old. | **can't** / must | _The baby is tiny, so he must be old._ |
 | It is hot today, so it can't be freezing. | **can't** / must | _It is hot today, so it must be freezing._ |

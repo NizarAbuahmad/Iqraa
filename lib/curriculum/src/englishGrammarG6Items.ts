@@ -331,9 +331,9 @@ export const G6_ITEM_LESSONS: { lessonId: string; statement: string; items: Gram
         ['Somebody has left a bag here.', 'has', 'have'],
         ['Someone was crying in the hall.', 'was', 'were'],
         ['Something is wrong with the lift.', 'is', 'are'],
-        ['Somebody plays the piano every evening.', 'plays', 'play'],
+        ['Somebody is playing the piano upstairs.', 'is', 'are'],
         ['Something tastes strange in this soup.', 'tastes', 'taste'],
-        ['Someone knocks on the door every morning.', 'knocks', 'knock'],
+        ['Someone has parked outside our house.', 'has', 'have'],
       ]),
       // A negative sentence with anyone, anybody, anything or anywhere; the distractor is the matching no- word, a double negative.
       ...items('any-no-pronouns', 'form', [
@@ -459,7 +459,7 @@ export const G6_ITEM_LESSONS: { lessonId: string; statement: string; items: Gram
         ['It has feathers, so it must be a bird.', 'must', "can't"],
         ['There is smoke, so there must be a fire.', 'must', "can't"],
         ['He won every race, so he must be fast.', 'must', "can't"],
-        ["He is in Aqaba, so he can't be here.", "can't", 'must'],
+        ["He's in Aqaba, so he can't be in Amman.", "can't", 'must'],
         ["It's a cat, so it can't be a dog.", "can't", 'must'],
         ["The baby is tiny, so he can't be old.", "can't", 'must'],
         ["It is hot today, so it can't be freezing.", "can't", 'must'],

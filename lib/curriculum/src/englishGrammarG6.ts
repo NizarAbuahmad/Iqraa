@@ -33,7 +33,7 @@ export const NOT_COVERED_G6: Record<string, string[]> = {
   ],
   [L('s1-nccd-u2_l1')]: [
     ...SHARED,
-    "could و couldn't و had to و didn't have to مع المصدر بلا to بعد could؛ الخيارات الخاطئة كلها في الشكل (could to write و didn't had to). لم نستخدم must ولا have to في هذا الدرس لأن الاختيار بينها وبين had to يقبل أكثر من إجابة.",
+    "could و couldn't و had to و didn't have to مع المصدر بلا to بعد could؛ الخيارات الخاطئة كلها في الشكل (could to write و didn't had to). لم نستخدم must في هذا الدرس، ولم نضع have to مموِّهًا عن had to لأن الاختيار بينهما يقبل أكثر من إجابة؛ تظهر have to فقط داخل didn't have to و Did … have to.",
     'ظروف المقارنة: more + ظرف بـ ly (more quickly) والقصيرة (faster و harder) والشاذة (better و worse). لم نستخدم more badly لأنها مقبولة في الإنجليزية، ولا مقارنات بـ as … as.',
   ],
   [L('s1-nccd-u3_l1')]: [
@@ -58,8 +58,8 @@ export const NOT_COVERED_G6: Record<string, string[]> = {
   ],
   [L('s2-nccd-u7_l1')]: [
     ...SHARED,
-    'since مع نقطة زمنية (since I was five) و for مع مدة (for ten years)؛ التبديل بينهما خطأ دائمًا. لم نستخدم ago ولا اسم يوم أو شهر ولا وجبة (for lunch) لأن إحدى الصيغتين تصح فيها.',
-    'علامات المستقبل (tomorrow و next week) تستبعد الماضي في صفوف meaning. لم نستخدم on Saturday لأن الماضي يقبلها، ولا نستخدم المضارع البسيط مموِّهًا لأنه مقبول في المواعيد المحددة.',
+    'since مع نقطة زمنية (since I was five) و for مع مدة (for ten years)؛ التبديل بينهما خطأ في هذه الصفوف. لم نستخدم في صفوف since و for كلمة ago ولا اسم يوم أو شهر ولا وجبة (for lunch) لأن إحدى الصيغتين تصح فيها.',
+    'علامات المستقبل (tomorrow و next week) تستبعد الماضي في صفوف meaning. لم نستخدم on Saturday في صفوف meaning لأن الماضي يقبلها، ولا نستخدم المضارع البسيط مموِّهًا فيها لأنه مقبول في المواعيد المحددة.',
   ],
   [L('s2-nccd-u8_l1')]: [
     ...SHARED,
