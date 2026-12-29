@@ -31,7 +31,7 @@ Not reviewed yet — shown to nobody.
 | Does she go to the museum on Fridays? | **Does** / Do | _Do she go to the museum on Fridays?_ |
 | He doesn't play chess at home. | **doesn't play** / doesn't plays | _He doesn't plays chess at home._ |
 | We don't walk to school. | **don't** / doesn't | _We doesn't walk to school._ |
-| What time does the class start? | **does** / do | _What time do the class start?_ |
+| What time does the shop open? | **does** / do | _What time do the shop open?_ |
 | My cousin doesn't live in Amman. | **doesn't live** / doesn't lives | _My cousin doesn't lives in Amman._ |
 | Do they eat lunch at school? | **Do** / Does | _Does they eat lunch at school?_ |
 | My brother doesn't drive a bus. | **doesn't** / don't | _My brother don't drive a bus._ |
@@ -45,16 +45,16 @@ Not reviewed yet — shown to nobody.
 | My brother is learning to swim. | **is learning** / are learning | _My brother are learning to swim._ |
 | I know this game. | **know** / am knowing | _I am knowing this game._ |
 | He prefers doing photography. | **prefers** / is preferring | _He is preferring doing photography._ |
-| Do you want some water? | **Do you want** / Are you wanting | _Are you wanting some water?_ |
-| She likes her new school. | **likes** / is liking | _She is liking her new school._ |
+| Do you own this bike? | **Do you own** / Are you owning | _Are you owning this bike?_ |
+| She likes fresh bread. | **likes** / is liking | _She is liking fresh bread._ |
 | We need a new football. | **need** / are needing | _We are needing a new football._ |
 | My uncle owns a small shop. | **owns** / is owning | _My uncle is owning a small shop._ |
 | Our teacher understands the problem. | **understands** / is understanding | _Our teacher is understanding the problem._ |
 | They believe the story is true. | **believe** / are believing | _They are believing the story is true._ |
 | Does he know the answer? | **Does he know** / Is he knowing | _Is he knowing the answer?_ |
-| She wants a bigger bag. | **wants** / is wanting | _She is wanting a bigger bag._ |
+| She wants to be a doctor. | **wants** / is wanting | _She is wanting to be a doctor._ |
 | The girls prefer tea to coffee. | **prefer** / are preferring | _The girls are preferring tea to coffee._ |
-| We like our new teacher. | **like** / are liking | _We are liking our new teacher._ |
+| We like apples and bananas. | **like** / are liking | _We are liking apples and bananas._ |
 
 ## Semester 1 · Unit 2 — Technology
 
@@ -79,7 +79,7 @@ Not reviewed yet — shown to nobody.
 | The students had to finish their work. | **had to** / had | _The students had finish their work._ |
 | We didn't have to bring a pen. | **have to** / has to | _We didn't has to bring a pen._ |
 | Did he have to stay at home? | **have to** / had to | _Did he had to stay at home?_ |
-| Mum had to work late last night. | **had to** / had | _Mum had work late last night._ |
+| Mum had to drive us to school. | **had to** / had | _Mum had drive us to school._ |
 | Why did you have to leave early? | **have to** / had to | _Why did you had to leave early?_ |
 | They didn't have to wait long. | **didn't have to** / didn't had to | _They didn't had to wait long._ |
 | It does everything more quickly than before. | **more quickly** / quicklier | _It does everything quicklier than before._ |

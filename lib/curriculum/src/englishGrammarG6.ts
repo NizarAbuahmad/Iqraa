@@ -28,8 +28,8 @@ const L = (s: string) => `kbl-g6-eng-${s}`;
 export const NOT_COVERED_G6: Record<string, string[]> = {
   [L('s1-nccd-u1_l1')]: [
     ...SHARED,
-    'نقطتا الكتاب: المضارع البسيط مقابل المستمر، وأفعال الحالة. المقابلة بين البسيط والمستمر تحسمها كلمة في الجملة: every day أو usually أو on Saturdays للعادة، و Look! أو Listen! أو right now أو at the moment للحظة الحالية. لم نستخدم after school ولا always ولا this week ولا today ولا now وحدها لأنها تقبل الصيغتين.',
-    'أفعال الحالة تُختبر بأفعال لا تُستعمل مستمرة في الإنجليزية المعيارية فقط (know و prefer و like و want و need و own)؛ لم نستخدم love ولا hate ولا have لأن لها استعمالات مستمرة مقبولة.',
+    'نقطتا الكتاب: المضارع البسيط مقابل المستمر، وأفعال الحالة. المقابلة بين البسيط والمستمر تحسمها كلمة في الجملة: every day أو usually أو on Saturdays للعادة، و Look! أو Listen! أو right now أو at the moment للحظة الحالية. لم نستخدم في هذه المقابلة after school ولا always ولا this week ولا today ولا now وحدها لأنها تقبل الصيغتين.',
+    'أفعال الحالة تُختبر بأفعال لا تُستعمل مستمرة في الإنجليزية المعيارية فقط (know و prefer و like و want و need و own و understand و believe)؛ لم نستخدم love ولا hate ولا have لأن لها استعمالات مستمرة مقبولة.',
   ],
   [L('s1-nccd-u2_l1')]: [
     ...SHARED,
