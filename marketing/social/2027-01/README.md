@@ -11,7 +11,7 @@ Copy: [`captions.md`](./captions.md). Post at 20:00 Amman.
 | Tue 29 Dec | Jordan in PISA 2025, and what helps reading | Carousel ×5 | Reciprocal teaching activity |
 | Wed 30 Dec | Predict, try, explain: vectors | Reel 0:18 | Science Lab |
 | Thu 31 Dec | Four teaching trends for 2027 | Carousel ×6 | Skills corner, quiz, Lab, results board |
-| Fri 1 Jan | Thanks to supplementary Tawjihi invigilators and markers (`j1`) | Reel 0:16 | |
+| Fri 1 Jan | One wish for your class in 2027 (`j1`) | Reel 0:16 | |
 | Sat 2 Jan | Exam-marking bingo (`j2`) | Image | |
 | Sun 3 Jan | Homework that is hard to copy-paste (`p5`) | Carousel ×6 | |
 | Mon 4 Jan | Last exam day: finish the sentence (`j4`) | Reel 0:20 | |
@@ -44,8 +44,6 @@ machine. Only the PNAS abstract was read directly (Crossref). Open the page befo
 | `p2` | +48% in practice, −17% without the tool | [PNAS](https://doi.org/10.1073/pnas.2422633122) |
 | `p4` | UAE and Singapore about 75%, OECD 36%, France under 20% | [OECD TALIS 2024](https://www.oecd.org/en/publications/results-from-talis-2024_90df6235-en/full-report/teaching-for-today-s-world_eefb146b.html) |
 | `p5` | 62% use AI for homework, 67% say it harms critical thinking (US) | [RAND](https://www.rand.org/pubs/research_reports/RRA4742-1.html) |
-
-For `j1`, checked on 29 Dec 2026 through search summaries only: 17,000+ invigilators, supervisors and hall heads, 9,000+ markers, exam 29 Dec to 18 Jan ([Petra](https://petra.gov.jo/ar/news/%D8%A7%D9%84%D8%AA%D8%B1%D8%A8%D9%8A%D8%A9-%D8%AA%D8%B9%D9%84%D9%86-%D8%AC%D8%A7%D9%87%D8%B2%D9%8A%D8%AA%D9%87%D8%A7-%D9%84%D8%B9%D9%82%D8%AF-%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D8%AA%D9%83%D9%85%D9%8A%D9%84%D9%8A-%D9%84%D9%84%D8%B9%D8%A7%D9%85-2026), [Ammon](https://www.ammonnews.net/article/1055489)).
 
 "Trends" on 31 Dec is our own choice of four, not a published ranking.
 
