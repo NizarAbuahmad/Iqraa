@@ -10,6 +10,46 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Re-check button on the remedial plan — 2026-12-28
+
+Workshop item 17, PR 2. Each objective card on «خطة العلاج» (`app/evaluations/[id]/plan.tsx`)
+now has a «تحقق للمجموعة» button (English «Re-check the group») when the new-exam
+screen can pre-fill it. The printed line «تحقق بعد التدريس: ثلاثة أسئلة قصيرة للمجموعة
+نفسها.» stays on the card as the hint above the buttons, and the printed plan, the Word
+file and the shared text are unchanged.
+
+What the button does: `router.push` to the existing `/evaluations/new` with `classId` (the
+exam's class, left out when it has none), `bookId` and `objectiveId`. The target is built by
+the pure `recheckAction(card, evaluation)` in `services/remedialPlan.ts`; it returns null, so
+no button, for a `prior:` readiness id, an exam with no book, or an objective that is not one
+of that book's. `app/evaluations/new.tsx` reads the two new params through the pure
+`resolveRecheckPrefill` (`services/recheckPrefill.ts`): once the books load it selects that
+book (only if it is evaluable), ticks only that objective, picks the smallest question count
+(5), difficulty «standard», and uses the objective's text, cut to 100 characters, as the
+title. The tick goes through a ref the `bookId` effect reads after its reset, because that
+effect clears the ticks on every book change. A param that does not resolve is ignored and
+the screen behaves as before. If the book is outside the teacher's usual grade/subject scope
+the book list switches to «show all» so the selected book is on it. Everything is editable;
+create, review and publish are untouched. «ما الجديد» entry `recheck-button`; the
+`howRemedialPlan` help answer got one sentence.
+
+**This check is class-wide: everyone in the class sits it, not only the students under the
+line.** The group-only flow (`/evaluations/mini`, `PUT /evaluations/:id/audience`) was built
+2026-10-09 and removed on purpose 2026-10-13/14 (see «Removed 2026-10-13: the whole quick
+evaluation» below); this does not bring any of it back: no route, no schema, no audience
+write. The UI does not say «class-wide»; the help answer and the «ما الجديد» text do.
+
+**Verified:** the new tests, the existing remedial plan, whatsNew, appHelp, i18n,
+i18nTerminology, designScale, ariaState, tourTargets, iconSystem, cornerTheme and
+generatorScreens tests, the root `pnpm run typecheck`, and the full mobile suite (see the PR
+for the counts). The pure functions are unit-tested; the two screens are checked by source
+scans only. **Not verified:** nothing was opened in a browser or on a device, so the button's
+look (RTL, dark mode), the new-exam screen actually opening pre-filled, and the effect
+ordering (book set, then the objective ticked) are unseen; that ordering is the part to try
+first. **Limits:** the button opens a new draft the teacher must still generate, review and
+publish; there is no link back from the new exam to the plan; the class attached is the
+exam's `classGroupId` at the moment the plan loaded.
+
 ## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
 
 A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson

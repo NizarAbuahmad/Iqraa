@@ -71,4 +71,14 @@ describe('remedial plan screen', () => {
   it('targets are at least 44 points', () => {
     assert.match(screen, /minHeight:\s*44/);
   });
+  it('the re-check button: from recheckAction, labelled from the locale, pushes the action, printed line kept as the hint', () => {
+    assert.match(ar, /\bremedialPlanRecheck:/); assert.match(en, /\bremedialPlanRecheck:/);
+    assert.match(screen, /recheckAction\(card, data\.evaluation\)/);
+    assert.match(screen, /router\.push\(recheck as never\)/);
+    assert.match(screen, /accessibilityLabel=\{t\('remedialPlanRecheck'\)\}/);
+    assert.match(screen, /\{card\.recheck\}/);
+    assert.ok(!/palette/.test(screen));
+    const btn = screen.slice(screen.indexOf('router.push(recheck as never)'));
+    assert.match(btn.slice(0, 700), /styles\.btn/); // styles.btn carries minHeight 44
+  });
 });

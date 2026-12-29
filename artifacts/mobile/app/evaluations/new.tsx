@@ -19,7 +19,7 @@
  * — the picker works offline and never drifts from what the server will
  * accept, since both read the same package.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { GRADES, SUBJECTS, getBookById, getObjectivesForBook, type CurriculumObjective } from '@/services/curriculumData';
+import { resolveRecheckPrefill, type RecheckPrefill } from '@/services/recheckPrefill';
 import { NO_BOOK_FILTER, applyBookFilter, facetIds, resolveBookFilter } from '@/services/evaluationBookFilter';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
@@ -143,8 +144,16 @@ export default function NewEvaluationScreen() {
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
-  /** Set when opened from a class: the new exam lands in that class. */
-  const { classId } = useLocalSearchParams<{ classId?: string }>();
+  /**
+   * `classId`: set when opened from a class — the new exam lands in that class.
+   * `bookId` + `objectiveId`: set by the remedial plan's «تحقق للمجموعة» — the form opens on that book and that one objective.
+   * Either is ignored when it does not resolve (`resolveRecheckPrefill`).
+   */
+  const { classId, bookId: bookIdParam, objectiveId: objectiveIdParam } =
+    useLocalSearchParams<{ classId?: string; bookId?: string; objectiveId?: string }>();
+  /** The prefill waits here for the `bookId` effect below, which clears the ticks when the book changes. */
+  const pendingPrefill = useRef<RecheckPrefill | null>(null);
+  const prefillTried = useRef(false);
 
   const [books, setBooks] = useState<EvaluableBook[]>([]);
   const [loadingBooks, setLoadingBooks] = useState(true);
@@ -193,14 +202,28 @@ export default function NewEvaluationScreen() {
 
   useEffect(() => {
     listEvaluableBooks()
-      .then(res => setBooks(res.books))
+      .then(res => {
+        setBooks(res.books);
+        if (prefillTried.current) return;
+        prefillTried.current = true;
+        const prefill = resolveRecheckPrefill(res.books, bookIdParam, objectiveIdParam, getObjectivesForBook);
+        if (!prefill) return;
+        pendingPrefill.current = prefill;
+        setBookId(prefill.bookId);
+        setCountIdx(prefill.countIdx);
+        setDifficulty(prefill.difficulty);
+        if (prefill.titleAr) setTitle(prefill.titleAr);
+      })
       .catch(() => setError(t('evaluationLoadFailed')))
       .finally(() => setLoadingBooks(false));
-  }, [t]);
+  }, [t, bookIdParam, objectiveIdParam]);
 
   useEffect(() => {
     setObjectives(bookId ? getObjectivesForBook(bookId) : []);
-    setSelectedObjectives(new Set());
+    // A re-check's one objective is ticked here, after the reset, so the book change cannot wipe it.
+    const prefill = pendingPrefill.current;
+    pendingPrefill.current = null;
+    setSelectedObjectives(prefill && prefill.bookId === bookId ? new Set([prefill.objectiveId]) : new Set());
   }, [bookId]);
 
   /**
@@ -337,6 +360,10 @@ export default function NewEvaluationScreen() {
   });
   const narrowed = myBooks.length > 0 && myBooks.length < books.length;
   const scopedBooks = narrowed && !showAllBooks ? myBooks : books;
+  // A re-check may open on a book outside the teacher's usual scope: show all, so the selected book is on the list.
+  useEffect(() => {
+    if (bookId && narrowed && !myBooks.some(b => b.bookId === bookId)) setShowAllBooks(true);
+  }, [bookId, narrowed, myBooks]);
 
   // Grade / subject drill-down on top of that scope. Options come from the
   // books on offer, so a teacher with two grades is never shown the other ten.
