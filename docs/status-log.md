@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Skills Corner says which grade each activity is for
+
+Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
+reads «الرياضيات · الصف العاشر · <lesson>». The grade is read from the example's lesson (`services/skillsGrades.ts`,
+example → lesson → unit → book), never typed beside it. Every shipped example is Grade 10, so every card says the same
+today; no examples for other grades were written.
+
+Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
+API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
 ## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
 
 The ten exercises of exercise-book p.21 are served for `kbl-math-s1-nccd-u2_l3`, all `computed`, written by

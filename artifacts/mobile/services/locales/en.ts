@@ -4592,6 +4592,8 @@ export const en = {
   tmResultsTitle: 'Suggested methods',
   toolVocabSheetTitle: 'Vocabulary sheet',
   toolVocabSheetDesc: 'A word search or missing-letters page from the lesson\'s words, ready to print.',
+  whatsNewSkillsGradeTitle: 'Skills Corner: which grade?',
+  whatsNewSkillsGradeBody: 'Each activity now says the grade and subjects of its examples, so you know before opening it whether it fits your class.',
   whatsNewVocabSheetTitle: 'English vocabulary sheet',
   whatsNewVocabSheetBody: 'Pick the lesson\'s words and print a word search or a missing-letters exercise with its answer key, for the last five minutes.',
   vsLesson: 'Lesson',

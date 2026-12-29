@@ -4750,6 +4750,8 @@ export const ar = {
   tmResultsTitle: 'الطرق المقترحة',
   toolVocabSheetTitle: 'ورقة المفردات',
   toolVocabSheetDesc: 'بحث عن الكلمات أو إكمال حروف ناقصة من كلمات الحصة، جاهزة للطباعة.',
+  whatsNewSkillsGradeTitle: 'ركن المهارات: لأي صف؟',
+  whatsNewSkillsGradeBody: 'كل نشاط يذكر الآن صف أمثلته ومادتها، فتعرف قبل فتحه إن كان يناسب صفك.',
   whatsNewVocabSheetTitle: 'ورقة مفردات للإنجليزية',
   whatsNewVocabSheetBody: 'اختر كلمات الحصة واطبع بحثًا عن الكلمات أو تمرين حروف ناقصة مع مفتاح الإجابة، لآخر خمس دقائق من الدرس.',
   vsLesson: 'الدرس',
