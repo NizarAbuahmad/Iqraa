@@ -729,7 +729,7 @@ describe('book items — the reader', () => {
   const lessonId = 'kbl-math-s1-nccd-u1_l1';
 
   it('serves nothing for a lesson without items, and for no lesson', () => {
-    assert.deepEqual(bookItemsForLesson('kbl-math-s1-nccd-u2_l3'), []);
+    assert.deepEqual(bookItemsForLesson('kbl-g5-math-s1-nccd-u2_l3'), []);
     assert.deepEqual(bookItemsForLesson(null), []);
     assert.equal(takeBookItem({ lessonId: undefined, session: new Set() }), null);
   });

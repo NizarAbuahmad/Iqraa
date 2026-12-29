@@ -41,7 +41,8 @@ SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)} | {('u2_l1', k) for
 ITEMS: list[dict] = []
 
 
-def add(lesson: str, source: str, page: int, unit: int, number: int, instruction: str, stem: str, answer: str) -> None:
+def add(lesson: str, source: str, page: int, unit: int, number: int, instruction: str, stem: str, answer: str,
+        visual: dict | None = None) -> None:
     if (lesson, number) in NEAR_DUPLICATES:
         return
     # A word problem already states its numbers: no line under it repeating them.
@@ -56,6 +57,7 @@ def add(lesson: str, source: str, page: int, unit: int, number: int, instruction
         'kind': 'exercise', 'instruction': instruction, 'stem': stem, 'printedAnswer': None,
         'computedAnswer': answer, 'check': None, 'tier': 'medium', 'tierSource': 'default',
         'status': 'computed', 'verificationSource': 'sympy',
+        **({'visual': visual} if visual else {}),
     })
 
 
@@ -437,7 +439,7 @@ def probability() -> None:
 
 # ── unit 2, lessons 1-2: chords, tangents, arcs and sectors (pp.19-20) ─────
 # The page's figure is put in words only where the words fix it completely. Left out: lesson 1 item 7,
-# lesson 2 items 8-9 (the figure or the sentence reads two ways) and all of lesson 3 (figure questions).
+# lesson 2 items 8-9 (the figure or the sentence reads two ways). Lesson 3's are figure questions, redrawn.
 def cm(value) -> str:
     return f'{n(value, 2)} cm'
 
@@ -480,6 +482,90 @@ def sectors() -> None:
             '', f'P ≈ {cm(2 * radius + Rational(360 - gap, 360) * 2 * pi * radius)}')
     add('u2_l2', S1, 20, 2, 7, 'قطاع دائري طول نصف قطره 15 cm ومساحته 200 cm^2. ما قياس زاويته θ؟', '',
         f'θ ≈ {n(200 * 360 / (pi * 15**2), 2)}°')
+
+
+# ── unit 2, lesson 3: angles in a circle (p.21). Every item is a figure, redrawn to scale (`lib/figure`, kind
+# `circle`): the printed measures fix the drawing, and the stem says them in words too. Points are on whole degrees.
+def circle_figure(points: dict, segments: str, angles: list, **more) -> dict:
+    """`segments` is «AB AC …»; an angle is (at, from, to, measure) with a number printed or a letter asked."""
+    return {
+        'kind': 'circle', **({'center': 'O'} if more.pop('centre', False) else {}),
+        'points': [{'label': k, 'deg': v} for k, v in points.items()], **more,
+        'segments': [list(pair) for pair in segments.split()],
+        'angles': [{'at': a, 'from': f, 'to': t, ('given' if isinstance(m, int) else 'unknown'): m}
+                   for a, f, t, m in angles],
+    }
+
+
+def keyed(**values) -> str:
+    return '\n'.join(f'{name} = {value}°' for name, value in values.items())
+
+
+def inscribed_angles() -> None:
+    def item(number: int, sentence: str, answer: str, figure: dict) -> None:
+        add('u2_l3', S1, 21, 2, number, sentence, '', answer, figure)
+
+    # 1: OCB is equilateral, so the angle at B is 60°; the angle in the semicircle at C is 90°.
+    item(1, 'في الشكل، O مركز الدائرة وAB قطر فيها، وOC = CB = OB. ما قيمة x؟', keyed(x=90 - 60),
+         circle_figure({'A': 200, 'B': 20, 'C': 80}, 'AB AC CB OC', [('A', 'C', 'B', 'x')], centre=True,
+                       ticks=[['O', 'C'], ['C', 'B'], ['O', 'B']]))
+    # 2: an isosceles triangle on a diameter.
+    item(2, 'المثلث ABC مرسوم داخل دائرة، ضلعه AB قطر فيها، وضلعاه AC وCB متساويان. أجد قيمة x', keyed(x=(180 - 90) // 2),
+         circle_figure({'A': 163, 'B': 343, 'C': 73}, 'AB AC CB', [('A', 'C', 'B', 'x')], centre=True,
+                       ticks=[['A', 'C'], ['C', 'B']]))
+    # 3: B lies across the chord AC from O, so the central angle is 360° − 2∠ABC.
+    central = 360 - 2 * (180 - 44 - 23)
+    item(3, 'A وB وC على دائرة مركزها O، وقياس BAC يساوي 44° وقياس BCA يساوي 23°. أجد قيمتي x وy من الشكل',
+         keyed(x=central, y=(180 - central) // 2),
+         circle_figure({'A': 157, 'B': 111, 'C': 23}, 'AB BC AC OA OC',
+                       [('A', 'B', 'C', 44), ('C', 'B', 'A', 23), ('O', 'A', 'C', 'x'), ('A', 'O', 'C', 'y')], centre=True))
+    # 4: ABCD is cyclic, so ∠DCE = ∠DAB; AE and BE close at E.
+    dab, bac, adb, dce = 78, 59, 51, 78
+    y = dab - bac
+    abc = 180 - bac - adb
+    item(4, 'الرباعي ABCD دائري، ويلتقي امتدادا AD وBC في E، وقياسات BAC وADB وDCE على الترتيب 59° و51° و78°. أجد x وy',
+         keyed(x=180 - dce - abc, y=y),
+         circle_figure({'A': 93, 'B': 195, 'C': 313, 'D': 351}, 'AB AE AC BD BE CD',
+                       [('A', 'B', 'C', bac), ('D', 'A', 'B', adb), ('C', 'D', 'E', dce), ('E', 'A', 'B', 'x'),
+                        ('B', 'D', 'C', 'y')], outside=[{'label': 'E', 'meet': [['A', 'D'], ['B', 'C']]}]))
+    # 5
+    bae, dbc, acd = 76, 14, 38
+    abc = acd + dbc
+    item(5, 'في الشكل رباعي دائري ABCD، وE نقطة تقاطع AD مع BC. إذا كان BAD = 76° وDBC = 14° وACD = 38°، فما x وما y؟',
+         keyed(x=180 - bae - acd, y=abc),
+         circle_figure({'A': 70, 'B': 202, 'C': 326, 'D': 354}, 'AB AE AC BD BE CD',
+                       [('A', 'B', 'E', bae), ('B', 'D', 'C', dbc), ('C', 'A', 'D', acd), ('D', 'A', 'B', 'x'),
+                        ('D', 'C', 'E', 'y')], outside=[{'label': 'E', 'meet': [['A', 'D'], ['B', 'C']]}]))
+    # 6
+    item(6, 'AB قطر في دائرة مركزها O، والنقطتان C وD على الدائرة في جهتين مختلفتين منه، حيث AC = CB وBAD = 42°. أجد x وy',
+         keyed(x=90 - 42, y=(180 - 90) // 2),
+         circle_figure({'A': 180, 'B': 0, 'C': 90, 'D': 276}, 'AB AC CB AD DB',
+                       [('A', 'B', 'D', 42), ('B', 'A', 'D', 'x'), ('B', 'A', 'C', 'y')], centre=True,
+                       ticks=[['A', 'C'], ['C', 'B']]))
+    # 7: the angle between a tangent and a chord equals the angle in the other segment.
+    base = 75
+    item(7, 'للدائرة مماس عند الرأس A للمثلث ABC المرسوم داخلها، وAB = AC، وقياس ABC يساوي 75°. أجد a وb وc وd',
+         keyed(a=base, b=base, c=base, d=180 - 2 * base),
+         circle_figure({'A': 90, 'B': 240, 'C': 300}, 'AB AC BC',
+                       [('B', 'A', 'C', base), ('C', 'A', 'B', 'a'), ('A', 'A-', 'C', 'b'), ('A', 'A+', 'B', 'c'),
+                        ('A', 'B', 'C', 'd')], tangents=['A'], ticks=[['A', 'B'], ['A', 'C']]))
+    # 8: tangents from P are equal, so the base angles of PAC are (180° − 106°) / 2.
+    half = (180 - 106) // 2
+    item(8, 'AB قطر في الدائرة، وPA وPC مماسان لها من النقطة P، وقياس APC يساوي 106°. أجد قيمتي a وb',
+         keyed(a=half, b=half),
+         circle_figure({'A': 265, 'B': 85, 'C': 339}, 'AB BC AC AP CP',
+                       [('P', 'A', 'C', 106), ('C', 'A', 'P', 'a'), ('B', 'A', 'C', 'b')],
+                       outside=[{'label': 'P', 'meet': [['A'], ['C']]}]))
+    # 9 and 10: the angle at the centre is twice the angle at B; D is opposite B.
+    item(9, 'تقع A وB وC وD على دائرة مركزها O، وقياس ABC يساوي 75° وقياس DAC يساوي 31°. أجد قياس OCA وقياس DCA',
+         keyed(OCA=(180 - 2 * 75) // 2, DCA=180 - (180 - 75) - 31),
+         circle_figure({'A': 270, 'B': 4, 'C': 120, 'D': 182}, 'CB BA CA CD DA OC OA',
+                       [('B', 'A', 'C', 75), ('A', 'D', 'C', 31)], centre=True))
+    centre_angle = 180 - 2 * 18
+    item(10, 'إذا كانت A وB وC وD على دائرة مركزها O، وكان OCA = 18° وCAB = 31°، فما قياس OAC وقياس BCA؟',
+         keyed(OAC=18, BCA=180 - (360 - centre_angle) // 2 - 31),
+         circle_figure({'A': 275, 'B': 357, 'C': 59, 'D': 170}, 'CD DA CA CB BA OC OA',
+                       [('C', 'O', 'A', 18), ('A', 'C', 'B', 31)], centre=True))
 
 
 # ── unit 8, lessons 1-3: statistics (pp.47-49). Items that need a drawn or printed graph are left out ──
@@ -554,7 +640,7 @@ def statistics() -> None:
 def build() -> dict:
     ITEMS.clear()
     for part in (equations, circles, ratios_from_point, one_turn, graphs, trig_equations, bearings, sines, cosines,
-                 areas, three_dimensions, circle_properties, sectors,
+                 areas, three_dimensions, circle_properties, sectors, inscribed_angles,
                  probability, statistics):
         part()
     return {'items': ITEMS}

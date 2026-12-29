@@ -38,9 +38,10 @@ describe('book questions read from the pages', () => {
 
   it('do not repeat under a question the numbers its sentence already gives', () => {
     // Word problems, plus three whose line restated or gave away the sentence, and the circle
-    // questions of unit 2 lessons 1-2, whose figure is put in words.
+    // questions of unit 2: lessons 1-2, whose figure is put in words, and lesson 3, whose givens are said and drawn.
     const also = new Set(['u1p10-18', 'u8p50-1', 'u8p51-11',
-      ...[1, 2, 4, 5, 6, 8].map(k => `u2p19-${k}`), ...[1, 2, 3, 4, 5, 6, 7].map(k => `u2p20-${k}`)]);
+      ...[1, 2, 4, 5, 6, 8].map(k => `u2p19-${k}`), ...[1, 2, 3, 4, 5, 6, 7].map(k => `u2p20-${k}`),
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `u2p21-${k}`)]);
     for (const item of items) {
       // «العلاقة الآتية» announces a formula the sentence does not hold.
       if (item.instruction.includes('العلاقة الآتية')) {
@@ -51,7 +52,7 @@ describe('book questions read from the pages', () => {
       assert.equal(item.stem, '', item.id);
       assert.equal(bookPrompt(item), item.instruction, item.id);
     }
-    assert.equal(items.filter(i => i.stem === '').length, 27);
+    assert.equal(items.filter(i => i.stem === '').length, 37);
   });
 
   it('keep the key in Latin maths', () => {

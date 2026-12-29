@@ -195,5 +195,31 @@ export type FactTriangleFigure = {
   hidden: 'top' | 'left' | 'right';
 };
 
+/** A line: through two named points, or (one name) the tangent at a point on the circle. */
+export type CircleLine = [string] | [string, string];
+
+/** An angle at `at` between the rays to `from` and `to` (a point's name, or `A+` / `A-` along the tangent at A). */
+export type CircleAngle = { at: string; from: string; to: string; given?: number; unknown?: string };
+
+/**
+ * A circle with points on it, the lines between them and the angles they make. Drawn to scale: a printed measure is the
+ * angle actually drawn and sides ticked equal are equal. An unknown prints only its letter.
+ */
+export type CircleFigure = {
+  kind: 'circle';
+  /** The centre's name, when it is drawn. */
+  center?: string;
+  /** Points on the circle, at whole degrees counter-clockwise from the right. */
+  points: { label: string; deg: number }[];
+  /** Points off the circle, where two lines meet. */
+  outside?: { label: string; meet: [CircleLine, CircleLine] }[];
+  segments: [string, string][];
+  /** Tangent lines drawn at these points. */
+  tangents?: string[];
+  /** Segments marked as equal in length. */
+  ticks?: [string, string][];
+  angles: CircleAngle[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | PictureFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | CircleFigure | PictureFigure;

@@ -5,6 +5,7 @@
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import { chartAnswerAgrees, chartLeaksAnswer } from './chart.ts';
+import { circleAnswerAgrees, circleLeaksAnswer } from './circle.ts';
 import { countersAnswerAgrees } from './counters.ts';
 import { factTriangleAnswerAgrees } from './factTriangle.ts';
 import { hundredChartAnswerAgrees, hundredChartLeaksAnswer } from './hundredChart.ts';
@@ -143,6 +144,7 @@ export function resolveAngles(raw: Rec, opts?: { allowBlank?: boolean }): Angles
  * expressions solve to, a measure printed on it, or the sum of the arcs.
  */
 export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
+  if (figure.kind === 'circle') return circleAnswerAgrees(figure, answer);
   if (figure.kind === 'shape') return shapeAnswerAgrees(figure, answer);
   if (figure.kind === 'triangles') return trianglesAnswerAgrees(figure, answer);
   if (figure.kind === 'number-line') return lineAnswerAgrees(figure, answer);
@@ -170,6 +172,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
  * Vertical angles are the counter-case that stays: there the unknown arc spans that very measure.
  */
 export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
+  if (figure.kind === 'circle') return circleLeaksAnswer(figure, answer);
   if (figure.kind === 'shape') return shapeLeaksAnswer(figure, answer);
   if (figure.kind === 'triangles') return trianglesLeaksAnswer(figure, answer);
   if (figure.kind === 'number-line') return lineLeaksAnswer(figure, answer);
