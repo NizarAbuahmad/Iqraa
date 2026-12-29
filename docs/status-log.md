@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2026-12-29)
+
+Two faults found crawling app.iqrra.com on 2026-12-17.
+
+- **A broken `/take/CODE` link in an English app said «هذا الرابط غير متاح.»** The take page stored `t(…)` output in
+  state, from a callback that had captured the first render's `t`, before the saved language loaded. It now stores
+  the message key and translates at render (`takeErrorLanguage.test.ts` reads the screen's source for this).
+- **Signed out, reloading or opening `/register`, `/forgot-password`, `/login-code` or `/verify-email` landed on
+  `/login`**, so a half-filled sign-up form was lost on a reload. The signed-out cold boot replaced every path. It now
+  leaves those four alone (`signedOutBootRedirect` in `services/routeGating.ts`, tested in `routeGating.test.ts`);
+  `/`, `/login` and `/onboarding` keep the old rule, so a new device still sees the intro once. (The comment on
+  `ENTRY_ROUTES` said a `/verify-email` reload no longer bounced; it did, until now.)
+
+**Checked:** typecheck; the full mobile suite; on a local web build in Chromium with a stub API: the three screens
+survive a reload, a new device at `/` still reaches `/onboarding`, and a dead take link with English saved reads
+"This link is not available." **Not checked:** on a phone, on production, or a reload of `/verify-email` in the browser.
+
 ## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
 
 The ten exercises of exercise-book p.21 are served for `kbl-math-s1-nccd-u2_l3`, all `computed`, written by

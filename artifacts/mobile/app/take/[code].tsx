@@ -115,7 +115,11 @@ export default function TakeExamScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
 
   const [phase, setPhase] = useState<Phase>('loading');
-  const [error, setError] = useState('');
+  // The KEY of the error to show, translated at render. Storing `t(…)` output
+  // froze the language of the first render: a link that failed before the
+  // saved language loaded stayed Arabic in an English app.
+  const [errorKey, setError] = useState<TranslationKey | ''>('');
+  const error = errorKey ? t(errorKey) : '';
   const [exam, setExam] = useState<ExamSummary | null>(null);
   const [roster, setRoster] = useState<RosterName[]>([]);
   const [chosen, setChosen] = useState<RosterName | null>(null);
@@ -220,7 +224,7 @@ export default function TakeExamScreen() {
       }
       setPhase('pick');
     } catch (err) {
-      setError(t(takeErrorKey(err, 'takeLinkFailed')));
+      setError(takeErrorKey(err, 'takeLinkFailed'));
       setPhase('error');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -259,7 +263,7 @@ export default function TakeExamScreen() {
       // resume and first-start share one code path.
       await enterWith(claimed, false);
     } catch (err) {
-      setError(t(takeErrorKey(err, 'takeStartFailed')));
+      setError(takeErrorKey(err, 'takeStartFailed'));
       // A taken name sends them back to the list rather than stranding them:
       // the usual cause is tapping the wrong name, and the fix is to pick again.
       setPhase(err instanceof StudentExamError && err.code === 'name_taken' ? 'pick' : 'error');
@@ -434,7 +438,7 @@ export default function TakeExamScreen() {
       // the server in time is what gets handed in.
       const saved = await retryUnsaved();
       if (handInPlan({ saved, sittingOver: sittingOver(), force: opts?.force }) === 'refuse') {
-        setError(t('takeUnsavedBeforeHandIn'));
+        setError('takeUnsavedBeforeHandIn');
         return;
       }
       lost = saved ? 0 : queueRef.current?.state().pending.length ?? 0;
@@ -451,7 +455,7 @@ export default function TakeExamScreen() {
         setPhase('done');
         return;
       }
-      setError(t(takeErrorKey(err, 'takeSubmitFailed')));
+      setError(takeErrorKey(err, 'takeSubmitFailed'));
       // Time is up or the exam closed, and the hand-in itself did not get
       // through: try again on its own, or a student offline at zero stays on
       // a paper nobody can save to.

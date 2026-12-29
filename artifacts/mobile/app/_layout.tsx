@@ -37,7 +37,7 @@ import { AuthProvider, isTeacherRole, useAuth } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { hasSeenAppIntro } from '@/services/appIntro';
 import { shouldTrackScreen } from '@/services/screenTracking';
-import { CLAIM_REQUIRED_ROUTE, guardianGate, isEntryRoute, isNonTeacherRoute, isPublicRoute, GRADE_SETUP_ROUTE, needsGradeSetup, needsRosterClaim, needsTeacherSetup, TEACHER_SETUP_ROUTE } from '@/services/routeGating';
+import { CLAIM_REQUIRED_ROUTE, guardianGate, isEntryRoute, isNonTeacherRoute, isPublicRoute, GRADE_SETUP_ROUTE, needsGradeSetup, needsRosterClaim, needsTeacherSetup, signedOutBootRedirect, TEACHER_SETUP_ROUTE } from '@/services/routeGating';
 import { identifyUser, initAnalytics, resetAnalyticsIdentity, trackEvent, trackScreen } from '@/services/analytics';
 import { contentsquareTrackPageview, initContentsquare } from '@/services/contentsquare';
 import { subscribeToGenerations } from '@/services/ai/aiProvenance';
@@ -170,11 +170,14 @@ function RootLayoutNav() {
           resetAnalyticsIdentity();
           clearCrashContext();
         }
+        // Someone who opened sign-up, a reset or a code screen stays on it
+        // (see signedOutBootRedirect).
         hasSeenAppIntro().then(seen => {
+          const target = signedOutBootRedirect(pathname, seen);
           // '/onboarding' isn't in the generated typed-routes union until the
           // dev server regenerates it — same reason other routes in this app
           // are cast, e.g. '/ai-tools/classroom/presentation' throughout.
-          router.replace((seen ? '/(auth)/login' : '/onboarding') as any);
+          if (target) router.replace(target as any);
         });
       } else {
         if (authChanged) {
