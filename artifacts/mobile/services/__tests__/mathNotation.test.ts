@@ -44,6 +44,6 @@ describe('maths notation follows the book', () => {
       .split('\n')
       .filter(l => /^\s*(boardGraph|mathGraph|academyWhiteboard|whatsNewBoardGraph)/.test(l));
     assert.ok(lines.length > 4);
-    for (const l of lines) assert.doesNotMatch(l, /ص =|س =|س²/);
+    for (const l of lines) assert.doesNotMatch(l, /ص =|س =|[سص](?:²|\^)/);
   });
 });
