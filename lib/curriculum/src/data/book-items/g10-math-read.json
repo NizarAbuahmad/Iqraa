@@ -2668,6 +2668,932 @@
    "verificationSource": "sympy"
   },
   {
+   "id": "book-math-g10-s1-read-u2p21-1",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 1
+   },
+   "kind": "exercise",
+   "instruction": "في الشكل، O مركز الدائرة وAB قطر فيها، وOC = CB = OB. ما قيمة x؟",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 30°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 200
+     },
+     {
+      "label": "B",
+      "deg": 20
+     },
+     {
+      "label": "C",
+      "deg": 80
+     }
+    ],
+    "ticks": [
+     [
+      "O",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ],
+     [
+      "O",
+      "C"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "C",
+      "to": "B",
+      "unknown": "x"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-2",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 2
+   },
+   "kind": "exercise",
+   "instruction": "المثلث ABC مرسوم داخل دائرة، ضلعه AB قطر فيها، وضلعاه AC وCB متساويان. أجد قيمة x",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 45°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 163
+     },
+     {
+      "label": "B",
+      "deg": 343
+     },
+     {
+      "label": "C",
+      "deg": 73
+     }
+    ],
+    "ticks": [
+     [
+      "A",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ]
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "C",
+      "to": "B",
+      "unknown": "x"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-3",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 3
+   },
+   "kind": "exercise",
+   "instruction": "A وB وC على دائرة مركزها O، وقياس BAC يساوي 44° وقياس BCA يساوي 23°. أجد قيمتي x وy من الشكل",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 134°\ny = 23°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 157
+     },
+     {
+      "label": "B",
+      "deg": 111
+     },
+     {
+      "label": "C",
+      "deg": 23
+     }
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "B",
+      "C"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "C"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "B",
+      "to": "C",
+      "given": 44
+     },
+     {
+      "at": "C",
+      "from": "B",
+      "to": "A",
+      "given": 23
+     },
+     {
+      "at": "O",
+      "from": "A",
+      "to": "C",
+      "unknown": "x"
+     },
+     {
+      "at": "A",
+      "from": "O",
+      "to": "C",
+      "unknown": "y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-4",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 4
+   },
+   "kind": "exercise",
+   "instruction": "الرباعي ABCD دائري، ويلتقي امتدادا AD وBC في E، وقياسات BAC وADB وDCE على الترتيب 59° و51° و78°. أجد x وy",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 32°\ny = 19°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 93
+     },
+     {
+      "label": "B",
+      "deg": 195
+     },
+     {
+      "label": "C",
+      "deg": 313
+     },
+     {
+      "label": "D",
+      "deg": 351
+     }
+    ],
+    "outside": [
+     {
+      "label": "E",
+      "meet": [
+       [
+        "A",
+        "D"
+       ],
+       [
+        "B",
+        "C"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "E"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "B",
+      "D"
+     ],
+     [
+      "B",
+      "E"
+     ],
+     [
+      "C",
+      "D"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "B",
+      "to": "C",
+      "given": 59
+     },
+     {
+      "at": "D",
+      "from": "A",
+      "to": "B",
+      "given": 51
+     },
+     {
+      "at": "C",
+      "from": "D",
+      "to": "E",
+      "given": 78
+     },
+     {
+      "at": "E",
+      "from": "A",
+      "to": "B",
+      "unknown": "x"
+     },
+     {
+      "at": "B",
+      "from": "D",
+      "to": "C",
+      "unknown": "y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-5",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 5
+   },
+   "kind": "exercise",
+   "instruction": "في الشكل رباعي دائري ABCD، وE نقطة تقاطع AD مع BC. إذا كان BAD = 76° وDBC = 14° وACD = 38°، فما x وما y؟",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 66°\ny = 52°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 70
+     },
+     {
+      "label": "B",
+      "deg": 202
+     },
+     {
+      "label": "C",
+      "deg": 326
+     },
+     {
+      "label": "D",
+      "deg": 354
+     }
+    ],
+    "outside": [
+     {
+      "label": "E",
+      "meet": [
+       [
+        "A",
+        "D"
+       ],
+       [
+        "B",
+        "C"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "E"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "B",
+      "D"
+     ],
+     [
+      "B",
+      "E"
+     ],
+     [
+      "C",
+      "D"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "B",
+      "to": "E",
+      "given": 76
+     },
+     {
+      "at": "B",
+      "from": "D",
+      "to": "C",
+      "given": 14
+     },
+     {
+      "at": "C",
+      "from": "A",
+      "to": "D",
+      "given": 38
+     },
+     {
+      "at": "D",
+      "from": "A",
+      "to": "B",
+      "unknown": "x"
+     },
+     {
+      "at": "D",
+      "from": "C",
+      "to": "E",
+      "unknown": "y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-6",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 6
+   },
+   "kind": "exercise",
+   "instruction": "AB قطر في دائرة مركزها O، والنقطتان C وD على الدائرة في جهتين مختلفتين منه، حيث AC = CB وBAD = 42°. أجد x وy",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "x = 48°\ny = 45°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 180
+     },
+     {
+      "label": "B",
+      "deg": 0
+     },
+     {
+      "label": "C",
+      "deg": 90
+     },
+     {
+      "label": "D",
+      "deg": 276
+     }
+    ],
+    "ticks": [
+     [
+      "A",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ]
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "C",
+      "B"
+     ],
+     [
+      "A",
+      "D"
+     ],
+     [
+      "D",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "B",
+      "to": "D",
+      "given": 42
+     },
+     {
+      "at": "B",
+      "from": "A",
+      "to": "D",
+      "unknown": "x"
+     },
+     {
+      "at": "B",
+      "from": "A",
+      "to": "C",
+      "unknown": "y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-7",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 7
+   },
+   "kind": "exercise",
+   "instruction": "للدائرة مماس عند الرأس A للمثلث ABC المرسوم داخلها، وAB = AC، وقياس ABC يساوي 75°. أجد a وb وc وd",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "a = 75°\nb = 75°\nc = 75°\nd = 30°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 90
+     },
+     {
+      "label": "B",
+      "deg": 240
+     },
+     {
+      "label": "C",
+      "deg": 300
+     }
+    ],
+    "tangents": [
+     "A"
+    ],
+    "ticks": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "C"
+     ]
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "B",
+      "C"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "B",
+      "from": "A",
+      "to": "C",
+      "given": 75
+     },
+     {
+      "at": "C",
+      "from": "A",
+      "to": "B",
+      "unknown": "a"
+     },
+     {
+      "at": "A",
+      "from": "A-",
+      "to": "C",
+      "unknown": "b"
+     },
+     {
+      "at": "A",
+      "from": "A+",
+      "to": "B",
+      "unknown": "c"
+     },
+     {
+      "at": "A",
+      "from": "B",
+      "to": "C",
+      "unknown": "d"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-8",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 8
+   },
+   "kind": "exercise",
+   "instruction": "AB قطر في الدائرة، وPA وPC مماسان لها من النقطة P، وقياس APC يساوي 106°. أجد قيمتي a وb",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "a = 37°\nb = 37°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 265
+     },
+     {
+      "label": "B",
+      "deg": 85
+     },
+     {
+      "label": "C",
+      "deg": 339
+     }
+    ],
+    "outside": [
+     {
+      "label": "P",
+      "meet": [
+       [
+        "A"
+       ],
+       [
+        "C"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "A",
+      "B"
+     ],
+     [
+      "B",
+      "C"
+     ],
+     [
+      "A",
+      "C"
+     ],
+     [
+      "A",
+      "P"
+     ],
+     [
+      "C",
+      "P"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "P",
+      "from": "A",
+      "to": "C",
+      "given": 106
+     },
+     {
+      "at": "C",
+      "from": "A",
+      "to": "P",
+      "unknown": "a"
+     },
+     {
+      "at": "B",
+      "from": "A",
+      "to": "C",
+      "unknown": "b"
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-9",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 9
+   },
+   "kind": "exercise",
+   "instruction": "تقع A وB وC وD على دائرة مركزها O، وقياس ABC يساوي 75° وقياس DAC يساوي 31°. أجد قياس OCA وقياس DCA",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "OCA = 15°\nDCA = 44°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 270
+     },
+     {
+      "label": "B",
+      "deg": 4
+     },
+     {
+      "label": "C",
+      "deg": 120
+     },
+     {
+      "label": "D",
+      "deg": 182
+     }
+    ],
+    "segments": [
+     [
+      "C",
+      "B"
+     ],
+     [
+      "B",
+      "A"
+     ],
+     [
+      "C",
+      "A"
+     ],
+     [
+      "C",
+      "D"
+     ],
+     [
+      "D",
+      "A"
+     ],
+     [
+      "O",
+      "C"
+     ],
+     [
+      "O",
+      "A"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "B",
+      "from": "A",
+      "to": "C",
+      "given": 75
+     },
+     {
+      "at": "A",
+      "from": "D",
+      "to": "C",
+      "given": 31
+     }
+    ]
+   }
+  },
+  {
+   "id": "book-math-g10-s1-read-u2p21-10",
+   "lessonId": "kbl-math-s1-nccd-u2_l3",
+   "source": {
+    "sourceId": "math-s1-exercise-book",
+    "page": 21,
+    "bookPage": 21,
+    "unit": 2,
+    "number": 10
+   },
+   "kind": "exercise",
+   "instruction": "إذا كانت A وB وC وD على دائرة مركزها O، وكان OCA = 18° وCAB = 31°، فما قياس OAC وقياس BCA؟",
+   "stem": "",
+   "printedAnswer": null,
+   "computedAnswer": "OAC = 18°\nBCA = 41°",
+   "check": null,
+   "tier": "medium",
+   "tierSource": "default",
+   "status": "computed",
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 275
+     },
+     {
+      "label": "B",
+      "deg": 357
+     },
+     {
+      "label": "C",
+      "deg": 59
+     },
+     {
+      "label": "D",
+      "deg": 170
+     }
+    ],
+    "segments": [
+     [
+      "C",
+      "D"
+     ],
+     [
+      "D",
+      "A"
+     ],
+     [
+      "C",
+      "A"
+     ],
+     [
+      "C",
+      "B"
+     ],
+     [
+      "B",
+      "A"
+     ],
+     [
+      "O",
+      "C"
+     ],
+     [
+      "O",
+      "A"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "C",
+      "from": "O",
+      "to": "A",
+      "given": 18
+     },
+     {
+      "at": "A",
+      "from": "C",
+      "to": "B",
+      "given": 31
+     }
+    ]
+   }
+  },
+  {
    "id": "book-math-g10-s2-read-u8p50-1",
    "lessonId": "kbl-math-s2-nccd-u8_l4",
    "source": {

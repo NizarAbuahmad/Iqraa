@@ -410,7 +410,7 @@ sweep in your staged files.
   that decides what a paper may draw. Lessons the text layer could not serve (special equations, the
   circle equation, trigonometry, unit 4, probability) come from `scripts/read_book_items.py`: typed from the exercise books'
   page images, answers calculated, all `computed`, figure questions left out unless
-  words fix the figure completely (circle lessons). Only the API's evaluation generator uses
+  words fix the figure completely (circle lessons; lesson 2.3, angles in a circle, redraws each figure as a to-scale `circle` drawing whose printed measures the gate checks). Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
   `BOOK_ITEMS_LIVE=true` (read per request; off unless set, and `deploy.yml` sets
   it on production since 2026-12-26 — `generationParams.bookItems` says which state a paper was made in). The mobile
