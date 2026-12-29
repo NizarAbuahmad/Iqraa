@@ -43,6 +43,7 @@ import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topic
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { TopicSelector } from '@/components/ui/TopicSelector';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { Button } from '@/components/ui/Button';
 import { IconTile } from '@/components/ui/IconTile';
 import { conceptOf } from '@/constants/icons';
@@ -880,7 +881,10 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
               <View style={[styles.qNum, { backgroundColor: flowStepColor('worksheet', palette.foreground) }]}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+                {'visual' in q && q.visual ? <DrawnFigure figure={q.visual} lang={isRTL ? 'ar' : 'en'} /> : null}
+              </View>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}
@@ -898,7 +902,10 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
               <View style={[styles.qNum, { backgroundColor: flowStepColor('exitTicket', palette.foreground) }]}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+                {'visual' in q && q.visual ? <DrawnFigure figure={q.visual} lang={isRTL ? 'ar' : 'en'} /> : null}
+              </View>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}

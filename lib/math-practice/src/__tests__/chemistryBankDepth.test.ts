@@ -18,6 +18,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHEM_BANK, type ChemFamily } from '../index.ts';
+import { CHEM_LEVEL_ITEMS } from '../chemistryLevels.ts';
 
 const FAMILIES: ChemFamily[] = [
   'atom_basics', 'atomic_structure', 'electron_config', 'periodic_trends', 'bonding', 'formulas',
@@ -37,9 +38,9 @@ describe('chemistry bank depth', () => {
       const items = inFamily(family);
       const tier = (t: string) => items.filter(i => i.diff === t).length;
       assert.ok(items.length >= 15, `${family}: only ${items.length} items`);
-      assert.ok(tier('easy') >= 5, `${family}: easy ${tier('easy')}`);
+      assert.ok(tier('easy') >= 8, `${family}: easy ${tier('easy')}`);
       assert.ok(tier('medium') >= 6, `${family}: medium ${tier('medium')}`);
-      assert.ok(tier('hard') >= 4, `${family}: hard ${tier('hard')}`);
+      assert.ok(tier('hard') >= 8, `${family}: hard ${tier('hard')}`);
     });
   }
 
@@ -52,6 +53,13 @@ describe('chemistry bank depth', () => {
       else seen.set(key, i.id);
     }
     assert.deepEqual(dup, []);
+  });
+
+  it('an added level item shares its label with no other: one label is one question to the draw', () => {
+    const key = (e: string) => e.replace(/\s+/g, '');
+    const eqs = CHEM_BANK.map(i => key(i.eq));
+    const bad = CHEM_LEVEL_ITEMS.filter(i => eqs.filter(e => e === key(i.eq)).length > 1).map(i => `${i.id}: ${i.eq}`);
+    assert.deepEqual(bad, []);
   });
 
   it('no item offers an answer that is only a unit or a stub', () => {

@@ -279,6 +279,18 @@ describe('isolateForeignRuns', () => {
     assert.equal(stripped, original);
   });
 
+  it('keeps a spaced number list or ratio in reading order', () => {
+    const iso = (run: string) => `\u2066${run}\u2069`;
+    for (const list of ['2, 8, 1', '2, 8', '−2, 0, 1.5', '2, 4, 8, …', '3 : 2', '1 : 2 : 3', 'N₂ : H₂']) {
+      assert.equal(isolateForeignRuns(`القيمة ${list} في الجدول`), `القيمة ${iso(list)} في الجدول`, list);
+    }
+    assert.equal(isolateForeignRuns('توزيعه 2, 8, 3.'), `توزيعه ${iso('2, 8, 3')}.`, 'the full stop stays outside');
+    // Arabic-comma lists read right to left, and a label's colon is not a ratio.
+    for (const prose of ['الأعداد 1، 2، 3', 'المواد المرقمة (3،2،1)', 'السؤال 1: 5 علامات']) {
+      assert.equal(isolateForeignRuns(prose), prose);
+    }
+  });
+
   it('keeps an Arabic-variable equation in one run', () => {
     assert.equal(isolateForeignRuns('حلّ النظام: ص = 2س ، س + ص = 9'), 'حلّ النظام: ⁦ص = 2س⁩ ، ⁦س + ص = 9⁩');
   });
@@ -486,9 +498,11 @@ describe('isolateForeignRuns — coordinate pairs read left to right', () => {
     assert.equal(isolateForeignRuns('(النقطة (1, 3))'), '(النقطة ⁦(1, 3)⁩)');
   });
 
-  it('leaves a latin comma in prose alone — no tuple, no isolate', () => {
-    assert.equal(isolateForeignRuns('انظر الصفحات 3, 4'), 'انظر الصفحات 3, 4');
-    assert.equal(isolateForeignRuns('الأعداد 1, 2, 3'), 'الأعداد 1, 2, 3');
+  // Until 2026-12-27 these were left in the Arabic flow. A latin comma now means
+  // notation, as it already did for an option or key that is only the list.
+  it('reads a latin-comma number list left to right, even after prose', () => {
+    assert.equal(isolateForeignRuns('انظر الصفحات 3, 4'), 'انظر الصفحات \u20663, 4\u2069');
+    assert.equal(isolateForeignRuns('الأعداد 1, 2, 3'), 'الأعداد \u20661, 2, 3\u2069');
   });
 
   // «،» between numbers in prose is read right to left: forcing these left to

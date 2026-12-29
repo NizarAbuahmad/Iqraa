@@ -461,8 +461,7 @@ const BLANK_RE = /؟(?=[ ]*[=+\-−×÷])|(?<=[=+\-−×÷][ ]*)؟/g;
 // options are ordered pairs). Only a comma INSIDE a bracketed tuple of plain
 // maths atoms, or between two such tuples, is swapped for this stand-in, which
 // the run class accepts and which marks the run as worth isolating; it is swapped
-// back before the line is returned. «الأعداد 1, 2, 3» has no brackets and is
-// untouched.
+// back before the line is returned. A list with no brackets is `LIST_RE`'s.
 //
 // A pair written with the ARABIC comma is left alone: in prose «،» separates
 // numbers an Arabic reader reads right to left — a Quran citation «(79 ،78)»,
@@ -530,6 +529,19 @@ const SEP_STAND_IN = String.fromCodePoint(0xe00e);
 // «…» inside a roster set «{11, 13, 15, …}» (see ROSTER_RE).
 const ELLIPSIS_STAND_IN = String.fromCodePoint(0xe00f);
 const COMMA_STAND_IN: Record<string, string> = { ',': PAIR_COMMA, '،': PAIR_COMMA_AR };
+// A spaced number list «2, 8, 1» (an electron arrangement, a sequence) or ratio
+// «3 : 2», «N₂ : H₂» (found 2026-12-27): the space splits it into one run per
+// number, and the right-to-left paragraph prints them last first — «1 ,8 ,2»,
+// «2 : 3». Latin commas only: a «،» list is Arabic prose. A colon counts only
+// with a space on BOTH sides, so a label «السؤال 1: 5 علامات» is left alone.
+const RATIO_COLON = String.fromCodePoint(0xe010);
+const LIST_NUM = '[+−-]?[0-9]+(?:\\.[0-9]+)?';
+const LIST_RE = new RegExp(`(?<![A-Za-z0-9.^_])${LIST_NUM}(?:, ${LIST_NUM})+(?:, …)?`, 'g');
+const RATIO_ATOM = '[A-Za-z0-9₀-₉.]+';
+const RATIO_RE = new RegExp(`${RATIO_ATOM}(?: : ${RATIO_ATOM})+`, 'g');
+function protectList(m: string): string {
+  return m.replaceAll(',', PAIR_COMMA).replaceAll(':', RATIO_COLON).replaceAll('…', ELLIPSIS_STAND_IN);
+}
 function protectPair(m: string): string {
   return [...m].map(c => COMMA_STAND_IN[c] ?? c).join('');
 }
@@ -538,19 +550,19 @@ function protectInterval(m: string): string {
   if (!m.includes('[') && !m.includes(']') && !m.includes('∞')) return m;
   return [...m].map(c => COMMA_STAND_IN[c] ?? INTERVAL_STAND_IN[c] ?? c).join('');
 }
-/** The run holds a tuple's or interval's comma. */
+/** The run holds a tuple's, interval's or list's comma, or a ratio's colon. */
 function hasPairComma(run: string): boolean {
-  return run.includes(PAIR_COMMA) || run.includes(PAIR_COMMA_AR);
+  return run.includes(PAIR_COMMA) || run.includes(PAIR_COMMA_AR) || run.includes(RATIO_COLON);
 }
 function restoreStandIns(s: string): string {
   let out = s.replaceAll(BLANK, '؟');
   for (const map of [COMMA_STAND_IN, INTERVAL_STAND_IN, VECTOR_STAND_IN, DOT_STAND_IN]) {
     for (const [real, standIn] of Object.entries(map)) out = out.replaceAll(standIn, real);
   }
-  out = out.replaceAll(BAR_STAND_IN, '|').replaceAll(SEP_STAND_IN, '|').replaceAll(ELLIPSIS_STAND_IN, '…');
+  out = out.replaceAll(BAR_STAND_IN, '|').replaceAll(SEP_STAND_IN, '|').replaceAll(ELLIPSIS_STAND_IN, '…').replaceAll(RATIO_COLON, ':');
   return out;
 }
-const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}${VECTOR_CHARS}${COMBINING_ARROW}${BAR_STAND_IN}${SEP_STAND_IN}${ELLIPSIS_STAND_IN}`;
+const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘◦′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}${VECTOR_CHARS}${COMBINING_ARROW}${BAR_STAND_IN}${SEP_STAND_IN}${ELLIPSIS_STAND_IN}${RATIO_COLON}`;
 const FOREIGN_END = FOREIGN_CHAR.replace('.', '');
 
 /**
@@ -705,7 +717,7 @@ const FOREIGN_RUN_RE = new RegExp(
  */
 const HAS_LATIN = /[A-Za-zα-ωΑ-Ωϑϕϵ]/;
 const HAS_DIGIT = /[0-9₀-₉¹²³⁰⁴-⁹]/;
-const HAS_OPERATOR = /[=+\-−/^√×÷∘<>≤≥≠≈±∞]/;
+const HAS_OPERATOR = /[=+\-−/^√×÷∘◦<>≤≥≠≈±∞]/;
 
 /** An equation's shape: an operator, or the comma of a coordinate pair. */
 function isEquationLike(run: string): boolean {
@@ -740,7 +752,10 @@ export function isolateForeignRuns(line: string): string {
       .replace(SET_BUILDER_RE, protectSet)
       .replace(ROSTER_RE, protectRoster)
       .replace(POINT_SET_RE, protectRoster)
-      .replace(COND_PROB_RE, protectCondProb),
+      .replace(COND_PROB_RE, protectCondProb)
+      // After the bracketed shapes, whose commas are already stand-ins.
+      .replace(LIST_RE, protectList)
+      .replace(RATIO_RE, protectList),
   )
     .replace(DOT_RE, protectDot)
     .replace(FOREIGN_RUN_RE, m => {

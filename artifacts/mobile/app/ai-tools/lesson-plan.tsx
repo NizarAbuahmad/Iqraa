@@ -36,6 +36,7 @@ import { useAbortOnUnmount } from '@/hooks/useAbortOnUnmount';
 import { captureGenerationScope, materialScope, reopenedGenerationScope, type GenerationScope } from '@/services/generationScope';
 import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { BookDrawings } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { LessonPlanView } from '@/components/ui/LessonPlanView';
 import { GeneratorResultActions, GeneratorSaveBar } from '@/components/ui/GeneratorResultActions';
@@ -969,6 +970,7 @@ export default function LessonPlanScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
+          <BookDrawings figures={result.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}

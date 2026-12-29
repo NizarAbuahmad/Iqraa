@@ -13,6 +13,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { platformContext } from "./lib/requestPlatform";
 import { isPoolExhausted, sendDbBusy } from "./lib/dbBusy";
+import { ANONYMOUS_BODY_LIMIT, SIGNED_IN_BODY_LIMIT, TAKE_AUDIO_BODY_LIMIT, bodyLimitFor } from "./lib/bodyLimit";
 
 const app: Express = express();
 
@@ -139,7 +140,7 @@ app.use(
   }),
 );
 /**
- * 12MB, not the 100KB default.
+ * 12MB for a signed-in caller, not the 100KB default.
  *
  * A teacher photographing a marked exam paper sends the image inline as a data
  * URL — there is no object storage in this app — and a phone photo is several
@@ -150,8 +151,19 @@ app.use(
  * The ceiling is still real: `scan-marks` refuses anything over 8MB itself,
  * with a message that says to retake the photo. This limit only has to be
  * high enough that the refusal comes from a place that can explain itself.
+ *
+ * Only for a signed-in caller, though (lib/bodyLimit.ts): parsing runs before
+ * any auth check, and an anonymous caller could make the server buffer 12MB on
+ * every request to any path. Anonymous gets 1MB; a student sitting from a link
+ * gets room for one read-aloud recording on the audio route.
  */
-app.use(express.json({ limit: "12mb" }));
+const jsonParsers = new Map(
+  [SIGNED_IN_BODY_LIMIT, TAKE_AUDIO_BODY_LIMIT, ANONYMOUS_BODY_LIMIT].map(limit => [limit, express.json({ limit })]),
+);
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const limit = bodyLimitFor({ path: req.path, authorization: req.headers.authorization }, process.env.SESSION_SECRET);
+  jsonParsers.get(limit)!(req, res, next);
+});
 app.use(express.urlencoded({ extended: true }));
 /**
  * Express 5's body-parser leaves `req.body` undefined when a request carries

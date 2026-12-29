@@ -14,7 +14,7 @@
  * any lesson at all, so this refuses to draw from it unless the lesson's family
  * was actually detected. Pure apart from `Math.random` inside the bank.
  */
-import { bookCitation, bookStatusLabel, displayMath, takeBookItem, type BookItem } from '@workspace/curriculum/bookItems';
+import { bookCitation, bookStatusLabel, bookPrompt, displayMath, takeBookItem, type BookItem } from '@workspace/curriculum/bookItems';
 import { lessonTextBlob } from '@workspace/math-practice';
 import type { KBLesson } from './knowledgeBase.ts';
 import { detectChemFamily, isChemContext, takeConcreteChem } from './ai/chemPractice.ts';
@@ -40,7 +40,7 @@ function fromBook(item: BookItem, lang: 'ar' | 'en'): SelfTestItem {
   return {
     id: `book:${item.id}`,
     source: 'book',
-    question: `${item.instruction}\n${displayMath(item.stem)}`,
+    question: displayMath(bookPrompt(item)),
     // Always the typed key: `printedAnswer` is the guide's text layer, which
     // flattens fractions («c < - 1 3»). For a printed item the two agree by value.
     answer: displayMath(item.computedAnswer),

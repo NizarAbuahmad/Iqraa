@@ -116,7 +116,7 @@ describe("planBookDraw", () => {
     assert.equal(plan({ subjectId: "chemistry" }), 0, "not maths");
     assert.equal(plan({ subjectId: undefined }), 0, "no subject");
     assert.equal(plan({ objectives: [objective("o1")] }), 0, "no lessonId");
-    assert.equal(plan({ objectives: [objective("o1", "kbl-math-s1-nccd-u4_l1")] }), 0, "lesson without items");
+    assert.equal(plan({ objectives: [objective("o1", "kbl-g5-math-s1-nccd-u2_l3")] }), 0, "lesson without items");
     assert.equal(plan({ assessmentTypes: ["true_false", "fill_blank"] }), 0, "no matching type");
   });
 

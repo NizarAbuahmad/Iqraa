@@ -4,7 +4,7 @@
  * about (the class, an exam's audience, the rows whose result is final).
  * lib/familyPush.ts: which of their accounts want it, and on what device.
  */
-import { classGroups, db } from "@workspace/db";
+import { attemptResults, attempts, classGroups, db } from "@workspace/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { accountsLinkedTo, liveClassStudentIds } from "./familyAccess.ts";
 import { assignedStudentsByEvaluation } from "./evaluationAudience.ts";
@@ -90,4 +90,36 @@ export async function announcePaperResults(
     data: { screen: "my-exams" },
     text: r => (r.relation === "guardian" ? text.guardianPush(r.childName) : { title: text.pushTitle, body: text.pushBody }),
   });
+}
+
+/**
+ * Whether this sitting's result is open to its family now: handed in, with a
+ * final (not provisional) result — the rows `finalResultStudentIds` counts.
+ * The caller also needs the exam's release; this reads only the paper.
+ */
+export async function resultOpenToFamily(attemptId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ submittedAt: attempts.submittedAt, isProvisional: attemptResults.isProvisional })
+    .from(attempts)
+    .leftJoin(attemptResults, eq(attemptResults.attemptId, attempts.id))
+    .where(eq(attempts.id, attemptId))
+    .limit(1);
+  return !!row && row.submittedAt !== null && row.isProvisional === false;
+}
+
+/**
+ * A paper finished after the release: announced once, when it first becomes
+ * open to the family (`wasOpen` is what `resultOpenToFamily` said before the
+ * write). The release announced only the papers final at that moment, so a
+ * paper marked by hand later, one question at a time, said nothing. A
+ * correction to a result the family can already see is not announced again:
+ * one paper can take a mark on every question. Nothing before the release.
+ */
+export async function announceResultOpened(
+  exam: { id: string; title: string; titleAr: string; releaseResultsToStudent: boolean },
+  studentId: string,
+  wasOpen: boolean,
+): Promise<FamilyPushOutcome> {
+  if (!exam.releaseResultsToStudent || wasOpen) return NOTHING;
+  return announcePaperResults(exam, [studentId]);
 }

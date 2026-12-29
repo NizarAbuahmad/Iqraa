@@ -382,7 +382,7 @@ function handsOnPlan(ctx: ActivityBlueprintContext): HandsOnPlan {
     return isAr
       ? {
           task: first
-            ? `ابنِ المسألة ببطاقات ورقية: اقصّ بطاقة لكل حدّ أو عدد (مثل س²، س، 6) ولوّن كل نوع بلون، ثم رتّبها على لوح العمل لتمثّل:\n${first.text}`
+            ? `ابنِ المسألة ببطاقات ورقية: اقصّ بطاقة لكل حدّ أو عدد (مثل x²، x، 6) ولوّن كل نوع بلون، ثم رتّبها على لوح العمل لتمثّل:\n${first.text}`
             : `ابنِ مثالًا من درس «${concept}» ببطاقات ورقية: اقصّ بطاقة لكل حدّ أو عدد أو رمز، ولوّن كل نوع بلون، ثم رتّبها على لوح العمل.`,
           check: first
             ? `حرّك البطاقات وفق خطوات القاعدة (جمع الحدود المتشابهة، التحليل، النقل…) حتى يصل نموذجك إلى ناتجه، ثم حلّ المسألة بالقاعدة كتابةً. قارن الناتجين (ناتج القاعدة: ${first.answer}) وسجّل الفرق إن وُجد.`
@@ -1340,13 +1340,22 @@ function teachCards(ctx: ActivityBlueprintContext): [TeachCard, TeachCard] {
     // Law of Sines batch can go side, angle, angle, side), so pair by kind,
     // never by position; a card with no item of its kind is checked by
     // explaining it back instead of by an unrelated question.
-    const alike = (i: number, j: number) => j < ps.length && sameKind(stemFrame(stem(ps[i]!)), stemFrame(stem(ps[j]!)));
-    const pairings: Array<[[number, number], [number, number]]> = [[[0, 2], [1, 3]], [[0, 3], [1, 2]], [[0, 1], [2, 3]]];
-    const score = ([x, y]: [[number, number], [number, number]]) => Number(alike(...x)) + Number(alike(...y));
-    const best = ps.length >= 4 ? pairings.reduce((b, o) => (score(o) > score(b) ? o : b)) : pairings[0]!;
-    const card = ([i, j]: [number, number]): TeachCard => {
+    const alike = (i: number, j: number) => sameKind(stemFrame(stem(ps[i]!)), stemFrame(stem(ps[j]!)));
+    // Two disjoint same-kind pairs from the whole draw, topped up with unchecked cards.
+    const used = new Set<number>();
+    const pairs: Array<[number, number | null]> = [];
+    for (let i = 0; i < ps.length && pairs.length < 2; i++) {
+      const j = used.has(i) ? -1 : ps.findIndex((_, k) => k > i && !used.has(k) && alike(i, k));
+      if (j < 0) continue;
+      used.add(i).add(j);
+      pairs.push([i, j]);
+    }
+    for (let i = 0; i < ps.length && pairs.length < 2; i++) {
+      if (!used.has(i)) pairs.push([i, null]);
+    }
+    const card = ([i, j]: [number, number | null]): TeachCard => {
       const p = ps[i]!;
-      const c = alike(i, j) ? ps[j]! : null;
+      const c = j === null ? null : ps[j]!;
       return {
         learn: stem(p),
         key: keyOf(p),
@@ -1354,7 +1363,7 @@ function teachCards(ctx: ActivityBlueprintContext): [TeachCard, TeachCard] {
         checkKey: c ? c.answer : null,
       };
     };
-    return [card(best[0]), card(best[1])];
+    return [card(pairs[0]!), card(pairs[1]!)];
   }
   const cs = concepts(ctx, 2);
   const a = cs[0] ?? ctx.topic;

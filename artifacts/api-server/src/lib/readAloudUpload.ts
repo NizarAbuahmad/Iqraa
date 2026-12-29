@@ -25,7 +25,7 @@ export const MAX_TAKES_PER_QUESTION = 3;
  */
 const BILLING_BYTES_PER_SECOND = 16_000;
 /** 256 kbps — double the recorder's rate — for the compressed formats. */
-const MAX_COMPRESSED_BYTES_PER_SECOND = 32_000;
+export const MAX_COMPRESSED_BYTES_PER_SECOND = 32_000;
 
 /**
  * Audio only, and only what `speechToText` accepts directly.

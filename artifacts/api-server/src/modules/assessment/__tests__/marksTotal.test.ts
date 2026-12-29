@@ -8,7 +8,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fitToTotal, scaleMarks, scaleRubric } from "../marksTotal.ts";
+import { fitQuizTotal, fitToTotal, scaleMarks, scaleRubric } from "../marksTotal.ts";
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -105,5 +105,23 @@ describe("fitToTotal", () => {
     const out = fitToTotal([1, 2, 3], 0, 20, 10);
     assert.equal(sum(out.marks), 20);
     assert.match(out.note ?? "", /3 of the 10/);
+  });
+});
+
+describe("fitQuizTotal", () => {
+  const pts = (q: unknown) => (q as { questions: { points: number }[] }).questions.map(x => x.points);
+
+  it("brings a live hard quiz that came back out of 22 to the 20 asked for", () => {
+    const reply = { totalPoints: 20, questions: [2, 2, 2, 2, 2, 2, 3, 3, 2, 2].map(points => ({ points })) };
+    const out = fitQuizTotal(reply, 20) as { totalPoints: number };
+    assert.equal(sum(pts(out)), 20);
+    assert.equal(out.totalPoints, 20);
+    assert.equal(sum(pts(reply)), 22, "the pooled object is not mutated");
+  });
+
+  it("leaves a reply it cannot fit, or that is not a quiz, as it is", () => {
+    const tight = { questions: [{ points: 1 }, { points: 1 }, { points: 1 }] };
+    assert.equal(fitQuizTotal(tight, 2), tight);
+    assert.equal(fitQuizTotal(null, 20), null);
   });
 });

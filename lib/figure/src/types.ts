@@ -1,3 +1,5 @@
+import type { PictureFigure } from './pictures.ts';
+
 export type FunctionGraph = {
   kind: 'function-graph';
   /** Latin, variable `x`. */
@@ -111,11 +113,11 @@ export type NumberLineFigure = {
  */
 export type CountersFigure =
   /** tens 0–9 rods, ones 0–9 cubes, tens + ones >= 1. */
-  | { kind: 'counters'; mode: 'base-ten'; tens: number; ones: number }
+  | { kind: 'counters'; mode: 'base-ten'; tens: number; ones: number; hundreds?: number }
   /** `frames` defaults to 1 (a frame is 10 cells, 5 across and 2 down); filled 0..10*frames, in reading order. */
   | { kind: 'counters'; mode: 'ten-frame'; filled: number; frames?: 1 | 2 }
   /** 1–4 groups, n 1–20, crossed 0..n (the first `crossed` objects get an X), total n <= 20. */
-  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[] };
+  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[]; paired?: true };
 
 /**
  * A category's name: the only free text in a figure. 1-14 Arabic or Latin letters and single spaces, no digit, operator or
@@ -193,5 +195,31 @@ export type FactTriangleFigure = {
   hidden: 'top' | 'left' | 'right';
 };
 
+/** A line: through two named points, or (one name) the tangent at a point on the circle. */
+export type CircleLine = [string] | [string, string];
+
+/** An angle at `at` between the rays to `from` and `to` (a point's name, or `A+` / `A-` along the tangent at A). */
+export type CircleAngle = { at: string; from: string; to: string; given?: number; unknown?: string };
+
+/**
+ * A circle with points on it, the lines between them and the angles they make. Drawn to scale: a printed measure is the
+ * angle actually drawn and sides ticked equal are equal. An unknown prints only its letter.
+ */
+export type CircleFigure = {
+  kind: 'circle';
+  /** The centre's name, when it is drawn. */
+  center?: string;
+  /** Points on the circle, at whole degrees counter-clockwise from the right. */
+  points: { label: string; deg: number }[];
+  /** Points off the circle, where two lines meet. */
+  outside?: { label: string; meet: [CircleLine, CircleLine] }[];
+  segments: [string, string][];
+  /** Tangent lines drawn at these points. */
+  tangents?: string[];
+  /** Segments marked as equal in length. */
+  ticks?: [string, string][];
+  angles: CircleAngle[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | CircleFigure | PictureFigure;

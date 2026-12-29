@@ -80,10 +80,18 @@ describe('withLessonId — the saved grade and subject scope a repeated title', 
   const grades = getPickerGrades();
   const subjects = getPickerSubjects();
   const drifting: { gradeIdx: number; subjectIdx: number; lesson: { id: string; titleAr: string }; unscoped: string | undefined }[] = [];
+  // Grounding with no scope depends on the title alone, and 3,381 picker
+  // lessons share 2,792 titles: ground each title once. This loop is most of
+  // the file's run time (it searches the whole KB per title).
+  const unscopedByTitle = new Map<string, string | undefined>();
+  const groundUnscoped = (title: string) => {
+    if (!unscopedByTitle.has(title)) unscopedByTitle.set(title, generatorLessonId(title, 'ar'));
+    return unscopedByTitle.get(title);
+  };
   grades.forEach((g, gradeIdx) => subjects.forEach((s, subjectIdx) => {
     for (const u of getUnitsForSubjectGrade(s.id, g.id)) {
       for (const lesson of getLessonsForUnit(u.id)) {
-        const unscoped = generatorLessonId(lesson.titleAr, 'ar');
+        const unscoped = groundUnscoped(lesson.titleAr);
         if (unscoped && unscoped !== lesson.id) drifting.push({ gradeIdx, subjectIdx, lesson, unscoped });
       }
     }

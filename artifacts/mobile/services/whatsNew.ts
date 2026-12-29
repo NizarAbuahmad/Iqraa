@@ -40,6 +40,105 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'vocab-sheet',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-28',
+    roles: ['teacher'],
+    titleKey: 'whatsNewVocabSheetTitle',
+    bodyKey: 'whatsNewVocabSheetBody',
+    route: '/ai-tools/vocab-sheet',
+    toolId: 'vocab-sheet',
+  },
+  {
+    id: 'islamic-corner-grade-1',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewIslamicTitle',
+    bodyKey: 'whatsNewIslamicBody',
+    route: '/curriculum/islamic',
+  },
+  {
+    id: 'art-make',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtMakeTitle',
+    bodyKey: 'whatsNewArtMakeBody',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'live-team-answered',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamAnsweredTitle',
+    bodyKey: 'whatsNewLiveTeamAnsweredBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
+    id: 'grade-10-science-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewScienceBookTitle',
+    bodyKey: 'whatsNewScienceBookBody',
+  },
+  {
+    id: 'math-book-first',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookMathTitle',
+    bodyKey: 'whatsNewBookMathBody',
+  },
+  {
+    id: 'remedial-plan',
+    // The day it merges — re-date it if the merge is another day.
+    date: '2026-12-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialPlanTitle',
+    bodyKey: 'whatsNewRemedialPlanBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'difficulty-levels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDifficultyTitle',
+    bodyKey: 'whatsNewDifficultyBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'quick-check-in-tools',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuickCheckTitle',
+    bodyKey: 'whatsNewQuickCheckBody',
+    route: '/ai-tools/classroom/builder?activityType=quick-check',
+    toolId: 'quick-check',
+  },
+  {
+    id: 'grade-10-book-questions',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookQuestionsTitle',
+    bodyKey: 'whatsNewBookQuestionsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'maths-written-as-the-book',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-26',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewBookNotationTitle',
+    bodyKey: 'whatsNewBookNotationBody',
+    route: '/curriculum/math',
+  },
+  {
     id: 'exam-close-collects',
     // The day it merges — re-date it if the merge is another day.
     date: '2026-12-25',

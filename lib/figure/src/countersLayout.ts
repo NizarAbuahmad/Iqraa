@@ -33,29 +33,45 @@ const SEP = 2;
 function baseTen(f: Extract<CountersFigure, { mode: 'base-ten' }>, box: Box): Drawing {
   const tens = cnt(f.tens, 9);
   const ones = cnt(f.ones, 9);
-  if (tens + ones === 0) return empty(box);
+  const hundreds = cnt(f.hundreds, 9);
+  if (tens + ones + hundreds === 0) return empty(box);
   const cols = ones > 5 ? 2 : 1;
   const rows = Math.min(ones, 5);
   const tensW = tens > 0 ? tens + (tens - 1) * GAP : 0;
   const onesW = ones > 0 ? cols + (cols - 1) * GAP : 0;
-  const totalW = tensW + onesW + (tens > 0 && ones > 0 ? SEP : 0);
+  // A hundred is a flat of ten by ten, three to a row, left of the rods.
+  const hCols = Math.min(hundreds, 3);
+  const hRows = Math.ceil(hundreds / 3);
+  const hW = hundreds > 0 ? hCols * 10 + (hCols - 1) * GAP + (tens + ones > 0 ? SEP : 0) : 0;
+  const totalW = hW + tensW + onesW + (tens > 0 && ones > 0 ? SEP : 0);
   const onesH = ones > 0 ? rows + (rows - 1) * GAP : 0;
-  const totalH = Math.max(tens > 0 ? 10 : 0, onesH);
+  const totalH = Math.max(tens > 0 ? 10 : 0, onesH, hundreds > 0 ? hRows * 10 + (hRows - 1) * GAP : 0);
   const c = Math.max(0, Math.min((box.w - 2 * PAD) / totalW, (box.h - 2 * PAD) / totalH, 30));
   const x0 = (box.w - totalW * c) / 2;
   const base = (box.h + totalH * c) / 2;
   const prims: Prim[] = [];
 
+  for (let i = 0; i < hundreds; i++) {
+    const x = x0 + (i % 3) * (10 + GAP) * c;
+    const top = base - totalH * c + Math.floor(i / 3) * (10 + GAP) * c;
+    let d = rect(x, top, x + 10 * c, top + 10 * c);
+    for (let k = 1; k < 10; k++) {
+      d += ` M ${f1(x)} ${f1(top + k * c)} L ${f1(x + 10 * c)} ${f1(top + k * c)}`;
+      d += ` M ${f1(x + k * c)} ${f1(top)} L ${f1(x + k * c)} ${f1(top + 10 * c)}`;
+    }
+    prims.push({ t: 'path', d, tone: 'mark' });
+  }
+
   // A rod: ten cells, so an outline and nine dividers in one path.
   for (let i = 0; i < tens; i++) {
-    const x = x0 + i * (1 + GAP) * c;
+    const x = x0 + hW * c + i * (1 + GAP) * c;
     const top = base - 10 * c;
     let d = rect(x, top, x + c, base);
     for (let k = 1; k < 10; k++) d += ` M ${f1(x)} ${f1(top + k * c)} L ${f1(x + c)} ${f1(top + k * c)}`;
     prims.push({ t: 'path', d, tone: 'mark' });
   }
   // A cube: one cell. Up to five in a column from the baseline up, a second column for the rest.
-  const ox = x0 + tensW * c + (tens > 0 ? SEP * c : 0);
+  const ox = x0 + hW * c + tensW * c + (tens > 0 ? SEP * c : 0);
   for (let i = 0; i < ones; i++) {
     const col = Math.floor(i / 5);
     const row = i % 5;
@@ -124,6 +140,26 @@ function groups(f: Extract<CountersFigure, { mode: 'groups' }>, box: Box): Drawi
     return { n, crossed: Math.min(n, cnt(g?.crossed, 20)) };
   }).filter(g => g.n > 0);
   if (list.length === 0) return empty(box);
+  // The book's even/odd picture: two rows, so objects stand in pairs and an odd one is left alone.
+  if (f.paired) {
+    const cols = Math.max(...list.map(g => Math.ceil(g.n / 2)));
+    const units = list.reduce((s, g) => s + Math.ceil(g.n / 2), 0) + (list.length - 1) * BLOCK_GAP;
+    const p = Math.max(0, Math.min((box.w - 2 * PAD) / Math.max(cols, units), (box.h - 2 * PAD) / 2, 40));
+    let x = (box.w - units * p) / 2;
+    const y = (box.h - 2 * p) / 2;
+    const out: Prim[] = [];
+    for (const g of list) {
+      for (let i = 0; i < g.n; i++) {
+        const cx = x + Math.floor(i / 2) * p + p / 2;
+        const cy = y + (i % 2) * p + p / 2;
+        const s = OBJECT * p;
+        if (f.shape === 'circle') out.push({ t: 'dot', at: { x: f1(cx), y: f1(cy) }, r: f1(Math.max(0.1, s / 2)), tone: 'mark' });
+        else out.push({ t: 'path', d: f.shape === 'square' ? rect(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2) : star(cx, cy, s / 2), tone: 'mark' });
+      }
+      x += (Math.ceil(g.n / 2) + BLOCK_GAP) * p;
+    }
+    return { w: box.w, h: box.h, prims: out };
+  }
   const gcols = Math.min(list.length, 2);
   const grows = Math.ceil(list.length / 2);
   const bc = Math.max(...list.map(g => Math.min(g.n, PER_ROW)));

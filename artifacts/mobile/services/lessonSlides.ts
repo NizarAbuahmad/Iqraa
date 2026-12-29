@@ -508,6 +508,7 @@ export function bookFigureSlides(
     const caption = figureCaptionWithNote(figure, isAr, n);
     out.push({
       type: 'media',
+      fromBook: true,
       title: isAr ? 'من كتاب الطالب' : 'From the Student Book',
       content: caption,
       mediaKind: 'image',
@@ -562,6 +563,7 @@ export function bookPageSlides(
     const caption = isAr ? `كتاب الطالب · صفحة ${page}` : `Student Book · page ${page}`;
     return {
       type: 'media' as const,
+      fromBook: true as const,
       // The page is what tells three consecutive book-page slides apart.
       title: isAr ? `من كتاب الطالب — صفحة ${page}` : `From the Student Book — page ${page}`,
       content: caption,
@@ -633,6 +635,7 @@ export function buildLessonDeck(
       title: L('🎯 نتاجات التعلم', '🎯 Learning Outcomes'),
       content: objectives.map(o => `• ${o}`).join('\n'),
       durationSeconds: 0,
+      ...(bookObjectives.length > 0 ? { fromBook: true as const } : {}),
     });
   }
 
@@ -885,6 +888,7 @@ export function buildLessonDeck(
     const procedure = rules.length === 1 && !ruleFigure?.mediaUrl ? inlineSteps(rules[0]!) : null;
     push({
       type: 'intro',
+      fromBook: true,
       title: L('📐 القاعدة', '📐 The Rule'),
       content: (procedure ?? rules).map(r => `• ${r}`).join('\n'),
       ...(procedure ? { layout: 'steps' as const } : {}),
@@ -993,6 +997,7 @@ export function buildLessonDeck(
     const [problem, answer] = splitExample(example);
     push({
       type: 'challenge',
+      fromBook: true,
       title: L(`مثال ${i + 1}`, `Example ${i + 1}`),
       content: problem,
       durationSeconds: EXAMPLE_THINK_SECONDS,

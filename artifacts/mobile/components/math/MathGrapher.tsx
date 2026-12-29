@@ -23,7 +23,6 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import type { TranslationKey } from '@/services/i18n';
 import { scheme } from '@/constants/colors';
 import { seriesColor } from '@/services/deckVisuals';
-import { toArabicDigits } from '@/services/labFormat';
 import { forceLtr, formatCalcNumber } from '@/services/mathCalc';
 import { openGeogebraWithCommands } from '@/services/geogebra';
 import { geogebraCommands, type GraphCurve } from '@/services/mathGeogebra';
@@ -93,7 +92,7 @@ function parseRow(row: Row, index: number, angle: AngleMode): Curve {
   return c.ok ? { ...base, kind: 'explicit', expr: parsed.expr, f: c.f } : { ...base, kind: 'error', message: MATH_ERROR_KEY[c.reason] };
 }
 
-/** Digits for the screen: Arabic-Indic in Arabic, a real minus sign in both. */
+/** A number for the screen: digits 0-9 as the book prints them, a real minus sign. */
 function num(n: number, lang: Lang): string {
   const q = formatCalcNumber(n, lang);
   return q.exponent === null ? q.text : `${q.text}^${q.exponent}`;
@@ -213,14 +212,14 @@ function GraphCanvas({
 // ---------------------------------------------------------------------------
 // The screen
 
-const INSERTS: { text: string; label: string; arLabel?: string }[] = [
-  { text: 'x', label: 'x', arLabel: 'س' },
+const INSERTS: { text: string; label: string }[] = [
+  { text: 'x', label: 'x' },
   { text: '^', label: '^' },
   { text: 'sqrt(', label: '√' },
   { text: 'pi', label: 'π' },
-  { text: 'sin(', label: 'sin', arLabel: 'جا' },
-  { text: 'cos(', label: 'cos', arLabel: 'جتا' },
-  { text: 'tan(', label: 'tan', arLabel: 'ظا' },
+  { text: 'sin(', label: 'sin' },
+  { text: 'cos(', label: 'cos' },
+  { text: 'tan(', label: 'tan' },
   { text: 'abs(', label: '|x|' },
   { text: 'ln(', label: 'ln' },
 ];
@@ -361,7 +360,7 @@ export function MathGrapher() {
       color,
     );
   const none = <Text style={[styles.none, { color: colors.mutedForeground, textAlign: align }]}>{t('mathGraphNone')}</Text>;
-  const n = (i: number) => (lang === 'ar' ? toArabicDigits(String(i)) : String(i));
+  const n = (i: number) => String(i);
 
   return (
     <View style={styles.wrap}>
@@ -411,7 +410,7 @@ export function MathGrapher() {
             accessibilityLabel={k.label}
             style={({ pressed }) => [styles.insertKey, { backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }]}
           >
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.label }}>{lang === 'ar' && k.arLabel ? k.arLabel : k.label}</Text>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.label }}>{k.label}</Text>
           </Pressable>
         ))}
         {rows.length < MAX_ROWS ? textCtl('+', t('mathGraphAdd'), addRow) : null}
@@ -439,7 +438,7 @@ export function MathGrapher() {
         {ctl('remove', t('mathGraphZoomOut'), () => zoomButton(1 / 1.5))}
         {ctl('home-outline', t('mathGraphHome'), home)}
         {textCtl('1:1', t('mathGraphEqual'), () => vp && apply(equalize(vp)))}
-        {textCtl(lang === 'ar' ? 'جا' : 'sin', t('mathGraphTrigView'), () => trigView(), trig)}
+        {textCtl('sin', t('mathGraphTrigView'), () => trigView(), trig)}
       </View>
 
       {/* the canvas */}
