@@ -88,7 +88,8 @@ otherwise plain everyday words a Grade 6 pupil has met.
   and `englishGrammarG6.ts` (`GRAMMAR_UNITS_G6`, `NOT_COVERED_G6`), in hub order, `reviewedBy: null`.
 - Modify `englishGrammar.ts` (import + spread into `GRAMMAR_UNITS`), `englishGrammarReview.ts` (imports, `NOT_COVERED`,
   statement lookup, `GRADE_COPY[6]`), `lib/curriculum/scripts/grammar-sheet.ts` (grade list gains 6), the audio-plan test's
-  allowed grades, and the hub tests that count grammar rows.
+  allowed grades. `englishHub.ts` and its tests are not touched: Grade 6's eight hub lessons already have words, so none
+  becomes grammar-only.
 - Generate `docs/english-grammar-g6-review.html` and `-sheet.md`.
 - New tests: `englishGrammarG6Items.test.ts`, `englishGrammarG6.test.ts` (curriculum), `englishGrammarG6ItemGames.test.ts` (mobile).
 - Docs: top entry of `docs/status-log.md`, one line at the top of `STATUS.md` «Recent changes», count bumped.
