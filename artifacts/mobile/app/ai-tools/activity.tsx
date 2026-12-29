@@ -23,7 +23,7 @@ import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
-import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { BookDrawings } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import {
@@ -687,7 +687,7 @@ export default function ActivityScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
-          {result.bookVisuals?.map((figure, i) => <DrawnFigure key={i} figure={figure} lang={isRTL ? 'ar' : 'en'} />)}
+          <BookDrawings figures={result.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}
