@@ -34,6 +34,7 @@ rectangle and circle, daily-activity pictures and an hour-hand-only clock, the
 abacus, empty picture-graph grids, a blank number line, the p9 grid route, the
 five-box cross, numbers written on objects. The app's number chart is 1–100
 where the book's is 0–99. In `scene`, "behind" reads weakly.
+
 ## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
 
 First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
