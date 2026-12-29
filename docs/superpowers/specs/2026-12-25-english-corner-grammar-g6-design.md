@@ -1,6 +1,6 @@
 # English corner: Grade 6 grammar (both semesters) — design
 
-**Status:** design approved in conversation 2026-12-25; spec awaiting review. **Scope:** grammar activities (Choose, Build,
+**Status:** built; awaiting teacher sign-off (draft PR #1765). **Scope:** grammar activities (Choose, Build,
 True or false) for the eight Grade 6 units, one grammar lesson per unit (`u1_l1` … `u8_l1`, the unit's existing hub lesson),
 two book grammar points per lesson. Builds on the authored-items engine (`lib/curriculum/src/englishGrammar.ts`) and the
 generalised teacher form (`englishGrammarReview.ts`) of the Grade 5, 8, 9 and 10 work (latest:
