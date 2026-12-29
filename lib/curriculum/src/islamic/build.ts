@@ -53,6 +53,14 @@ export const CONFLICTS: readonly (readonly [string, string])[] = [
   ['g1:s2:u3_l2', 'g1:s2:u4_l3'],
   ['g1:s2:u2_l3', 'g1:s2:u4_l2'],
   ['g1:s2:u2_l2', 'g1:s2:u4_l2'],
+  ['g2:s1:u2_l2', 'g2:s1:u4_l2'],
+  ['g2:s1:u2_l3', 'g2:s1:u4_l1'],
+  ['g2:s2:u2_l3', 'g2:s2:u4_l2'],
+  ['g2:s2:u2_l3', 'g2:s2:u3_l2'],
+  ['g2:s2:u3_l2', 'g2:s2:u4_l2'],
+  ['g2:s2:u3_l2', 'g2:s2:u4_l3'],
+  ['g2:s2:u2_l2', 'g2:s2:u4_l2'],
+  ['g2:s2:u2_l2', 'g2:s2:u3_l2'],
 ];
 export const tagOf = (r: RowId): string => `g${r.grade}:s${r.semester}:${r.key}`;
 const conflicts = (a: IslamicRow, b: IslamicRow): boolean =>
