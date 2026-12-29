@@ -20,6 +20,36 @@ today; no examples for other grades were written.
 Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
 API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
 
+## Grade 1 math built from the books, all lessons — 2026-12-29
+
+All 66 Grade 1 math lessons (both semesters) have a book pack in
+`lib/curriculum/src/data/book-lessons/g1/u0..u11.ts`, so the five offline tools
+put the book's definitions, examples and questions first, with page numbers, and
+label the rest «مصدر خارجي». Eleven new picture kinds in
+`lib/figure/src/earlyPictures.ts` (any grade may use them): `objects`, `length`,
+`balance`, `containers`, `cut`, `cubes`, `frames`, `bond`, `tens`, `scene`,
+`moves`.
+
+Verified: every pack validates (real lessons, drawable figures, keys that fit,
+goals covered), figure tests, `bookFirst.test.ts`, and a spot read of the five
+tools on three lessons.
+
+**Not** verified: the running app and exports on screen for the new drawings
+(seen only in a standalone preview); every answer key against the page by a
+second reader; the live (model) path.
+
+**Not fixed** (kept in words or left out): everyday-object pictures (units 9 and
+11), dot grids with a given segment, unequal cuts of polygons other than the
+rectangle and circle, daily-activity pictures and an hour-hand-only clock, the
+abacus, empty picture-graph grids, a blank number line, the p9 grid route, the
+five-box cross, numbers written on objects. The app's number chart is 1–100
+where the book's is 0–99. In `scene`, "behind" reads weakly.
+
+## The graphing tool's Arabic hint says x^2
+
+`mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
+rejects «س^» and «ص^» in the graph hints. **Not checked:** on a screen. No «ما الجديد» entry: a one-character hint fix.
+
 ## Art room slice 3: Grades 4–5 design elements — 2026-12-28
 
 The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
