@@ -54,8 +54,9 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
      `right now`, `at the moment`; 6 habit and 6 now rows.
   2. `u7_l1` `future-markers`: `on Saturday` is not a marker (a past sentence takes it); the markers are `tomorrow` and `next …`, and the
      distractor is a past simple or a present perfect, never a present simple.
-  3. `u1_l1` `state-verbs`: only `know`, `prefer`, `like`, `want`, `need`, `own`, `understand`, `believe`; never `love`, `hate`, `have`,
-     `see`, `think`, `feel`, `enjoy`, `sound`, `look`, whose progressive is accepted in some sense.
+  3. `u1_l1` `state-verbs`: only `know`, `prefer`, `like`, `need`, `own`, `understand`, `believe` (the plan also listed `want`; it was
+     dropped, see the rulings below); never `love`, `hate`, `have`, `see`, `think`, `feel`, `enjoy`, `sound`, `look`, whose progressive
+     is accepted in some sense.
   4. `u3_l1` relative words: the distractor is always a word that cannot stand there (`who` against `where` or `when`; `that`/`which` against
      `who` or `where`; `when` against `who`); `which` and `that` are never a distractor.
   5. `u4_l1` `already-just-yet`: only the pairs already/yet, just/yet, yet/just; `hasn't … already` is never written; a `yet` answer sits in a
@@ -70,10 +71,10 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
 - **Rulings and deviations made during the build** (the plan's tables were not edited; this is the record):
   - **`Are you wanting` is not used.** The plan's example row for `state-verbs` named it (`Do you want some water?` / `Are you wanting`),
     but the progressive of `want` is attested, so the spec's rule outranks the example: that row became `Do you own this bike?` /
-    `Are you owning`, and `She wants a bigger bag.` became `She wants to be a doctor.` The `like` rows `She likes her new school.` and
+    `Are you owning`, and `She wants a bigger bag.` became `She wants to be a doctor.` (and, in the final fix wave, `We know all the
+    rules.` / `are knowing`, so **no progressive-`want` row remains** and `want` is out of the state-verb list, the test and the u1 note). The `like` rows `She likes her new school.` and
     `We like our new teacher.` (twins `is liking her new school`, `are liking our new teacher`, which read as a change of feeling) became
-    `She likes fresh bread.` and `We like apples and bananas.` **`wants` / `is wanting` is still one row** (see «Where a teacher will push
-    back»).
+    `She likes fresh bread.` and `We like apples and bananas.`
   - **Review-driven row replacements** (Task 1, fix round 1): `Mum had to work late last night.` became `Mum had to drive us to school.`
     (its twin `Mum had work late last night.` is grammatical English); `What time does the class start?` became `…does the shop open?`
     (its twin `do the class start` is accepted where `class` is read as plural); the `u1_l1` and `u2_l1` not-covered notes were corrected
@@ -83,6 +84,23 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
     (has / have); `He is in Aqaba, so he can't be here.` (depends on where the reader is) became `He's in Aqaba, so he can't be in Amman.`;
     the Unit 7 notes were narrowed to the rows where their claims are true («خطأ دائمًا» became «خطأ في هذه الصفوف»); the `some-` test now
     asserts the singular/plural pair its title promises.
+  - **Final fix wave** (one pass after the review of the whole change): **rows replaced** (all keep their sub-topic's size and kind):
+    `She has been tired since the lesson began.` became `…since last night.` and `The baby has been crying since we arrived.` became
+    `…since midnight.` (their `for` twins read as the literary «for = because»); `She wants to be a doctor.` became `We know all the
+    rules.` (above); the `future-continuous-form` row `I'm going to the ice rink tomorrow.` now has the distractor `I going` (it was
+    `I is going`); `The kitchen smells clean.` became `The medicine tastes bitter.`; `The bus drives more slowly in the rain.`
+    became `…goes more slowly…`; `This sweater is made of wool.` became `This sweater is sold in two colours.` (it shared its answer pair with `It is made of
+    leather.`) and `Sandals are worn in hot weather.` became `Sandals are worn on the beach.`. **Notes and copy:** the Unit 4 note now says
+    sense verbs are *followed by* an adjective; the Unit 5 note no longer names `am` (no row uses it); the Unit 6 note puts `need to`
+    with the bare infinitive, not with «المصدر بلا to», and says plainly that the wrong choice is the matching `no-` word, a double
+    negative; the Unit 2 note's `have to` claim (above) and the Unit 7 notes were already narrowed; the shared note says a false
+    twin *may be* ungrammatical *or* not fit the sentence's meaning, so it is not played
+    (Grade 6's own wording; Grade 8's is untouched); on the form, the lead no longer says the book «gives no exercise sentences» (it
+    says we did not copy them) and the check about the scope table now points to the table at the front of the book and the grammar
+    tables on pages 58 and 59 of each semester, not to «pages 4–5» (those are the extracted file's page numbers; the printed pages
+    differ). **Tests strengthened:** the habit/now guard asserts the simple/continuous answer and distractor each kind of marker
+    asks for; the future-continuous guard asserts an `-ing` word; the `if-clause` guard asserts the distractor is `will` + verb, an
+    `-ing` or an `-s` form; the `could`/`had to` guard is titled for what it checks (no `must`, not `have to`).
   - **`somewhere` has no rows.** The plan's u6 note says the verb is singular after «someone و something و somewhere»; `somewhere` is
     a place adverb, not a subject, so no row uses it and the note names `someone`, `somebody`, `something` and says why.
   - **Duplicates with other grades** found by the test and reworded: `We didn't have to wear a uniform.` (now `…bring a pen.`), `I was
@@ -92,8 +110,9 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
     empty. `englishAudioPlan.test.ts` now allows grades `[5, 6, 8, 9, 10]` for the teen register (a one-line change, as for Grade 8).
   - **Two glued «و»** in the plan's not-covered notes (`وdidn't`, `وLook!`) were written with a space, as the plan's own rule requires.
 - **How the statements were checked.** Grade 6's curriculum JSON has no `objectives`, so a lesson's `statement` is the book's own
-  *Scope and sequence* grammar line for its unit, in the form `<point>; <point> — e.g. <book examples>`. Pupil's Book pages 4–5 of each
-  semester (`lib/curriculum/src/data/extracted/g6-eng-s{1,2}-student-book.json`, `text[3]` and `text[4]`) hold those lines, and
+  *Scope and sequence* grammar line for its unit, in the form `<point>; <point> — e.g. <book examples>`. The Scope and sequence table at
+  the front of each semester's Pupil's Book (in `lib/curriculum/src/data/extracted/g6-eng-s{1,2}-student-book.json` it is `text[3]` and
+  `text[4]`) holds those lines, and
   `englishGrammarG6Items.test.ts` reads them back: every point name and every example is found in that text, compared on letters only
   and lower-case (the Semester 2 text layer is noisy). **Grade 6 has no per-lesson I-can statements, so the teacher's form quotes the
   unit's scope-and-sequence line** where Grades 8, 9 and 10 quote an objective.
@@ -104,7 +123,9 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
   after the answer (no audio exists yet). Nothing is pictured.
 - **Tests:** `englishGrammarG6Items.test.ts` (8 lessons, 320 items, every sub-topic's size and kind, statements against the books,
   nine-word cap, uniqueness, a twin that is never another true sentence, `meaning` only in the three sub-topics with its marker in the
-  sentence, no name, no digit, guards for each of the nine refinements, committed form and sheet equal the generator),
+  sentence, no name, no digit, guards for the rules the refinements state (the `would` ban, the allowed pairs and markers, the singular
+  verb after a `some-` compound, `by` kept in both choices…; refinement 9's «no present simple in the result clause» is checked only as
+  «the will-clause distractor keeps `will`/`won't`»), committed form and sheet equal the generator),
   `englishGrammarG6.test.ts` (eight units in hub order, all unsigned, a note each, no `"&<>` and no glued «و» in a note) and, in the
   app, `englishGrammarG6ItemGames.test.ts` (Choose, Build and True or false on all eight, Yes or No on none, no twin voiced).
 - **Verified (2026-12-29, at `25e668fc`):** root `pnpm run typecheck` **exit 0** (api-server, mobile, scripts);
@@ -138,21 +159,22 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
      excluded, `must` is strong).
   2. **`any-no-pronouns`** (`u6_l1`, all 12): the twin is a double negative («We aren't going nowhere»), non-standard but used in several
      English dialects; this is the plan's own design.
-  3. **`since-for`** (`u7_l1`), the six `since` rows with a clause («since I was five»): the `for` twin («for I was five») is a literary
-     use of `for` meaning «because», but it makes no sense here; «since last year» and «since yesterday» have no such reading.
+  3. **`since-for`** (`u7_l1`), the two `since` rows with a clause («since I was five», «since they were small»): the `for` twin
+     («for I was five») is a literary use of `for` meaning «because», which is the only objection and makes no sense here; the other four
+     `since` rows («since last night», «since last year», «since yesterday», «since midnight») have no such reading.
   4. **`adverbs-more-ly`** (`u2_l1`): the `more + adjective` twins (`more clear`, `more careful`, `more polite`, `more easy`, `more patient`)
      are non-standard but heard colloquially; the plan itself names `more clear`. `quicklier`, `slowlier` and `quietlier` are unambiguous.
   5. **`sense-verbs-adjective`** (`u4_l1`): «smells fresh / freshly» could still be disputed (an adverb reading is arguable); the `looks`
      and `sounds` rows were given subjects where a manner reading is impossible.
-  6. **`state-verbs`** (`u1_l1`): `is understanding`, `is liking`, `are believing` and the remaining `is wanting` («She wants to be a
-     doctor.») are the likeliest to be disputed (the progressive of a state verb is occasionally used for change); none carries a change
-     marker, but the `want` row is the weakest because the progressive of `want` is attested.
+  6. **`state-verbs`** (`u1_l1`): `is understanding`, `is liking` and `are believing` are the likeliest to be disputed (the progressive of
+     a state verb is occasionally used for change); none carries a change marker. No progressive-`want` row remains.
   7. **`if-clause`** (`u8_l1`): «If the weather is nice, we will play outside.» / `will be`: `if … will` is standard-wrong in a condition, but
      English accepts it in polite requests («if you will wait»). One row.
   8. **`too-adjective`** (`u5_l1`): `enough` as the distractor («This hat is enough small for me.») is ungrammatical, though a learner
      might read it as a run-on. Low risk.
   9. **Missing-be twins** in `past-continuous-*` (`They playing…`, `The baby crying…`, `Dad driving…`) are fine in some dialects and in
-     captions; the `u7_l1` `future-continuous-form` rows use wrong-be twins instead.
+     captions; the `u7_l1` `future-continuous-form` rows use wrong-be (`She are taking`) or bare-verb (`aren't fly`, `isn't come`) twins,
+     and `do` for `be` in two questions, except one missing-be twin (`I going`).
   The `habit-vs-now-markers` habit adverbs `usually` and `often` open the sentence («Usually, my brother cycles to school.») so the
   progressive twin is a meaning error, not a word-order one; `rarely` is not used.
 - **What comes next:** a Grade 6 English teacher reads and signs the printed form `docs/english-grammar-g6-review.html` (unit by unit,
@@ -161,7 +183,8 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
   teacher rejects is an edit to its rows in the data file (the sizes are pinned by a test, so change both).
 - **How it was built:** subagent-driven, one reviewer per task. Task 1 and Task 2 each took one fix round (Task 1: five findings on
   grammatical twins, the `Are you wanting` ruling and two inaccurate notes; Task 2: grammatical imperative twins, a location-dependent
-  clue, two untrue notes and a weak guard); Task 3 was approved with no findings.
+  clue, two untrue notes and a weak guard); Task 3 was approved with no findings; a final fix wave (above) followed the review of the
+  whole change.
 
 ## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
 

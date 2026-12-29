@@ -19,7 +19,7 @@ export const GRAMMAR_UNITS_G6: GrammarUnit[] = [...UNITS_G6].sort((a, b) => HUB_
 
 const SHARED = [
   'لا صور ولا «نعم أم لا» في هذا الدرس: الجملة تُحدِّد الصيغة، والأسئلة عن القواعد لا عن المعلومات.',
-  '«صح أم خطأ» صامت عمدًا: الجملة الخاطئة غير سليمة لغويًا فلا نُسمعها. «اختر الكلمة» و«رتّب الجملة» يقرآن الجملة الصحيحة بعد الإجابة.',
+  '«صح أم خطأ» صامت عمدًا: الجملة الخاطئة قد تكون غير سليمة لغويًا أو لا تناسب معنى الجملة، فلا نُسمعها. «اختر الكلمة» و«رتّب الجملة» يقرآن الجملة الصحيحة بعد الإجابة.',
 ];
 
 const L = (s: string) => `kbl-g6-eng-${s}`;
@@ -29,7 +29,7 @@ export const NOT_COVERED_G6: Record<string, string[]> = {
   [L('s1-nccd-u1_l1')]: [
     ...SHARED,
     'نقطتا الكتاب: المضارع البسيط مقابل المستمر، وأفعال الحالة. المقابلة بين البسيط والمستمر تحسمها كلمة في الجملة: every day أو usually أو on Saturdays للعادة، و Look! أو Listen! أو right now أو at the moment للحظة الحالية. لم نستخدم في هذه المقابلة after school ولا always ولا this week ولا today ولا now وحدها لأنها تقبل الصيغتين.',
-    'أفعال الحالة تُختبر بأفعال لا تُستعمل مستمرة في الإنجليزية المعيارية فقط (know و prefer و like و want و need و own و understand و believe)؛ لم نستخدم love ولا hate ولا have لأن لها استعمالات مستمرة مقبولة.',
+    'أفعال الحالة تُختبر بأفعال لا تُستعمل مستمرة في الإنجليزية المعيارية فقط (know و prefer و like و need و own و understand و believe)؛ لم نستخدم love ولا hate ولا have لأن لها استعمالات مستمرة مقبولة.',
   ],
   [L('s1-nccd-u2_l1')]: [
     ...SHARED,
@@ -44,17 +44,17 @@ export const NOT_COVERED_G6: Record<string, string[]> = {
   [L('s1-nccd-u4_l1')]: [
     ...SHARED,
     "المضارع التام: have أو has مع التصريف الثالث؛ الخيار الخاطئ فعل مصدر أو مطابقة خاطئة (She have). already و just في الإثبات و yet في النفي والسؤال، والأزواج المستعملة فقط already مقابل yet و just مقابل yet و yet مقابل just؛ لم نستخدم hasn't … already لأنها مقبولة.",
-    'أفعال الحواس بعد صفة (smells delicious) والخيار الخاطئ الظرف (deliciously)؛ لم نستخدم good ولا well، ولا ظروف التوكيد مثل terribly و really، لأن هذه الأفعال تقبلها بمعنى آخر.',
+    'أفعال الحواس تتبعها صفة (smells delicious)، والخيار الخاطئ الظرف (deliciously)؛ لم نستخدم good ولا well، ولا ظروف التوكيد مثل terribly و really، لأن هذه الأفعال تقبلها بمعنى آخر.',
   ],
   [L('s2-nccd-u5_l1')]: [
     ...SHARED,
     'too قبل الصفة (too plain) و enough بعدها (formal enough)؛ الخيار الخاطئ too much قبل الصفة أو enough قبلها. لم نستخدم very ولا much too لأن الإنجليزية تقبلهما.',
-    'المبني للمجهول المضارع: am أو is أو are مع التصريف الثالث (made of و used for و worn by)؛ الخيار الخاطئ فعل مصدر أو مطابقة خاطئة، وفي صفوف by يبقى by في الإجابة والمموِّه معًا. لم نستخدم read لأن is read تصح مبنيًا للمجهول.',
+    'المبني للمجهول المضارع: is أو are مع التصريف الثالث (made of و used for و worn by)؛ الخيار الخاطئ فعل مصدر أو مطابقة خاطئة، وفي صفوف by يبقى by في الإجابة والمموِّه معًا. لم نستخدم read لأن is read تصح مبنيًا للمجهول.',
   ],
   [L('s2-nccd-u6_l1')]: [
     ...SHARED,
     'مع someone و somebody و something يأتي الفعل مفردًا، والخيار الخاطئ جمعه (لم نكتب صفوفًا عن somewhere لأنه ظرف مكان لا فاعل). الاختيار بين some و any في الجمل المثبتة غير مشمول لأن السياق يقبل أحدهما أحيانًا.',
-    "any في الجمل المنفية والخيار الخاطئ no المنفية مرتين (aren't going nowhere)؛ و should و must و need to مع المصدر بلا to (should take لا should to take). لم نستخدم have to مع must لأن الاختيار بينهما يقبل أكثر من إجابة.",
+    "any في الجمل المنفية والخيار الخاطئ كلمة no- المقابلة، وهو نفي مزدوج (aren't going nowhere)؛ و should و must يتبعهما المصدر بلا to (should take لا should to take)، و need to يتبعها المصدر. لم نستخدم have to مع must لأن الاختيار بينهما يقبل أكثر من إجابة.",
   ],
   [L('s2-nccd-u7_l1')]: [
     ...SHARED,

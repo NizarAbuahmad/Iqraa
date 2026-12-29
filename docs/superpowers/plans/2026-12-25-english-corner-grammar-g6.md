@@ -42,7 +42,7 @@
 
 ## What the books say, and how it is quoted
 
-Grade 6's curriculum JSON has no `objectives`, so a lesson's `statement` is the book's own *Scope and sequence* grammar line for its unit (Pupil's Book pp.4–5 of each semester, pages 4–5 of `lib/curriculum/src/data/extracted/g6-eng-s{1,2}-student-book.json`), in the form `<point>; <point> — e.g. <book example sentences>`. Every point name and every example below was checked against that text (letters-only, lower-case comparison) on 2026-12-29. The Semester 2 text layer is noisy (OCR); the comparison ignores everything that is not a letter, which is why it matches.
+Grade 6's curriculum JSON has no `objectives`, so a lesson's `statement` is the book's own *Scope and sequence* grammar line for its unit (the Scope and sequence table at the front of each semester's Pupil's Book; in `lib/curriculum/src/data/extracted/g6-eng-s{1,2}-student-book.json` it is `text[3]` and `text[4]`), in the form `<point>; <point> — e.g. <book example sentences>`. Every point name and every example below was checked against that text (letters-only, lower-case comparison) on 2026-12-29. The Semester 2 text layer is noisy (OCR); the comparison ignores everything that is not a letter, which is why it matches.
 
 Statements (verbatim; straight apostrophes):
 

@@ -11,7 +11,7 @@ the Welcome units' grammar (not hub lessons), audio, signing off any unit, the s
 
 Grades 1–5, 8 (Semester 1), 9 and 10 have grammar activities. Grade 6's hub has eight lessons (one per unit, each with 25–52
 words) and no grammar. Grade 6's curriculum JSON is title-only (no `objectives`), so the Grade 8 route of reading an «I can»
-statement per lesson is closed. The book itself answers the question: the student book's *Scope and sequence* (contents pp.4-5
+statement per lesson is closed. The book itself answers the question: the student book's *Scope and sequence* (the table at the front
 of each Pupil's Book) names the grammar of every unit, each unit has a **Lesson 3 «Grammar»** and a **Lesson 6 «Vocabulary and
 Grammar»** (checked on Semester 1 pp.13 and 15: Lesson 3 is the Present simple / continuous table, Lesson 6 the state-verbs
 table), and the *Grammar reference* (pp.58-59) prints every table. The Semester 2 student-book text layer is noisy (OCR), so each

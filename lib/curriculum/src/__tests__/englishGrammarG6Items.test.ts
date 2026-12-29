@@ -160,13 +160,17 @@ describe('Grade 6 authored lessons', () => {
     for (const x of r) {
       assert.ok(habit.test(x.text) !== now.test(x.text), `exactly one kind of marker: ${x.text}`);
       assert.ok(!/\b(always|this week|after school|today|tonight)\b/i.test(x.text), x.text);
+      // A habit word asks for the Simple (the distractor is the Continuous); a now word asks for the Continuous (the distractor is the Simple).
+      const progressive = /\b(am|is|are)\s+\w+ing\b/;
+      if (habit.test(x.text)) assert.ok(!progressive.test(x.choose!.right) && progressive.test(x.choose!.wrong), `${x.text}: a habit row answers the Simple`);
+      else assert.ok(progressive.test(x.choose!.right) && !progressive.test(x.choose!.wrong), `${x.text}: a now row answers the Continuous`);
     }
   });
 
   it('test only state verbs whose progressive is plainly wrong, and never love, hate or have', () => {
     for (const x of rows('u1_l1', 'state-verbs')) {
-      assert.ok(/\b(know|knows|prefer|prefers|like|likes|want|wants|need|needs|own|owns|understand|understands|believe|believes)\b/i.test(x.choose!.right), x.text);
-      assert.ok(/\b(knowing|preferring|liking|wanting|needing|owning|understanding|believing)\b/i.test(x.choose!.wrong), `${x.text}: the distractor is a progressive`);
+      assert.ok(/\b(know|knows|prefer|prefers|like|likes|need|needs|own|owns|understand|understands|believe|believes)\b/i.test(x.choose!.right), x.text);
+      assert.ok(/\b(knowing|preferring|liking|needing|owning|understanding|believing)\b/i.test(x.choose!.wrong), `${x.text}: the distractor is a progressive`);
       assert.ok(!/\b(love|loves|hate|hates|have|has|loving|hating|having)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
     }
   });
@@ -180,7 +184,7 @@ describe('Grade 6 authored lessons', () => {
     for (const x of sentencesOf(L('u2_l1'))) assert.ok(!/\bmore badly\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
   });
 
-  it('keep must and have to out of the could and had-to sub-topics', () => {
+  it('keep must out of the could and had-to sub-topics', () => {
     for (const x of [...rows('u2_l1', 'could-couldnt'), ...rows('u2_l1', 'had-to')]) assert.ok(!/\b(must|mustn't)\b/i.test(x.text), x.text);
   });
 
@@ -300,6 +304,7 @@ describe('Grade 6 authored lessons', () => {
   it('give a future-arrangement sentence a be form, an -ing form and a future time', () => {
     for (const x of rows('u7_l1', 'future-continuous-form')) {
       assert.ok(/\b(am|is|are|Am|Is|Are|aren't|isn't)\b|'m\b|'re\b|'s\b/.test(x.text), x.text);
+      assert.ok(/\b\w+ing\b/.test(x.text), `${x.text}: an -ing form`);
       assert.ok(/\b(tomorrow|tonight|next \w+|on (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|this (weekend|evening|afternoon))\b/i.test(x.text), x.text);
     }
   });
@@ -321,7 +326,10 @@ describe('Grade 6 authored lessons', () => {
       assert.ok(/^(will|won't)\b/.test(x.choose!.right), x.text);
       assert.ok(/\b(will|won't)\b/.test(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» must keep will or won't`);
     }
-    for (const x of rows('u8_l1', 'if-clause')) assert.ok(/\bif\b/i.test(x.text), x.text);
+    for (const x of rows('u8_l1', 'if-clause')) {
+      assert.ok(/\bif\b/i.test(x.text), x.text);
+      assert.ok(/^(will \w+|\w+ing|\w+s)$/.test(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is will + verb, an -ing form or an -s form`);
+    }
   });
 
   it('send true sentences to the audio list and no twin', () => {

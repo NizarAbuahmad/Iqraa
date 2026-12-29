@@ -52,7 +52,7 @@ Not reviewed yet — shown to nobody.
 | Our teacher understands the problem. | **understands** / is understanding | _Our teacher is understanding the problem._ |
 | They believe the story is true. | **believe** / are believing | _They are believing the story is true._ |
 | Does he know the answer? | **Does he know** / Is he knowing | _Is he knowing the answer?_ |
-| She wants to be a doctor. | **wants** / is wanting | _She is wanting to be a doctor._ |
+| We know all the rules. | **know** / are knowing | _We are knowing all the rules._ |
 | The girls prefer tea to coffee. | **prefer** / are preferring | _The girls are preferring tea to coffee._ |
 | We like apples and bananas. | **like** / are liking | _We are liking apples and bananas._ |
 
@@ -85,7 +85,7 @@ Not reviewed yet — shown to nobody.
 | It does everything more quickly than before. | **more quickly** / quicklier | _It does everything quicklier than before._ |
 | She speaks more clearly now. | **more clearly** / more clear | _She speaks more clear now._ |
 | He writes more carefully than his sister. | **more carefully** / more careful | _He writes more careful than his sister._ |
-| The bus drives more slowly in the rain. | **more slowly** / slowlier | _The bus drives slowlier in the rain._ |
+| The bus goes more slowly in the rain. | **more slowly** / slowlier | _The bus goes slowlier in the rain._ |
 | Please talk more politely to your sister. | **more politely** / more polite | _Please talk more polite to your sister._ |
 | He solves problems more easily now. | **more easily** / more easy | _He solves problems more easy now._ |
 | Try to walk more quietly in the library. | **more quietly** / quietlier | _Try to walk quietlier in the library._ |
@@ -181,7 +181,7 @@ Not reviewed yet — shown to nobody.
 | This blanket feels warm. | **warm** / warmly | _This blanket feels warmly._ |
 | The soup tastes spicy. | **spicy** / spicily | _The soup tastes spicily._ |
 | The towel feels soft. | **soft** / softly | _The towel feels softly._ |
-| The kitchen smells clean. | **clean** / cleanly | _The kitchen smells cleanly._ |
+| The medicine tastes bitter. | **bitter** / bitterly | _The medicine tastes bitterly._ |
 | Your idea sounds interesting. | **interesting** / interestingly | _Your idea sounds interestingly._ |
 | The cloth feels smooth. | **smooth** / smoothly | _The cloth feels smoothly._ |
 | The room looks tidy. | **tidy** / tidily | _The room looks tidily._ |
@@ -225,7 +225,7 @@ Not reviewed yet — shown to nobody.
 | The dress is smart enough for a party. | **smart enough** / enough smart | _The dress is enough smart for a party._ |
 | It is made of leather. | **is made** / is make | _It is make of leather._ |
 | Gloves are used for keeping hands warm. | **are used** / is used | _Gloves is used for keeping hands warm._ |
-| This sweater is made of wool. | **is made** / is make | _This sweater is make of wool._ |
+| This sweater is sold in two colours. | **is sold** / is sell | _This sweater is sell in two colours._ |
 | These boots are sold in many shops. | **are sold** / is sold | _These boots is sold in many shops._ |
 | Cotton is grown in warm countries. | **is grown** / is grow | _Cotton is grow in warm countries._ |
 | Many hats are made of straw. | **are made** / are make | _Many hats are make of straw._ |
@@ -233,7 +233,7 @@ Not reviewed yet — shown to nobody.
 | Her scarves are knitted from soft wool. | **are knitted** / is knitted | _Her scarves is knitted from soft wool._ |
 | Wool is used for making warm coats. | **is used** / are used | _Wool are used for making warm coats._ |
 | My jacket is worn in cold weather. | **is worn** / is wear | _My jacket is wear in cold weather._ |
-| Sandals are worn in hot weather. | **are worn** / is worn | _Sandals is worn in hot weather._ |
+| Sandals are worn on the beach. | **are worn** / is worn | _Sandals is worn on the beach._ |
 | These jeans are sewn in a factory. | **are sewn** / are sew | _These jeans are sew in a factory._ |
 | These boots are worn by climbers. | **worn by** / wear by | _These boots are wear by climbers._ |
 | The hats are made by hand. | **made by** / make by | _The hats are make by hand._ |
@@ -299,10 +299,10 @@ Not reviewed yet — shown to nobody.
 |---|---|---|
 | I've had this costume since I was five. | **since** / for | _I've had this costume for I was five._ |
 | They have been friends since they were small. | **since** / for | _They have been friends for they were small._ |
-| She has been tired since the lesson began. | **since** / for | _She has been tired for the lesson began._ |
+| She has been tired since last night. | **since** / for | _She has been tired for last night._ |
 | We have lived in Irbid since last year. | **since** / for | _We have lived in Irbid for last year._ |
 | I haven't seen her since yesterday. | **since** / for | _I haven't seen her for yesterday._ |
-| The baby has been crying since we arrived. | **since** / for | _The baby has been crying for we arrived._ |
+| The baby has been crying since midnight. | **since** / for | _The baby has been crying for midnight._ |
 | She has lived here for ten years. | **for** / since | _She has lived here since ten years._ |
 | We have waited for two hours. | **for** / since | _We have waited since two hours._ |
 | He has played the guitar for a long time. | **for** / since | _He has played the guitar since a long time._ |
@@ -325,7 +325,7 @@ Not reviewed yet — shown to nobody.
 | Mum is cooking a big meal tomorrow. | **is cooking** / has cooked | _Mum has cooked a big meal tomorrow._ |
 | They are taking the train next weekend. | **are taking** / took | _They took the train next weekend._ |
 | She is starting a new school next year. | **is starting** / started | _She started a new school next year._ |
-| I'm going to the ice rink tomorrow. | **I'm going** / I is going | _I is going to the ice rink tomorrow._ |
+| I'm going to the ice rink tomorrow. | **I'm going** / I going | _I going to the ice rink tomorrow._ |
 | Are you meeting your cousin tonight? | **Are** / Do | _Do you meeting your cousin tonight?_ |
 | We aren't flying to Aqaba next week. | **aren't flying** / aren't fly | _We aren't fly to Aqaba next week._ |
 | My sister is staying with us this weekend. | **is staying** / are staying | _My sister are staying with us this weekend._ |
