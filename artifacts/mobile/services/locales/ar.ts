@@ -677,7 +677,7 @@ export const ar = {
   mathFormulaSemester2: 'الفصل الثاني',
   mathToolGrapher: 'راسم الاقترانات',
   mathToolGrapherHint: 'ارسم اقترانات، وجد الأصفار والقيم العظمى والصغرى ونقاط التقاطع',
-  mathGraphPlaceholder: 'اكتب اقترانًا، مثل س^2',
+  mathGraphPlaceholder: 'اكتب اقترانًا، مثل x^2',
   mathGraphAdd: 'إضافة اقتران',
   mathGraphRemove: 'حذف الاقتران',
   mathGraphFunctionN: (n: string) => `الاقتران ${n}`,
