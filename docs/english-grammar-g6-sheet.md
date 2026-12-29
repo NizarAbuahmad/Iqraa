@@ -196,3 +196,191 @@ Not reviewed yet — shown to nobody.
 | What does the water feel like? | **does** / do | _What do the water feel like?_ |
 | It feels like soft cotton. | **like** / alike | _It feels alike soft cotton._ |
 | What do the sweets taste like? | **do** / does | _What does the sweets taste like?_ |
+
+## Semester 2 · Unit 5 — Favourite clothes
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| The sweater is too plain. | **too** / too much | _The sweater is too much plain._ |
+| This hat is too small for me. | **too** / enough | _This hat is enough small for me._ |
+| These shoes are too big for him. | **too** / too much | _These shoes are too much big for him._ |
+| The coat is too heavy to wear. | **too** / enough | _The coat is enough heavy to wear._ |
+| My jeans are too tight today. | **too** / too much | _My jeans are too much tight today._ |
+| That scarf is too long for the child. | **too** / enough | _That scarf is enough long for the child._ |
+| The gloves are too thin for winter. | **too** / too much | _The gloves are too much thin for winter._ |
+| This jacket is too expensive for us. | **too** / enough | _This jacket is enough expensive for us._ |
+| They aren't formal enough. | **formal enough** / enough formal | _They aren't enough formal._ |
+| He is tall enough to reach it. | **tall enough** / enough tall | _He is enough tall to reach it._ |
+| Is this coat warm enough for winter? | **warm enough** / enough warm | _Is this coat enough warm for winter?_ |
+| The shoes aren't comfortable enough for school. | **comfortable enough** / enough comfortable | _The shoes aren't enough comfortable for school._ |
+| She is strong enough to carry the bag. | **strong enough** / enough strong | _She is enough strong to carry the bag._ |
+| This table isn't big enough for six people. | **big enough** / enough big | _This table isn't enough big for six people._ |
+| Is he old enough to drive a car? | **old enough** / enough old | _Is he enough old to drive a car?_ |
+| My brother isn't fast enough to win. | **fast enough** / enough fast | _My brother isn't enough fast to win._ |
+| The sweater is long enough for me. | **long enough** / enough long | _The sweater is enough long for me._ |
+| These gloves aren't thick enough for snow. | **thick enough** / enough thick | _These gloves aren't enough thick for snow._ |
+| Is the soup hot enough for you? | **hot enough** / enough hot | _Is the soup enough hot for you?_ |
+| The dress is smart enough for a party. | **smart enough** / enough smart | _The dress is enough smart for a party._ |
+| It is made of leather. | **is made** / is make | _It is make of leather._ |
+| Gloves are used for keeping hands warm. | **are used** / is used | _Gloves is used for keeping hands warm._ |
+| This sweater is made of wool. | **is made** / is make | _This sweater is make of wool._ |
+| These boots are sold in many shops. | **are sold** / is sold | _These boots is sold in many shops._ |
+| Cotton is grown in warm countries. | **is grown** / is grow | _Cotton is grow in warm countries._ |
+| Many hats are made of straw. | **are made** / are make | _Many hats are make of straw._ |
+| The shirts are washed every week. | **are washed** / are wash | _The shirts are wash every week._ |
+| Her scarves are knitted from soft wool. | **are knitted** / is knitted | _Her scarves is knitted from soft wool._ |
+| Wool is used for making warm coats. | **is used** / are used | _Wool are used for making warm coats._ |
+| My jacket is worn in cold weather. | **is worn** / is wear | _My jacket is wear in cold weather._ |
+| Sandals are worn in hot weather. | **are worn** / is worn | _Sandals is worn in hot weather._ |
+| These jeans are sewn in a factory. | **are sewn** / are sew | _These jeans are sew in a factory._ |
+| These boots are worn by climbers. | **worn by** / wear by | _These boots are wear by climbers._ |
+| The hats are made by hand. | **made by** / make by | _The hats are make by hand._ |
+| The dress is sewn by my aunt. | **sewn by** / sew by | _The dress is sew by my aunt._ |
+| These shirts are washed by machine. | **washed by** / wash by | _These shirts are wash by machine._ |
+| The cake is baked by Mum. | **baked by** / bake by | _The cake is bake by Mum._ |
+| This picture is painted by a young girl. | **painted by** / paint by | _This picture is paint by a young girl._ |
+| The letter is written by my sister. | **written by** / write by | _The letter is write by my sister._ |
+| The shop is owned by a kind man. | **owned by** / own by | _The shop is own by a kind man._ |
+
+## Semester 2 · Unit 6 — Adventures
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Someone is waiting outside. | **is** / are | _Someone are waiting outside._ |
+| Something smells delicious in the kitchen. | **smells** / smell | _Something smell delicious in the kitchen._ |
+| Somebody has left a bag here. | **has** / have | _Somebody have left a bag here._ |
+| Someone was crying in the hall. | **was** / were | _Someone were crying in the hall._ |
+| Something is wrong with the lift. | **is** / are | _Something are wrong with the lift._ |
+| Somebody plays the piano every evening. | **plays** / play | _Somebody play the piano every evening._ |
+| Something tastes strange in this soup. | **tastes** / taste | _Something taste strange in this soup._ |
+| Someone knocks on the door every morning. | **knocks** / knock | _Someone knock on the door every morning._ |
+| We aren't going anywhere today. | **anywhere** / nowhere | _We aren't going nowhere today._ |
+| She doesn't need anything. | **anything** / nothing | _She doesn't need nothing._ |
+| I didn't see anyone at the park. | **anyone** / no one | _I didn't see no one at the park._ |
+| He didn't tell anybody about the party. | **anybody** / nobody | _He didn't tell nobody about the party._ |
+| They can't find anything in the box. | **anything** / nothing | _They can't find nothing in the box._ |
+| My brother doesn't go anywhere alone. | **anywhere** / nowhere | _My brother doesn't go nowhere alone._ |
+| We didn't hear anything last night. | **anything** / nothing | _We didn't hear nothing last night._ |
+| Dad won't tell anyone the secret. | **anyone** / no one | _Dad won't tell no one the secret._ |
+| I haven't met anybody from that school. | **anybody** / nobody | _I haven't met nobody from that school._ |
+| There isn't anything to eat at home. | **anything** / nothing | _There isn't nothing to eat at home._ |
+| She never talks to anyone in class. | **anyone** / no one | _She never talks to no one in class._ |
+| The children didn't go anywhere after school. | **anywhere** / nowhere | _The children didn't go nowhere after school._ |
+| You should take some medicine. | **take** / to take | _You should to take some medicine._ |
+| Should I call an ambulance? | **call** / calls | _Should I calls an ambulance?_ |
+| He shouldn't eat so much sugar. | **eat** / eating | _He shouldn't eating so much sugar._ |
+| We should wash our hands before dinner. | **wash** / washed | _We should washed our hands before dinner._ |
+| You shouldn't run on the wet floor. | **run** / to run | _You shouldn't to run on the wet floor._ |
+| She should drink more water every day. | **drink** / drinks | _She should drinks more water every day._ |
+| Children shouldn't play near the road. | **play** / playing | _Children shouldn't playing near the road._ |
+| Should we wear a coat today? | **wear** / wearing | _Should we wearing a coat today?_ |
+| You must do your homework. | **do** / to do | _You must to do your homework._ |
+| You mustn't touch the hot stove. | **touch** / to touch | _You mustn't to touch the hot stove._ |
+| They don't need to wait for anyone. | **need** / needs | _They don't needs to wait for anyone._ |
+| You don't need to bring a pen. | **need to** / need | _You don't need bring a pen._ |
+| We must wear a helmet on the bike. | **wear** / wearing | _We must wearing a helmet on the bike._ |
+| She doesn't need to carry the bag. | **need** / needs | _She doesn't needs to carry the bag._ |
+| Students mustn't run in the corridor. | **run** / running | _Students mustn't running in the corridor._ |
+| Does he need to stay in bed? | **need** / needs | _Does he needs to stay in bed?_ |
+| I must tell my mother the truth. | **tell** / tells | _I must tells my mother the truth._ |
+| You don't need to sit here. | **need to** / need | _You don't need sit here._ |
+| Drivers must stop at a red light. | **stop** / to stop | _Drivers must to stop at a red light._ |
+| You mustn't tell anyone my secret. | **tell** / telling | _You mustn't telling anyone my secret._ |
+
+## Semester 2 · Unit 7 — Entertainment
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| I've had this costume since I was five. | **since** / for | _I've had this costume for I was five._ |
+| They have been friends since they were small. | **since** / for | _They have been friends for they were small._ |
+| She has been tired since the lesson began. | **since** / for | _She has been tired for the lesson began._ |
+| We have lived in Irbid since last year. | **since** / for | _We have lived in Irbid for last year._ |
+| I haven't seen her since yesterday. | **since** / for | _I haven't seen her for yesterday._ |
+| The baby has been crying since we arrived. | **since** / for | _The baby has been crying for we arrived._ |
+| She has lived here for ten years. | **for** / since | _She has lived here since ten years._ |
+| We have waited for two hours. | **for** / since | _We have waited since two hours._ |
+| He has played the guitar for a long time. | **for** / since | _He has played the guitar since a long time._ |
+| I haven't eaten for three days. | **for** / since | _I haven't eaten since three days._ |
+| They have studied English for many years. | **for** / since | _They have studied English since many years._ |
+| My uncle has driven this bus for a week. | **for** / since | _My uncle has driven this bus since a week._ |
+| How long have you had that costume? | **have you had** / you have had | _How long you have had that costume?_ |
+| How long has she lived here? | **has** / have | _How long have she lived here?_ |
+| How long have they been friends? | **been** / be | _How long have they be friends?_ |
+| How long has he played the guitar? | **played** / play | _How long has he play the guitar?_ |
+| How long have we waited here? | **have we waited** / we have waited | _How long we have waited here?_ |
+| How long has your sister studied English? | **has** / have | _How long have your sister studied English?_ |
+| How long have you known your neighbours? | **known** / know | _How long have you know your neighbours?_ |
+| How long has the baby been crying? | **has the baby been** / the baby has been | _How long the baby has been crying?_ |
+| We are flying to Aqaba tomorrow. | **are flying** / flew | _We flew to Aqaba tomorrow._ |
+| I am visiting my granny next week. | **am visiting** / visited | _I visited my granny next week._ |
+| My cousins are coming to Amman next month. | **are coming** / came | _My cousins came to Amman next month._ |
+| Dad is driving us to Petra tomorrow. | **is driving** / drove | _Dad drove us to Petra tomorrow._ |
+| My parents are moving to Irbid next summer. | **are moving** / have moved | _My parents have moved to Irbid next summer._ |
+| Mum is cooking a big meal tomorrow. | **is cooking** / has cooked | _Mum has cooked a big meal tomorrow._ |
+| They are taking the train next weekend. | **are taking** / took | _They took the train next weekend._ |
+| She is starting a new school next year. | **is starting** / started | _She started a new school next year._ |
+| I'm going to the ice rink tomorrow. | **I'm going** / I is going | _I is going to the ice rink tomorrow._ |
+| Are you meeting your cousin tonight? | **Are** / Do | _Do you meeting your cousin tonight?_ |
+| We aren't flying to Aqaba next week. | **aren't flying** / aren't fly | _We aren't fly to Aqaba next week._ |
+| My sister is staying with us this weekend. | **is staying** / are staying | _My sister are staying with us this weekend._ |
+| They are visiting Petra next month. | **are visiting** / is visiting | _They is visiting Petra next month._ |
+| Is Dad driving us to school tomorrow? | **Is** / Are | _Are Dad driving us to school tomorrow?_ |
+| She's taking a test on Saturday. | **She's taking** / She are taking | _She are taking a test on Saturday._ |
+| We are having a party tonight. | **are having** / is having | _We is having a party tonight._ |
+| He isn't coming to the match tomorrow. | **isn't coming** / isn't come | _He isn't come to the match tomorrow._ |
+| Am I seeing the doctor tomorrow? | **Am** / Is | _Is I seeing the doctor tomorrow?_ |
+| I'm meeting my friends this evening. | **I'm meeting** / I'm meet | _I'm meet my friends this evening._ |
+| The boys are playing football on Friday. | **are playing** / is playing | _The boys is playing football on Friday._ |
+
+## Semester 2 · Unit 8 — Awesome animals
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| It may be a bird. | **be** / to be | _It may to be a bird._ |
+| It might rain this afternoon. | **rain** / rains | _It might rains this afternoon._ |
+| That could be my uncle. | **be** / is | _That could is my uncle._ |
+| She may come to the party. | **come** / comes | _She may comes to the party._ |
+| They might be at the zoo. | **be** / are | _They might are at the zoo._ |
+| It could be a fox. | **be** / to be | _It could to be a fox._ |
+| We may go to Aqaba next week. | **go** / to go | _We may to go to Aqaba next week._ |
+| The bird might fly away soon. | **fly** / flies | _The bird might flies away soon._ |
+| He is always first, so he must be clever. | **must** / can't | _He is always first, so he can't be clever._ |
+| She is shivering, so she must be cold. | **must** / can't | _She is shivering, so she can't be cold._ |
+| The lights are on, so Dad must be home. | **must** / can't | _The lights are on, so Dad can't be home._ |
+| It has feathers, so it must be a bird. | **must** / can't | _It has feathers, so it can't be a bird._ |
+| There is smoke, so there must be a fire. | **must** / can't | _There is smoke, so there can't be a fire._ |
+| He won every race, so he must be fast. | **must** / can't | _He won every race, so he can't be fast._ |
+| He is in Aqaba, so he can't be here. | **can't** / must | _He is in Aqaba, so he must be here._ |
+| It's a cat, so it can't be a dog. | **can't** / must | _It's a cat, so it must be a dog._ |
+| The baby is tiny, so he can't be old. | **can't** / must | _The baby is tiny, so he must be old._ |
+| It is hot today, so it can't be freezing. | **can't** / must | _It is hot today, so it must be freezing._ |
+| The box is empty, so it can't be full. | **can't** / must | _The box is empty, so it must be full._ |
+| The water is boiling, so it can't be cold. | **can't** / must | _The water is boiling, so it must be cold._ |
+| If you touch a snake, it will bite you. | **touch** / touches | _If you touches a snake, it will bite you._ |
+| If the weather is nice, we will play outside. | **is** / will be | _If the weather will be nice, we will play outside._ |
+| If you water the plant, it will grow. | **water** / watering | _If you watering the plant, it will grow._ |
+| If my brother comes late, Mum will be angry. | **comes** / coming | _If my brother coming late, Mum will be angry._ |
+| If you feed the birds, they will come. | **feed** / feeds | _If you feeds the birds, they will come._ |
+| If it gets cold, the animals will sleep. | **gets** / getting | _If it getting cold, the animals will sleep._ |
+| If it rains, we will stay at home. | **will stay** / will stays | _If it rains, we will stays at home._ |
+| If you give it water, it won't get thirsty. | **won't get** / won't gets | _If you give it water, it won't gets thirsty._ |
+| If you shout, the bird will fly away. | **will fly** / will to fly | _If you shout, the bird will to fly away._ |
+| If we leave now, we will catch the bus. | **will catch** / will catches | _If we leave now, we will catches the bus._ |
+| If it's sunny, we won't wear coats. | **won't wear** / won't wears | _If it's sunny, we won't wears coats._ |
+| If you pull its tail, it will scratch. | **will scratch** / will scratching | _If you pull its tail, it will scratching._ |
+| If the rain stops, we will go out. | **will go** / will goes | _If the rain stops, we will goes out._ |
+| If we hurry, we won't miss the bus. | **won't miss** / won't misses | _If we hurry, we won't misses the bus._ |
+| If you don't feed it, it will die. | **don't feed** / doesn't feed | _If you doesn't feed it, it will die._ |
+| What will happen if you touch it? | **will happen** / will happens | _What will happens if you touch it?_ |
+| If we don't hurry, we will be late. | **don't hurry** / doesn't hurry | _If we doesn't hurry, we will be late._ |
+| What will we do if it snows? | **will we do** / we will do | _What we will do if it snows?_ |
+| If the dog doesn't drink, it will get ill. | **doesn't drink** / don't drink | _If the dog don't drink, it will get ill._ |
+| Who will help us if we get lost? | **will help** / will helps | _Who will helps us if we get lost?_ |

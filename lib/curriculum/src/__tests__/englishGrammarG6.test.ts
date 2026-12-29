@@ -4,7 +4,7 @@ import { GRAMMAR_UNITS_G6, NOT_COVERED_G6 } from '../englishGrammarG6.ts';
 import { offeredGrammar } from '../englishGrammar.ts';
 
 const L = (u: string) => `kbl-g6-eng-${/^u[1-4]_/.test(u) ? 's1' : 's2'}-nccd-${u}`;
-const IDS = ['u1_l1', 'u2_l1', 'u3_l1', 'u4_l1'].map(L);
+const IDS = ['u1_l1', 'u2_l1', 'u3_l1', 'u4_l1', 'u5_l1', 'u6_l1', 'u7_l1', 'u8_l1'].map(L);
 
 describe('Grade 6 grammar units', () => {
   it('are the grammar lessons in hub order, all unsigned', () => {
