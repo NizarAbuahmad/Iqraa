@@ -10,6 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+<<<<<<< HEAD
 ## Grade 3 maths from the book — 2026-12-29
 
 All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,
@@ -31,6 +32,12 @@ or a PDF export; no live-model run.
 fraction number lines, part of a set, dial scales, clocks without numbers, labelled polygons. SB p.97 #10
 and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
 and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
+=======
+## The graphing tool's Arabic hint says x^2
+
+`mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
+rejects «س^» and «ص^» in the graph hints. **Not checked:** on a screen. No «ما الجديد» entry: a one-character hint fix.
+>>>>>>> ddb7f17ac2513ceed29fee86ad4907f96a68d4b0
 
 ## Art room slice 3: Grades 4–5 design elements — 2026-12-28
 
