@@ -1,20 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   ISLAMIC_ROWS, ISLAMIC_ACTIVITIES, ISLAMIC_LESSONS, activitiesForLesson, rawLesson, titleOf, lessonIdOf, unitOf,
-  buildIslamicActivities, CLOZE_POOL, BLANK, CONFLICTS, type IslamicRow,
+  buildIslamicActivities, CLOZE_POOL, BLANK, CONFLICTS, tagOf, ISLAMIC_ROWS_G1, type IslamicRow,
 } from '../islamic/index.ts';
 import raw1 from '../data/iqra_curriculum_g1_islamic_sem1.json' with { type: 'json' };
 import raw2 from '../data/iqra_curriculum_g1_islamic_sem2.json' with { type: 'json' };
 
-const tag = (r: { semester: number; key: string }) => `s${r.semester}:${r.key}`;
+const tag = tagOf;
 const rowOf = (lessonId: string) => ISLAMIC_ROWS.find(r => lessonIdOf(r) === lessonId)!;
 
 test('the row set equals the non-surah lessons of both Grade 1 books', () => {
   const lessons = (raw: unknown) => (raw as { units: { lessons: { id: string; title_ar: string }[] }[] }).units.flatMap(u => u.lessons);
   const expected = [
-    ...lessons(raw1).filter(l => !l.title_ar.startsWith('سور')).map(l => `s1:${l.id}`),
-    ...lessons(raw2).filter(l => !l.title_ar.startsWith('سور')).map(l => `s2:${l.id}`),
+    ...lessons(raw1).filter(l => !l.title_ar.startsWith('سور')).map(l => `g1:s1:${l.id}`),
+    ...lessons(raw2).filter(l => !l.title_ar.startsWith('سور')).map(l => `g1:s2:${l.id}`),
   ].sort();
   assert.deepEqual(ISLAMIC_ROWS.map(tag).sort(), expected);
 });
@@ -90,12 +91,12 @@ test('generic and step indices are valid; every row keeps a clause that names it
     assert.ok(r.clauses.length - (r.generic?.length ?? 0) >= 1, `${tag(r)} has no plain clause`);
     if (r.steps) assert.ok(r.steps.length >= 3 && r.steps.every((v, k) => k === 0 || v > r.steps![k - 1]!), tag(r));
   }
-  assert.deepEqual(ISLAMIC_ROWS.filter(r => r.steps).map(tag), ['s1:u3_l3']);
+  assert.deepEqual(ISLAMIC_ROWS.filter(r => r.steps).map(tag), ['g1:s1:u3_l3']);
 });
 
 test('every wrong-word pool entry is a whole word of a clause of the lesson it names', () => {
   for (const p of CLOZE_POOL) {
-    const row = ISLAMIC_ROWS.find(r => r.semester === p.semester && r.key === p.key);
+    const row = ISLAMIC_ROWS.find(r => r.grade === p.grade && r.semester === p.semester && r.key === p.key);
     assert.ok(row, `${p.word}: no such lesson`);
     assert.ok(row!.clauses.some(c => c.split(' ').includes(p.word)), `${p.word} is not a word of ${p.key}`);
   }
@@ -162,4 +163,18 @@ test('the right choice is the lesson\'s own; every wrong choice is true text fro
 test('building twice gives the same activities', () => {
   const again = ISLAMIC_ROWS.flatMap(r => buildIslamicActivities(r, ISLAMIC_ROWS));
   assert.deepEqual(again, ISLAMIC_ACTIVITIES);
+});
+
+const GRADE_1_FINGERPRINT = '8222ced961f6adf5c037a3d52ad5c2d34a0007e6d47893edf9a9b09295efc7cb';
+
+test('Grade 1 is byte-identical to slice 1: same activities, same ids, same choices', () => {
+  const g1 = ISLAMIC_ACTIVITIES.filter(a => a.id.startsWith('g1-'));
+  assert.equal(g1.length, 114);
+  assert.equal(createHash('sha256').update(JSON.stringify(g1)).digest('hex'), GRADE_1_FINGERPRINT);
+});
+
+test('every row has a grade and Grade 1 rows are exactly ISLAMIC_ROWS_G1', () => {
+  assert.ok(ISLAMIC_ROWS.every(r => r.grade === 1 || r.grade === 2));
+  assert.deepEqual(ISLAMIC_ROWS.filter(r => r.grade === 1), [...ISLAMIC_ROWS_G1]);
+  assert.equal(tagOf({ grade: 2, semester: 1, key: 'u2_l2' }), 'g2:s1:u2_l2');
 });
