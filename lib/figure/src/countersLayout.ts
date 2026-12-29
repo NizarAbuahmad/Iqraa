@@ -160,12 +160,16 @@ function groups(f: Extract<CountersFigure, { mode: 'groups' }>, box: Box): Drawi
     }
     return { w: box.w, h: box.h, prims: out };
   }
-  const gcols = Math.min(list.length, 2);
-  const grows = Math.ceil(list.length / 2);
-  const bc = Math.max(...list.map(g => Math.min(g.n, PER_ROW)));
-  const br = Math.max(...list.map(g => Math.ceil(g.n / PER_ROW)));
+  // An array («شبكة»): each group is one unbroken row, the rows stacked, so rows and columns can be counted.
+  const perRow = f.array ? Math.max(...list.map(g => g.n)) : PER_ROW;
+  const across = f.array ? 1 : 2;
+  const gapY = f.array ? 0.2 : BLOCK_GAP;
+  const gcols = Math.min(list.length, across);
+  const grows = Math.ceil(list.length / across);
+  const bc = Math.max(...list.map(g => Math.min(g.n, perRow)));
+  const br = Math.max(...list.map(g => Math.ceil(g.n / perRow)));
   const unitsW = gcols * bc + (gcols - 1) * BLOCK_GAP;
-  const unitsH = grows * br + (grows - 1) * BLOCK_GAP;
+  const unitsH = grows * br + (grows - 1) * gapY;
   const p = Math.max(0, Math.min((box.w - 2 * PAD) / unitsW, (box.h - 2 * PAD) / unitsH, 40));
   const x0 = (box.w - unitsW * p) / 2;
   const y0 = (box.h - unitsH * p) / 2;
@@ -174,11 +178,11 @@ function groups(f: Extract<CountersFigure, { mode: 'groups' }>, box: Box): Drawi
   const marks: Prim[] = [];
 
   list.forEach((g, gi) => {
-    const bx = x0 + (gi % 2) * (bc + BLOCK_GAP) * p;
-    const by = y0 + Math.floor(gi / 2) * (br + BLOCK_GAP) * p;
+    const bx = x0 + (gi % across) * (bc + BLOCK_GAP) * p;
+    const by = y0 + Math.floor(gi / across) * (br + gapY) * p;
     for (let i = 0; i < g.n; i++) {
-      const cx = bx + (i % PER_ROW) * p + p / 2;
-      const cy = by + Math.floor(i / PER_ROW) * p + p / 2;
+      const cx = bx + (i % perRow) * p + p / 2;
+      const cy = by + Math.floor(i / perRow) * p + p / 2;
       if (f.shape === 'circle') prims.push({ t: 'dot', at: { x: f1(cx), y: f1(cy) }, r: f1(Math.max(0.1, s / 2)), tone: 'mark' });
       else if (f.shape === 'square') prims.push({ t: 'path', d: rect(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), tone: 'mark' });
       else prims.push({ t: 'path', d: star(cx, cy, s / 2), tone: 'mark' });

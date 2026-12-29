@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 2 maths comes from the book, all 61 lessons — 2026-12-29
+
+Book packs for every Grade 2 maths lesson (`lib/curriculum/src/data/book-lessons/g2/`, `g2MathS1.ts`, `g2MathS2.ts`):
+definitions, examples, the book's questions with their page, activities and redrawn figures, used by the five offline
+tools. One shared change: a `counters` groups drawing takes `array: true`, so a «شبكة» prints as real rows (before it
+wrapped two groups per line, and 4 rows of 3 read as 2 rows of 6).
+
+**Verified:** the pack checks and `bookFirst.test.ts`; `lib/figure` tests; every lesson generated in all five tools; a
+second pass by separate agents compared every answer with the page images; printed worksheets for 5.1, 6.3, 8.4, 9.2
+and 9.4 viewed in Chrome. **Not verified:** the screens in the running app, Android, Word export, and no teacher has
+read the content. Answers are ours: the books print no keys.
+
+**Known gaps:** no drawing exists for abacus, target boards, rulers, dot grids, open shapes, half picture symbols, a
+picture-graph key of 3, or more than 4 groups; those items are words, a table, or left out. Ruler-measuring items
+(exercise book p.39) are left out, so lesson 10.1 has 6 questions. Drawing tasks in 8.5 show few shapes, since a picture
+would give the answer.
+
 ## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
 
 First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
@@ -24,6 +41,7 @@ question slide the reveal button still sits below the fold at 720p (scroll to re
 lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
 question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
 **Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
 
 ## Vector lines print in order — 2026-12-28
 

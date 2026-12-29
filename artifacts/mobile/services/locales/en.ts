@@ -3667,6 +3667,8 @@ export const en = {
   whatsNewCloseCollectBody: 'When you close a published exam, the papers of students who started and saved answers but never pressed «Hand in» are handed in and marked, so their answers are not lost. You see how many after closing.',
   whatsNewBookMathTitle: 'Maths: the book comes first',
   whatsNewBookMathBody: 'For the Grade 1 lesson on even and odd numbers, the book’s definitions, questions and pictures come first, with page numbers. In all maths material, anything not from the book is marked «external resource». More lessons will follow.',
+  whatsNewG2MathTitle: 'Grade 2 maths, from the book',
+  whatsNewG2MathBody: 'Every Grade 2 maths lesson now puts the book’s definitions, questions and drawings (clocks, money, shapes, data) first, with page numbers, in worksheets, quizzes, lesson plans, slides and activities. Anything not from the book is marked «external resource». The questions were transcribed from page images by AI and no teacher has reviewed them yet, so check them before handing out.',
   whatsNewScienceBookTitle: 'Grade 10 science: book questions first',
   whatsNewScienceBookBody: 'In biology, chemistry, physics and earth science the book’s questions now come first, with page numbers, in worksheets, homework, quizzes, lesson plans, slides and activities. Anything not from the book is marked «external resource», in every subject. The questions were transcribed from page images by AI and no teacher has reviewed them yet, so check them before handing out.',
   whatsNewReadinessTitle: 'A readiness check before the lesson',
