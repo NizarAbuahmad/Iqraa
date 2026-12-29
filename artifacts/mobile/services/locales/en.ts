@@ -4592,6 +4592,8 @@ export const en = {
   tmResultsTitle: 'Suggested methods',
   toolVocabSheetTitle: 'Vocabulary sheet',
   toolVocabSheetDesc: 'A word search or missing-letters page from the lesson\'s words, ready to print.',
+  whatsNewMathG1Title: 'Grade 1 math, from the book',
+  whatsNewMathG1Body: 'Every Grade 1 lesson: the book\'s questions and drawings come first in the quiz, worksheet, plan, activity and slides, with page numbers.',
   whatsNewVocabSheetTitle: 'English vocabulary sheet',
   whatsNewVocabSheetBody: 'Pick the lesson\'s words and print a word search or a missing-letters exercise with its answer key, for the last five minutes.',
   vsLesson: 'Lesson',

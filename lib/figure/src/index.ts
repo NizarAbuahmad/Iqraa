@@ -23,6 +23,7 @@ export * from './labels.ts';
 export * from './geometry.ts';
 export * from './drawing.ts';
 export * from './pictures.ts';
+export * from './earlyPictures.ts';
 export * from './alt.ts';
 export * from './svg.ts';
 export * from './slide.ts';
