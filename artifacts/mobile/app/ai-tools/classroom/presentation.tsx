@@ -519,6 +519,9 @@ function QuestionOptions({
   // (أ = 1, ب = 2, …). No printed cards — the app never had a way to make them.
   const letters = isRTL ? ['أ', 'ب', 'ج', 'د', 'هـ'] : ['A', 'B', 'C', 'D', 'E'];
 
+  // Two answers under a drawing stack past the bottom of a 720p projector, so they share a row.
+  const sideBySide = options.length === 2 && !!visualForSlide(slide);
+
   return (
     <View style={qStyles.wrap}>
       {/* Routine reminder — projected so students see the rule, not just hear it */}
@@ -529,7 +532,7 @@ function QuestionOptions({
         </Text>
       </View>
 
-      <View style={qStyles.grid}>
+      <View style={[qStyles.grid, sideBySide && { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         {options.map((opt, i) => {
           const isCorrect = revealed && i === slide.correctIndex;
           const isDimmed = revealed && i !== slide.correctIndex;
@@ -538,6 +541,7 @@ function QuestionOptions({
               key={i}
               style={[
                 qStyles.option,
+                sideBySide && { flex: 1 },
                 {
                   borderColor: isCorrect ? TIMER_GREEN : T.border,
                   backgroundColor: isCorrect ? TIMER_GREEN + '18' : T.card,

@@ -32,6 +32,22 @@ fraction number lines, part of a set, dial scales, clocks without numbers, label
 and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
 and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
 
+## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
+
+First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
+Two faults: a lesson plan's text said «الرسم ٤» over unnumbered drawings, and on a 1280x720 presentation a
+drawn question pushed the second of two answers off the screen. Both fixed. Checked on the web build in demo
+mode with a stubbed API; no device, no live model, and the PDF/PPTX exports were not opened. On a drawn
+question slide the reveal button still sits below the fold at 720p (scroll to reach it).
+
+## Book questions for circle and statistics lessons — 2026-12-29
+
+21 questions read from the exercise books' page images (`scripts/read_book_items.py`): unit 2 lessons 1-2 (6 and 7) and unit 8
+lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
+question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
+**Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
+
 ## Vector lines print in order — 2026-12-28
 
 `a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now
@@ -33880,7 +33896,7 @@ upgraded deliberately, is `sslmode=verify-full` in the Render env var.
 
 ### CLAUDE.md had unresolved conflict markers on main
 
-Found while editing it: `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` were
+Found while editing it: `<<<<<<< HEAD` / `=======` / `` were
 committed into the Commands block, straddling two different mobile test counts
 (962 and 925). A merge resolution had been half-done and the markers shipped.
 Resolved by **running the suite** rather than picking a side: 962 tests, 952
