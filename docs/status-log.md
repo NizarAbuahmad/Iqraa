@@ -22,11 +22,10 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 - `lessonSlides.ts`: a lesson with its own rules or examples shows one reference book page instead of three.
 - Tests: `g5MathContent.test.ts`; one block in `lessonSlides.test.ts`.
 
-**Not verified / limits.** About half the answers were computed while transcribing, not printed in the book (u1_l1, u1_l4, u2_l4
-estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examples read from charts (u5_l3, u5_l4) were dropped.
-Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
+**Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+
 ## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
 
 First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
