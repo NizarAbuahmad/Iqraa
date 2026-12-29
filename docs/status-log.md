@@ -27,6 +27,14 @@ estimates, u3_l3, u3_l4, u4_l1-l2, u4_l5-l6): a teacher should check them. Examp
 Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
+
+First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
+Two faults: a lesson plan's text said «الرسم ٤» over unnumbered drawings, and on a 1280x720 presentation a
+drawn question pushed the second of two answers off the screen. Both fixed. Checked on the web build in demo
+mode with a stubbed API; no device, no live model, and the PDF/PPTX exports were not opened. On a drawn
+question slide the reveal button still sits below the fold at 720p (scroll to reach it).
+
 ## Book questions for circle and statistics lessons — 2026-12-29
 
 21 questions read from the exercise books' page images (`scripts/read_book_items.py`): unit 2 lessons 1-2 (6 and 7) and unit 8
