@@ -73,6 +73,9 @@ describe('remedial plan screen', () => {
   });
   it('the re-check button: from recheckAction, labelled from the locale, pushes the action, printed line kept as the hint', () => {
     assert.match(ar, /\bremedialPlanRecheck:/); assert.match(en, /\bremedialPlanRecheck:/);
+    assert.match(ar, /remedialPlanRecheckNote: 'يجلس عليه جميع طلبة الصف'/);
+    assert.match(en, /remedialPlanRecheckNote: 'The whole class sits it'/);
+    assert.match(screen, /t\('remedialPlanRecheckNote'\)/);
     assert.match(screen, /recheckAction\(card, data\.evaluation\)/);
     assert.match(screen, /router\.push\(recheck as never\)/);
     assert.match(screen, /accessibilityLabel=\{t\('remedialPlanRecheck'\)\}/);

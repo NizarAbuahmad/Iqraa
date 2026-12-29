@@ -287,6 +287,11 @@ export default function RemedialPlanScreen() {
                     ) : null}
                   </View>
                 ) : null}
+                {recheck ? (
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 20, textAlign: align }}>
+                    {t('remedialPlanRecheckNote')}
+                  </Text>
+                ) : null}
                 {warm.error && warmFor === card.objectiveId ? (
                   <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 20, textAlign: align }}>
                     {warm.error}

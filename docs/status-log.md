@@ -24,12 +24,21 @@ the pure `recheckAction(card, evaluation)` in `services/remedialPlan.ts`; it ret
 no button, for a `prior:` readiness id, an exam with no book, or an objective that is not one
 of that book's. `app/evaluations/new.tsx` reads the two new params through the pure
 `resolveRecheckPrefill` (`services/recheckPrefill.ts`): once the books load it selects that
-book (only if it is evaluable), ticks only that objective, picks the smallest question count
-(5), difficulty «standard», and uses the objective's text, cut to 100 characters, as the
-title. The tick goes through a ref the `bookId` effect reads after its reset, because that
-effect clears the ticks on every book change. A param that does not resolve is ignored and
-the screen behaves as before. If the book is outside the teacher's usual grade/subject scope
-the book list switches to «show all» so the selected book is on it. Everything is editable;
+book (only if it is evaluable), selects only that objective, picks the smallest question
+count (5), difficulty «standard», and uses the objective's text, cut at the last space
+before 100 characters, as the title. Count, difficulty and title are set only while the
+teacher has not changed them (books load late), and a still-prefilled title is cleared if
+the teacher switches to another book. The selection goes through a ref the `bookId` effect
+reads after its reset (`takePrefillTicks`), because that effect clears it on every book
+change; it is consumed once. **The lesson that holds the objective is not ticked as a
+whole** (that would widen the check to all of its objectives): its row shows a dash and is
+announced `aria-checked="mixed"` (`lessonTickState`), and a line under the list names the
+selected objective(s), up to two plus «(+N)». Tapping that lesson row behaves as before
+(a partial lesson becomes fully ticked). A param that does not resolve is ignored and the
+screen behaves as before. If the book is outside the teacher's usual grade/subject scope
+(`prefillNeedsAllBooks`) the book list is switched to «show all» once, in the prefill, so
+«عرض كتبي» still works afterwards. The plan card also says «يجلس عليه جميع طلبة الصف»
+under the buttons. Everything is editable;
 create, review and publish are untouched. «ما الجديد» entry `recheck-button`; the
 `howRemedialPlan` help answer got one sentence.
 

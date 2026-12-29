@@ -27,7 +27,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { GRADES, SUBJECTS, getBookById, getObjectivesForBook, type CurriculumObjective } from '@/services/curriculumData';
-import { resolveRecheckPrefill, type RecheckPrefill } from '@/services/recheckPrefill';
+import {
+  lessonTickState, prefillNeedsAllBooks, resolveRecheckPrefill, selectedObjectiveTexts, takePrefillTicks, titleAfterBookChange,
+  type RecheckPrefill,
+} from '@/services/recheckPrefill';
 import { NO_BOOK_FILTER, applyBookFilter, facetIds, resolveBookFilter } from '@/services/evaluationBookFilter';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
@@ -112,6 +115,9 @@ const DIFFICULTY_KEY: Record<Difficulty, TranslationKey> = {
   advanced: 'evalDifficultyAdvanced',
 };
 const QUESTION_COUNTS = [5, 10, 15, 20, 25, 30];
+/** The form's starting values; a re-check's prefill replaces them only while the teacher has not changed them. */
+const DEFAULT_DIFFICULTY: Difficulty = 'standard';
+const DEFAULT_COUNT_IDX = 1; // 10
 
 type Mode = 'generate' | 'paper';
 
@@ -154,6 +160,10 @@ export default function NewEvaluationScreen() {
   /** The prefill waits here for the `bookId` effect below, which clears the ticks when the book changes. */
   const pendingPrefill = useRef<RecheckPrefill | null>(null);
   const prefillTried = useRef(false);
+  /** What was applied, kept (unlike `pendingPrefill`) to tell a still-prefilled title from one the teacher wrote. */
+  const appliedPrefill = useRef<RecheckPrefill | null>(null);
+  /** The teacher's book scope, as of the latest render: the books load resolves after the hook below has run. */
+  const bookInScope = useRef<(id: string) => boolean>(() => true);
 
   const [books, setBooks] = useState<EvaluableBook[]>([]);
   const [loadingBooks, setLoadingBooks] = useState(true);
@@ -174,8 +184,8 @@ export default function NewEvaluationScreen() {
   const [selectedTypes, setSelectedTypes] = useState<Set<QuestionType>>(
     new Set(['multiple_choice', 'short_answer']),
   );
-  const [difficulty, setDifficulty] = useState<Difficulty>('standard');
-  const [countIdx, setCountIdx] = useState(1); // 10
+  const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
+  const [countIdx, setCountIdx] = useState(DEFAULT_COUNT_IDX); // 10
   /** «العلامة الكلية» of a generated paper; null keeps what its questions add up to. */
   const [targetTotal, setTargetTotal] = useState<number | null>(null);
   const [title, setTitle] = useState('');
@@ -209,10 +219,14 @@ export default function NewEvaluationScreen() {
         const prefill = resolveRecheckPrefill(res.books, bookIdParam, objectiveIdParam, getObjectivesForBook);
         if (!prefill) return;
         pendingPrefill.current = prefill;
+        appliedPrefill.current = prefill;
+        // Once, and only for a book outside the teacher's usual scope, so «عرض كتبي» keeps working afterwards.
+        if (prefillNeedsAllBooks(res.books, prefill.bookId, bookInScope.current)) setShowAllBooks(true);
         setBookId(prefill.bookId);
-        setCountIdx(prefill.countIdx);
-        setDifficulty(prefill.difficulty);
-        if (prefill.titleAr) setTitle(prefill.titleAr);
+        // Whatever the teacher changed before the books arrived stays theirs.
+        setCountIdx(prev => (prev === DEFAULT_COUNT_IDX ? prefill.countIdx : prev));
+        setDifficulty(prev => (prev === DEFAULT_DIFFICULTY ? prefill.difficulty : prev));
+        setTitle(prev => prev || prefill.titleAr);
       })
       .catch(() => setError(t('evaluationLoadFailed')))
       .finally(() => setLoadingBooks(false));
@@ -221,9 +235,10 @@ export default function NewEvaluationScreen() {
   useEffect(() => {
     setObjectives(bookId ? getObjectivesForBook(bookId) : []);
     // A re-check's one objective is ticked here, after the reset, so the book change cannot wipe it.
-    const prefill = pendingPrefill.current;
+    const { ticks } = takePrefillTicks(pendingPrefill.current, bookId);
     pendingPrefill.current = null;
-    setSelectedObjectives(prefill && prefill.bookId === bookId ? new Set([prefill.objectiveId]) : new Set());
+    setSelectedObjectives(new Set(ticks));
+    setTitle(prev => titleAfterBookChange(prev, appliedPrefill.current, bookId));
   }, [bookId]);
 
   /**
@@ -311,6 +326,12 @@ export default function NewEvaluationScreen() {
   // ticking one selects every objective it carries. Downstream (paper rows,
   // create) still works on objective ids, so nothing else moves.
   const lessonGroups = useMemo(() => groupObjectivesByLesson(objectives), [objectives]);
+  // A lesson with only some of its objectives ticked shows a dash; this names them, so a re-check's one objective is visible.
+  const partialObjectiveLine = useMemo(() => {
+    if (!lessonGroups.some(g => lessonTickState(g.objectives.map(o => o.id), selectedObjectives) === 'some')) return '';
+    const { texts, more } = selectedObjectiveTexts(objectives, selectedObjectives, lang === 'ar' ? 'ar' : 'en');
+    return texts.length ? t('evalSelectedObjectives', `${texts.join(lang === 'ar' ? '، ' : ', ')}${more ? ` (+${more})` : ''}`) : '';
+  }, [lessonGroups, objectives, selectedObjectives, lang, t]);
   const toggleLesson = useCallback((ids: string[]) => {
     setSelectedObjectives(prev => {
       const next = new Set(prev);
@@ -360,10 +381,10 @@ export default function NewEvaluationScreen() {
   });
   const narrowed = myBooks.length > 0 && myBooks.length < books.length;
   const scopedBooks = narrowed && !showAllBooks ? myBooks : books;
-  // A re-check may open on a book outside the teacher's usual scope: show all, so the selected book is on the list.
-  useEffect(() => {
-    if (bookId && narrowed && !myBooks.some(b => b.bookId === bookId)) setShowAllBooks(true);
-  }, [bookId, narrowed, myBooks]);
+  bookInScope.current = (id: string) => {
+    const book = getBookById(id);
+    return !book || (isGradeShown(book.gradeId) && isSubjectShown(book.subjectId, book.gradeId));
+  };
 
   // Grade / subject drill-down on top of that scope. Options come from the
   // books on offer, so a teacher with two grades is never shown the other ten.
@@ -646,7 +667,8 @@ export default function NewEvaluationScreen() {
                     ) : null}
                     <CheckboxRow
                       label={(lang === 'ar' ? g.lessonTitleAr : g.lessonTitle) || g.lessonTitle}
-                      checked={ids.every(id => selectedObjectives.has(id))}
+                      checked={lessonTickState(ids, selectedObjectives) === 'all'}
+                      mixed={lessonTickState(ids, selectedObjectives) === 'some'}
                       onToggle={() => toggleLesson(ids)}
                       accent={ACCENT}
                       colors={colors}
@@ -656,6 +678,11 @@ export default function NewEvaluationScreen() {
                 );
               })}
             </View>
+            {partialObjectiveLine ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align }]}>
+                {partialObjectiveLine}
+              </Text>
+            ) : null}
           </>
         )}
 
@@ -939,15 +966,23 @@ function PaperRowEditor({
 }
 
 function CheckboxRow({
-  label, checked, onToggle, accent, colors, isRTL,
+  label, checked, onToggle, accent, colors, isRTL, mixed = false,
 }: {
   label: string; checked: boolean; onToggle: () => void;
   accent: string; colors: ReturnType<typeof useColors>; isRTL: boolean;
+  /** Some, not all, of what the row stands for is selected: a dash, announced as «mixed». */
+  mixed?: boolean;
 }) {
   return (
-    <Pressable onPress={onToggle} style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="checkbox"
+      aria-checked={mixed ? 'mixed' : checked}
+      style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+    >
+      <View style={[styles.checkbox, { borderColor: checked || mixed ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
+        {mixed && <Ionicons name="remove" size={14} color={accent} />}
       </View>
       <Text
         style={{ color: colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' }}
