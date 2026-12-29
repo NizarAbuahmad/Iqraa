@@ -59,6 +59,11 @@ first. **Limits:** the button opens a new draft the teacher must still generate,
 publish; there is no link back from the new exam to the plan; the class attached is the
 exam's `classGroupId` at the moment the plan loaded.
 
+## Vector lines print in order — 2026-12-28
+
+`a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now
+laid out left to right. **Not checked:** how the on-screen view shows it, or a print from the live app.
+
 ## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
 
 A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson
