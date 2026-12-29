@@ -8,6 +8,7 @@ import { askText, colourKey } from '@/services/art/askText';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import type { TranslationKey } from '@/services/i18n';
 import { ArtFigure } from './ArtFigure';
+import { SolvedMark } from './SolvedMark';
 
 const NARROW = 132;
 const WIDE = 264;
@@ -67,6 +68,7 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
               accessibilityRole="button"
               accessibilityLabel={t('artChoiceN', i + 1)}
               aria-disabled={solved || isWrong}
+              aria-selected={isRight}
               style={{
                 minHeight: 44,
                 minWidth: 44,
@@ -79,6 +81,7 @@ export function PickFigureView({ activity, onDone }: { activity: PickFigureActiv
               }}
             >
               <ArtFigure figure={figure} width={wide ? WIDE : NARROW} />
+              {isRight ? <SolvedMark /> : null}
             </Pressable>
           );
         })}

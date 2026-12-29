@@ -1093,6 +1093,109 @@ function fracDivKinds(base: Base, rng: Rng): ConcreteItem {
   }
 }
 
+// ── Grades 5+: what «سهل» and «صعب» ask (medium keeps the drills above) ──
+// Grades 1–4 choose their numbers in earlyDifficulty.ts and never reach these.
+
+/** Easy adding and subtracting: one denominator is a multiple of the other. */
+function fracRelated(base: Base, op: '+' | '−', rng: Rng): ConcreteItem {
+  const d1 = int(rng, 2, 6), k = int(rng, 2, 3), d2 = d1 * k;
+  const a = int(rng, 1, d1 - 1);
+  // for «−», b stays below a·k, so the difference is positive
+  const b = int(rng, 1, op === '+' ? d2 - 1 : a * k - 1);
+  if (rng() < 0.3) {
+    const eq = `${a}/${d1} = ؟/${d2}`;
+    return ask(base, eq, String(a * k), wrongNums(a * k, rng, [a, a + d2 - d1, k, d2]),
+      `لتوحيد المقامين، أكمل الكسر المكافئ: ${eq}`, `To get a common denominator, complete the equivalent fraction: ${q(eq)}`);
+  }
+  const n = op === '+' ? a * k + b : a * k - b;
+  const eq = `${a}/${d1} ${op} ${b}/${d2}`;
+  return withText(fractionItem(base, eq, n, d2, [`${op === '+' ? a + b : Math.abs(a - b)}/${d2}`, `${op === '+' ? a + b : Math.abs(a - b)}/${d1 + d2}`, frac(n + 1, d2)]),
+    `المقام ${d2} من مضاعفات المقام ${d1}. أوجد ناتج ${eq}`, `${d2} is a multiple of ${d1}. Work out ${eq}`);
+}
+
+/** Hard adding and subtracting: three fractions, or what is left of one whole after two parts. */
+function fracThree(base: Base, op: '+' | '−', rng: Rng): ConcreteItem {
+  const [d1, d2, d3] = choose(rng, [[2, 3, 4], [2, 3, 5], [3, 4, 6], [2, 4, 5], [3, 4, 8], [2, 5, 6]] as const);
+  const D = lcm(lcm(d1, d2), d3);
+  const a = int(rng, 1, d1 - 1), b = int(rng, 1, d2 - 1), c = 1;
+  const A = a * D / d1, B = b * D / d2, C = c * D / d3;
+  if (op === '−' && rng() < 0.5 && A + B < D) {
+    const n = D - A - B, boy = choose(rng, BOYS);
+    return withText(fractionItem(base, `left:${a}/${d1},${b}/${d2}`, n, D, [frac(A + B, D), frac(D - A, D), frac(D - B, D)]),
+      `قرأ ${boy} ${a}/${d1} كتابه يوم السبت، و${b}/${d2} يوم الأحد. ما الكسر الذي بقي دون قراءة؟`,
+      `${EN_NAME[boy]} read ${a}/${d1} of his book on Saturday and ${b}/${d2} on Sunday. What fraction is left unread?`, true);
+  }
+  const n = op === '+' ? A + B + C : A + B - C;
+  if (n <= 0) return fracThree(base, op, rng);
+  const eq = `${a}/${d1} + ${b}/${d2} ${op} ${c}/${d3}`;
+  return withText(fractionItem(base, eq, n, D, [frac(op === '+' ? A + B : A + B + C, D), `${a + b}/${d1 + d2 + d3}`, frac(n + 1, D)]),
+    `أوجد ناتج ${eq}، واكتبه في أبسط صورة.`, `Work out ${eq} and write it in simplest form.`);
+}
+
+/** Easy division of fractions: one step with a unit fraction. */
+function fracDivEasy(base: Base, rng: Rng): ConcreteItem {
+  const d = int(rng, 2, 9), n = int(rng, 2, 6);
+  if (rng() < 0.5) {
+    const eq = `${n} ÷ 1/${d}`;
+    return ask(base, eq, String(n * d), wrongNums(n * d, rng, [n + d, d, n * d + d, n * d - 1]),
+      `كم 1/${d} في العدد ${n}؟ أي ما ناتج ${eq}؟`, `How many 1/${d}s are in ${n}? That is, what is ${eq}?`);
+  }
+  const eq = `1/${d} ÷ ${n}`;
+  return withText(fractionItem(base, eq, 1, d * n, [frac(n, d), frac(d, n), frac(1, d + n)]),
+    `قُسم ${`1/${d}`} إلى ${n} أجزاء متساوية. ما مقدار كل جزء؟`, `1/${d} is shared into ${n} equal parts. How big is each part?`);
+}
+
+/** Hard division of fractions: a mixed dividend, a missing divisor, or a two-step story. */
+function fracDivHard(base: Base, rng: Rng): ConcreteItem {
+  const k = int(rng, 0, 2);
+  const d = int(rng, 2, 6), w = int(rng, 1, 4), top = w * d + 1;
+  if (k === 0) {
+    const c = int(rng, 1, 4), e = c + int(rng, 1, 4);
+    const eq = `${w} 1/${d} ÷ ${c}/${e}`;
+    return withText(fractionItem(base, eq, top * e, d * c, [frac(top * c, d * e), frac((w + 1) * e, d * c), frac(d * e, top * c)]),
+      `حوّل العدد الكسري أولًا، ثم أوجد ناتج ${eq}`, `Change the mixed number first, then work out ${eq}`);
+  }
+  if (k === 1) {
+    const a = int(rng, 1, 5), b = a + int(rng, 1, 4), n = int(rng, 2, 6);
+    const eq = `${a}/${b} ÷ ؟ = ${frac(a * n, b)}`;
+    return withText(fractionItem(base, eq, 1, n, [frac(n, 1), frac(a, b * n), frac(1, n + 1)]),
+      `ما المقسوم عليه المجهول: ${eq}`, `What is the missing divisor: ${q(eq)}`);
+  }
+  const used = int(rng, 1, 3), piece = int(rng, 2, 5), total = used + int(rng, 2, 6);
+  const count = (total - used) * piece, girl = choose(rng, GIRLS);
+  return ask(base, `ribbon:${total},${used},${piece}`, String(count), wrongNums(count, rng, [total * piece, used * piece, total - used, count + piece]),
+    `مع ${girl} شريط طوله ${total} م، استعملت منه ${used} م، وقصّت الباقي قطعًا طول كل منها 1/${piece} م. كم قطعة حصلت عليها؟`,
+    `${EN_NAME[girl]} has ${total} m of ribbon, uses ${used} m and cuts the rest into pieces 1/${piece} m long. How many pieces does she get?`, true);
+}
+
+/** Easy comparing: tenths only. */
+function decCompareEasy(base: Base, rng: Rng): ConcreteItem {
+  const show = (v: number) => fmtDec(v, 1);
+  if (rng() < 0.5) return orderItem(base, distinctInts(rng, 3, 1, 99), show, true, { ar: 'أعداد الأعشار', en: 'tenths' });
+  const [x, y] = distinctInts(rng, 2, 1, 99) as [number, number];
+  return ask(base, `bigger:${show(x)},${show(y)}`, show(Math.max(x, y)), [show(Math.min(x, y)), 'هما متساويان', 'لا يمكن المقارنة'],
+    `أيّ العددين أكبر: ${show(x)} أم ${show(y)}؟`, `Which is greater: ${show(x)} or ${show(y)}?`);
+}
+
+/** Hard comparing: one, two and three places together, and a number between two others. */
+function decCompareHard(base: Base, rng: Rng): ConcreteItem {
+  const w = int(rng, 0, 9), t = int(rng, 1, 8);
+  const show = (v: number) => fmtDec(v, 3);
+  if (rng() < 0.5) {
+    // 0.3 · 0.35 · 0.305: the longest is not the largest
+    const values = [w * 1000 + t * 100, w * 1000 + t * 100 + int(rng, 1, 9) * 10, w * 1000 + t * 100 + int(rng, 1, 9), w * 1000 + (t + 1) * 100 - int(rng, 1, 9)];
+    const mixed = [values[1]!, values[3]!, values[0]!, values[2]!];
+    return orderItem(base, mixed, show, rng() < 0.5, { ar: 'الأعداد العشرية مختلفة المنازل', en: 'decimals of different lengths' });
+  }
+  const lo = w * 1000 + t * 100, hi = lo + 100, mid = lo + int(rng, 11, 89);
+  const wrongs = [lo - int(rng, 1, 9), hi + int(rng, 1, 9), w * 1000 + int(rng, 1, 9) * 10];
+  const at = int(rng, 0, 3);
+  const listed = [...wrongs.slice(0, at), mid, ...wrongs.slice(at)].map(show);
+  return ask(base, `between:${show(lo)},${show(hi)},${listed.join(',')}`, show(mid), wrongs.map(show),
+    `أيّ الأعداد الآتية يقع بين ${show(lo)} و ${show(hi)}: ${listAr(listed)}؟`,
+    `Which of these numbers lies between ${show(lo)} and ${show(hi)}: ${listEn(listed)}?`);
+}
+
 // ── decimals ──
 
 function decCompareKinds(base: Base, rng: Rng): ConcreteItem {
@@ -1380,6 +1483,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
     }
     case 'frac': {
       if (grade === 5 && int(rng, 0, 2) === 0) return mixedAddSub(base, '+', diff, rng);
+      if (grade >= 5 && diff !== 'medium') return diff === 'easy' ? fracRelated(base, '+', rng) : fracThree(base, '+', rng);
       if (grade >= 4 && int(rng, 0, 3) > 0) return fracAddKinds(base, grade, rng);
       if (grade <= 3) {
         // Unit fractions: the larger denominator is the smaller part.
@@ -1411,6 +1515,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
     }
     case 'frac_sub': {
       if (grade === 5 && int(rng, 0, 2) === 0) return mixedAddSub(base, '−', diff, rng);
+      if (grade >= 5 && diff !== 'medium') return diff === 'easy' ? fracRelated(base, '−', rng) : fracThree(base, '−', rng);
       if (int(rng, 0, 3) > 0) return fracSubKinds(base, grade, rng);
       if (grade >= 5) {
         let [a, d1, b, d2] = unlikePair(rng);
@@ -1441,6 +1546,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       // Grade 3 «الكسور والقسمة» is a unit fraction OF a number, not dividing
       // fractions — «2/6 ÷ 3/2» is Grade 5 work.
       if (grade <= 3) return unitFractionOf(base, rng);
+      if (grade >= 5 && diff !== 'medium') return diff === 'easy' ? fracDivEasy(base, rng) : fracDivHard(base, rng);
       if (int(rng, 0, 3) > 0) return fracDivKinds(base, rng);
       // proper fractions: «2/2 ÷ 3/3» was possible (Grade 5 maths, 2026-11-13)
       const b = int(rng, 2, 9), d = int(rng, 2, 9);
@@ -1483,6 +1589,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       };
     }
     case 'dec_compare': {
+      if (grade >= 5 && diff !== 'medium') return diff === 'easy' ? decCompareEasy(base, rng) : decCompareHard(base, rng);
       if (int(rng, 0, 2) > 0) return decCompareKinds(base, rng);
       // Different digit counts, so «0.5 ___ 0.45» is about place value and not
       // about which string is longer. One draw in four is an equal pair.

@@ -36,6 +36,7 @@ import { useAbortOnUnmount } from '@/hooks/useAbortOnUnmount';
 import { captureGenerationScope, materialScope, reopenedGenerationScope, type GenerationScope } from '@/services/generationScope';
 import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { BookDrawings } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { LessonPlanView } from '@/components/ui/LessonPlanView';
 import { GeneratorResultActions, GeneratorSaveBar } from '@/components/ui/GeneratorResultActions';
@@ -462,6 +463,10 @@ export default function LessonPlanScreen() {
       // text typed before the switch to a wide scope is not saved with the plan.
       priorTopicsNotes: wideFrozen ? '' : priorTopicsNotes,
       includePriorReview: includePriorReview ? '1' : '0',
+      // The lesson it was grounded on, so the save is filed under it and not under
+      // whatever its title grounds to (`withLessonId` keeps an id it is given).
+      // A wide plan has no single lesson and gets none.
+      ...(!wideFrozen && scope.lesson ? { lessonId: scope.lesson.id } : {}),
       // From the frozen scope, not the live picker (a teacher can move it after generating).
       // `distribution` is written by the shared helper and ignored by this tool.
       ...scopeFormState(wideFrozen, 'balanced'),
@@ -965,6 +970,7 @@ export default function LessonPlanScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
+          <BookDrawings figures={result.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}

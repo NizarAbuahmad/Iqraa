@@ -8,6 +8,7 @@ import { colourKey } from '@/services/art/askText';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import type { TranslationKey } from '@/services/i18n';
 import { ArtFigure } from './ArtFigure';
+import { SolvedMark } from './SolvedMark';
 
 const SWATCH = 96;
 
@@ -75,6 +76,7 @@ export function ColourMixView({ activity, onDone }: { activity: ColourMixActivit
               accessibilityRole="button"
               accessibilityLabel={name(c)}
               aria-disabled={solved || isWrong}
+              aria-selected={isRight}
               style={{
                 minHeight: 44,
                 minWidth: 44,
@@ -90,6 +92,7 @@ export function ColourMixView({ activity, onDone }: { activity: ColourMixActivit
             >
               <ArtFigure figure={{ kind: 'swatch', colour: c, tone: 2 }} width={SWATCH} />
               {label(name(c))}
+              {isRight ? <SolvedMark /> : null}
             </Pressable>
           );
         })}

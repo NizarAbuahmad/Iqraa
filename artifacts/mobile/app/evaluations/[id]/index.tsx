@@ -63,7 +63,7 @@ import { SPACE, TYPE } from '@/constants/theme';
 import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { BackButton } from '@/components/ui/BackButton';
 import { ExamDateCard } from '@/components/ExamDateCard';
-import { isPaperExam, isQuickPaperExam, markBookReachable } from '@/services/paperMarks';
+import { classScanReachable, isPaperExam, isQuickPaperExam, markBookReachable } from '@/services/paperMarks';
 
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
@@ -113,6 +113,8 @@ export default function EvaluationDetailScreen() {
   /** The question open in the editor; 'new' when writing one from scratch. */
   const [editing, setEditing] = useState<EvaluationQuestion | 'new' | null>(null);
   const [error, setError] = useState('');
+  // How many unfinished papers the last close on this screen handed in.
+  const [collectedOnClose, setCollectedOnClose] = useState(0);
   const [busy, setBusy] = useState<'generate' | 'publish' | 'close' | 'release' | 'solutions' | 'instant' | 'steps' | 'archive' | null>(null);
   /** After «جهّز خطوات الحل»: how many questions the model could not explain. */
   const [stepsMissed, setStepsMissed] = useState<number | null>(null);
@@ -254,7 +256,8 @@ export default function EvaluationDetailScreen() {
     setBusy('close');
     setError('');
     try {
-      const updated = await closeEvaluation(id);
+      const { evaluation: updated, collected } = await closeEvaluation(id);
+      setCollectedOnClose(collected);
       queryClient.setQueryData<EvaluationData>(evaluationQueryKey(id), prev =>
         prev ? { ...prev, evaluation: updated } : prev,
       );
@@ -732,6 +735,11 @@ export default function EvaluationDetailScreen() {
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('evaluationClosedNote')}
           </Text>
+          {collectedOnClose > 0 && (
+            <Text accessibilityRole="text" style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
+              {`${t('evaluationCollectedNote')} ${collectedOnClose}`}
+            </Text>
+          )}
           {markBookOpen ? (
             <Pressable
               accessibilityRole="button"
@@ -744,6 +752,19 @@ export default function EvaluationDetailScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {/* Closing hands the open sittings in; the papers can still be
+              scanned afterwards, as the server allows. */}
+          {classScanReachable(evaluation.status, questions) && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/evaluations/[id]/scan-class', params: { id: evaluation.id } })}
+              style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <Ionicons name="scan-outline" size={20} color={ACCENT} />
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                {t('classScanBtn')}
+              </Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={() => router.push({ pathname: '/evaluations/[id]/results', params: { id: evaluation.id } })}
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}

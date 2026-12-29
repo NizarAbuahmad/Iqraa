@@ -43,6 +43,7 @@ import { masteryGateEnabled } from "../lib/features.js";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { resolveExamPatch } from "../lib/examDate.js";
 import { passedLessonIds, unlockState } from "../modules/assessment/lessonProgress.ts";
+import { collectOpenAttempts } from "../modules/assessment/attemptGrading.ts";
 import { findLiveClass } from "../lib/classOwnership.js";
 import { isUuid } from "../lib/classResource.ts";
 import { archiveDecision } from "../lib/evaluationArchive";
@@ -97,6 +98,7 @@ import { parseQuizRequest } from "../modules/assessment/quizRequest.ts";
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
+import { buildRemedialPlan } from "../modules/assessment/remedialPlan.ts";
 import { generateShareCode } from "../modules/assessment/studentView";
 import {
   generateWithModel,
@@ -2124,7 +2126,12 @@ router.post("/evaluations/:id/publish", async (req: AuthenticatedRequest, res) =
  * (`evaluationByCode`) and refuses further answers on a sitting already under
  * way (`writeGate`); handing in what was already written stays allowed.
  *
+ * Sittings a student started and saved answers to, but never handed in, are
+ * handed in and marked here (`collectOpenAttempts`); the response's `collected`
+ * is how many. Sittings with nothing saved are left as they are.
+ *
  * Re-publishing reopens it, with a fresh share-code expiry and the same code.
+ * A collected paper stays handed in (one sitting per student per exam).
  */
 router.post("/evaluations/:id/close", async (req: AuthenticatedRequest, res) => {
   try {
@@ -2142,7 +2149,29 @@ router.post("/evaluations/:id/close", async (req: AuthenticatedRequest, res) => 
       .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
       .where(eq(evaluations.id, evaluation.id))
       .returning();
-    res.json({ evaluation: updated });
+    // Only after the exam reads closed: `writeGate` then refuses new answers,
+    // so no paper can gain its first answer behind the collection. Ownership
+    // was proved above as the teacher; the collection itself acts on students'
+    // rows and runs on the owner connection (modules/assessment/attemptGrading).
+    // A failure here must not undo or hide the close, so it is logged and the
+    // count says what was done; the students can still hand in themselves.
+    let collected = 0;
+    let collectedIds: string[] = [];
+    try {
+      ({ collected, studentIds: collectedIds } = await collectOpenAttempts(evaluation.id, (err, attemptId) =>
+        logger.error({ err, attemptId }, "marking a collected paper failed"),
+      ));
+    } catch (err) {
+      logger.error({ err, evaluationId: evaluation.id }, "collecting open papers on close failed");
+    }
+    // Results already released (an instant-feedback exam releases on publish):
+    // a paper the close just handed in and marked is open to its family now,
+    // and nothing else announces it. `announcePaperResults` keeps only the
+    // final ones; a paper still waiting for a hand mark is announced by that mark.
+    if (evaluation.releaseResultsToStudent && collectedIds.length > 0) {
+      await pushWithin("collected results", () => announcePaperResults(evaluation, collectedIds));
+    }
+    res.json({ evaluation: updated, collected });
   } catch (err) {
     logger.error({ err }, "close failed");
     res.status(500).json({ error: "Failed to close" });
@@ -2571,11 +2600,13 @@ router.delete("/evaluations/:id/students/:studentId/unlock", async (req: Authent
 router.post("/evaluations/:id/attempts", async (req: AuthenticatedRequest, res) => {
   try {
     const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
-    if (!evaluation) {
+    if (!evaluation || evaluation.archivedAt) {
       res.status(404).json({ error: "Evaluation not found" });
       return;
     }
-    if (evaluation.status !== "published") {
+    // Published or closed, as the mark book: closing hands in every open
+    // sitting, and those are the papers whose open answers still need marks.
+    if (evaluation.status !== "published" && evaluation.status !== "closed") {
       res.status(409).json({ error: "Publish this evaluation before entering answers" });
       return;
     }
@@ -2880,6 +2911,62 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+/**
+ * The remedial plan: this exam's weak objectives and who is under the line on each. Names go only to the exam's teacher
+ * (`ownedEvaluation`). The reteach text is not built here — the app joins the insights it already holds.
+ */
+router.get("/evaluations/:id/remedial-plan", async (req: AuthenticatedRequest, res) => {
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+
+    const rows = await db
+      .select({
+        studentId: attempts.studentId,
+        displayName: students.displayName,
+        archived: students.archivedAt,
+        objectiveScores: attemptResults.objectiveScores,
+        isProvisional: attemptResults.isProvisional,
+      })
+      .from(attemptResults)
+      .innerJoin(attempts, eq(attempts.id, attemptResults.attemptId))
+      .innerJoin(students, eq(students.id, attempts.studentId))
+      .where(eq(attempts.evaluationId, evaluation.id));
+
+    // Archived students are NOT filtered here: their papers stay in the class percent (as on the gaps panel); the plan only
+    // declines to name them.
+    const papers = rows.map(r => ({
+      studentId: r.studentId,
+      displayName: r.displayName,
+      archived: r.archived != null,
+      isProvisional: r.isProvisional === true,
+      objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
+    }));
+
+    // Titles for curriculum objectives and a readiness check's `prior:` ids alike; the lesson only for the former.
+    const ids = [...new Set(papers.flatMap(p => p.objectiveScores.map(s => s.objectiveId)))];
+    const titles = objectiveTitles(ids);
+    const plan = buildRemedialPlan(papers, id => {
+      const t = titles.get(id);
+      const obj = getObjectiveById(id);
+      return {
+        title: t?.title ?? "",
+        titleAr: t?.titleAr ?? "",
+        lessonId: obj?.lessonId ?? null,
+        lessonTitleAr: obj ? obj.lessonTitleAr || obj.lessonTitle || "" : "",
+      };
+    });
+
+    res.json({ evaluationId: evaluation.id, ...plan });
+  } catch (err) {
+    logger.error({ err }, "remedial plan failed");
+    res.status(500).json({ error: "Failed to load the remedial plan" });
   }
 });
 

@@ -29,8 +29,9 @@ export { seeded };
  *
  * `figures` is the only thing a hook reads, and none of the six reads `word`: a `/word` draw was checked equal to the plain one when
  * the golden was recorded, so only the plain draw is stored (a variant that does not differ pins nothing twice). Likewise a tier that
- * hashes the same as another is stored once (`sameAs`: `read_data_tally_g2` and `sector_fraction` ignore the tier entirely,
- * `g8_quartiles` hard draws as medium). The equalities themselves are asserted live, from the current templates, by
+ * hashes the same as another is stored once (`sameAs`: `read_data_tally_g2` ignores the tier entirely,
+ * `g8_quartiles` hard draws as medium). `sector_fraction` has asked different kinds per tier since the difficulty audit, so its
+ * three hashes were recorded from that template. The equalities themselves are asserted live, from the current templates, by
  * `chartMoreGolden.test.ts` through `drawVariant`: a hook that made a figure-off draw depend on `word` or on a tier would break one of
  * them (final review round: duplicate stored hashes dropped, the protection kept).
  */
@@ -38,7 +39,7 @@ export const HOOKED_MORE: Array<{ id: string; grades: number[]; from: 'stats' | 
   { id: 'read_data_tally_g2', grades: [2], from: 'stats', sameAs: { medium: 'easy', hard: 'easy' } },
   { id: 'line_graph_g5', grades: [5], from: 'g5' },
   { id: 'double_bar_g5', grades: [5], from: 'g5' },
-  { id: 'sector_fraction', grades: [6], from: 'geometry', sameAs: { medium: 'easy', hard: 'easy' } },
+  { id: 'sector_fraction', grades: [6], from: 'geometry' },
   { id: 'g8_quartiles', grades: [8], from: 'g8', sameAs: { hard: 'medium' } },
   { id: 'histogram_g9', grades: [9], from: 'lessonFits' },
 ];

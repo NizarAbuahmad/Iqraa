@@ -209,6 +209,15 @@ function classifyCircle(
  * Returns null when nothing can be honestly claimed.
  */
 export function classifyVerifiableTopic(
+  raw: string,
+): { topic: VerifiableTopic; payload: string } | null {
+  return classify(raw.replace(SOURCE_NOTE, ''));
+}
+
+/** The book citation or external note `bookFirst.ts` appends; its «(» would join the maths. */
+const SOURCE_NOTE = /\s*\((?:مصدر خارجي|external resource|External resource|كتاب الطالب|كتاب التمارين|اختبار نهاية الوحدة|دليل المعلم|Student book|Exercise book|Unit \d+ test|Teacher)[^()]*\)/g;
+
+function classify(
   text: string,
 ): { topic: VerifiableTopic; payload: string } | null {
   if (isDerivativeQuestion(text)) {

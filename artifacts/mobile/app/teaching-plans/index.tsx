@@ -56,6 +56,7 @@ import { exportMinistryPlanWord } from '@/services/share';
 import { useAuth } from '@/context/AuthContext';
 import { remoteAIService } from '@/services/ai/RemoteAIService';
 import { aiService } from '@/services/ai/generators';
+import { bookLessonFor, bookLessonPlan } from '@/services/ai/bookFirst';
 import { resolveGeneratorGrounding } from '@/services/kbContext';
 import { GRADES, SUBJECTS } from '@/services/curriculumData';
 import { confirm } from '@/services/confirm';
@@ -594,17 +595,20 @@ export default function TeachingPlansScreen() {
           // unit opens with «المفردات والقواعد»), and a title match on the
           // wrong lesson left the guard below sending no context at all.
           const g = resolveGeneratorGrounding(lesson.titleAr, 'ar', { lessonId: lesson.id });
-          const out = await service.generateLessonPlan({
+          const req = {
             grade: page.grade,
             subject: SUBJECTS.find(x => x.id === subjectId)?.name ?? '',
             topic: lesson.titleAr,
             duration: 45,
-            language: 'arabic',
+            language: 'arabic' as const,
             lessonId: lesson.id,
             additionalContext: g.lesson?.id === lesson.id ? g.context : undefined,
-            contextSource: 'curriculum',
+            contextSource: 'curriculum' as const,
             ministryRoles: true,
-          });
+          };
+          let out = await service.generateLessonPlan(req);
+          // The live service puts the book first itself; the offline one is composed here.
+          if (!fillWithAI) out = bookLessonPlan(out, await bookLessonFor(lesson.id), req);
           page.stages = stagesFromLessonPlan(out, { lang: 'ar', topic: lesson.titleAr });
         } catch {
           /* this lesson's stages stay blank */

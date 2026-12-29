@@ -443,7 +443,9 @@ class UnitOpenPage(unittest.TestCase):
             'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23',
             # lesson 7.1: answers the guide prints only bare (magnitudes, vectors, rounded components)
             *[f'bi-math-s2-student-book-u7l1-{n}' for n in (14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28)],
-            *[f'bi-math-s2-student-book-u7l2-{n}' for n in (12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33)]])
+            *[f'bi-math-s2-student-book-u7l2-{n}' for n in (12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33)],
+            # lesson 7.3: the dot products and angles the guide prints bare (1-9), 16's slip, 22 and 23 (appendix)
+            *[f'bi-math-s2-student-book-u7l3-{n}' for n in (1, 16, 2, 22, 23, 3, 4, 5, 6, 7, 8, 9)]])
 
     def test_nothing_unit_open_carries_a_check(self):
         for n in range(6, 12):
@@ -736,8 +738,9 @@ class Readings(unittest.TestCase):
         # lesson 5.2's division and rational functions: 12 verified, 3 computed;
         # the unit-5 test: its 8 multiple choice computed; open items 7 verified (10, 11, 12, 13, 15,
         # 19, 21), 5 computed (14, 16, 17, 18, 20);
-        # lesson 7.1's vectors: 8 verified (1-6, 29, 30), 12 computed (14-19, 22, 24-28)
-        self.assertEqual((counts['verified'], counts['computed']), (117, 131))
+        # lesson 7.1's vectors: 8 verified (1-6, 29, 30), 12 computed (14-19, 22, 24-28);
+        # lesson 7.3's scalar product: 3 verified (10, 11, 12), 12 computed (1-9, 16, 22, 23)
+        self.assertEqual((counts['verified'], counts['computed']), (120, 143))
 
 
 class RivalReadings(unittest.TestCase):
@@ -2234,6 +2237,114 @@ class StudentBookVectorOps(unittest.TestCase):
             s('〈1, 1〉 = 〈x^2 + 1, x^2 + 3〉', ask='vector_equation')
         self.assertEqual(s('S 40 km\nE 70 km', ask='legs', distance=True), '〈70, -40〉 km\n|v| = 10√65 km')
         self.assertEqual(s('E 3 km\nN 4 km', ask='legs', distance=True), '〈3, 4〉 km\n|v| = 5 km')
+
+
+class StudentBookScalarProduct(unittest.TestCase):
+    """Lesson 7.3 (student p.100-101): the dot product, the angle between vectors, perpendicular and parallel
+    vectors, work. Only the three items the guide prints with a name or a worked line verify (10, 11, 12): the
+    guide's other answers are bare numbers, and 16's printed «≈ 740» is not the value (740.6)."""
+
+    KEYS = {
+        1: 'a • b = 0', 2: 'u • v = 71', 3: 'c • v = 338', 4: 'd • e = 359',
+        5: 'a • b = 9 × 6 × cos 42° ≈ 40.13', 6: 'a • b = 34 × 76 × cos 120° = -1292',
+        7: 'θ ≈ 123.2°',
+        8: 'c • d = 0\nθ = 90°', 9: 'a • k = 0\nθ = 90°',
+        10: f'a • e = 1\n{x.PERP_LABELS[False]}',
+        11: 'b = -8',
+        12: 'θ ≈ 89.9935°',
+        16: 'W = 70 × 18 × cos 54° ≈ 740.6 J',
+        22: '|AB| = √74\n|BC| = √74\n|AC| = 10\nA ≈ 54.5°\nB ≈ 71.1°\nC ≈ 54.5°',
+        23: 'r = 3/2',
+    }
+    VERIFIED = (10, 11, 12)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if '-u7l3-' in r['id']}
+        cls.g146 = x.page_text(x.G2, 146).split('\n')
+        cls.g147 = x.page_text(x.G2, 147).split('\n')
+
+    def test_every_item_its_key_state_and_lesson(self):
+        self.assertEqual(sorted(self.items), sorted(self.KEYS))
+        for n, key in self.KEYS.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual(r['lessonId'], 'kbl-math-s2-nccd-u7_l3')
+                self.assertEqual((r['kind'], r['tierSource']), ('exercise', 'position'))
+                self.assertEqual(r['computedAnswer'], key)
+                self.assertIsNone(r['check'])
+                self.assertEqual(r['status'], 'verified' if n in self.VERIFIED else 'computed')
+                self.assertEqual(r['source']['page'], 101 if n in (12, 16, 22, 23) else 100)
+
+    def test_the_figure_proof_and_open_items_are_not_quarantined(self):
+        ids = {q['id'] for q in self.rejects}
+        for n in (13, 14, 15, 17, 18, 19, 20, 21):
+            with self.subTest(item=n):
+                self.assertNotIn(n, self.items)
+                self.assertNotIn(f'bi-math-s2-student-book-u7l3-{n}', ids)
+
+    def test_the_verified_three_are_each_paired_with_a_printed_line(self):
+        self.assertIn('a . e = 1', self.items[10]['printedAnswer'])
+        self.assertIn('غير متعامدين', self.items[10]['printedAnswer'])
+        self.assertTrue(self.items[11]['printedAnswer'].endswith('b = -8'))
+        self.assertIn('89.9935', self.items[12]['printedAnswer'])
+
+    def test_the_guides_bare_numbers_never_verify_and_say_so(self):
+        notes = x.build_all()[2]['notes']
+        for n in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+            with self.subTest(item=n):
+                self.assertIn('bare', notes[self.items[n]['id']])
+        page = x.nfkc('\n'.join(self.g146)).translate(x.MINUS)
+        for v in ('40.13', '-1292', '123.2°'):                # the page prints them, bare
+            self.assertIn(v, page)
+        self.assertEqual(x.dot_entries(['40.13', '-1292', '123.2°', '0, 90°', '0 71', '338 359']), [])
+
+    def test_item_16s_printed_740_is_not_the_value_and_says_so(self):
+        notes = x.build_all()[2]['notes']
+        self.assertIn('740.6', notes[self.items[16]['id']])
+        self.assertIn('740', '\n'.join(self.g147))
+        self.assertEqual(self.items[16]['status'], 'computed')
+        self.assertIn('appendix', notes[self.items[22]['id']])
+        self.assertIn('appendix', notes[self.items[23]['id']])
+
+    def test_an_arithmetic_slip_in_a_worked_angle_line_is_no_entry(self):
+        good = ['θ = cos -1', '(46 ÷ 408000) ≈ 89.9935°']
+        self.assertEqual(len(x.dot_entries(good)), 1)
+        for slip in ('(46 ÷ 408000) ≈ 89.9936°', '(47 ÷ 408000) ≈ 89.9935°'):
+            with self.subTest(line=slip):
+                self.assertEqual(x.dot_entries(['θ = cos -1', slip]), [])
+
+    def test_the_solvers(self):
+        s = lambda stem, **p: x.solve_vector(stem, p)
+        self.assertEqual(s('a = 〈1, 2〉\nb = 〈3, 4〉\na • b', ask='dot'), 'a • b = 11')
+        self.assertEqual(s('a = 〈1, 2〉\nb = 〈-2, 1〉\na • b\nθ', ask='dot_angle'), 'a • b = 0\nθ = 90°')
+        self.assertEqual(s('a = 〈1, 0〉\nb = 〈1, 1〉\nθ', ask='angle'), 'θ ≈ 45.0°')
+        self.assertEqual(s('|a| = 2\n|b| = 3\nθ = 60°', ask='dot_mag'), 'a • b = 2 × 3 × cos 60° = 3')
+        self.assertEqual(s('a = 〈1, 2〉\nb = 〈2, 1〉', ask='perpendicular'), f'a • b = 4\n{x.PERP_LABELS[False]}')
+        self.assertEqual(s('a = 〈1, 2〉\nb = 〈2, -1〉', ask='perpendicular'), f'a • b = 0\n{x.PERP_LABELS[True]}')
+        self.assertEqual(s('p = 〈2, 5〉\nq = 〈k, 4〉\np ⊥ q', ask='dot_param'), 'k = -10')
+        self.assertEqual(s('p = 〈2, 5〉\nq = 〈k, 4〉\np ∥ q', ask='dot_param'), 'k = 8/5')
+        self.assertEqual(s('|F| = 10 N\n|d| = 2 m\nθ = 60°', ask='work'), 'W = 10 × 2 × cos 60° = 10 J')
+        self.assertEqual(s('|F| = 10 N\n|d| = 1 km\nW = 5000 J', ask='work_angle', places=4), 'θ ≈ 60.0000°')
+        self.assertEqual(s('A(0, 0)\nB(4, 0)\nC(2, 3)', ask='triangle'),
+                         '|AB| = 4\n|BC| = √13\n|AC| = √13\nA ≈ 56.3°\nB ≈ 56.3°\nC ≈ 67.4°')
+        for bad in ('a = 〈1, 2〉\nb = 〈3, 4〉',                  # nothing asked
+                    'a = 〈1, 2〉\nb = 〈3, 4〉\nc • b',            # c is not defined
+                    'a = 〈0, 0〉\nb = 〈3, 4〉\nθ',                # a zero vector has no angle
+                    'a = 〈1, 2〉\nb = 〈3, 4〉\na • b\nθ\nθ'):
+            with self.subTest(stem=bad):
+                with self.assertRaises(x.Reject):
+                    s(bad, ask='dot_angle')
+        with self.assertRaises(x.Reject):                    # a zero vector has no angle
+            s('a = 〈0, 0〉\nb = 〈3, 4〉\nθ', ask='angle')
+        with self.assertRaises(x.Reject):                    # no unknown
+            s('p = 〈2, 5〉\nq = 〈1, 4〉\np ⊥ q', ask='dot_param')
+        with self.assertRaises(x.Reject):                    # a scalene triangle is not isosceles
+            s('A(0, 0)\nB(4, 0)\nC(1, 5)', ask='triangle')
+        with self.assertRaises(x.Reject):                    # an angle that is not in degrees
+            s('|a| = 2\n|b| = 3\nθ = 60', ask='dot_mag')
 
 
 if __name__ == '__main__':

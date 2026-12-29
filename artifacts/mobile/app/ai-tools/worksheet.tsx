@@ -649,6 +649,10 @@ export default function WorksheetScreen() {
     const formState = {
       gradeIdx: scope.gradeIdx, subjectIdx: scope.subjectIdx, topic: scope.topic,
       diffIdx, numQIdx: effNumQIdx, selectedTypes: JSON.stringify(Array.from(selectedTypes)),
+      // The lesson it was grounded on, so the save is filed under it and not under
+      // whatever its title grounds to (`withLessonId` keeps an id it is given).
+      // A wide paper has no single lesson and gets none.
+      ...(!wideFrozen && scope.lesson ? { lessonId: scope.lesson.id } : {}),
       // From the frozen scope, not the live pickers (a teacher can move them after generating).
       ...scopeFormState(wideFrozen?.sel ?? null, wideFrozen?.distribution ?? 'balanced'),
       materialKind: isHomework ? 'homework' : 'worksheet',
@@ -1228,6 +1232,7 @@ export default function WorksheetScreen() {
                 containerStyle={{ marginBottom: 8 }}
                 style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 24, textAlign: outRTL ? 'right' : 'left' }}
               />
+              {result.workedExample.visual ? <DrawnFigure figure={result.workedExample.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
               {result.workedExample.steps.map((step, i) => (
                 <View key={i} style={[styles.optionRow, { flexDirection: outRTL ? 'row-reverse' : 'row', alignItems: 'flex-start' }]}>
                   <Text style={[styles.optLabel, { color: accentInk, fontFamily: 'ReadexPro_600SemiBold' }]}>{i + 1}.</Text>
@@ -1411,13 +1416,15 @@ export default function WorksheetScreen() {
                       {pos ? <KeyFigure figure={result.sections[pos.si]?.questions[pos.qi]?.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
-                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
-                            {t('workedSolutionTitle')}
-                          </Text>
+                          {item.fromBook ? null : (
+                            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
+                              {t('workedSolutionTitle')}
+                            </Text>
+                          )}
                           {item.solution.map((line, li) => (
                             <MathParagraph
                               key={li}
-                              text={`${li + 1}) ${line}`}
+                              text={item.fromBook ? line : `${li + 1}) ${line}`}
                               isRTL={isRTL}
                               style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
                             />

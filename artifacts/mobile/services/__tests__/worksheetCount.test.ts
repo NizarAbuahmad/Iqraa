@@ -74,9 +74,9 @@ describe('homework', () => {
   });
 
   it('says so when the lesson cannot supply what was asked, and not otherwise', async () => {
-    const big = await homework(CHEM, 20, ['multiple_choice', 'short_answer']);
-    assert.ok(count(big) < 20, 'a chemistry lesson was expected to run out');
-    assert.deepEqual(big.shortfall, { requested: 20, produced: count(big) });
+    const big = await homework(CHEM, 30, ['multiple_choice', 'short_answer']);
+    assert.ok(count(big) < 30, 'a chemistry lesson was expected to run out');
+    assert.deepEqual(big.shortfall, { requested: 30, produced: count(big) });
     assert.ok(count(big) >= 3, 'the challenge and the reflection are always there');
   });
 });

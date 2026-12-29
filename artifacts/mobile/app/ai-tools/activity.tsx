@@ -23,6 +23,7 @@ import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { BookDrawings } from '@/components/ui/QuestionVisual';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import {
@@ -391,6 +392,10 @@ export default function ActivityScreen() {
     const formState = {
       gradeIdx: scope.gradeIdx, subjectIdx: scope.subjectIdx, topic: scope.topic,
       ...(builtWith ?? { activityTypeIdx, durationIdx, objective }),
+      // The lesson it was grounded on, so the save is filed under it and not under
+      // whatever its title grounds to (`withLessonId` keeps an id it is given).
+      // A wide activity has no single lesson and gets none.
+      ...(!wideFrozen && scope.lesson ? { lessonId: scope.lesson.id } : {}),
       // From the frozen scope, not the live picker (a teacher can move it after
       // generating). A lesson activity adds nothing — its form is unchanged —
       // and `withLessonId` declines to stamp a lesson id on a wide one.
@@ -682,6 +687,7 @@ export default function ActivityScreen() {
               genericHint: t('notGroundedHint'),
             }}
           />
+          <BookDrawings figures={result.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
           {curriculumGrounded && (
             <BookFiguresPanel
               figures={getExportFigures()}
@@ -846,7 +852,7 @@ function StepCard({ step, colors, isRTL, t }: {
           {isolateForeignRuns(step.title)}
         </Text>
         <Text style={[styles.stepDur, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>
-          {step.durationMin} {t('activityMin')}
+          {step.durationMin ? `${step.durationMin} ${t('activityMin')}` : null}
         </Text>
       </View>
       <Text

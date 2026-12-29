@@ -1,7 +1,7 @@
 {
   "counts": {
-    "computed": 131,
-    "verified": 117,
+    "computed": 143,
+    "verified": 120,
     "quarantined": 18
   },
   "unmatchedPrinted": [
@@ -76,7 +76,19 @@
     "bi-math-s2-student-book-u7l2-23": "the guide sends this answer to its answer appendix, which has no text in the source",
     "bi-math-s2-student-book-u7l2-25": "the guide sends this answer to its answer appendix, which has no text in the source",
     "bi-math-s2-student-book-u7l2-27": "the guide sends this answer to its answer appendix, which has no text in the source",
-    "bi-math-s2-student-book-u7l2-33": "the guide sends this answer to its answer appendix, which has no text in the source; the text layer scrambles the order of the two legs, read here as 40 km south then 70 km east"
+    "bi-math-s2-student-book-u7l2-33": "the guide sends this answer to its answer appendix, which has no text in the source; the text layer scrambles the order of the two legs, read here as 40 km south then 70 km east",
+    "bi-math-s2-student-book-u7l3-1": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-16": "the opening problem of the lesson (student p.96); guide p.147 prints «W = 70 × 18 × cos 54° ≈ 740 J», but the value is 740.6 (1260 cos 54°), so the printed line is not an entry",
+    "bi-math-s2-student-book-u7l3-2": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-22": "the guide sends this answer to its answer appendix, which has no text in the source; the book names no vertices, A, B, C follow the order it lists them",
+    "bi-math-s2-student-book-u7l3-23": "the guide sends this answer to its answer appendix, which has no text in the source",
+    "bi-math-s2-student-book-u7l3-3": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-4": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-5": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-6": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-7": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-8": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l3-9": "guide p.146 prints this answer only bare (no name, no pair), which is never an entry"
   },
   "quarantined": [
     {

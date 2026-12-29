@@ -15,7 +15,7 @@
  * (#5C6675) on the chip, which fails before the primary does.
  */
 import type { GlyphId } from './glyphs.ts';
-export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts' | 'arabic';
+export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts' | 'arabic' | 'islamic';
 export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'nodes' | 'staff';
 
 export type CornerTokens = {
@@ -103,7 +103,14 @@ export const CORNERS: Record<CornerId, Corner> = {
     light: light('#9F1239', '#BE123C', '#FDF1F4', '#FADCE4'),
     dark: dark('#9F1239', '#FDA4AF', '#3A1220', '#5A1A30'),
   },
+  // «التربية الإسلامية»: Grade 1 sentences from the book. Olive, apart from every other corner's hue
+  // (math indigo, quran green, skills blue, lab violet, arts magenta, arabic rose, play pink, english orange).
+  islamic: {
+    id: 'islamic', route: '/curriculum/islamic', icon: 'book-outline', drawing: 'quran', motif: 'stars', motifOpacity: 0.12, glyph: 'د',
+    light: light('#365314', '#3F6212', '#F5F8EC', '#E9F0D6'),
+    dark: dark('#365314', '#BEF264', '#1D2A0B', '#2F4412'),
+  },
 };
 
 /** Library tile order. Append, never insert (see CLAUDE.md on picker order). */
-export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts', 'arabic'] as const satisfies readonly CornerId[];
+export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts', 'arabic', 'islamic'] as const satisfies readonly CornerId[];

@@ -518,6 +518,19 @@ describe('statistics: answers recomputed', () => {
     const dataKinds = new Set<string>();
     for (const item of draws('collect_data_g6', 300)) {
       const p = item.promptAr!;
+      if (has(p, 'إلى أيّ نوع من البيانات')) {
+        dataKinds.add('sort');
+        const s = p.match(/«(.+)»/)![1]!;
+        assert.equal(item.answer, isCat(s) ? 'بيانات نوعية' : isCont(s) ? 'بيانات عددية متصلة' : 'بيانات عددية منفصلة', p);
+        continue;
+      }
+      if (has(p, 'أيّ العبارات الآتية صحيحة')) {
+        dataKinds.add('true statement');
+        const [P, s] = nums(p);
+        const truths = [`المجتمع هو طلبة المدرسة جميعهم، وعددهم ${P}`, `العينة هي الطلبة الذين سُئلوا، وعددهم ${s}`];
+        assert.ok(truths.includes(item.answer) && item.wrongs.every(w => !truths.includes(w)), p);
+        continue;
+      }
       if (has(p, 'تمثّل طلبة المدرسة')) { dataKinds.add('fair sample'); assert.ok(has(item.answer, 'عشوائيًا من صفوف المدرسة جميعها') && item.wrongs.every(w => !has(w, 'عشوائيًا')), p); continue; }
       if (has(p, 'استبانة لصفه')) {
         dataKinds.add('survey question');
@@ -538,7 +551,7 @@ describe('statistics: answers recomputed', () => {
         else { dataKinds.add('which'); assert.ok(item.answer.includes(`(${has(p, 'ما المجتمع') ? P : s})`), p); }
       }
     }
-    assert.deepEqual([...dataKinds].sort(), ['categorical', 'continuous', 'discrete', 'fair sample', 'numerical', 'size', 'survey question', 'which']);
+    assert.deepEqual([...dataKinds].sort(), ['categorical', 'continuous', 'discrete', 'fair sample', 'numerical', 'size', 'sort', 'survey question', 'true statement', 'which']);
     const groupedKinds: Record<string, Set<string>> = { grouped_g6: new Set(), grouped_g9: new Set() };
     for (const id of ['grouped_g6', 'grouped_g9']) for (const item of draws(id, 300)) {
       const p = item.promptAr!, kinds = groupedKinds[id]!;
@@ -633,6 +646,18 @@ describe('statistics: answers recomputed', () => {
     const scatterKinds = new Set<string>();
     for (const item of draws('scatter', 300)) {
       const p = item.promptAr!;
+      if (has(p, 'استعمل معادلته')) {
+        scatterKinds.add('predict-two-points');
+        const [x1, y1, x2, y2, x3] = nums(p);
+        assert.equal(Number(item.answer), y1! + ((y2! - y1!) / (x2! - x1!)) * (x3! - x1!), p);
+        continue;
+      }
+      if (has(p, 'الفرق بين القيمة الحقيقية')) {
+        scatterKinds.add('gap');
+        const [m, b, x, real] = nums(p);
+        assert.equal(Number(item.answer), Math.abs(real! - (m! * x! + b!)), p);
+        continue;
+      }
       if (has(p, 'المستقيم الأفضل مطابقة لشكل انتشار هي')) {
         const [m, b] = line(p);
         if (has(p, 'لـ y عندما')) { scatterKinds.add('predict-y'); assert.equal(Number(item.answer), m * Number(p.match(/x = (\d+)/)![1]) + b, p); }
@@ -652,7 +677,7 @@ describe('statistics: answers recomputed', () => {
       assert.equal(item.answer, r > 0.85 ? 'ارتباط طردي (موجب)' : r < -0.85 ? 'ارتباط عكسي (سالب)' : 'لا يوجد ارتباط');
       assert.ok(Math.abs(r) > 0.85 || Math.abs(r) < 0.3, `ambiguous correlation ${r}`);
     }
-    assert.equal(scatterKinds.size, 4, `scatter kinds drawn: ${[...scatterKinds]}`);
+    assert.equal(scatterKinds.size, 6, `scatter kinds drawn: ${[...scatterKinds]}`);
     const cumKinds = new Set<string>();
     for (const item of draws('cumulative', 300)) {
       const p = item.promptAr!;

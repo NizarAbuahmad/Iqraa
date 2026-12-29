@@ -125,8 +125,9 @@ Shipping to production: [`docs/deploying.md`](./docs/deploying.md).
   tools grid (and the Tools screen's) and in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
   by any way in, since the root watches the path (`useClearNewToolOnVisit`) — or
   30 days pass (`NEW_TOOL_DAYS`). A tool's fixed `badgeKey` wins over it.
-- Arabic is the product language; the UI is RTL-first. Compute maths in latin
-  `x` and convert to `س` / Arabic digits **only at display time**.
+- Arabic is the product language; the UI is RTL-first. **Maths is written as the
+  NCCD books write it** — `x`, `y`, `sin`/`cos`/`tan` and digits `0-9`, in Arabic
+  too. Never convert to `س` / `ص` / `جا` for display.
 - `DEMO_MODE = true` in `artifacts/mobile/services/ai/demoMode.ts` mocks all
   prose generation. Do not flip the code default without a decision — see
   STATUS.md («Production right now») and the log's «Strategy» section. Every
@@ -399,15 +400,24 @@ sweep in your staged files.
   the guide prints 12-15 only as bare vectors and gives no text for the rest, and item 20's printed «y = 4, x = 1» disagrees with the
   system's (1, -4) (a row `note` says so). A stem holds only the vectors its expression uses; 24 and 26 are left out as near-duplicates
   of 23 and 21 (1.00 and 0.92).
+  Lesson 7.3's scalar product (student p.100-101, `solve_vector` `dot` / `angle` / `perpendicular` / `dot_mag` / `dot_param` / `work` /
+  `work_angle` / `triangle`, paired by `pair_dot`) verifies only 10 (`a . e = 1` with its verdict on the same line; the key's second line is
+  a whole-line `PERP_LABELS`), 11 (`b = -8`) and 12 (the worked `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°`, an entry only when its arithmetic
+  holds); 1-9 are bare in the guide, and 16's printed «≈ 740 J» is not the value (740.6), so those stay `computed`.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
-  that decides what a paper may draw. Only the API's evaluation generator uses
+  that decides what a paper may draw. Lessons the text layer could not serve (special equations, the
+  circle equation, trigonometry, unit 4, probability) come from `scripts/read_book_items.py`: typed from the exercise books'
+  page images, answers calculated, all `computed`, figure questions left out unless
+  words fix the figure completely (circle lessons; lesson 2.3, angles in a circle, redraws each figure as a to-scale `circle` drawing whose printed measures the gate checks). Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
-  `BOOK_ITEMS_LIVE=true` (off by default, read per request; production runs
-  `AI_LIVE_MODE=true`, so no live paper has them until someone sets the flag —
-  `generationParams.bookItems` says which state a paper was made in). The mobile
-  offline generators and `routes/generate.ts` ignore them, so a paper differs by
+  `BOOK_ITEMS_LIVE=true` (read per request; off unless set, and `deploy.yml` sets
+  it on production since 2026-12-26 — `generationParams.bookItems` says which state a paper was made in). The mobile
+  offline generators ignore them. Worksheets, homework and quizzes in
+  `routes/generate.ts` fill their short-answer and multiple-choice slots with a
+  lesson's items, book first, behind the same flag (`lib/bookPractice.ts`,
+  applied on the way out, never pooled; Arabic only). So a paper differs by
   which path made it — add a family to the script's `TABLE`, never to a
   generator. On the live path the model's surplus is cut before the book
   questions are appended (`assembleLivePaper`); the finished paper is put into
@@ -764,7 +774,7 @@ sweep in your staged files.
   someone else's. `services/classScanSave.ts` is the worked example.
 - **A corner's colour lives in one table (since 2026-10-21).** `constants/corners.ts`
   holds each corner's tokens; `CornerThemeProvider` (mounted only by the
-  `_layout.tsx` of a corner directory — all eight: math, lab, quran, english, play, skills, arts, arabic) puts them in context and `useColors()`
+  `_layout.tsx` of a corner directory — all nine: math, lab, quran, english, play, skills, arts, arabic, islamic) puts them in context and `useColors()`
   spreads them over the palette, so a shared button or chip inside a corner is
   that corner's colour with no edit. Corner code must take
   colours from `useColors()`, never from the global `palette`, whether read at
@@ -775,7 +785,7 @@ sweep in your staged files.
   `backgroundColor` style, which leaves the variant's label on it (navy on every
   game accent in dark mode); `gameAccents.test.ts` fails the style form.
   `cornerTheme.test.ts` fails any file in a wired corner (or
-  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music,art,arabic}`) that imports `palette`, and any
+  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music,art,arabic,islamic}`) that imports `palette`, and any
   `_layout.tsx` outside a corner directory that mounts `CornerThemeProvider`.
   The library (`/curriculum/resources`) is deliberately **not** a corner — its
   tiles borrow each corner's colour, its own chrome is brand teal.

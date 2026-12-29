@@ -63,10 +63,14 @@ import {
 } from "../lib/aiBudget.ts";
 import { ClaudeRefusalError, completeWithClaude } from "../lib/claude.ts";
 import { withProviderFallback } from "../lib/providerFallback.ts";
+import { pushWithin } from "../lib/pushWithin.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
 import { parseRemedial } from "../lib/remedial.ts";
+import { useBookQuestions } from "../lib/bookPractice.ts";
+import { fitQuizTotal } from "../modules/assessment/marksTotal.ts";
+import { isBookItemsLiveOn } from "../modules/assessment/bookQuestions.ts";
 import { chartModesFor, slideFigureKindsFor, wantsFigures } from "../lib/figurePrompt.ts";
 import { gateTeachingVisuals } from "../lib/slideFigures.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
@@ -809,7 +813,8 @@ generateRouter.post("/generate/worksheet", async (req: AuthenticatedRequest, res
       kind: "worksheet", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
       maxCompletionTokens: worksheetTokens(body), body, isAr, userId: req.user?.id,
     });
-    res.json(withMeta(result, grounding));
+    const content = useBookQuestions("worksheet", result.content, body, isBookItemsLiveOn());
+    res.json(withMeta({ ...result, content }, grounding));
   } catch (err) {
     respondAiError(err, res, "generate worksheet");
   }
@@ -825,7 +830,12 @@ generateRouter.post("/generate/quiz", async (req: AuthenticatedRequest, res) => 
       kind: "quiz", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
       maxCompletionTokens: quizTokens(body), body, isAr, userId: req.user?.id,
     });
-    res.json(withMeta(result, grounding));
+    // Last, so book questions and quizzes already pooled are covered too.
+    const content = fitQuizTotal(
+      useBookQuestions("quiz", result.content, body, isBookItemsLiveOn()),
+      Number(body.totalMarks ?? 20),
+    );
+    res.json(withMeta({ ...result, content }, grounding));
   } catch (err) {
     respondAiError(err, res, "generate quiz");
   }
@@ -845,7 +855,8 @@ generateRouter.post("/generate/homework", async (req: AuthenticatedRequest, res)
       maxCompletionTokens: worksheetTokens(body), body: { ...body, homework: true }, isAr,
       userId: req.user?.id,
     });
-    res.json(withMeta(result, grounding));
+    const content = useBookQuestions("homework", result.content, body, isBookItemsLiveOn());
+    res.json(withMeta({ ...result, content }, grounding));
   } catch (err) {
     respondAiError(err, res, "generate homework");
   }
@@ -1259,8 +1270,12 @@ generateRouter.post("/generate/variants/:id/retire", async (req: AuthenticatedRe
   // approves in the same second) would only email and push the admins about
   // something one of them just did — 8 such mails on 2026-10-18.
   if (req.user!.role !== "system_admin") {
-    notifyAdminsOfArtifactReport({ kind: outcome.kind, lessonRef: outcome.lessonRef, reason }).catch((err) =>
-      logger.error({ err, artifactId: id }, "admin artifact-report notification failed"),
+    // Awaited (capped, never throwing) and not fire-and-forget: Cloud Run
+    // throttles the CPU once the response is out, so a push and an email left
+    // running after `res.json` can stall until some later request wakes them.
+    // notifyAdminsOfArtifactReport sends the push and the emails together.
+    await pushWithin("artifact report", () =>
+      notifyAdminsOfArtifactReport({ kind: outcome.kind, lessonRef: outcome.lessonRef, reason }),
     );
   }
   res.json({ reported: true });

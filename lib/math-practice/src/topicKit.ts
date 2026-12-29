@@ -37,6 +37,14 @@ export const tier = (d: DiffTier) => (d === 'easy' ? 0 : d === 'medium' ? 1 : 2)
 export const pick = <T,>(rng: Rng, xs: readonly T[]): T => xs[int(rng, 0, xs.length - 1)]!;
 export const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
 
+/**
+ * Which kind of question a generator asks at this level. Each level lists its own
+ * kinds: easy is direct recall or one step, medium applies the rule in two or
+ * three, hard works backwards, compares, or chooses the method first. Bigger
+ * numbers alone are not a harder question.
+ */
+export const kindFor = (rng: Rng, diff: DiffTier, levels: Record<DiffTier, readonly number[]>) => pick(rng, levels[diff]);
+
 /** «−5» with the real minus sign the rest of the bank uses. */
 export const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
 export const paren = (n: number) => (n < 0 ? `(${signed(n)})` : String(n));

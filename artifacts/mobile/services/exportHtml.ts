@@ -22,6 +22,7 @@
  * `row-reverse` is correct because RN has no document direction to inherit.
  */
 import { isNumericOnlyOption, labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
+import { drawingLabel } from './ai/bookFirst.ts';
 import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import { arCountPhrase } from './arCount.ts';
 import { CONCEPTS } from '../constants/icons.ts';
@@ -29,7 +30,8 @@ import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { resolveFigure } from '@workspace/figure';
-import { esc, escAttr, escLines } from './htmlEscape.ts';
+import { esc, escAttr, escLine, escLines } from './htmlEscape.ts';
+import { buildMissingLetters, buildWordSearch, gridLetters, type SheetWord } from './vocabSheet.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
@@ -48,6 +50,7 @@ import {
   skillLabel,
   supportingLine,
 } from './studentReportView.ts';
+import type { PlanModel } from './remedialPlan.ts';
 import type {
   ActivityOutput,
   LessonFlowOutput,
@@ -178,6 +181,9 @@ function htmlBase(
     .doc-meta { font-size: 12px; color: #6b7280; margin-bottom: 20px; }
     /* Sections */
     .section { margin-bottom: 18px; break-inside: avoid; }
+    /* A worksheet section is many cards: held on one page it left the first one blank. */
+    .ws-section { break-inside: auto; }
+    .ws-section .sec-band { break-after: avoid; }
     .sec-band {
       display: flex; align-items: center; gap: 8px; flex-direction: row;
       padding: 7px 12px; border-radius: 6px; margin-bottom: 10px;
@@ -306,6 +312,7 @@ function htmlBase(
     .marks-table { width: 65%; border-collapse: collapse; font-size: 12px; }
     .marks-table th, .marks-table td { border: 1px solid #d1d5db; padding: 5px 8px; text-align: start; }
     .marks-table th { background: #f3f4f6; font-weight: 700; color: #374151; }
+    .plan-done { width: 22mm; }
     .marks-score { white-space: nowrap; }
     .marks-total td { font-weight: 700; }
     /* A tinted callout for the one line that matters most on the page. */
@@ -542,7 +549,7 @@ export function buildLessonPlanHTML(
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', plan.assessment)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', plan.differentiation)}
     ${section(L('الواجب البيتي', 'Homework'), '🏠', '#F59E0B', plan.homework)}
-    ${figuresSectionHTML(figures, isAr)}
+    ${(plan.bookVisuals ?? []).map((f, i) => `<div style="text-align:center;font-weight:700">${drawingLabel(i, isAr)}</div>${questionVisualHTML(f, isAr)}`).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'lesson');
 }
@@ -592,7 +599,7 @@ function questionBodyHTML(text: string): string {
   const out: string[] = [];
   let prose: string[] = [];
   const flush = () => {
-    if (prose.length) out.push(esc(prose.join('\n')));
+    if (prose.length) out.push(prose.map(escLine).join('\n'));
     prose = [];
   };
   for (const line of text.split('\n')) {
@@ -648,7 +655,7 @@ export function buildWorksheetHTML(
       qNum++;
       return html;
     }).join('');
-    return `<div class="section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
+    return `<div class="section ws-section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
   }).join('');
 
   // Key rows map to questions by flat position, as `buildDeckFromWorksheet` does.
@@ -661,6 +668,11 @@ export function buildWorksheetHTML(
       // A row carrying a drawn graph is one unbreakable block, so the web PDF
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
+      // A book row's lines say where the question is from; they are not steps.
+      if (item.fromBook && item.solution?.length) {
+        return `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
+          + `<div class="solution">${item.solution.map(line => `<div>${esc(line)}</div>`).join('')}</div>${extra}</div></div>`;
+      }
       return item.solution?.length
         ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
           + `<ol class="solution">${item.solution.map(line => `<li>${esc(line)}</li>`).join('')}</ol>${extra}</div></div>`
@@ -685,6 +697,7 @@ export function buildWorksheetHTML(
   const worked = ex
     ? `<div class="worked"><div class="worked-label">${L('مثال محلول', 'Worked example')}</div>`
       + `<div class="worked-problem">${esc(ex.problem)}</div>`
+      + questionVisualHTML(ex.visual, isAr)
       + `<ol class="worked-steps">${ex.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>`
       + (ex.selfExplain
         ? `<div class="worked-self">${esc(ex.selfExplain)}</div><div class="q-lines">${ANSWER_RULES.slice(0, 2).map(() => '<div class="q-rule"></div>').join('')}</div>`
@@ -731,6 +744,64 @@ export function buildWorksheetHTML(
   return htmlBase(content, isAr, title, 'worksheet', style);
 }
 
+/** «ورقة المفردات»: one student page, then the key on its own page. */
+export function buildVocabSheetHTML(
+  words: readonly SheetWord[],
+  { kind, diagonal, seed }: { kind: 'search' | 'letters'; diagonal: boolean; seed: number },
+  title: string,
+  isAr: boolean,
+): string {
+  const L = (ar: string, en: string) => (isAr ? ar : en);
+  const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
+  const meaning = (ar: string) => (ar ? `<span class="vs-ar" dir="rtl">${esc(ar)}</span>` : '');
+  let body: string;
+  let key: string;
+  if (kind === 'search') {
+    const { grid, placements } = buildWordSearch(words, { diagonal, seed });
+    const hit = new Set(placements.flatMap(p =>
+      Array.from({ length: gridLetters(p.en).length }, (_, i) => `${p.row + p.dr * i},${p.col + p.dc * i}`)));
+    const table = (marked: boolean) => `<table class="vs-grid" dir="ltr">${grid.map((row, r) =>
+      `<tr>${row.map((ch, c) => `<td${marked && hit.has(`${r},${c}`) ? ' class="vs-hit"' : ''}>${ch}</td>`).join('')}</tr>`).join('')}</table>`;
+    body = `<div class="callout">${esc(diagonal
+      ? L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا أو قطريًا، ثم ضع دائرة حولها.', 'Find the words across, down or diagonally, and circle them.')
+      : L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا، ثم ضع دائرة حولها.', 'Find the words across or down, and circle them.'))}</div>`
+      + table(false)
+      + `<div class="vs-list">${placements.map(p => `<div><span class="vs-box"></span>${ltr(p.en)} ${meaning(p.ar)}</div>`).join('')}</div>`;
+    key = table(true);
+  } else {
+    const items = buildMissingLetters(words, seed);
+    // Without a meaning for every word a gap can have two answers, so the words are listed (in ABC order).
+    const bank = items.every(i => i.ar) ? '' : `<div class="vs-bank" dir="ltr">${items.map(i => esc(i.en)).sort().join(' &nbsp;•&nbsp; ')}</div>`;
+    body = `<div class="callout">${esc(L('أكمل الحروف الناقصة في كل كلمة.', 'Fill in the missing letters.'))}</div>`
+      + bank
+      + `<ol class="vs-gaps">${items.map(i => `<li><bdi dir="ltr" class="vs-word">${esc(i.masked)}</bdi>${meaning(i.ar)}</li>`).join('')}</ol>`;
+    key = `<ol class="vs-gaps">${items.map(i => `<li><bdi dir="ltr" class="vs-word">${esc(i.en)}</bdi>${meaning(i.ar)}</li>`).join('')}</ol>`;
+  }
+  const fields = quizStudentFields(isAr)
+    .map(f => `<div class="exam-field"><span>${esc(f)}:</span><span class="exam-blank"></span></div>`)
+    .join('');
+  const content = `
+    <style>
+      .vs-grid { margin: 0 auto 16px; border-collapse: collapse; break-inside: avoid; }
+      .vs-grid td { width: 30px; height: 30px; border: 1px solid #9ca3af; text-align: center; font: 700 16px 'Inter', Arial, sans-serif; }
+      .vs-grid td.vs-hit { background: #111827; color: #fff; }
+      .vs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 15px; }
+      .vs-box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #374151; margin-inline-end: 8px; }
+      .vs-gaps { padding-inline-start: 24px; }
+      .vs-gaps li { margin-bottom: 16px; font-size: 15px; }
+      .vs-word { display: inline-block; min-width: 220px; font: 700 20px 'Inter', Arial, sans-serif; letter-spacing: 3px; white-space: pre; }
+      .vs-ar { color: #4b5563; margin-inline-start: 8px; }
+      .vs-bank { border: 1px dashed #6b7280; border-radius: 8px; padding: 10px; margin-bottom: 16px; text-align: center; font-size: 15px; }
+      .vs-key { break-before: page; padding-top: 8px; }
+    </style>
+    <div class="doc-title">${esc(title)}</div>
+    <div class="exam-fields">${fields}</div>
+    ${body}
+    <div class="vs-key"><div class="doc-title">${esc(L('مفتاح الإجابة', 'Answer key'))}</div>${key}</div>
+  `;
+  return htmlBase(content, isAr, title, 'worksheet');
+}
+
 /**
  * What makes the printed quiz an exam paper rather than a list of questions:
  * the student's name/class/date lines, the instructions, and the marks table
@@ -751,6 +822,35 @@ function examPaperHTML(quiz: QuizOutput, isAr: boolean): string {
     + `<div class="marks-wrap"><div class="section-title">${L('جدول العلامات (للمصحّح)', 'Marks (for the marker)')}</div>`
     + `<table class="marks-table"><thead><tr><th>${L('الأسئلة', 'Questions')}</th><th>${L('العدد', 'Count')}</th><th>${L('العلامة', 'Score')}</th></tr></thead>`
     + `<tbody>${markRows}<tr class="marks-total"><td>${L('المجموع', 'Total')}</td><td>${quiz.questions.length}</td><td class="marks-score"><bdi dir="ltr">____ / ${quizMarksTotal(rows)}</bdi></td></tr></tbody></table></div>`;
+}
+
+/** «خطة العلاج» printed: one block per weak objective, kept whole across pages. Names appear on the teacher's own copy only. */
+export function buildPlanHTML(model: PlanModel, isRTL: boolean, style: PrintStyle = 'colour'): string {
+  const L = (ar: string, en: string) => (isRTL ? ar : en);
+  const blocks = model.empty
+    ? `<div class="section"><p class="body-text">${esc(model.emptyLine)}</p></div>`
+    : model.cards.map((c, i) => `
+      <div class="section plan-card" style="break-inside:avoid;page-break-inside:avoid">
+        <div class="section-title">${i + 1}. ${esc(c.title)}</div>
+        ${c.lessonTitle ? `<div class="doc-meta">${esc(c.lessonTitle)}</div>` : ''}
+        <p class="body-text"><strong>${esc(c.percentLine)}</strong> · ${esc(c.gapLine)}</p>
+        ${c.names.length ? `<p class="body-text">${L('الطلبة', 'Students')}: ${c.names.map(n => `${esc(n.name)} (${esc(n.percent)})`).join(isRTL ? '، ' : ', ')}</p>` : ''}
+        <ul>${c.reteach.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <p class="body-text">${esc(c.recheck)}</p>
+        <table class="marks-table plan-table"><thead><tr><th>${L('الخطوة', 'Step')}</th><th class="plan-done">${L('تم', 'Done')}</th></tr></thead>
+          <tbody>
+          <tr><td>${L('إعادة الشرح', 'Reteach')}</td><td class="plan-done">&nbsp;</td></tr>
+          <tr><td>${L('الورقة العلاجية', 'Remedial worksheet')}</td><td class="plan-done">&nbsp;</td></tr>
+          <tr><td>${L('التحقق', 'Check')}</td><td class="plan-done">&nbsp;</td></tr>
+          </tbody>
+        </table>
+      </div>`).join('');
+  const content = `
+    <div class="doc-title">${esc(model.title)}</div>
+    <div class="doc-meta">${esc(model.examTitle)} · ${esc(model.paperLine)}</div>
+    ${model.leftOutLine ? `<div class="doc-meta">${esc(model.leftOutLine)}</div>` : ''}
+    ${blocks}`;
+  return htmlBase(content, isRTL, `${model.title} — ${model.examTitle}`, 'quiz', style);
 }
 
 export function buildQuizHTML(
@@ -780,7 +880,7 @@ export function buildQuizHTML(
       return `<div class="q-card">
       <div class="q-head">
         <span class="q-num">${i + 1}</span>
-        <span class="q-text">${esc(q.text)}</span>
+        <span class="q-text">${escLines(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
       ${questionVisualHTML(q.visual, isAr)}
@@ -842,7 +942,7 @@ export function buildActivityHTML(
     <div class="step-card">
       <span class="step-num">${s.stepNumber}</span>
       <div class="step-body">
-        <div class="step-title">${esc(s.title)}<span class="q-pts" style="margin-${isAr ? 'right' : 'left'}:8px;display:inline">${s.durationMin} ${L('د', 'min')}</span></div>
+        <div class="step-title">${esc(s.title)}<span class="q-pts" style="margin-${isAr ? 'right' : 'left'}:8px;display:inline">${s.durationMin ? `${s.durationMin} ${L('د', 'min')}` : ''}</span></div>
         <div class="step-desc">${esc(s.description)}</div>
       </div>
     </div>`).join('');
@@ -860,7 +960,7 @@ export function buildActivityHTML(
     ${section(L('نصائح للمعلم', 'Teacher Tips'), '💡', '#F59E0B', `<ul>${activity.teacherTips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`)}
     ${section(L('فروق فردية', 'Differentiation'), '🔀', '#0891B2', `<div class="body-text">${esc(activity.differentiation)}</div>`)}
     ${section(L('التقييم', 'Assessment'), '✅', '#16A34A', `<div class="body-text">${esc(activity.assessment)}</div>`)}
-    ${figuresSectionHTML(figures, isAr)}
+    ${(activity.bookVisuals ?? []).map((f, i) => `<div style="text-align:center;font-weight:700">${drawingLabel(i, isAr)}</div>${questionVisualHTML(f, isAr)}`).join('')}${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'activity');
 }
@@ -1088,7 +1188,7 @@ export function buildActivitySlidesHTML(
         <div class="step-head">
           <span class="step-num">${s.stepNumber}</span>
           <span class="step-title">${esc(s.title)}</span>
-          <span class="step-dur">${s.durationMin} ${L('د', 'min')}</span>
+          ${s.durationMin ? `<span class="step-dur">${s.durationMin} ${L('د', 'min')}</span>` : ''}
         </div>
         <p class="step-desc">${esc(s.description)}</p>
       </div>`).join('');
@@ -1236,7 +1336,7 @@ export function buildWorksheetSlidesHTML(
     ${header(L('مثال محلول', 'Worked example'))}
     <div class="slide-body">
       ${sBlock('✍️', L('مثال محلول', 'Worked example'),
-        `<p>${e(ws.workedExample.problem)}</p><ol>${ws.workedExample.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
+        `<p>${e(ws.workedExample.problem)}</p>${questionVisualHTML(ws.workedExample.visual, isAr)}<ol>${ws.workedExample.steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
         + (ws.workedExample.selfExplain ? `<p>${e(ws.workedExample.selfExplain)}</p>` : ''))}
     </div>
     ${footer(slideNum++)}</div>` : '';
@@ -1254,7 +1354,7 @@ export function buildWorksheetSlidesHTML(
         : q.options
           ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
           : '';
-      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
+      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${printableQuestionText(fmt ? fmt.stem : q.text).split('\n').map(escLine).join('\n')}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
       return html;
     }).join('');
@@ -1535,7 +1635,7 @@ export function buildQuizSlidesHTML(
           <span class="type-badge">${typeLabel(q.type)}</span>
           <span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span>
         </div>
-        <div class="q-text">${e(q.text)}</div>
+        <div class="q-text">${escLines(q.text)}</div>
         ${questionVisualHTML(q.visual, isAr)}
         ${opts}
       </div>`;
@@ -1653,10 +1753,11 @@ export function buildLessonFlowHTML(
        </div>
      </div>`;
 
-  const questionBlock = (q: { text: string; options?: string[]; correctAnswer?: string; points: number }, idx: number) =>
+  const questionBlock = (q: { text: string; options?: string[]; correctAnswer?: string; points: number; visual?: unknown }, idx: number) =>
     `<div class="q-block">
        <div class="q-top"><span class="q-num">${idx + 1}</span><span class="q-pts">${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`}</span></div>
        <div class="q-text">${esc(q.text)}</div>
+       ${questionVisualHTML(q.visual, isAr)}
        ${q.options ? `<div class="q-opts">${q.options.map(o => `<span class="q-opt">○ ${esc(o)}</span>`).join('')}</div>` : ''}
      </div>`;
 

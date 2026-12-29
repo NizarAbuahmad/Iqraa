@@ -33,6 +33,11 @@ describe('optionLetter', () => {
 });
 
 describe('stripOptionPrefix', () => {
+  it('keeps a spaced ratio whole', () => {
+    assert.equal(stripOptionPrefix('3 : 2'), '3 : 2');
+    assert.equal(stripOptionPrefix('1: الوقت'), 'الوقت');
+  });
+
   it('drops the Arabic marker the model baked into the text', () => {
     assert.equal(stripOptionPrefix('أ) الوقت'), 'الوقت');
     assert.equal(stripOptionPrefix('د) جميع ما سبق'), 'جميع ما سبق');
