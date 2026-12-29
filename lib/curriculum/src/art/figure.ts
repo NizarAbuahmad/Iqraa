@@ -11,6 +11,12 @@ export type Size = 1 | 2 | 3;
 export type Token = { shape: ShapeName; size: Size; colour: ColourName };
 /** A point in [-1, 1] on both axes, y down, so the vertical mirror axis is x = 0. */
 export type Point = readonly [number, number];
+export type Side = 'left' | 'right';
+export type Spacing = 1 | 2 | 3;
+/** The four line directions a hatched patch can use, in degrees. */
+export type HatchAngle = 0 | 45 | 90 | 135;
+/** One copy of a motif, `angle` in degrees clockwise from the top of the design. */
+export type Copy = { token: Token; angle: number };
 
 export type Figure =
   | { kind: 'stroke'; style: StrokeStyle; weight: 1 | 2 | 3; orientation: Orientation }
@@ -20,7 +26,23 @@ export type Figure =
   | { kind: 'scene'; token: Token; y: number }
   | { kind: 'row'; tokens: readonly Token[] }
   | { kind: 'ramp'; colour: ColourName; tones: readonly Tone[] }
-  | { kind: 'swatch'; colour: ColourName; tone: Tone };
+  | { kind: 'swatch'; colour: ColourName; tone: Tone }
+  /** Copies of a motif around a centre. */
+  | { kind: 'radial'; copies: readonly Copy[] }
+  /** Two lines going away: they meet at a vanishing point when `converge`, else stay parallel. */
+  | { kind: 'road'; converge: boolean }
+  /** A row of swatches. */
+  | { kind: 'strip'; swatches: readonly { colour: ColourName; tone: Tone }[] }
+  /** An object lit from `light`; `height` 1 is a low light, 3 a high one; the shadow falls on `shadowSide`. */
+  | { kind: 'shadow'; token: Token; light: Side; height: 1 | 2 | 3; shadowSide: Side }
+  /** A square patch of pencil lines in one or more directions; `spacing` 1 is tight, 3 is wide. */
+  | { kind: 'hatch'; directions: readonly HatchAngle[]; spacing: Spacing }
+  /** A silhouette with either the shape or the space around it coloured. */
+  | { kind: 'space'; points: readonly Point[]; colour: ColourName; filled: 'shape' | 'around' }
+  /** Two swatches side by side. */
+  | { kind: 'pair'; a: ColourName; b: ColourName }
+  /** A rectangle w × h in small whole units (1-10), drawn at 8 points per unit. */
+  | { kind: 'rect'; w: number; h: number };
 
 export const figuresEqual = (a: Figure, b: Figure): boolean => JSON.stringify(a) === JSON.stringify(b);
 

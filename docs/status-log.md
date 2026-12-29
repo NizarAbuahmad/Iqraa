@@ -186,6 +186,79 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
   clue, two untrue notes and a weak guard); Task 3 was approved with no findings; a final fix wave (above) followed the review of the
   whole change.
 
+## The graphing tool's Arabic hint says x^2
+
+`mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
+rejects «س^» and «ص^» in the graph hints. **Not checked:** on a screen. No «ما الجديد» entry: a one-character hint fix.
+
+## Art room slice 3: Grades 4–5 design elements — 2026-12-28
+
+The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
+
+**What:** eleven lessons (six for Grade 5, five for Grade 4) with 55 activities, which takes the art data to 29 lessons and
+145 activities across Grades 1–5. Eight new figure kinds and fourteen new asks, each with a key derived from the figure.
+The pattern toy's letters now differ by shape, not only by colour. The Make shelf is shown only for Grades 1–3
+(`isMakeGrade` in `ArtRoom.tsx`): Grades 4 and 5 have no toys, so a shelf there would link to a not-found page. The grades
+note names Grades 1 to 5, and a «ما الجديد» entry, `art-grades-4-5`, announces it to teachers and students.
+
+**Verified, tests (Task 8, on the finished branch):** `lib/curriculum` suite 1195 tests, 0 fail, including the art test pinned
+at 29 lessons / 145 activities; `pnpm verify` in `lib/curriculum`: 200 files, 3369 lessons, 0 errors, 2400 gaps (the same gap
+count as `main`); root `pnpm run typecheck` clean; the mobile suite 11459 tests, 11449 pass, 0 fail, 10 skipped; the guard
+suites `artRouteKinds`, `whatsNew`, `i18n`, `cornerTheme`, `designScale`, `typeFloor` and `iconSystem` (128 tests, 0 fail,
+Task 7). The new `artRouteKinds` test fails without the gate and passes with it. `git diff origin/main --stat` touches
+nothing under `artifacts/api-server` or `lib/db` and shows no `Bin N -> M bytes` line.
+
+**Verified, in a real browser (Task 8):** Chromium driven by Playwright against `pnpm run dev:mobile:web`, signed in as the demo
+teacher of `e2e/fixtures/demoApi.mjs` with every `/api/**` call answered by an empty stub, deviceScaleFactor 1. The driver
+derived each answer in Node from the curriculum package (`answerIndex`, `binOf`) and drove all 55 new activities of the 11
+lessons twice per configuration, once wrong-first-then-right and once first try, reading the live text («Try again» /
+«Well done!», or the Arabic), `aria-disabled` on the wrong choice, and the stored stars (2 after a wrong first touch, 3 first
+try). Five configurations, each 353 checks, 0 failures, 0 console errors, no warning naming the new files: 390×844 light
+English, 390 dark Arabic, 390 light Arabic, 390 dark English, 1280×800 light English. Also read: the hub in all five
+(Grade 4 and Grade 5 chips carry real names, «الصف الرابع» / «الصف الخامس» and «Grade 4» / «Grade 5»; every lesson card shows its
+real title and «5 activities · 0 of 15 stars»; the note names Grades 1 to 5; the Make shelf is in the DOM for Grades 1–3 and
+absent for 4 and 5); the complementary-pair choices print their two colour names and the complement-of swatches print theirs,
+every other pick prints none (checked on every activity); the radial-count prompt shows its number in both languages; the
+value sort's bins read Light / Dark and «فاتح» / «غامق». The screenshots of every activity in light English and dark Arabic
+were opened and read: radial (4, 6, 8 copies; the 8-copy rings do not overlap, the squares touch edge to edge), road,
+strip, shadow (both light sides, heights 1–3), hatch (all four directions, spacings 1–3, cross), space (both fills), pair, rect
+with the reference above the choices, and the value sort. At 320×640 (light English, dark Arabic, dark English) the strip, pair,
+perspective and proportion lessons have `scrollWidth` = `clientWidth` = 320 and every choice sits inside 17–303.
+
+**Defects found in that review and fixed afterwards:** (1) in Arabic a pair's caption read right to left, so «الأحمر · الأزرق» put
+«الأحمر» under the blue swatch: a pair's two names are now a left-to-right row of two equal halves, each under its own swatch
+(`PickFigureView.tsx`); (2) the «going farther away» key depended on reading direction: `isReceding` now accepts one shape and
+colour whose size changes one way only (smaller or bigger from one end to the other, never back; a mound is refused), the ask
+says «from one end to the other» in both languages, and no activity offers both a shrinking and a growing row.
+Also changed in the same wave: the third choice of activity 4-6-5 is a yellow square (it was orange among green, hard for a
+red-green colour-blind child), the what's-new body names dominance, and one test title now says what it asserts.
+
+**Verified after those fixes:** `lib/curriculum` suite 1195 tests, 0 fail; `pnpm run verify` 0 errors, 2400 gaps; root typecheck
+clean; the nine guard suites (`artRules45`/`art` in the curriculum run, then `artAskText`, `artFigureLayout`, `artRouteKinds`, `i18n`,
+`whatsNew`, `cornerTheme`, `designScale`, `typeFloor`, `iconSystem`: 144 tests, 0 fail in the mobile run); the whole mobile suite
+11459 tests, 11449 pass, 0 fail, 10 skipped; `answerIndex` over all 145 activities gives exactly one match for every pick
+and `binOf` gives no null for any sort item. In a browser (the same driver, 390×844 light, Arabic and English, wrong-first and
+first-try) I replayed only the lessons 4.3, 4.6 and Grade 5 lesson 4 (all 5 + 5 + 5 activities): 112 checks per language, 0
+failures, 0 console errors. I read the Arabic screenshot of the Grade 5 lesson 4 pair choices: each name sits under its own
+swatch. I read each pair choice's accessible name from the DOM: «Picture 1: red, blue» in English, «الصورة 1: الأحمر، الأزرق» in
+Arabic; the choices of the other asks stay «Picture N». The five-configuration replay above was **not** repeated after the fixes.
+
+**Not verified:** a real phone (no touch, no real keyboard, no real fonts, no OTA build); a real screen reader (the label was read
+from the DOM, not spoken: pair and complement-of choices now name their colours, other asks stay «Picture N» on purpose, since a
+description there would give the answer away); a native read of the Arabic asks and colour names; a book check of the
+keys; the Make toys (untouched here); the 1280 width in dark mode and in Arabic, and 320 in light Arabic; any width between 390 and
+1280; the 320 check ran on the first activity of four lessons (strip, pair, perspective, proportion), not every activity;
+the live API, since every `/api` call was stubbed. The hatch lines are clean vector strokes and do not look like pencil.
+
+**Known limits:**
+- The answer keys are «consistent with the figure». They were not checked against the book, whose pages are not in the
+  repo, and nothing that only the book decides is asked.
+- The Arabic ask strings are a first draft for a native read.
+- Colour lessons depend on hue by nature. Only the complementary pairs and the complement-of swatches carry colour names
+  (drawn, and in the screen-reader label of those choices).
+- Progress is kept on the device only.
+- Some lessons hold near-duplicate activities; the shadow lessons offer little else.
+
 ## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
 
 The ten exercises of exercise-book p.21 are served for `kbl-math-s1-nccd-u2_l3`, all `computed`, written by

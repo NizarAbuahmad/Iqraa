@@ -27,6 +27,12 @@ export const mix = (a: ColourName, b: ColourName): ColourName | null => MIXES[[a
 
 export const temperature = (c: ColourName): 'warm' | 'cool' | null => (WARM.includes(c) ? 'warm' : COOL.includes(c) ? 'cool' : null);
 
+/** The colour opposite on the wheel: red-green, blue-orange, yellow-purple. Pink and brown are not on the wheel. */
+const COMPLEMENTS: Readonly<Partial<Record<ColourName, ColourName>>> = {
+  red: 'green', green: 'red', blue: 'orange', orange: 'blue', yellow: 'purple', purple: 'yellow',
+};
+export const complementOf = (c: ColourName): ColourName | null => COMPLEMENTS[c] ?? null;
+
 /** 0 is the lightest tint, 2 is the colour itself, 4 is the darkest shade. */
 export type Tone = 0 | 1 | 2 | 3 | 4;
 
@@ -57,3 +63,5 @@ export const contrast = (a: string, b: string): number => {
 /** Every figure is drawn on this paper with this outline, so a pale colour (yellow) is never lost against it. */
 export const PAPER = '#FBFAF6';
 export const INK = '#1F2937';
+/** A cast shadow's grey, drawn under an object. */
+export const SHADOW = '#9AA3B0';
