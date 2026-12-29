@@ -4782,6 +4782,8 @@ export const ar = {
   tmResultsTitle: 'الطرق المقترحة',
   toolVocabSheetTitle: 'ورقة المفردات',
   toolVocabSheetDesc: 'بحث عن الكلمات أو إكمال حروف ناقصة من كلمات الحصة، جاهزة للطباعة.',
+  whatsNewSkillsGradeTitle: 'ركن المهارات: لأي صف؟',
+  whatsNewSkillsGradeBody: 'كل نشاط يذكر الآن صف أمثلته ومادتها، فتعرف قبل فتحه إن كان يناسب صفك.',
   whatsNewMathG1Title: 'رياضيات الصف الأول من الكتاب',
   whatsNewMathG1Body: 'كل دروس الصف الأول: أسئلة الكتاب ورسوماته أولًا في الاختبار وورقة العمل والخطة والنشاط والعرض، مع رقم الصفحة.',
   whatsNewVocabSheetTitle: 'ورقة مفردات للإنجليزية',

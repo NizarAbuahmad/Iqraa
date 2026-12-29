@@ -142,7 +142,8 @@ describeDb("a manager reviews, comments and approves", () => {
   };
 
   const STUDENT = "طالبة_سرية_ريم";
-  const MARK = "17.25";
+  // Seconds stop at 59, so no timestamp in a response can spell this mark («…:17.253Z» once matched «17.25»).
+  const MARK = "71.25";
   let sA = "", sB = "", mA = "", mB = "", tA = "", tB = "", plainTeacher = "";
   let klass = "", student = "";
   let publishedExam = "", draftExam = "", sharedMat = "", privateMat = "", resource = "", planA = "", hw0 = "";
@@ -177,7 +178,7 @@ describeDb("a manager reviews, comments and approves", () => {
     await q(`INSERT INTO evaluation_questions (evaluation_id, order_index, type, body, expected_answer, objective_id, competency_key)
              VALUES ($1, 0, 'multiple_choice', '{"prompt":"ما ناتج 3+3؟","options":["5","6"]}', '{"value":"6"}', 'o1', 'knowing')`, [publishedExam]);
     const attempt = (await q(`INSERT INTO attempts (evaluation_id, student_id) VALUES ($1, $2) RETURNING id`, [publishedExam, student]))[0].id;
-    await q(`INSERT INTO attempt_results (attempt_id, earned_marks, total_marks, percent) VALUES ($1, $2, 20, 86.25)`, [attempt, MARK]);
+    await q(`INSERT INTO attempt_results (attempt_id, earned_marks, total_marks, percent) VALUES ($1, $2, 80, 89.06)`, [attempt, MARK]);
     draftExam = (await q(`INSERT INTO evaluations (teacher_id, title_ar, grade_id, subject_id, book_id, status) VALUES ($1, 'مسودة', 'grade-10', 'mathematics', 'b', 'draft') RETURNING id`, [tA]))[0].id;
     hw0 = await newHomework("واجب الصفحة 10");
     await q(`INSERT INTO homework_completions (homework_id, student_id) VALUES ($1, $2)`, [hw0, student]);
