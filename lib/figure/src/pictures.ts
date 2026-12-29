@@ -39,10 +39,17 @@ export type PlaneFigure = {
   shapes?: { points: XY[]; closed?: true; dashed?: true }[];
 };
 
-export type PictureFigure =
-  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure;
+/**
+ * Points, segments, rays and lines as the books draw them (dots end a segment, arrowheads say «continues»),
+ * on an unmarked 0-10 grid with y upwards. `right` marks a right-angle square where the first two items meet.
+ */
+export type LineItem = { type: 'point' | 'segment' | 'ray' | 'line' | 'curve'; from: XY; to?: XY };
+export type LinesFigure = { kind: 'lines'; items: LineItem[]; right?: XY };
 
-export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane'] as const;
+export type PictureFigure =
+  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure | LinesFigure;
+
+export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane', 'lines'] as const;
 export const isPictureFigure = (f: { kind: string }): f is PictureFigure => (PICTURE_KINDS as readonly string[]).includes(f.kind);
 
 /* ---------- gate ---------- */
@@ -116,6 +123,19 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
     if (points !== undefined && !list(points, 1, 8, point)) return null;
     if (shapes !== undefined && !list(shapes, 1, 4, poly)) return null;
     return { kind, x, y, ...(points ? { points } : {}), ...(shapes ? { shapes } : {}) };
+  }
+  if (kind === 'lines') {
+    const { items, right } = raw;
+    if (!only(raw, ['kind', 'items', 'right'])) return null;
+    const xy = (v: unknown): v is XY => list(v, 2, 2, (n): n is number => isNum(n) && n >= 0 && n <= 10);
+    const item = (v: unknown): v is LineItem => {
+      if (!isRec(v) || !only(v, ['type', 'from', 'to']) || !oneOf(['point', 'segment', 'ray', 'line', 'curve'] as const)(v['type']) || !xy(v['from'])) return false;
+      if (v['type'] === 'point') return v['to'] === undefined;
+      const to = v['to'];
+      return xy(to) && (to[0] !== v['from'][0] || to[1] !== v['from'][1]);
+    };
+    if (!list(items, 1, 6, item) || (right !== undefined && (!xy(right) || items.length < 2 || !items[0]!.to || !items[1]!.to))) return null;
+    return { kind, items: [...items], ...(right !== undefined ? { right } : {}) };
   }
   return null;
 }
@@ -385,6 +405,51 @@ function plane(f: PlaneFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   return prims;
 }
 
+function lines(f: LinesFigure, box: Box): Prim[] {
+  const pad = 16;
+  const u = Math.min((box.w - 2 * pad) / 10, (box.h - 2 * pad) / 10);
+  const q = ([x, y]: XY) => P((box.w - 10 * u) / 2 + x * u, (box.h - 10 * u) / 2 + (10 - y) * u);
+  const unit = (a: Pt, b: Pt) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  };
+  const prims: Prim[] = [];
+  const arrow = (tip: Pt, from: Pt) => {
+    const d = unit(from, tip);
+    const back = P(tip.x - 11 * d.x, tip.y - 11 * d.y);
+    prims.push(line(tip, P(back.x - 5 * d.y, back.y + 5 * d.x), 'mark'), line(tip, P(back.x + 5 * d.y, back.y - 5 * d.x), 'mark'));
+  };
+  const dot = (at: Pt) => prims.push({ t: 'dot', at, r: 4, tone: 'mark' });
+  for (const it of f.items) {
+    const a = q(it.from);
+    if (!it.to) {
+      dot(a);
+      continue;
+    }
+    const b = q(it.to);
+    if (it.type === 'curve') {
+      const n = unit(a, b);
+      const k = Math.hypot(b.x - a.x, b.y - a.y) / 3;
+      prims.push({ t: 'path', d: `M ${a.x} ${a.y} C ${f1(a.x + k * n.x - k * n.y)} ${f1(a.y + k * n.y + k * n.x)} ${f1(b.x - k * n.x + k * n.y)} ${f1(b.y - k * n.y - k * n.x)} ${b.x} ${b.y}`, tone: 'mark' });
+      continue;
+    }
+    prims.push(line(a, b, 'mark'));
+    if (it.type === 'segment' || it.type === 'ray') dot(a);
+    if (it.type === 'segment') dot(b);
+    else arrow(b, a);
+    if (it.type === 'line') arrow(a, b);
+  }
+  if (f.right) {
+    const at = q(f.right);
+    const [i, j] = [f.items[0]!, f.items[1]!];
+    const d = unit(q(i.from), q(i.to!));
+    const e = unit(q(j.from), q(j.to!));
+    const s = 12;
+    prims.push(poly([P(at.x + s * d.x, at.y + s * d.y), P(at.x + s * (d.x + e.x), at.y + s * (d.y + e.y)), P(at.x + s * e.x, at.y + s * e.y)], 'ink', undefined, false));
+  }
+  return prims;
+}
+
 export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Drawing {
   const prims =
     f.kind === 'fraction' ? fraction(f, box)
@@ -394,7 +459,8 @@ export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Dr
             : f.kind === 'net' ? net(f, box)
               : f.kind === 'venn' ? venn(f, box, lang)
                 : f.kind === 'table' ? table(f, box, lang)
-                  : plane(f, box, lang);
+                  : f.kind === 'lines' ? lines(f, box)
+                    : plane(f, box, lang);
   return { w: box.w, h: box.h, prims };
 }
 
@@ -409,6 +475,8 @@ export function pictureAlt(f: PictureFigure, lang: 'ar' | 'en'): string {
     case 'money': return ar ? 'قطع وأوراق نقدية أردنية' : 'Jordanian coins and banknotes';
     case 'shapes': return ar ? 'أشكال هندسية مستوية' : 'Flat geometric shapes';
     case 'solids': return ar ? 'مجسمات' : 'Solid shapes';
+    // Never which of them is a ray or a line: that is what the lesson asks.
+    case 'lines': return ar ? 'رسم هندسي من نقاط وخطوط' : 'A drawing of points and lines';
     case 'net': return ar ? 'شبكة مجسم' : 'The net of a solid';
     case 'venn': return ar ? `شكل فن للمجموعتين ${f.names[0]} و${f.names[1]}` : `Venn diagram of ${f.names[0]} and ${f.names[1]}`;
     case 'table': return `${ar ? 'جدول' : 'Table'}: ${[f.head, ...f.rows].map(r => r.map(c => (c === null ? '…' : String(c))).join(' | ')).join(' ؛ ')}`;

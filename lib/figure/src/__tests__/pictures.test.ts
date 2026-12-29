@@ -13,6 +13,7 @@ const GOOD = [
   { kind: 'venn', names: ['أ', 'ب'], a: [1, 2], both: [3], b: null },
   { kind: 'table', head: ['العدد', 'التكرار'], rows: [[1, 3], [2, null]] },
   { kind: 'plane', x: [-5, 5], y: [-5, 5], points: [{ at: [1, 2], label: 'أ' }], shapes: [{ points: [[0, 0], [2, 0], [2, 2]], closed: true }] },
+  { kind: 'lines', items: [{ type: 'segment', from: [1, 1], to: [9, 9] }, { type: 'curve', from: [0, 5], to: [10, 5] }, { type: 'point', from: [3, 8] }] },
   { kind: 'counters', mode: 'base-ten', hundreds: 2, tens: 3, ones: 4 },
   { kind: 'counters', mode: 'groups', shape: 'circle', paired: true, groups: [{ n: 11 }] },
 ];
@@ -50,4 +51,17 @@ test('alt text does not state the time, the fraction or the count', () => {
   assert.doesNotMatch(figureAltText(resolveFigure(GOOD[2])!, 'en'), /3|30/);
   assert.doesNotMatch(figureAltText(resolveFigure(GOOD[0])!, 'en'), /[0-9]/);
   assert.doesNotMatch(figureAltText(resolveFigure(GOOD[11])!, 'ar'), /11|١١/);
+});
+
+test('lines: segments, rays and lines pass; a line needs two ends and the alt never names the type', () => {
+  const good = { kind: 'lines', items: [{ type: 'line', from: [0, 5], to: [10, 5] }, { type: 'ray', from: [5, 5], to: [5, 10] }], right: [5, 5] };
+  assert.deepEqual(resolveFigure(good), good);
+  assert.ok(figureSvg(resolveFigure(good)!, { lang: 'ar', width: 360, height: 240 }).startsWith('<svg'));
+  for (const bad of [
+    { kind: 'lines', items: [{ type: 'ray', from: [0, 0] }] },
+    { kind: 'lines', items: [{ type: 'point', from: [1, 1], to: [2, 2] }] },
+    { kind: 'lines', items: [{ type: 'segment', from: [1, 1], to: [1, 1] }] },
+    { kind: 'lines', items: [{ type: 'line', from: [0, 0], to: [11, 0] }] },
+  ]) assert.equal(resolveFigure(bad), null);
+  assert.ok(!/شعاع|قطعة|مستقيم/.test(figureAltText(resolveFigure(good)!, 'ar')));
 });
