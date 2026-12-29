@@ -139,5 +139,14 @@ pg('p5-6','teal',`<h2>قبل ما تبعت الواجب،<br>اسأل حالك:<
 /* ---- d27: January 2027 (1 Jan 2027 is a Friday) ---- */
 const cls=d=>d===4?'x':d>=5&&d<=23?'h':d===24?'s':'';
 S.push(pg('d27','light',`<div class="kick">كانون الثاني 2027</div><h2 style="font-size:64px">19 يوم عطلة شتوية للطلبة</h2><div class="cal">${['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(d=>`<div class="d">${d}</div>`).join('')}${'<div class="e"></div>'.repeat(5)}${Array.from({length:31},(_,k)=>`<div class="${cls(k+1)}">${k+1}</div>`).join('')}</div><div class="key"><span><i style="background:var(--navy)"></i>الاثنين 4: آخر يوم لامتحانات الفصل الأول</span><span><i style="background:#DAD6FB"></i>من 5 إلى 23: العطلة الشتوية</span><span><i style="background:var(--gold)"></i>الأحد 24: أول يوم بالفصل الثاني</span></div>`,{src:'المصدر: التقويم المدرسي 2026/2027، بترا، 30 حزيران 2026'}));
+/* ---- j2, j6: gap days in January ---- */
+const BINGO=['ورقة بلا اسم','خط بدّه خبير آثار','«أستاذ، زيدني علامة»','قهوة بردت جنب الأوراق','جمعت العلامات مرتين','«أستاذ، طلعت العلامات؟»','جواب أبدع من السؤال','«بس أنا كنت قاصد الصح»','نص صفحة، وما جاوب على السؤال'];
+S.push(pg('j2','gold',`<div class="kick">أسبوع الامتحانات</div><h2>بينغو تصليح الأوراق</h2><div style="margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${BINGO.map(t=>`<div style="height:216px;border-radius:26px;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;font:700 37px/1.45 'IBM Plex Sans Arabic'">${t}</div>`).join('')}</div><p style="font-size:44px"><b>كم خانة صارت معك؟</b></p>`));
+const BS='المصدر: التقويم المدرسي 2026/2027، بترا، 30 حزيران 2026';
+S.push(pg('j6-1','dark',`<div class="kick">العطلة الشتوية بلّشت</div><h1>العطلة إلك.<br>بس <em>20 دقيقة</em> بتريّحك بعدها.</h1><p>3 شغلات صغيرة قبل ما يبلّش الفصل الثاني بـ24 كانون الثاني.</p>`,{i:1,n:5,src:BS}));
+S.push(pg('j6-2','light',`<div class="kick">5 دقايق</div><h2>وإنت لسّا متذكّر:</h2>${list(['3 شغلات <b>زبطت</b> معك هالفصل','شغلة وحدة <b>بدك تغيّرها</b>'])}<p>اكتبهم على ورقة. بعد أسبوعين رح تنسى التفاصيل.</p>`,{i:2,n:5}));
+S.push(pg('j6-3','teal',`<div class="kick">5 دقايق</div><h2>أول سؤال لأول حصة</h2><p>سؤال واحد من الفصل الأول، يحلّوه اتنين اتنين.</p><p>بترجّعهم لجو الدرس بدون «طلّعوا الكتب».</p>`,{i:3,n:5}));
+S.push(topg('j6-4','light',`<div class="kick">10 دقايق</div><h2 style="font-size:60px">اختبار تشخيصي قصير، تعرف من وين تبلّش</h2><p style="margin-top:12px;font-size:38px">بإقرأ: اختار الدرس وعدد الأسئلة، وراجعها قبل ما تطبعها.</p><div style="margin-top:34px">${phone('quiz-options',720,52,720)}</div>`,{i:4,n:5}));
+S.push(pg('j6-5','gold',`<h1>وبعدها؟<br><em>سكّر اللابتوب.</em></h1><p style="font-size:50px">ابعتها لزميلك اللي بيضل يشتغل طول العطلة.</p><div class="cta">شو أول إشي رح تعمله بالعطلة؟</div>`,{i:5,n:5}));
 document.getElementById('root').innerHTML=S.join('');
 </script>
