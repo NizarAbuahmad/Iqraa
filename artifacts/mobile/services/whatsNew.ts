@@ -48,6 +48,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewBookMath3Body',
   },
   {
+    id: 'art-grades-4-5',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtGrades45Title',
+    bodyKey: 'whatsNewArtGrades45Body',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'vocab-sheet',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
     date: '2026-12-28',
