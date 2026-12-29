@@ -7,6 +7,7 @@ import { figureAltText } from './alt.ts';
 import type { FigureSide } from './answerView.ts';
 import { layoutChart } from './chartLayout.ts';
 import { layoutColumnMult } from './columnMultLayout.ts';
+import { layoutCircle } from './circle.ts';
 import { layoutCounters } from './countersLayout.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
 import { layoutFactTriangle } from './factTriangleLayout.ts';
@@ -31,6 +32,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   // `side: 'answer'` only changes a figure `hasAnswerView` names; for any other kind it draws the question's figure.
   const side = opts.side ?? 'question';
   if (figure.kind === 'angles') return drawingSvg(layoutAngles(figure, { w, h }, lang), figureAltText(figure, lang));
+  // Left to right in Arabic too: the letters are Latin.
+  if (figure.kind === 'circle') return drawingSvg(layoutCircle(figure, { w, h }, lang), figureAltText(figure, lang), true);
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
   // Left to right in Arabic too: the letters are Latin and the marks are placed around each corner.
   if (figure.kind === 'triangles') return drawingSvg(layoutTriangles(figure, { w, h }, lang), figureAltText(figure, lang), true);
