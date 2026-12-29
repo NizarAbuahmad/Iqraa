@@ -35,6 +35,11 @@ abacus, empty picture-graph grids, a blank number line, the p9 grid route, the
 five-box cross, numbers written on objects. The app's number chart is 1–100
 where the book's is 0–99. In `scene`, "behind" reads weakly.
 
+## The graphing tool's Arabic hint says x^2
+
+`mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
+rejects «س^» and «ص^» in the graph hints. **Not checked:** on a screen. No «ما الجديد» entry: a one-character hint fix.
+
 ## Art room slice 3: Grades 4–5 design elements — 2026-12-28
 
 The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
