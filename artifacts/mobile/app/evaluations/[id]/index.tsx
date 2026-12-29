@@ -63,7 +63,7 @@ import { SPACE, TYPE } from '@/constants/theme';
 import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { BackButton } from '@/components/ui/BackButton';
 import { ExamDateCard } from '@/components/ExamDateCard';
-import { isPaperExam, isQuickPaperExam, markBookReachable } from '@/services/paperMarks';
+import { classScanReachable, isPaperExam, isQuickPaperExam, markBookReachable } from '@/services/paperMarks';
 
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
@@ -752,6 +752,19 @@ export default function EvaluationDetailScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {/* Closing hands the open sittings in; the papers can still be
+              scanned afterwards, as the server allows. */}
+          {classScanReachable(evaluation.status, questions) && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/evaluations/[id]/scan-class', params: { id: evaluation.id } })}
+              style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <Ionicons name="scan-outline" size={20} color={ACCENT} />
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                {t('classScanBtn')}
+              </Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={() => router.push({ pathname: '/evaluations/[id]/results', params: { id: evaluation.id } })}
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}

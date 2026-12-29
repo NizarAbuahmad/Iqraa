@@ -8,7 +8,7 @@
  * The labels are written into the text itself, so every surface that prints the
  * text (screen, PDF, Word, plain text, PPTX) carries them with no work of its own.
  */
-import { bookCitation, bookItemsForLesson, displayMath } from '@workspace/curriculum/bookItems';
+import { bookCitation, bookItemsForLesson, bookPrompt, displayMath } from '@workspace/curriculum/bookItems';
 import { loadBookLesson, type BookLesson, type BookQuestion, type BookVisual } from '@workspace/curriculum/book-lessons';
 import { resolveFigure, type Figure } from '@workspace/figure';
 
@@ -83,7 +83,7 @@ export async function bookLessonFor(lessonId: string | null | undefined): Promis
       ...(i.kind === 'unit-test-mcq'
         ? { type: 'multiple_choice' as const, options: i.options!.map(displayMath) }
         : { type: 'short_answer' as const }),
-      stem: displayMath(`${i.instruction}\n${i.stem}`),
+      stem: displayMath(bookPrompt(i)),
       // Never `printedAnswer`: that is the PDF text layer, which flattens exponents and fractions.
       answer: displayMath(i.computedAnswer),
       cite: { ar: bookCitation(i, 'ar'), en: bookCitation(i, 'en') },

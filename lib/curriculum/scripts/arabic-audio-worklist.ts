@@ -6,8 +6,19 @@
  */
 import { writeFileSync } from 'node:fs';
 import { voicingOrder } from '../src/arabic/audioWork.ts';
+import { audioCorner } from './audioCorner.ts';
+import { gateSourceFor } from '../src/arabic/gateSource.ts';
 
 const args = process.argv.slice(2);
+const corner = (() => {
+  try {
+    return audioCorner(args);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(2);
+  }
+})();
+const gate = gateSourceFor(corner.reviewedName, corner.baseName);
 const oi = args.indexOf('--out');
 const out = oi >= 0 ? args[oi + 1] : undefined;
 if (oi >= 0 && !out) {
@@ -16,7 +27,7 @@ if (oi >= 0 && !out) {
 }
 
 const json = JSON.stringify(
-  voicingOrder().map(c => ({ slug: c.slug, text: c.text, kind: c.kind })),
+  voicingOrder(corner.plan).map(c => ({ slug: c.slug, text: c.text, kind: c.kind })),
   null,
   1,
 );

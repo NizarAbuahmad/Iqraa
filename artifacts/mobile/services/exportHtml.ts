@@ -31,6 +31,7 @@ import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksT
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { resolveFigure } from '@workspace/figure';
 import { esc, escAttr, escLine, escLines } from './htmlEscape.ts';
+import { buildMissingLetters, buildWordSearch, gridLetters, type SheetWord } from './vocabSheet.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
@@ -180,6 +181,9 @@ function htmlBase(
     .doc-meta { font-size: 12px; color: #6b7280; margin-bottom: 20px; }
     /* Sections */
     .section { margin-bottom: 18px; break-inside: avoid; }
+    /* A worksheet section is many cards: held on one page it left the first one blank. */
+    .ws-section { break-inside: auto; }
+    .ws-section .sec-band { break-after: avoid; }
     .sec-band {
       display: flex; align-items: center; gap: 8px; flex-direction: row;
       padding: 7px 12px; border-radius: 6px; margin-bottom: 10px;
@@ -651,7 +655,7 @@ export function buildWorksheetHTML(
       qNum++;
       return html;
     }).join('');
-    return `<div class="section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
+    return `<div class="section ws-section">${sectionBand(sec.title, SECTION_GLYPHS[si % SECTION_GLYPHS.length]!, DOC_ACCENT.worksheet, isAr)}${questions}</div>`;
   }).join('');
 
   // Key rows map to questions by flat position, as `buildDeckFromWorksheet` does.
@@ -738,6 +742,64 @@ export function buildWorksheetHTML(
     ${figuresSectionHTML(figures, isAr)}
   `;
   return htmlBase(content, isAr, title, 'worksheet', style);
+}
+
+/** «ورقة المفردات»: one student page, then the key on its own page. */
+export function buildVocabSheetHTML(
+  words: readonly SheetWord[],
+  { kind, diagonal, seed }: { kind: 'search' | 'letters'; diagonal: boolean; seed: number },
+  title: string,
+  isAr: boolean,
+): string {
+  const L = (ar: string, en: string) => (isAr ? ar : en);
+  const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
+  const meaning = (ar: string) => (ar ? `<span class="vs-ar" dir="rtl">${esc(ar)}</span>` : '');
+  let body: string;
+  let key: string;
+  if (kind === 'search') {
+    const { grid, placements } = buildWordSearch(words, { diagonal, seed });
+    const hit = new Set(placements.flatMap(p =>
+      Array.from({ length: gridLetters(p.en).length }, (_, i) => `${p.row + p.dr * i},${p.col + p.dc * i}`)));
+    const table = (marked: boolean) => `<table class="vs-grid" dir="ltr">${grid.map((row, r) =>
+      `<tr>${row.map((ch, c) => `<td${marked && hit.has(`${r},${c}`) ? ' class="vs-hit"' : ''}>${ch}</td>`).join('')}</tr>`).join('')}</table>`;
+    body = `<div class="callout">${esc(diagonal
+      ? L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا أو قطريًا، ثم ضع دائرة حولها.', 'Find the words across, down or diagonally, and circle them.')
+      : L('ابحث عن الكلمات في الشبكة: أفقيًا أو عموديًا، ثم ضع دائرة حولها.', 'Find the words across or down, and circle them.'))}</div>`
+      + table(false)
+      + `<div class="vs-list">${placements.map(p => `<div><span class="vs-box"></span>${ltr(p.en)} ${meaning(p.ar)}</div>`).join('')}</div>`;
+    key = table(true);
+  } else {
+    const items = buildMissingLetters(words, seed);
+    // Without a meaning for every word a gap can have two answers, so the words are listed (in ABC order).
+    const bank = items.every(i => i.ar) ? '' : `<div class="vs-bank" dir="ltr">${items.map(i => esc(i.en)).sort().join(' &nbsp;•&nbsp; ')}</div>`;
+    body = `<div class="callout">${esc(L('أكمل الحروف الناقصة في كل كلمة.', 'Fill in the missing letters.'))}</div>`
+      + bank
+      + `<ol class="vs-gaps">${items.map(i => `<li><bdi dir="ltr" class="vs-word">${esc(i.masked)}</bdi>${meaning(i.ar)}</li>`).join('')}</ol>`;
+    key = `<ol class="vs-gaps">${items.map(i => `<li><bdi dir="ltr" class="vs-word">${esc(i.en)}</bdi>${meaning(i.ar)}</li>`).join('')}</ol>`;
+  }
+  const fields = quizStudentFields(isAr)
+    .map(f => `<div class="exam-field"><span>${esc(f)}:</span><span class="exam-blank"></span></div>`)
+    .join('');
+  const content = `
+    <style>
+      .vs-grid { margin: 0 auto 16px; border-collapse: collapse; break-inside: avoid; }
+      .vs-grid td { width: 30px; height: 30px; border: 1px solid #9ca3af; text-align: center; font: 700 16px 'Inter', Arial, sans-serif; }
+      .vs-grid td.vs-hit { background: #111827; color: #fff; }
+      .vs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 15px; }
+      .vs-box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #374151; margin-inline-end: 8px; }
+      .vs-gaps { padding-inline-start: 24px; }
+      .vs-gaps li { margin-bottom: 16px; font-size: 15px; }
+      .vs-word { display: inline-block; min-width: 220px; font: 700 20px 'Inter', Arial, sans-serif; letter-spacing: 3px; white-space: pre; }
+      .vs-ar { color: #4b5563; margin-inline-start: 8px; }
+      .vs-bank { border: 1px dashed #6b7280; border-radius: 8px; padding: 10px; margin-bottom: 16px; text-align: center; font-size: 15px; }
+      .vs-key { break-before: page; padding-top: 8px; }
+    </style>
+    <div class="doc-title">${esc(title)}</div>
+    <div class="exam-fields">${fields}</div>
+    ${body}
+    <div class="vs-key"><div class="doc-title">${esc(L('مفتاح الإجابة', 'Answer key'))}</div>${key}</div>
+  `;
+  return htmlBase(content, isAr, title, 'worksheet');
 }
 
 /**

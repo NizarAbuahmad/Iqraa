@@ -66,6 +66,7 @@ import {
 } from '@/services/studentExam';
 import { createSaveQueue, mergeUnsavedAnswers, type SaveQueue, type SaveQueueState } from '@/services/answerSaveQueue';
 import { takeErrorKey } from '@/services/takeErrorKey';
+import { autoHandInNow, handInPlan, retryForcedHandIn } from '@/services/handIn';
 import { clearExamSession, loadExamSession, loadUnsavedAnswers, saveExamSession, saveUnsavedAnswers } from '@/services/examSession';
 import { formatMarks } from '@/services/studentAnswers';
 import { StudentResultCard } from '@/components/StudentResultCard';
@@ -90,6 +91,8 @@ type Phase = 'loading' | 'pick' | 'confirm' | 'answering' | 'review' | 'done' | 
  * writing short answers is not a class hammering the `/take` limiter.
  */
 const TYPING_SAVE_DELAY_MS = 600;
+/** How long a forced hand-in that failed on the network waits before trying again. */
+const FORCED_HAND_IN_RETRY_MS = 5000;
 
 /** A typed answer: debounce. Everything else is a tap: save now. */
 function isTypedResponse(response: StudentResponse): boolean {
@@ -136,6 +139,15 @@ export default function TakeExamScreen() {
   // refuses late writes and that refusal hands in).
   const clockOffsetMs = useRef(0);
   const [notice, setNotice] = useState('');
+  /** Answers still unconfirmed when the sitting ended and the paper went in without them. */
+  const [answersLost, setAnswersLost] = useState(0);
+  // A forced hand-in that failed on the network: bumped to make the clock's
+  // effect try again (`retryForcedHandIn`), since the clock alone may not tick.
+  const [handRetry, setHandRetry] = useState(0);
+  const handRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (handRetryTimer.current) clearTimeout(handRetryTimer.current);
+  }, []);
   // Its own flag, not a `notice`: «تابعنا من حيث توقّفت» is about the
   // questions, and as a notice it carried over to «تم التسليم» — on a paper
   // reopened after hand-in, and on one resumed and then handed in.
@@ -273,6 +285,9 @@ export default function TakeExamScreen() {
   // The one refusal that ends the sitting from the server's side: time up, or
   // the teacher closed the exam. Shown once, and hand-in follows.
   const [writeRefusal, setWriteRefusal] = useState<string | null>(null);
+  // The same, for a hand-in already running: its closure is from before the
+  // refusal arrived, so it reads this, not the state.
+  const writeRefusalRef = useRef<string | null>(null);
   useEffect(() => {
     if (!token) return;
     const queue = createSaveQueue({
@@ -283,6 +298,7 @@ export default function TakeExamScreen() {
           await saveStudentAnswer(token, questionId, response);
         } catch (err) {
           if (err instanceof StudentExamError && (err.code === 'time_up' || err.code === 'exam_closed')) {
+            writeRefusalRef.current = err.code;
             setWriteRefusal(err.code);
           }
           throw err;
@@ -398,34 +414,58 @@ export default function TakeExamScreen() {
     void checkResult({ quiet: true });
   }, [phase, token, checkResult]);
 
+  const autoHanded = useRef(false);
+  /** No save can land any more: the server refused one (time up, exam closed), or the clock reached zero. */
+  const sittingOver = useCallback(
+    () =>
+      writeRefusalRef.current !== null ||
+      (deadlineAt !== null && new Date(deadlineAt).getTime() - (Date.now() + clockOffsetMs.current) <= 0),
+    [deadlineAt],
+  );
+
   const hand = useCallback(async (opts?: { force?: boolean }) => {
     if (busy) return;
     setBusy(true);
     setError('');
+    let lost = 0;
     try {
       // Flush first: a keystroke still debouncing is an answer the student
       // gave. When the clock ran out a save may now be refused; what reached
       // the server in time is what gets handed in.
       const saved = await retryUnsaved();
-      if (!saved && !opts?.force) {
+      if (handInPlan({ saved, sittingOver: sittingOver(), force: opts?.force }) === 'refuse') {
         setError(t('takeUnsavedBeforeHandIn'));
         return;
       }
+      lost = saved ? 0 : queueRef.current?.state().pending.length ?? 0;
       await submitStudentExam(token);
+      setAnswersLost(lost);
       // Only a hand-in the student chose celebrates: time running out or the
-      // exam closing hands the paper in for them, which is not an achievement.
-      if (!opts?.force) setCelebrating(true);
+      // exam closing hands the paper in for them, which is not an achievement
+      // (nor is a press the close overtook).
+      if (!opts?.force && writeRefusalRef.current === null) setCelebrating(true);
       setPhase('done');
     } catch (err) {
       if (err instanceof StudentExamError && err.code === 'already_submitted') {
+        setAnswersLost(lost);
         setPhase('done');
         return;
       }
       setError(t(takeErrorKey(err, 'takeSubmitFailed')));
+      // Time is up or the exam closed, and the hand-in itself did not get
+      // through: try again on its own, or a student offline at zero stays on
+      // a paper nobody can save to.
+      if ((opts?.force || sittingOver()) && retryForcedHandIn(err) && !handRetryTimer.current) {
+        handRetryTimer.current = setTimeout(() => {
+          handRetryTimer.current = null;
+          autoHanded.current = false;
+          setHandRetry(n => n + 1);
+        }, FORCED_HAND_IN_RETRY_MS);
+      }
     } finally {
       setBusy(false);
     }
-  }, [token, busy, t, retryUnsaved]);
+  }, [token, busy, t, retryUnsaved, sittingOver]);
 
   // The clock. `timeLimitMin` used to be shown to the teacher and enforced
   // nowhere; now the server refuses late answers and this hands in at zero.
@@ -437,14 +477,13 @@ export default function TakeExamScreen() {
     return () => clearInterval(id);
   }, [deadlineAt, inPaper]);
   const remainingMs = deadlineAt ? new Date(deadlineAt).getTime() - (now + clockOffsetMs.current) : null;
-  const autoHanded = useRef(false);
   useEffect(() => {
     const timeUp = (remainingMs !== null && remainingMs <= 0) || writeRefusal !== null;
-    if (!timeUp || !inPaper || autoHanded.current) return;
+    if (!autoHandInNow({ timeUp, inPaper, alreadyTried: autoHanded.current, busy })) return;
     autoHanded.current = true;
     setNotice(t(writeRefusal === 'exam_closed' ? 'takeExamClosed' : 'takeTimeUp'));
     void hand({ force: true });
-  }, [remainingMs, writeRefusal, inPaper, hand, t]);
+  }, [remainingMs, writeRefusal, inPaper, hand, t, handRetry, busy]);
 
   if (phase === 'loading') {
     return (
@@ -502,6 +541,11 @@ export default function TakeExamScreen() {
             {notice ? (
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
                 {notice}
+              </Text>
+            ) : null}
+            {answersLost > 0 ? (
+              <Text accessibilityRole="alert" style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
+                {t('takeAnswersNotSaved', String(answersLost))}
               </Text>
             ) : null}
             {/* Never a score by default. Releasing one is the teacher's decision

@@ -77,6 +77,8 @@ import {
   isPastDeadline,
 } from "../modules/assessment/studentResponse.ts";
 import { gradeSubmission } from "../modules/assessment/attemptGrading.ts";
+import { announceResultOpened } from "../lib/familyPushEvents.ts";
+import { pushWithin } from "../lib/pushWithin.ts";
 import { feedbackItems, feedbackReady, type ReviewQuestion } from "../modules/assessment/answerReview.ts";
 import { attemptAudioKey, deleteAttemptAudio } from "../lib/attemptAudio.ts";
 import { inAudience } from "../modules/assessment/audience.ts";
@@ -990,6 +992,15 @@ router.post("/take/attempt/submit", async (req, res) => {
       // is the teacher's to see, and their own submit route re-runs it.
       logger.error({ err, attemptId: attempt.id }, "grading on student submit failed");
     }
+    // Results already released (an exam on instant feedback, say): a paper
+    // that marked itself on hand-in is open to the family now, and nothing
+    // else will tell them — the release announced only the papers in by then.
+    const [exam] = await db
+      .select({ id: evaluations.id, title: evaluations.title, titleAr: evaluations.titleAr, releaseResultsToStudent: evaluations.releaseResultsToStudent })
+      .from(evaluations)
+      .where(eq(evaluations.id, attempt.evaluationId))
+      .limit(1);
+    if (exam) await pushWithin("late result", () => announceResultOpened(exam, attempt.studentId, false));
 
     res.json({ submitted: true });
   } catch (err) {
