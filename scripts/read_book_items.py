@@ -8,7 +8,8 @@ fractions and drops figures, so whole lessons had no book question. These rows
 were typed from the rendered pages of the exercise books (the PDFs are not in the
 repo). A row holds only what the page asks; every answer is calculated here from
 the same numbers, so the status is `computed`: nothing has checked the reading
-against a printed key. Items that need the page's figure are not included.
+against a printed key. Items that need the page's figure are not included, except
+where words fix the figure completely.
 """
 from __future__ import annotations
 
@@ -28,13 +29,14 @@ NO_SOLUTION = 'لا يوجد حل'
 # Items worded almost like an earlier one of the same lesson (`stemSimilarity` > 0.85 in the API):
 # a paper may not hold both, so they are left out. (lesson, number)
 NEAR_DUPLICATES = {
-    ('u3_l1', 6), ('u3_l1', 7), ('u3_l1', 8), ('u3_l2', 8), ('u3_l2', 20), ('u3_l2', 21), ('u3_l2', 22), ('u3_l2', 27),
+    ('u2_l1', 3), ('u3_l1', 6), ('u3_l1', 7), ('u3_l1', 8), ('u3_l2', 8), ('u3_l2', 20), ('u3_l2', 21), ('u3_l2', 22), ('u3_l2', 27),
     ('u3_l2', 28), ('u3_l2', 30), ('u3_l3', 3), ('u3_l4', 4), ('u3_l4', 5), ('u3_l4', 10), ('u3_l4', 23), ('u4_l2', 10),
     ('u8_l4', 2), ('u8_l4', 5), ('u8_l5', 10),
 }
 
 # Not questions by their ending, but their line only restated (or, u1_l5 18, gave away) the sentence.
-SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)}
+SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)} | {('u2_l1', k) for k in (1, 2, 3, 4, 5, 6, 8)} | {
+    ('u2_l2', k) for k in range(1, 8)}
 
 ITEMS: list[dict] = []
 
@@ -433,10 +435,127 @@ def probability() -> None:
         'P(a + b = 8 | 5)', str(Rational(sum(a + b == 8 for a, b in rolls), len(rolls))))
 
 
+# ── unit 2, lessons 1-2: chords, tangents, arcs and sectors (pp.19-20) ─────
+# The page's figure is put in words only where the words fix it completely. Left out: lesson 1 item 7,
+# lesson 2 items 8-9 (the figure or the sentence reads two ways) and all of lesson 3 (figure questions).
+def cm(value) -> str:
+    return f'{n(value, 2)} cm'
+
+
+def circle_properties() -> None:
+    chords = 'N مركز دائرة، وJK وLM وتران فيها طول كل منهما 24 cm، وNP وNQ العمودان من N عليهما، وNP = 9 cm. '
+    add('u2_l1', S1, 19, 2, 1, chords + 'أجد طول NQ', '', 'NQ = 9 cm')
+    add('u2_l1', S1, 19, 2, 2, chords + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(12**2 + 9**2))}')
+    first = 'SA وSB مماسان من النقطة S لدائرة مركزها Q وطول نصف قطرها 10 cm، وSB = 3x + 12، وSA = 7x - 4. '
+    root = solve((3 * x + 12) - (7 * x - 4), x)[0]
+    add('u2_l1', S1, 19, 2, 3, first + 'أجد قيمة x', '', f'x = {root}')
+    add('u2_l1', S1, 19, 2, 4, first + 'أجد طول QS', '', f'QS = {cm(sqrt((3 * root + 12)**2 + 10**2))}')
+    second = 'MA وMB مماسان من النقطة M لدائرة مركزها N، وMA = 5x - 25، وMB = 2x + 8، وMN = 34 cm. '
+    root = solve((5 * x - 25) - (2 * x + 8), x)[0]
+    add('u2_l1', S1, 19, 2, 5, second + 'أجد قيمة x', '', f'x = {root}')
+    add('u2_l1', S1, 19, 2, 6, second + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(34**2 - (2 * root + 8)**2))}')
+    half, rise, r = 120, 45, Symbol('r')
+    radius = solve(half**2 + (r - rise)**2 - r**2, r)[0]
+    add('u2_l1', S1, 19, 2, 8,
+        'نافذة على شكل مستطيل طوله 240 cm، يعلوه قوس من دائرة، وارتفاع منتصف القوس عن منتصف الضلع العلوي للمستطيل 45 cm. '
+        'أجد طول نصف قطر الدائرة التي كان القوس جزءاً منها', '', f'r = {cm(radius)}')
+
+
+def sectors() -> None:
+    def pair(theta, radius) -> str:
+        arc, area = Rational(theta, 180) * radius, Rational(theta, 360) * radius**2
+        return (f'l = {exact(arc)}π ≈ {n(arc * pi, 2)} cm\n'
+                f'A = {n(area, 3)}π ≈ {n(area * pi, 2)} cm^2')
+
+    both = 'أجد طول القوس ومساحة القطاع إذا كان قياس زاوية القطاع'
+    add('u2_l2', S1, 20, 2, 1, f'{both} 120°، وطول نصف قطر الدائرة 21 cm', '', pair(120, 21))
+    add('u2_l2', S1, 20, 2, 2, f'{both} 135°، وطول قطر الدائرة 14 cm', '', pair(135, 7))
+    add('u2_l2', S1, 20, 2, 3, 'إذا كانت مساحة قطاع دائري 35 cm^2، وكان قياس زاوية القطاع 72°، فما طول نصف قطر الدائرة؟',
+        '', f'r ≈ {cm(sqrt(35 * 360 / (72 * pi)))}')
+    add('u2_l2', S1, 20, 2, 4, 'إذا كانت مساحة قطاع دائري 60 cm^2، وكان قياس زاوية القطاع 45°، فما طول قطر الدائرة؟',
+        '', f'd ≈ {cm(2 * sqrt(60 * 360 / (45 * pi)))}')
+    for number, radius, gap in ((5, 20, 115), (6, 14, 80)):
+        add('u2_l2', S1, 20, 2, number,
+            f'أجد محيط القطاع الدائري الأكبر AOB في دائرة مركزها O وطول نصف قطرها {radius} cm، حيث قياس الزاوية AOB الصغرى {gap}°',
+            '', f'P ≈ {cm(2 * radius + Rational(360 - gap, 360) * 2 * pi * radius)}')
+    add('u2_l2', S1, 20, 2, 7, 'قطاع دائري طول نصف قطره 15 cm ومساحته 200 cm^2. ما قياس زاويته θ؟', '',
+        f'θ ≈ {n(200 * 360 / (pi * 15**2), 2)}°')
+
+
+# ── unit 8, lessons 1-3: statistics (pp.47-49). Items that need a drawn or printed graph are left out ──
+def interpolate(edges: list[int], freqs: list[int], position) -> float:
+    """The value at a cumulative position, on straight lines between the class ends."""
+    total = 0
+    for low, high, f in zip(edges, edges[1:], freqs):
+        if total + f >= position:
+            return low + (position - total) / f * (high - low)
+        total += f
+    raise ValueError(position)
+
+
+def median_iqr(edges: list[int], freqs: list[int]) -> tuple[float, float]:
+    total = sum(freqs)
+    q1, q2, q3 = (interpolate(edges, freqs, Rational(k * total, 4)) for k in (1, 2, 3))
+    return q2, q3 - q1
+
+
+def grouped(mids: list, freqs: list[int]) -> tuple:
+    mean = Rational(sum(m * f for m, f in zip(mids, freqs)), sum(freqs))
+    return mean, sum(f * (m - mean)**2 for m, f in zip(mids, freqs)) / sum(freqs)
+
+
+def statistics() -> None:
+    heights = [123, 125, 127, 128, 129, 129, 133, 135, 137, 140, 143, 145]
+    masses = [41, 48, 47.5, 52, 49.5, 55, 55, 55.5, 61, 65.5, 60, 68]
+    hm, mm = sum(heights) / 12, sum(masses) / 12
+    assert sum((h - hm) * (m - mm) for h, m in zip(heights, masses)) > 0
+    add('u8_l1', S2, 47, 8, 4, 'يبين الجدول كتل 12 طالبة وأطوالهن. أرسم شكل الانتشار، واصفاً الارتباط بين الكتلة والطول',
+        f'h (cm): {", ".join(map(str, heights))}\nm (kg): {", ".join(map(str, masses))}', 'ارتباط موجب')
+
+    edges = list(range(0, 500, 50))
+    freqs = [6, 9, 15, 25, 31, 37, 32, 17, 5]
+    news = 'نشر موقع إخباري 177 خبراً في أحد الأيام، ورُصد عدد الأشخاص x الذين قرؤوا كل خبر، والتكرار f هو عدد الأخبار. '
+    classes = ', '.join(f'{a}-{b}' for a, b in zip(edges, edges[1:]))
+    table = f'x: {classes}\nf: {", ".join(map(str, freqs))}'
+    running = [sum(freqs[:i + 1]) for i in range(len(freqs))]
+    add('u8_l2', S2, 48, 8, 4, news + 'أكمل جدول التكرار التراكمي', table,
+        f'x: < {", < ".join(map(str, edges[1:]))}\nf: {", ".join(map(str, running))}')
+    med, iqr = median_iqr(edges, freqs)
+    add('u8_l2', S2, 48, 8, 6, news + 'أقدّر وسيط البيانات والمدى الربيعي', table,
+        f'Median ≈ {n(med)}\nIQR ≈ {n(iqr)}')
+    below = freqs[0] + Rational(60 - 50, 50) * freqs[1]
+    add('u8_l2', S2, 48, 8, 7, news + 'إذا حذف القائمون على الموقع الأخبار التي قرأها أقل من 60 شخصاً، فأقدّر عدد الأخبار المحذوفة',
+        table, f'≈ {n(below, 0)}')
+    edges = [0, 4, 8, 12, 16, 20]
+    groups = {'A': [5, 9, 23, 28, 17], 'B': [6, 10, 19, 25, 22]}
+    keys = []
+    for name, f in groups.items():
+        med, iqr = median_iqr(edges, f)
+        keys.append(f'{name}: Median ≈ {n(med)}, IQR ≈ {n(iqr)}')
+    add('u8_l2', S2, 48, 8, 9,
+        'خضعت مجموعتان A للفتيان وB للفتيات لاختبار حساب ذهني، وx عدد الإجابات الصحيحة. أقدّر وسيط البيانات والمدى الربيعي لكل منهما',
+        'x: 0-4, 4-8, 8-12, 12-16, 16-20\n' + '\n'.join(f'{g}: {", ".join(map(str, f))}' for g, f in groups.items()),
+        '\n'.join(keys))
+
+    mean, variance = grouped([27, 32, 37, 42, 47, 52, 57], [2, 4, 7, 10, 8, 6, 3])
+    add('u8_l3', S2, 49, 8, 2,
+        'يبين الجدول توزيعاً تكرارياً لأطوال t (cm) لبعض النباتات على مدار أسبوع في تجربة زراعية. أقدّر الوسط الحسابي والتباين',
+        't: 25-29, 30-34, 35-39, 40-44, 45-49, 50-54, 55-59\nf: 2, 4, 7, 10, 8, 6, 3',
+        f'μ = {n(mean, 2)}\nσ^2 = {n(variance, 2)}')
+    mids = [Rational(a + b, 2) for a, b in zip(range(0, 25, 5), range(5, 30, 5))]
+    mean, variance = grouped(mids, [4, 9, 20, 7, 5])
+    wait = 'يبين الجدول توزيع مدة الانتظار t (min) لعدد من مراجعي دائرة حكومية. '
+    table = 't: 0-5, 5-10, 10-15, 15-20, 20-25\nf: 4, 9, 20, 7, 5'
+    add('u8_l3', S2, 49, 8, 3, wait + 'أقدّر الوسط الحسابي', table, f'μ = {n(mean, 2)}')
+    add('u8_l3', S2, 49, 8, 4, wait + 'أقدّر التباين والانحراف المعياري', table,
+        f'σ^2 ≈ {n(variance, 2)}\nσ ≈ {n(sqrt(variance), 2)}')
+
+
 def build() -> dict:
     ITEMS.clear()
     for part in (equations, circles, ratios_from_point, one_turn, graphs, trig_equations, bearings, sines, cosines,
-                 areas, three_dimensions, probability):
+                 areas, three_dimensions, circle_properties, sectors,
+                 probability, statistics):
         part()
     return {'items': ITEMS}
 
