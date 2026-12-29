@@ -13,6 +13,7 @@ import type { ClassDistractors, Recommendation, RemedialPlanResponse } from './e
 import { arCountPhrase } from './arCount.ts';
 import { arCountStudents } from './locales/counts.ts';
 import { buildGapWarmupRequest, remedialWorksheetParams, resolveLessonPrepContext } from './lessonPrep.ts';
+import { getObjectivesForBook } from './curriculumData.ts';
 import { remedialFactsFor } from './remedialFacts.ts';
 import { worksheetAction } from './studentRecord.ts';
 
@@ -50,6 +51,29 @@ export interface PlanModel {
   cards: PlanCard[];
   emptyLine: string;
   empty: boolean;
+}
+
+/**
+ * «تحقق للمجموعة»: the existing new-exam screen, opened on this card's objective. Null (no button, the printed line
+ * stands alone) when the card has nothing the screen can pre-fill: a `prior:` readiness id, an exam without a book, or an
+ * objective that is not one of that book's. `classId` is left out when the exam has no class. Nothing is written here;
+ * the check that results is class-wide, whoever is in that class sits it.
+ */
+export function recheckAction(
+  card: Pick<PlanCard, 'objectiveId'>,
+  evaluation: { bookId: string; classGroupId?: string | null },
+  getObjectives: (bookId: string) => readonly { id: string }[] = getObjectivesForBook,
+): { pathname: '/evaluations/new'; params: Record<string, string> } | null {
+  if (!evaluation.bookId || card.objectiveId.startsWith('prior:')) return null;
+  if (!getObjectives(evaluation.bookId).some(o => o.id === card.objectiveId)) return null;
+  return {
+    pathname: '/evaluations/new',
+    params: {
+      ...(evaluation.classGroupId ? { classId: evaluation.classGroupId } : {}),
+      bookId: evaluation.bookId,
+      objectiveId: card.objectiveId,
+    },
+  };
 }
 
 const L = (lang: Lang, ar: string, en: string) => (lang === 'ar' ? ar : en);

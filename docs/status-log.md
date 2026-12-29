@@ -10,6 +10,55 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Re-check button on the remedial plan — 2026-12-28
+
+Workshop item 17, PR 2. Each objective card on «خطة العلاج» (`app/evaluations/[id]/plan.tsx`)
+now has a «تحقق للمجموعة» button (English «Re-check the group») when the new-exam
+screen can pre-fill it. The printed line «تحقق بعد التدريس: ثلاثة أسئلة قصيرة للمجموعة
+نفسها.» stays on the card as the hint above the buttons, and the printed plan, the Word
+file and the shared text are unchanged.
+
+What the button does: `router.push` to the existing `/evaluations/new` with `classId` (the
+exam's class, left out when it has none), `bookId` and `objectiveId`. The target is built by
+the pure `recheckAction(card, evaluation)` in `services/remedialPlan.ts`; it returns null, so
+no button, for a `prior:` readiness id, an exam with no book, or an objective that is not one
+of that book's. `app/evaluations/new.tsx` reads the two new params through the pure
+`resolveRecheckPrefill` (`services/recheckPrefill.ts`): once the books load it selects that
+book (only if it is evaluable), selects only that objective, picks the smallest question
+count (5), difficulty «standard», and uses the objective's text, cut at the last space
+before 100 characters, as the title. Count, difficulty and title are set only while the
+teacher has not changed them (books load late), and a still-prefilled title is cleared if
+the teacher switches to another book. The selection goes through a ref the `bookId` effect
+reads after its reset (`takePrefillTicks`), because that effect clears it on every book
+change; it is consumed once. **The lesson that holds the objective is not ticked as a
+whole** (that would widen the check to all of its objectives): its row shows a dash and is
+announced `aria-checked="mixed"` (`lessonTickState`), and a line under the list names the
+selected objective(s), up to two plus «(+N)». Tapping that lesson row behaves as before
+(a partial lesson becomes fully ticked). A param that does not resolve is ignored and the
+screen behaves as before. If the book is outside the teacher's usual grade/subject scope
+(`prefillNeedsAllBooks`) the book list is switched to «show all» once, in the prefill, so
+«عرض كتبي» still works afterwards. The plan card also says «يجلس عليه جميع طلبة الصف»
+under the buttons. Everything is editable;
+create, review and publish are untouched. «ما الجديد» entry `recheck-button`; the
+`howRemedialPlan` help answer got one sentence.
+
+**This check is class-wide: everyone in the class sits it, not only the students under the
+line.** The group-only flow (`/evaluations/mini`, `PUT /evaluations/:id/audience`) was built
+2026-10-09 and removed on purpose 2026-10-13/14 (see «Removed 2026-10-13: the whole quick
+evaluation» below); this does not bring any of it back: no route, no schema, no audience
+write. The UI does not say «class-wide»; the help answer and the «ما الجديد» text do.
+
+**Verified:** the new tests, the existing remedial plan, whatsNew, appHelp, i18n,
+i18nTerminology, designScale, ariaState, tourTargets, iconSystem, cornerTheme and
+generatorScreens tests, the root `pnpm run typecheck`, and the full mobile suite (see the PR
+for the counts). The pure functions are unit-tested; the two screens are checked by source
+scans only. **Not verified:** nothing was opened in a browser or on a device, so the button's
+look (RTL, dark mode), the new-exam screen actually opening pre-filled, and the effect
+ordering (book set, then the objective ticked) are unseen; that ordering is the part to try
+first. **Limits:** the button opens a new draft the teacher must still generate, review and
+publish; there is no link back from the new exam to the plan; the class attached is the
+exam's `classGroupId` at the moment the plan loaded.
+
 ## Vector lines print in order — 2026-12-28
 
 `a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPlanModel, RETEACH_PERCENT } from '../remedialPlan.ts';
+import { buildPlanModel, recheckAction, RETEACH_PERCENT } from '../remedialPlan.ts';
 import { getObjectivesForLesson } from '../curriculumData.ts';
 import { parseRemedialParam } from '../remedialFacts.ts';
 import { resolveLessonPrepContext } from '../lessonPrep.ts';
@@ -220,5 +220,34 @@ describe('buildPlanModel', () => {
     assert.deepEqual(c.patterns.map(p => `${p.lead}${p.choice ?? ''}${p.mid}${p.stem}`), c.reteach.slice(1));
     assert.equal(c.patterns[0]!.choice, 'الخيار ب');
     assert.equal(c.patterns[1]!.choice, null);
+  });
+});
+
+describe('recheckAction', () => {
+  const objectivesOf = (id: string) => (id === 'b1' ? [{ id: 'oA' }, { id: 'oB' }] : []);
+  const exam = { bookId: 'b1', classGroupId: 'c1' as string | null };
+
+  it('a card with an objective of the exam\'s own book opens the new-exam screen with class, book and objective', () => {
+    assert.deepEqual(recheckAction({ objectiveId: 'oA' }, exam, objectivesOf), {
+      pathname: '/evaluations/new', params: { classId: 'c1', bookId: 'b1', objectiveId: 'oA' },
+    });
+  });
+  it('an exam with no class leaves classId out, never empty', () => {
+    const a = recheckAction({ objectiveId: 'oA' }, { bookId: 'b1', classGroupId: null }, objectivesOf);
+    assert.deepEqual(a!.params, { bookId: 'b1', objectiveId: 'oA' });
+    assert.ok(!('classId' in a!.params));
+    assert.ok(!('classId' in recheckAction({ objectiveId: 'oA' }, { bookId: 'b1' }, objectivesOf)!.params));
+  });
+  it('a prior: readiness objective gets no button', () => {
+    assert.equal(recheckAction({ objectiveId: 'prior:fractions' }, exam, () => [{ id: 'prior:fractions' }]), null);
+  });
+  it('an objective that is not in the exam\'s book, or a book that is unknown or missing, gets no button', () => {
+    assert.equal(recheckAction({ objectiveId: 'oZ' }, exam, objectivesOf), null);
+    assert.equal(recheckAction({ objectiveId: 'oA' }, { bookId: 'nope', classGroupId: 'c1' }, objectivesOf), null);
+    assert.equal(recheckAction({ objectiveId: 'oA' }, { bookId: '', classGroupId: 'c1' }, objectivesOf), null);
+  });
+  it('the printed re-check line is unchanged', () => {
+    const m = buildPlanModel({ plan: plan([row('oA', 42)]), recommendations: [], distractors: undefined, ...base });
+    assert.equal(m.cards[0]!.recheck, 'تحقق بعد التدريس: ثلاثة أسئلة قصيرة للمجموعة نفسها.');
   });
 });

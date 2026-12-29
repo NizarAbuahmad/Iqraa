@@ -21,7 +21,7 @@ import { useLightStatusBar } from '@/hooks/useLightStatusBar';
 import { useGapWarmup } from '@/hooks/useGapWarmup';
 import { usePrintStyle } from '@/hooks/usePrintStyle';
 import { getClassInsights, getEvaluation, getRemedialPlan } from '@/services/evaluations';
-import { buildPlanModel } from '@/services/remedialPlan';
+import { buildPlanModel, recheckAction } from '@/services/remedialPlan';
 import { buildPlanDocx, buildPlanHTML, copyToClipboard, exportAsPDF, exportBuiltWord, formatPlanText, shareAsText } from '@/services/share';
 import { exportFilename } from '@/services/exportFilename';
 import { shareToastKey } from '@/services/shareText';
@@ -189,7 +189,10 @@ export default function RemedialPlanScreen() {
                 {model.emptyLine}
               </Text>
             </View>
-          ) : model.cards.map((card, i) => (
+          ) : model.cards.map((card, i) => {
+            // The printed re-check line stays as the hint; the button is there only when the new-exam screen can pre-fill it.
+            const recheck = data ? recheckAction(card, data.evaluation) : null;
+            return (
             <Entrance key={card.objectiveId} index={i}>
               <View style={[surface, { padding: 16, gap: 10 }]}>
                 <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
@@ -238,8 +241,21 @@ export default function RemedialPlanScreen() {
                   {card.recheck}
                 </Text>
 
-                {card.worksheet || card.canWarmup ? (
+                {recheck || card.worksheet || card.canWarmup ? (
                   <View style={[styles.chips, { flexDirection: row }]}>
+                    {recheck ? (
+                      <Pressable
+                        onPress={() => router.push(recheck as never)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('remedialPlanRecheck')}
+                        style={[styles.btn, { borderColor: accent, flexDirection: row }]}
+                      >
+                        <Ionicons name="checkmark-done-outline" size={ICON.md} color={accent} />
+                        <Text style={{ color: accent, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
+                          {t('remedialPlanRecheck')}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     {card.worksheet ? (
                       <Pressable
                         onPress={() => router.push(card.worksheet as never)}
@@ -271,6 +287,11 @@ export default function RemedialPlanScreen() {
                     ) : null}
                   </View>
                 ) : null}
+                {recheck ? (
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 20, textAlign: align }}>
+                    {t('remedialPlanRecheckNote')}
+                  </Text>
+                ) : null}
                 {warm.error && warmFor === card.objectiveId ? (
                   <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 20, textAlign: align }}>
                     {warm.error}
@@ -278,7 +299,8 @@ export default function RemedialPlanScreen() {
                 ) : null}
               </View>
             </Entrance>
-          ))}
+            );
+          })}
         </ScrollView>
       )}
 
