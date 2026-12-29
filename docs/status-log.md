@@ -174,7 +174,7 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
      might read it as a run-on. Low risk.
   9. **Missing-be twins** in `past-continuous-*` (`They playing…`, `The baby crying…`, `Dad driving…`) are fine in some dialects and in
      captions; the `u7_l1` `future-continuous-form` rows use wrong-be (`She are taking`) or bare-verb (`aren't fly`, `isn't come`) twins,
-     and `do` for `be` in two questions, except one missing-be twin (`I going`).
+     and `do` for `be` in one question, except one missing-be twin (`I going`).
   The `habit-vs-now-markers` habit adverbs `usually` and `often` open the sentence («Usually, my brother cycles to school.») so the
   progressive twin is a meaning error, not a word-order one; `rarely` is not used.
 - **What comes next:** a Grade 6 English teacher reads and signs the printed form `docs/english-grammar-g6-review.html` (unit by unit,
