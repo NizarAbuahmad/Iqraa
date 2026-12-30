@@ -3861,6 +3861,8 @@ export const en = {
   whatsNewFiguresEarlyBody: 'Questions about jumps on a number line, tens and ones, the ten-frame and crossing out now come in worksheets and short quizzes with a drawing that shows their data, so the question text never states the number the student is asked to count or read. The drawing is built by the computer, and the answer key is calculated from it.',
   whatsNewFiguresHundredTitle: 'The number chart, drawn, in Grade 1 questions',
   whatsNewFiguresHundredBody: 'Questions from the “Number chart” lesson now come in worksheets and short quizzes with a drawing of the 1-100 chart that has an empty cell or coloured cells, so the question text never states the number you are asked to find. The drawing is built by the computer, and the answer key is calculated from it.',
+  whatsNewTriangleFiguresTitle: 'Triangle drawings for congruence and classification lessons',
+  whatsNewTriangleFiguresBody: 'Questions on congruent, isosceles and equilateral triangles, and on classifying triangles, now come in worksheets and short quizzes with the triangle drawn the way the textbook shows it: labelled corners and tick and arc marks for equal sides and angles, so students answer or write the proof from the figure.',
   whatsNewFiguresTriangleTitle: 'The fact triangle, drawn, in Related Facts',
   whatsNewFiguresTriangleBody: 'Questions from the “Related Facts” lesson in Grades 1 and 3 now come in worksheets and short quizzes with a drawing of a triangle that has a number in each corner and one corner left empty, so the question text never states the number you are asked to find. The drawing is built by the computer, and the answer key is calculated from it.',
   whatsNewFiguresSlidesTitle: 'Built-in drawings on early-grade slides',
