@@ -4419,6 +4419,11 @@ export const ar = {
 
   lessonGamesTitle: 'ألعاب الدرس',
   lessonGamesOpen: 'العب بمصطلحات الدرس',
+  lessonPageGameOpen: 'العب: حافلة العشرة',
+  libraryMakeTenTitle: 'حافلة العشرة',
+  libraryMakeTenDesc: 'لعبة: أكمل الحافلة حتى 10',
+  whatsNewMakeTenTitle: 'لعبة للصف الأول: حافلة العشرة',
+  whatsNewMakeTenBody: 'في درس «مكوّنات العدد 10» لعبة يملأ فيها الطفل مقاعد الحافلة حتى تصير 10. تفتحها من صفحة الدرس، أو من المكتبة عند اختيار الصف الأول.',
   lessonGamesNone: 'لا توجد في هذا الدرس مصطلحات كافية لبناء لعبة.',
   lessonGameMemoryTitle: 'ذاكرة المصطلحات',
   lessonGameMemoryDesc: 'اقلب البطاقات وطابق مصطلحات الدرس',
