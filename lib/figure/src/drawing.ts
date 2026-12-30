@@ -8,7 +8,7 @@ import { distToLines, type Box, type Pt } from './geometry.ts';
 import { arcSpan } from './angles.ts';
 import type { AngleArc, AnglesFigure } from './types.ts';
 
-export type Tone = 'ink' | 'accent' | 'muted' | 'mark';
+export type Tone = 'ink' | 'accent' | 'muted' | 'mark' | 'green';
 export type Prim =
   | { t: 'line'; a: Pt; b: Pt; tone: Tone; dash?: boolean }
   | { t: 'path'; d: string; tone: Tone; fill?: Tone }
@@ -160,7 +160,7 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
   return { w: box.w, h: box.h, prims };
 }
 
-const TONE: Record<Tone, string> = { ink: '#1f2937', accent: '#DC2626', muted: '#6b7280', mark: '#2563EB' };
+const TONE: Record<Tone, string> = { ink: '#1f2937', accent: '#DC2626', muted: '#6b7280', mark: '#2563EB', green: '#15803D' };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
