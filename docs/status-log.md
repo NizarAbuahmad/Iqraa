@@ -25,6 +25,19 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Worksheet, homework, quiz and activity survive a badly shaped reply too — 2026-12-30
+
+The same crash #1828 fixed for slides and the lesson plan was on four more tools: a successful reply with an object
+where text belongs (React refuses to draw it), a string where a list belongs, or a null list entry. `aiShape.ts` now
+shapes these, and the infographic, where `RemoteAIService` receives them. A reply with no question or step left is
+treated as a failed generation, so the teacher gets the labelled offline content.
+
+**Verified** on a web build with a stubbed API: worksheet, homework, quiz, activity and lesson plan, each with a good
+reply and four bad ones. Typecheck and mobile tests pass.
+
+**Not verified.** The infographic only by unit test. Material already saved in «ملفاتي» in a bad shape is not reshaped
+on reopening. `api-server` still accepts and pools such replies.
+
 ## Grade 1 and 3 maths: drawings cut off or wrong, and equations with a blank read backwards — 2026-12-30
 
 Found by rendering all 855 distinct drawings of the two book packs in the live app.
