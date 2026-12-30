@@ -25,6 +25,30 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Grade 1 and 3 maths: drawings cut off or wrong, and equations with a blank read backwards — 2026-12-30
+
+Found by rendering all 855 distinct drawings of the two book packs in the live app.
+
+**Equations.** `isolateForeignRuns` did not count the books' blank (`____`, `☐`) as part of an equation, so an Arabic page cut
+it there and laid the pieces right to left: «17 − ____ = 10» printed as «10 = ____ − 17», and «26 ☐ 35» as «35 ☐ 26», which
+asks for the opposite sign. A blank next to an operator, or between two numbers, now stays inside. A blank elsewhere (a name
+line, a date, a number list) is untouched. It is the shared text pass, so it applies to every grade and to the exports.
+
+**Drawings.**
+- `table`: columns take their width from their longest cell when equal ones are too narrow, and the text shrinks only after
+  that; «3 مثلثات» keeps its number on the right side.
+- `clock`: the hour hand is drawn over the minute hand, so 12:00 shows both.
+- `scene`: a thing under a box is no longer cut off. `length`: nor is the name over the first bar.
+- `objects`: new optional `color` (`red`, `green`, `none`) for a question that names the colour; a coloured «🎈» is drawn, since
+  the emoji is always red. Used by unit 9 lesson 4 (pp. 56-57).
+- Exercise book p. 40 item 1: the number bond showed the part the question asks for; it is blank now.
+
+**Verified.** New tests fail without the fix. In a local web build in Chrome: all 855 drawings drew in light, the 79 that changed
+also in dark, and none has text outside its frame (four did); the changed ones were looked at. All 592 book lines with a blank
+keep each equation whole. Character positions measured on screen, live against this build. The printed worksheet page too.
+
+**Not verified.** An Android phone, a Word file, and the drawings against the book pages.
+
 ## A Grade 1 game: the bus of ten — 2026-12-30
 
 A game for «مكوّنات العدد 10» (Grade 1 maths, `u3_l4`): the child fills a bus's ten seats by tapping the group that
