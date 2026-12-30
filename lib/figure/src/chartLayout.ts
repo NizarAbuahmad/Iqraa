@@ -237,6 +237,7 @@ const MIN_SYMBOL = 8;
 
 function symbolPrim(kind: unknown, cx: number, cy: number, s: number): Prim {
   if (kind === 'square') return { t: 'path', d: rect(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), tone: 'mark' };
+  if (kind === 'cloud') return { t: 'text', at: { x: f1(cx), y: f1(cy + s * 0.35) }, s: '☁️', size: f1(s), tone: 'mark', anchor: 'middle' };
   if (kind === 'star') return { t: 'path', d: star(cx, cy, s / 2), tone: 'mark' };
   return { t: 'dot', at: { x: f1(cx), y: f1(cy) }, r: f1(Math.max(0.1, s / 2)), tone: 'mark' };
 }
