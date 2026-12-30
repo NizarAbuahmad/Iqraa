@@ -60,19 +60,50 @@ test('a refetch on focus never overwrites unsaved edits, and a language change n
   // every edit handler marks the form dirty; applying server data clears it
   assert.equal((src.match(/edit\(\(\) => set/g) ?? []).length, 3, 'rating, note and comment go through edit()');
   assert.match(src, /dirty\.current = true/);
-  assert.match(src, /apply = useCallback\(\(d: AppraisalDetail\) => \{\s*dirty\.current = false/);
+  // applying server data also drops any load still in flight, so an older refetch cannot land after a save
+  assert.match(src, /apply = useCallback\(\(d: AppraisalDetail\) => \{\s*seq\.current\+\+;\s*dirty\.current = false/);
   // the load applies only when clean
   assert.match(src, /mine === seq\.current && !dirty\.current\) apply\(/);
   // lang is not a dependency of load (it is read through a ref)
   assert.match(src, /\}, \[appraisalId, apply\]\);/);
 });
 
-test('the teacher page mounts the appraisal section', () => {
-  const src = read('app/manage-school/teacher/[id].tsx');
-  assert.match(src, /<AppraisalSection\b/);
+test('finalising stops when the manager edited while the confirm dialog was open', () => {
+  const src = code(read('app/manage-school/appraisal/[id].tsx'));
+  assert.match(src, /if \(!ok\) return;\s*if \(dirty\.current\) return;\s*await run\(/);
 });
 
-test('the teacher page mounts «تقييماتي» and the teacher view is read-only', () => {
+test('the editor shows the scale legend, the level with its meaning, and why finalise is disabled', () => {
+  const src = code(read('app/manage-school/appraisal/[id].tsx'));
+  assert.match(src, /APPRAISAL_SCALE\.map\(/);
+  assert.match(src, /ratingLabel\(r\.rating, lang\)\}: \$\{ratingMeaning\(r\.rating, lang\)/);
+  assert.match(src, /!canFinalise\(ratings\) \? <Text style=\{caption\}>[^]*?قيّم المعايير الستة أولًا/);
+});
+
+test('the read-only criterion label carries the meaning and the note, not just the rating', () => {
+  const src = code(read('components/school/AppraisalReadOnly.tsx'));
+  assert.match(src, /ratingMeaning\(r\.rating, lang\) : ''/);
+  assert.match(src, /r\?\.note \?\? ''/);
+  assert.match(src, /replacementText\(appraisal, lang\)/);
+});
+
+test('lists offer a retry when they fail to load with nothing to show; the teacher list drops the average', () => {
+  const section = code(read('components/school/AppraisalSection.tsx'));
+  assert.match(section, /!!error && !items \? \([^]*?onPress=\{load\}/);
+  const mine = code(read('components/school/MyAppraisals.tsx'));
+  assert.match(mine, /onPress=\{load\}/);
+  assert.match(mine, /\{ forTeacher: true \}/);
+});
+
+test('the teacher page mounts the appraisal section, but never on the signed-in manager’s own page', () => {
+  const src = read('app/manage-school/teacher/[id].tsx');
+  assert.match(src, /<AppraisalSection\b/);
+  assert.match(src, /teacherId\.toLowerCase\(\) !== \(user\?\.id \?\? ''\)\.toLowerCase\(\) \? <AppraisalSection\b/);
+});
+
+test('the teacher page mounts «تقييم المدير لي» and the teacher view is read-only', () => {
+  assert.match(code(read('components/school/MyAppraisals.tsx')), /تقييم المدير لي/);
+  assert.match(code(read('components/school/MyAppraisals.tsx')), /Appraisals of me/);
   assert.match(read('app/manager-notes/index.tsx'), /<MyAppraisals\b/);
   const view = code(read('app/manager-notes/appraisal/[id].tsx'));
   assert.match(view, /<AppraisalReadOnly\b/);

@@ -75,15 +75,37 @@ export function toPayload(list: readonly AppraisalRatingLike[]): AppraisalRating
   return list.map(r => ({ criterion: r.criterion, rating: r.rating, note: r.note.trim() }));
 }
 
+/** What a row or page says about the appraisal that replaces this one; null when nothing does. */
+export function replacementText(
+  a: { supersededById: string | null; supersededByStatus?: 'draft' | 'final' | null },
+  lang: Lang,
+  short = false,
+): string | null {
+  if (!a.supersededById) return null;
+  const ar = lang === 'ar';
+  if (a.supersededByStatus === 'draft') return ar ? 'بدأت كتابة تقييم بديل' : 'A replacement is in progress';
+  if (short) return ar ? 'حلّ محله تقييم أحدث' : 'Replaced by a newer appraisal';
+  return ar ? 'حلّ محله تقييم أحدث.' : 'A newer appraisal replaces this one.';
+}
+
+/**
+ * One list row. The manager's row names its status and shows the average (for reference only, so the row says so).
+ * `forTeacher` is the appraised teacher's list: only final appraisals reach it, so «نهائي» is redundant, and a bare
+ * average beside a date would read as a score, so it is left to the appraisal itself, which labels it.
+ */
 export function appraisalLine(
-  a: { status: 'draft' | 'final'; average: number | null; former: boolean; supersededById: string | null },
+  a: { status: 'draft' | 'final'; average: number | null; former: boolean; supersededById: string | null; supersededByStatus?: 'draft' | 'final' | null },
   lang: Lang,
   dayText: string,
+  opts: { forTeacher?: boolean } = {},
 ): string {
   const ar = lang === 'ar';
-  const parts = [a.status === 'final' ? (ar ? 'نهائي' : 'Final') : (ar ? 'مسودة' : 'Draft'), dayText];
-  if (a.average !== null) parts.push(`${ar ? 'المتوسط' : 'Average'} ${a.average.toFixed(1)}`);
-  if (a.supersededById) parts.push(ar ? 'حلّ محله تقييم أحدث' : 'Replaced by a newer appraisal');
+  const parts: string[] = [];
+  if (!opts.forTeacher) parts.push(a.status === 'final' ? (ar ? 'نهائي' : 'Final') : (ar ? 'مسودة' : 'Draft'));
+  parts.push(dayText);
+  if (!opts.forTeacher && a.average !== null) parts.push(`${ar ? 'المتوسط' : 'Average'} ${a.average.toFixed(1)}`);
+  const replaced = replacementText(a, lang, true);
+  if (replaced) parts.push(replaced);
   if (a.former) parts.push(ar ? 'معلم سابق' : 'Former teacher');
   return parts.join(' · ');
 }

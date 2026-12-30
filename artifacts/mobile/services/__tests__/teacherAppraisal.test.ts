@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  APPRAISAL_CRITERIA, APPRAISAL_SCALE, appraisalLine, averageRating, canFinalise, criterionLabel, ratingLabel, setNote, setRating, toPayload,
+  APPRAISAL_CRITERIA, APPRAISAL_SCALE, appraisalLine, averageRating, replacementText, canFinalise, criterionLabel, ratingLabel, setNote, setRating, toPayload,
 } from '../teacherAppraisal.ts';
 
 const API = readFileSync(join(import.meta.dirname, '..', '..', '..', 'api-server', 'src', 'lib', 'appraisalCriteria.ts'), 'utf8');
@@ -80,4 +80,23 @@ test('appraisalLine joins status, day and average, and marks a replaced or forme
   assert.equal(appraisalLine({ ...base, status: 'draft', average: null }, 'ar', '3 كانون الثاني'), 'مسودة · 3 كانون الثاني');
   assert.match(appraisalLine({ ...base, supersededById: 'x' }, 'en', 'd'), /Replaced by a newer appraisal/);
   assert.match(appraisalLine({ ...base, former: true }, 'ar', 'd'), /معلم سابق/);
+});
+
+test('a replacement still being written is not called a newer appraisal', () => {
+  const base = { status: 'final' as const, average: 3.2, former: false, supersededById: 'x', supersededByStatus: 'draft' as const };
+  assert.match(appraisalLine(base, 'ar', 'd'), /بدأت كتابة تقييم بديل/);
+  assert.doesNotMatch(appraisalLine(base, 'ar', 'd'), /حلّ محله/);
+  assert.match(appraisalLine(base, 'en', 'd'), /A replacement is in progress/);
+  assert.match(appraisalLine({ ...base, supersededByStatus: 'final' }, 'ar', 'd'), /حلّ محله تقييم أحدث/);
+  assert.equal(replacementText({ supersededById: null, supersededByStatus: null }, 'ar'), null);
+  assert.equal(replacementText(base, 'en'), 'A replacement is in progress');
+  assert.equal(replacementText({ ...base, supersededByStatus: 'final' }, 'en'), 'A newer appraisal replaces this one.');
+});
+
+test('the teacher’s list line drops «نهائي» and the average; the manager’s keeps both', () => {
+  const base = { status: 'final' as const, average: 3.2, former: false, supersededById: null };
+  assert.equal(appraisalLine(base, 'ar', '3 كانون الثاني', { forTeacher: true }), '3 كانون الثاني');
+  assert.equal(appraisalLine(base, 'en', '3 Jan', { forTeacher: true }), '3 Jan');
+  assert.match(appraisalLine(base, 'ar', 'd'), /نهائي/);
+  assert.match(appraisalLine(base, 'ar', 'd'), /المتوسط 3\.2/);
 });

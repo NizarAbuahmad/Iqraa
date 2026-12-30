@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { useManagerText } from '@/components/school/ManagerPage';
 import type { AppraisalDetail } from '@/services/school';
-import { APPRAISAL_CRITERIA, averageRating, criterionLabel, ratingLabel, ratingMeaning, type Lang } from '@/services/teacherAppraisal';
+import { APPRAISAL_CRITERIA, averageRating, criterionLabel, ratingLabel, ratingMeaning, replacementText, type Lang } from '@/services/teacherAppraisal';
 import { dateLocale } from '@/services/dateLabels';
 import { readableOn } from '@/services/readableColor';
 import { SPACE } from '@/constants/theme';
@@ -18,6 +18,7 @@ export function AppraisalReadOnly({ appraisal, lang }: { appraisal: AppraisalDet
   const { ar, row, body, caption, heading } = useManagerText();
   const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Amman' });
   const avg = averageRating(appraisal.ratings.map(r => r.rating));
+  const replaced = replacementText(appraisal, lang);
   return (
     <View style={{ gap: SPACE.lg }}>
       <Text style={caption}>{ar ? 'تقييم داخلي للمدرسة، وليس تقييمًا رسميًا.' : 'An internal school appraisal, not an official one.'}</Text>
@@ -26,12 +27,18 @@ export function AppraisalReadOnly({ appraisal, lang }: { appraisal: AppraisalDet
         <Text style={caption}>
           {[appraisal.managerName, appraisal.finalisedAt ? day(appraisal.finalisedAt) : day(appraisal.updatedAt)].filter(Boolean).join(' · ')}
         </Text>
-        {appraisal.supersededById ? <Text style={caption}>{ar ? 'حلّ محله تقييم أحدث.' : 'A newer appraisal replaces this one.'}</Text> : null}
+        {replaced ? <Text style={caption}>{replaced}</Text> : null}
       </View>
       {APPRAISAL_CRITERIA.map(c => {
         const r = appraisal.ratings.find(x => x.criterion === c.id);
         return (
-          <View key={c.id} accessible accessibilityLabel={`${criterionLabel(c.id, lang)}. ${r ? `${r.rating}. ${ratingLabel(r.rating, lang)}` : ar ? 'بلا تقدير' : 'Not rated'}`}
+          // On native the label REPLACES the children's text, so it carries all of it: name, rating, level, meaning, note.
+          <View key={c.id} accessible accessibilityLabel={[
+            criterionLabel(c.id, lang),
+            r ? `${r.rating}. ${ratingLabel(r.rating, lang)}` : ar ? 'بلا تقدير' : 'Not rated',
+            r ? ratingMeaning(r.rating, lang) : '',
+            r?.note ?? '',
+          ].filter(Boolean).join('. ')}
             style={{ gap: SPACE.xxs, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: SPACE.md }}>
             <Text style={body}>{criterionLabel(c.id, lang)}</Text>
             {r ? (

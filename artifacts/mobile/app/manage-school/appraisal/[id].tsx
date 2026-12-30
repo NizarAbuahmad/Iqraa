@@ -12,7 +12,7 @@ import {
   type AppraisalDetail, type AppraisalRating,
 } from '@/services/school';
 import {
-  APPRAISAL_CRITERIA, COMMENT_MAX, NOTE_MAX, averageRating, canFinalise, criterionLabel, ratingMeaning, setNote, setRating, toPayload,
+  APPRAISAL_CRITERIA, APPRAISAL_SCALE, COMMENT_MAX, NOTE_MAX, averageRating, canFinalise, criterionLabel, ratingLabel, ratingMeaning, setNote, setRating, toPayload,
 } from '@/services/teacherAppraisal';
 import type { ActivityCounts } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
@@ -49,6 +49,8 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
   const edit = (fn: () => void) => { dirty.current = true; fn(); };
 
   const apply = useCallback((d: AppraisalDetail) => {
+    // A load started before this save/finalise must not land after it and restore the older ratings.
+    seq.current++;
     dirty.current = false;
     setDetail(d);
     setRatings(d.ratings);
@@ -112,6 +114,9 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
       cancelLabel: ar ? 'إلغاء' : 'Cancel',
     });
     if (!ok) return;
+    // Edited while the dialog was open: the server's copy lacks those edits, so finalising would freeze a copy
+    // the manager never confirmed. Stop and keep what they typed.
+    if (dirty.current) return;
     await run(async () => { apply((await finaliseAppraisal(appraisalId)).appraisal); });
   };
 
@@ -158,6 +163,10 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
           <CountsBlock counts={counts} />
         </View>
       ) : null}
+      <View style={{ gap: SPACE.xxs }}>
+        <Text style={[caption, { color: colors.foreground }]}>{ar ? 'مقياس التقدير' : 'Rating scale'}</Text>
+        {APPRAISAL_SCALE.map(s => <Text key={s.value} style={caption}>{`${s.value}. ${s[lang]}`}</Text>)}
+      </View>
       {APPRAISAL_CRITERIA.map(c => {
         const r = ratings.find(x => x.criterion === c.id);
         return (
@@ -167,7 +176,7 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
               onChange={v => edit(() => setRatings(list => setRating(list, c.id, v)))} />
             {r ? (
               <>
-                <Text style={caption}>{ratingMeaning(r.rating, lang)}</Text>
+                <Text style={caption}>{`${ratingLabel(r.rating, lang)}: ${ratingMeaning(r.rating, lang)}`}</Text>
                 <TextInput value={r.note} onChangeText={t => edit(() => setRatings(list => setNote(list, c.id, t)))} multiline maxLength={NOTE_MAX}
                   editable={!busy} placeholder={ar ? 'ملاحظة قصيرة (اختياري)' : 'A short note (optional)'} placeholderTextColor={colors.mutedForeground}
                   accessibilityLabel={`${criterionLabel(c.id, lang)}. ${ar ? 'ملاحظة' : 'Note'}`}
@@ -187,6 +196,7 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
       </View>
       {!!error && <Text accessibilityRole="alert" style={[body, { color: colors.destructive }]}>{error}</Text>}
       {!!note && <Text accessibilityRole="alert" style={caption}>{note}</Text>}
+      {!canFinalise(ratings) ? <Text style={caption}>{ar ? 'قيّم المعايير الستة أولًا' : 'Rate all six criteria first'}</Text> : null}
       <View style={{ flexDirection: row, gap: SPACE.sm, flexWrap: 'wrap' }}>
         <Chip label={ar ? 'حفظ المسودة' : 'Save draft'} color={colors.primary} onPress={() => void save()} disabled={busy} />
         <Chip label={ar ? 'اعتماد التقييم' : 'Finalise appraisal'} color={colors.primary} onPress={() => void finalise()} disabled={busy || !canFinalise(ratings)} />

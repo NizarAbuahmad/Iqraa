@@ -1,5 +1,5 @@
 /**
- * «تقييماتي» on the teacher's «ملاحظات المدير» page (spec 2026-12-29-teacher-appraisal-design.md §5):
+ * «تقييم المدير لي» on the teacher's «ملاحظات المدير» page (spec 2026-12-29-teacher-appraisal-design.md §5):
  * the appraisals about me that my school's manager has finalised. Drawn only when there is at least one,
  * so a teacher with none sees nothing new; a failed load offers a retry. No unread count (that needs a
  * "seen" marker and another migration).
@@ -39,7 +39,7 @@ export function MyAppraisals({ enabled }: { enabled: boolean }) {
   if (!enabled || (items.length === 0 && !failed)) return null;
   return (
     <View style={{ gap: SPACE.md }}>
-      <Text accessibilityRole="header" style={heading}>{ar ? 'تقييماتي' : 'My appraisals'}</Text>
+      <Text accessibilityRole="header" style={heading}>{ar ? 'تقييم المدير لي' : 'Appraisals of me'}</Text>
       <Text style={caption}>{ar ? 'تقييمات داخلية كتبها مدير مدرستك واعتمدها.' : 'Internal appraisals your school manager has written and finalised.'}</Text>
       {failed ? (
         <View style={{ gap: SPACE.sm, alignItems: 'flex-start' }}>
@@ -48,7 +48,7 @@ export function MyAppraisals({ enabled }: { enabled: boolean }) {
         </View>
       ) : (
         <ListCard rows={items.map(a => {
-          const line = appraisalLine(a, lang, day(a.finalisedAt ?? a.updatedAt));
+          const line = appraisalLine(a, lang, day(a.finalisedAt ?? a.updatedAt), { forTeacher: true });
           return (
             <PressableScale key={a.id} accessibilityRole="button" accessibilityLabel={`${ar ? 'تقييم' : 'Appraisal'}. ${line}`}
               onPress={() => router.push(`/manager-notes/appraisal/${a.id}` as never)}

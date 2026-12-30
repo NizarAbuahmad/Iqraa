@@ -58,6 +58,11 @@ export function AppraisalSection({ schoolId, teacherId }: { schoolId: string; te
       <Text style={heading}>{ar ? 'التقييم' : 'Appraisal'}</Text>
       <Text style={caption}>{ar ? 'تقييم داخلي للمدرسة. يراه المعلم بعد الاعتماد فقط.' : 'An internal school appraisal. The teacher sees it only once it is finalised.'}</Text>
       {!!error && <Text accessibilityRole="alert" style={[body, { color: colors.destructive }]}>{error}</Text>}
+      {!!error && !items ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={load} />
+        </View>
+      ) : null}
       <View style={{ alignItems: 'flex-start' }}>
         <Chip label={ar ? 'تقييم جديد' : 'New appraisal'} color={colors.primary} onPress={() => void start()} disabled={creating} />
       </View>

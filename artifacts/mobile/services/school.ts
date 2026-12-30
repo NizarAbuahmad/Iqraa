@@ -88,7 +88,7 @@ export type AppraisalSummary = {
   id: string; schoolId: string; teacherId: string | null; teacherName: string; managerName: string;
   status: 'draft' | 'final'; criteriaVersion: number; ratedCount: number; average: number | null;
   finalisedAt: string | null; createdAt: string; updatedAt: string;
-  supersedesId: string | null; supersededById: string | null; former: boolean;
+  supersedesId: string | null; supersededById: string | null; supersededByStatus: 'draft' | 'final' | null; former: boolean;
 };
 export type AppraisalDetail = AppraisalSummary & {
   ratings: AppraisalRating[]; overallComment: string; viewer: 'manager' | 'teacher'; canEdit: boolean; canFinalise: boolean;

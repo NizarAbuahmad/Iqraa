@@ -3709,7 +3709,7 @@ export const en = {
   whatsNewSchoolReviewTitle: 'Send your work to the school manager',
   whatsNewSchoolReviewBody: 'If you are in a school on Iqrra, tap «Send to the manager» on any material, exam or plan so the manager can review it, leave notes and approve it. The school keeps a copy, and the notes are under My school.',
   whatsNewAppraisalTitle: 'Appraisals from your school manager',
-  whatsNewAppraisalBody: 'A school manager can now write an internal appraisal of a teacher on six criteria. You only see one once it is finalised, under Manager notes, then My appraisals.',
+  whatsNewAppraisalBody: 'A school manager can now write an internal appraisal of a teacher on six criteria. You only see one once it is finalised, under Manager notes, then Appraisals of me.',
   whatsNewSkillsBoardTitle: 'The Skills Corner is now interactive',
   whatsNewSkillsBoardBody: 'Open any routine on the board: students tap the wrong step, vote, or sort situations, with a timer. There are new maths and chemistry examples too.',
   whatsNewSkillsTitle: 'Skills Corner: skills for the age of AI',

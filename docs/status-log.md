@@ -26,7 +26,7 @@ appraised teacher sees it, read-only, once it is final. Spec:
 - The manager's side: an appraisal section on the teacher's page (`components/school/AppraisalSection.tsx`) and the
   form (`app/manage-school/appraisal/[id].tsx`, `RatingPicker.tsx`) with a confirmation before freezing and an
   activity strip shown as context.
-- The teacher's side: «تقييماتي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
+- The teacher's side: «تقييم المدير لي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
 - A «ما الجديد» entry (`teacher-appraisal`, teachers, opens `/manager-notes`) and an «تقييم المعلم» section in the
   manager's guide (`services/managerGuide.ts`, with four new `GUIDE_LABELS`).
   `managerGuide.test.ts` now expects the five topics, and the guide's body no longer repeats the
@@ -35,7 +35,9 @@ appraised teacher sees it, read-only, once it is final. Spec:
 **Access rules.** A stranger (another school, not a manager) gets 404. 403 only when a manager appraises
 themselves, or edits/finalises an appraisal about themselves. A draft is invisible to the teacher (404, and a
 replacement that is still a draft is never named). A final appraisal is frozen: it cannot be saved or finalised
-again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school.
+again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school
+(the join and leave screens and the manager's guide now say so). A manager sees a replacement that is still a draft as
+«بدأت كتابة تقييم بديل» (`supersededByStatus`); a teacher is never given a draft's id or status.
 
 **Verified** (from the worktree, 2026-12-30):
 - Root `pnpm run typecheck`: exit 0.
@@ -57,7 +59,12 @@ typechecker only.
 - A teacher sees only FINAL appraisals about themselves.
 - No push notification when an appraisal is finalised, no unread count, no export, print or school-wide report.
 - A finalised appraisal cannot be edited; a correction draft cannot be discarded once started.
-- After a teacher's account is deleted, no list returns their appraisals.
+- A former teacher's appraisals stay with the school and the API can read them (by id), but the app has no screen that
+  lists former teachers, so a manager cannot reach them in the app yet (follow-up: a school-level list). Rows of a
+  deleted account show a blank name.
+- Two managers editing one draft: the last save wins, and a finalise can freeze the other manager's changes.
+- `criteriaVersion` is stored but not yet used to choose labels; a later wording change needs versioned labels before it ships.
+- `constants/legal.ts` and the delete-account text do not mention appraisals (an owner question).
 - The activity strip is context only: it feeds no rating, but a manager may still let it colour one.
 - A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
 - The «ما الجديد» entry is dated 2026-12-30; re-date it (and this section) if the merge is on another day.
