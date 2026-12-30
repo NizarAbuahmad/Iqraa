@@ -82,3 +82,24 @@ export const listSchoolReviews = (schoolId: string, status: ReviewStatus) =>
   apiJson<{ status: ReviewStatus; items: ReviewSummary[] }>(`/school/${schoolId}/reviews?status=${status}`);
 export const openPublished = (schoolId: string, teacherId: string, kind: ReviewKind, sourceId: string) =>
   apiJson<{ review: ReviewSummary; created: boolean }>(`/school/${schoolId}/teachers/${teacherId}/reviews`, post({ kind, sourceId }));
+
+export type AppraisalRating = { criterion: string; rating: number; note: string };
+export type AppraisalSummary = {
+  id: string; schoolId: string; teacherId: string | null; teacherName: string; managerName: string;
+  status: 'draft' | 'final'; criteriaVersion: number; ratedCount: number; average: number | null;
+  finalisedAt: string | null; createdAt: string; updatedAt: string;
+  supersedesId: string | null; supersededById: string | null; former: boolean;
+};
+export type AppraisalDetail = AppraisalSummary & {
+  ratings: AppraisalRating[]; overallComment: string; viewer: 'manager' | 'teacher'; canEdit: boolean; canFinalise: boolean;
+};
+
+export const createAppraisal = (schoolId: string, teacherId: string, supersedesId?: string) =>
+  apiJson<{ appraisal: AppraisalDetail }>(`/school/${schoolId}/teachers/${teacherId}/appraisals`, post(supersedesId ? { supersedesId } : undefined));
+export const getAppraisal = (id: string) => apiJson<{ appraisal: AppraisalDetail }>(`/school/appraisals/${id}`);
+export const saveAppraisal = (id: string, body: { ratings?: AppraisalRating[]; overallComment?: string }) =>
+  apiJson<{ appraisal: AppraisalDetail }>(`/school/appraisals/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+export const finaliseAppraisal = (id: string) => apiJson<{ appraisal: AppraisalDetail }>(`/school/appraisals/${id}/finalise`, post());
+export const listTeacherAppraisals = (schoolId: string, teacherId: string) =>
+  apiJson<{ items: AppraisalSummary[] }>(`/school/${schoolId}/teachers/${teacherId}/appraisals`);
+export const listMyAppraisals = () => apiJson<{ items: AppraisalSummary[] }>('/school/appraisals/mine');
