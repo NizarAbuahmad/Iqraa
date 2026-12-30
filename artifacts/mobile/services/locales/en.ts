@@ -1312,6 +1312,7 @@ export const en = {
   homeSetupPlanCta: 'Add plan',
   homeSetupSchedule: (cls: string) => `${cls || 'This class'}'s plan has no lessons scheduled yet — add them to see the period's lesson here.`,
   homeSetupScheduleCta: 'Schedule lessons',
+  homeSetupOtherSubject: (cls: string) => `No plan for this period's subject${cls ? ` (${cls})` : ''} — this class's plans are for other subjects. Add one to see the period's lesson here.`,
   homeSetupDismiss: 'Hide',
   homeOpen: 'Open',
   homeQuickTools: 'Quick tools for this lesson',

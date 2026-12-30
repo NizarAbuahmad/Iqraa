@@ -52,6 +52,7 @@ import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
+import { setupNudgeKeys } from '@/services/scheduleCalendar';
 
 const START_CLASS_COLOR = palette.live;
 const SIDE_PANEL_WIDTH = 356;
@@ -226,7 +227,7 @@ function LessonWorkspace() {
                 <Text style={[s.nudgeText, { color: colors.foreground, textAlign: align }]}>
                   {setup.step === 'timetable'
                     ? t('homeSetupTimetable')
-                    : t(setup.step === 'schedule' ? 'homeSetupSchedule' : 'homeSetupPlan', periodClassLabel(classNameFor(classes, setup.classGroupId, lang as 'ar' | 'en'), setup.subjectId, lang) ?? '')}
+                    : t(setupNudgeKeys(setup.step).text, periodClassLabel(classNameFor(classes, setup.classGroupId, lang as 'ar' | 'en'), setup.subjectId, lang) ?? '')}
                 </Text>
                 <Pressable
                   onPress={() =>
@@ -241,7 +242,7 @@ function LessonWorkspace() {
                   accessibilityRole="button"
                 >
                   <Text style={[s.nudgeBtnText, { color: colors.primaryForeground }]}>
-                    {t(setup.step === 'timetable' ? 'homeSetupTimetableCta' : setup.step === 'schedule' ? 'homeSetupScheduleCta' : 'homeSetupPlanCta')}
+                    {t(setupNudgeKeys(setup.step).cta)}
                   </Text>
                 </Pressable>
                 <Pressable
