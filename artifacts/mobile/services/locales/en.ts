@@ -4626,6 +4626,8 @@ export const en = {
   tmResultsTitle: 'Suggested methods',
   toolVocabSheetTitle: 'Vocabulary sheet',
   toolVocabSheetDesc: 'A word search or missing-letters page from the lesson\'s words, ready to print.',
+  whatsNewSkillsGradeTitle: 'Skills Corner: which grade?',
+  whatsNewSkillsGradeBody: 'Each activity now says the grade and subjects of its examples, so you know before opening it whether it fits your class.',
   whatsNewMathG1Title: 'Grade 1 math, from the book',
   whatsNewMathG1Body: 'Every Grade 1 lesson: the book\'s questions and drawings come first in the quiz, worksheet, plan, activity and slides, with page numbers.',
   whatsNewVocabSheetTitle: 'English vocabulary sheet',

@@ -32,6 +32,17 @@ fraction number lines, part of a set, dial scales, clocks without numbers, label
 and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
 and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
 
+## Skills Corner says which grade each activity is for
+
+Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
+reads «الرياضيات · الصف العاشر · <lesson>». The grade is read from the example's lesson (`services/skillsGrades.ts`,
+example → lesson → unit → book), never typed beside it. Every shipped example is Grade 10, so every card says the same
+today; no examples for other grades were written.
+
+Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
+API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
+
 ## Grade 1 math built from the books, all lessons — 2026-12-29
 
 All 66 Grade 1 math lessons (both semesters) have a book pack in
