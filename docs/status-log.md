@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 1 maths: drawings that did not match their questions — 2026-12-30
+
+**What changed.** Fixes found by rendering every grade 1 drawing, each checked against the book page:
+- A stem that names a thing now draws it (ducks, roses, apples, oranges, a fish, birds, faces, a leaf to draw on) instead of dots; the cloudy-days picture graph uses clouds.
+- Peaches: four branches, the last one empty (`objects` with `rows`).
+- Cube subtraction prints its minus sign (`tens` with `minus`).
+- «قسّم الأشكال» shows all four shapes; the loaf is shown uncut.
+- Tennis ball is a ball, not a racket; the pot lid has a knob that touches it, and the small pot has its long handle (`saucepan`).
+- A number line that labels every tick (0 to 20) keeps its labels on one row, in smaller type. This is the shared layout, so it applies to every grade.
+- The capacity estimates draw the book's cup beside the container.
+
+**Verified.** Figure tests, the book-first and «ما الجديد» tests, the unit validator for the changed units; the changed drawings rendered in Chrome and looked at.
+
+**Not verified.** Not opened in the running app, on a phone, or in PDF/Word export. Emoji look differs by device. Drawings are our own pictures, not the book's: the capacity containers are outlines, and relative sizes are only a hint.
+
 ## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
 
 **What changed.** The Today nudge has a fourth step, `otherSubject`

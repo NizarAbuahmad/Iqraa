@@ -122,7 +122,7 @@ function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
   return ar ? `مجموعات من ${shape}، وقد يُشطب بعضها` : `Groups of ${shape}, some of which may be crossed out`;
 }
 
-const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' } } as const;
+const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' }, cloud: { ar: 'غيمة', en: 'cloud' } } as const;
 /**
  * A chart's alt names what it is, the categories, and the scale or key — the numbers the chart itself prints — and NEVER a
  * value or a count: for «how many?» that is the answer. So the categories are listed without how many there are, a bar's
