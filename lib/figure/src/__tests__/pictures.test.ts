@@ -64,6 +64,26 @@ test('bad pictures are refused whole', () => {
   for (const raw of bad) assert.equal(resolveFigure(raw), null, JSON.stringify(raw));
 });
 
+test('both hands show at 12:00: the hour hand is drawn over the minute hand', () => {
+  const svg = figureSvg({ kind: 'clock', hour: 12, minute: 0 }, { lang: 'ar' });
+  assert.ok(svg.lastIndexOf('stroke="#DC2626"') > svg.lastIndexOf('stroke="#2563EB"'));
+});
+
+test('a long cell stays between its own column lines', () => {
+  const rows = [['ليس أسود', '3 مثلثات', 'مستطيل وخماسي ودائرة'], ['زوجي', '10 12 14 16 18', '11 13 15 17 19 21']];
+  for (const width of [280, 318, 518]) for (const row of rows) {
+    const svg = figureSvg({ kind: 'table', head: ['اللون', 'مثلث', 'ليس مثلثا'], rows: [row] }, { lang: 'ar', width, height: 238 });
+    const xs = [...svg.matchAll(/<line x1="([^"]+)" y1="[^"]+" x2="\1"/g)].map(m => Number(m[1])).sort((a, b) => a - b);
+    assert.ok(xs[0]! >= 0 && xs[3]! <= width);
+    for (const [, x, size, s] of svg.matchAll(/<text x="([^"]+)"[^>]*font-size="([^"]+)"[^>]*>([^<]+)</g)) {
+      const half = (s!.replace(/[\u2066-\u2069]/g, '').length * Number(size) * 0.5) / 2;
+      const k = xs.findIndex((l, i) => l <= Number(x) && Number(x) <= xs[i + 1]!);
+      assert.ok(Number(x) - half >= xs[k]! && Number(x) + half <= xs[k + 1]!, `${width}: ${s}`);
+    }
+  }
+  assert.match(figureSvg({ kind: 'table', head: ['أ', 'ب'], rows: [['3 مثلثات', 1]] }, { lang: 'ar' }), /\u20673 مثلثات\u2069/);
+});
+
 test('alt text does not state the time, the fraction or the count', () => {
   assert.doesNotMatch(figureAltText(resolveFigure(GOOD[2])!, 'en'), /3|30/);
   assert.doesNotMatch(figureAltText(resolveFigure(GOOD[0])!, 'en'), /[0-9]/);

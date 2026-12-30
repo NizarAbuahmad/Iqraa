@@ -15,8 +15,12 @@ export const VESSEL_NAMES = ['bottle', 'cup', 'mug', 'bowl', 'bucket', 'jug', 'b
 export type UnitName = (typeof UNIT_NAMES)[number];
 export type VesselName = (typeof VESSEL_NAMES)[number];
 
-/** A row of pictures. `icon` is one emoji or one of a few symbols; `n` repeats it; `marked` colours it (a part of a set). */
-export type ObjectItem = { icon: string; n?: number; name?: string; marked?: true };
+/** A row of pictures. `icon` is one emoji or one of a few symbols; `n` repeats it; `marked` rings it (a part of a set).
+ * `color` is for a question that names the colour: a symbol is written in it, and «🎈» is drawn, not typed, because the
+ * emoji is always red (`none` is an uncoloured one).
+ */
+export const OBJECT_COLORS = ['red', 'green', 'none'] as const;
+export type ObjectItem = { icon: string; n?: number; name?: string; marked?: true; color?: (typeof OBJECT_COLORS)[number] };
 /**
  * Items in counting order, the first at the reading start (right in Arabic) unless `ltr`. Without any `n` they stay on
  * one line (an ordinal row); with `n` they fill rows of ten. `start` flags the first, `numbered` prints 1, 2, 3 under them.
@@ -57,6 +61,9 @@ const list = <T>(v: unknown, min: number, max: number, ok: (x: unknown) => x is 
 const flag = (v: unknown) => v === undefined || v === true;
 /** One emoji (with its optional variation selector) or one symbol; never a letter or a digit. */
 const isIcon = (v: unknown): v is string => typeof v === 'string' && /^(?:\p{Extended_Pictographic}️?|[●○■□▲△★☆◆◇↑←→↰↱])$/u.test(v);
+/** A colour only where it can show: an emoji brings its own. */
+const isColor = (v: Rec) => v['color'] === undefined
+  || ((OBJECT_COLORS as readonly unknown[]).includes(v['color']) && (v['icon'] === '🎈' || !/\p{Emoji_Presentation}/u.test(String(v['icon']))));
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[\p{L}\p{M} ]{1,24}$/u.test(v) && v.trim() !== '';
 
 export function resolveEarly(raw: Rec): EarlyFigure | null {
@@ -65,7 +72,7 @@ export function resolveEarly(raw: Rec): EarlyFigure | null {
     const { items, start, numbered, ltr, rows } = raw;
     if (!only(raw, ['kind', 'items', 'start', 'numbered', 'ltr', 'rows']) || !flag(rows) || !flag(start) || !flag(numbered) || !flag(ltr)) return null;
     const item = (v: unknown): v is ObjectItem =>
-      isRec(v) && only(v, ['icon', 'n', 'name', 'marked']) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], rows ? 0 : 1, rows ? 10 : 100))
+      isRec(v) && only(v, ['icon', 'n', 'name', 'marked', 'color']) && isColor(v) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], rows ? 0 : 1, rows ? 10 : 100))
       && (v['name'] === undefined || isName(v['name'])) && flag(v['marked']);
     if (!list(items, 1, rows ? 5 : 16, item)) return null;
     if (items.reduce((s, i) => s + (i.n ?? 1), 0) > 100) return null;
@@ -194,6 +201,16 @@ function shelves(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   });
 }
 
+function balloon(c: Pt, size: number, tone: Tone, filled: boolean): Prim[] {
+  const r = size * 0.36;
+  const y = c.y - size * 0.12;
+  const knot = y + r * 1.15;
+  return [
+    { t: 'path', d: `M ${f1(c.x)} ${f1(knot)} C ${f1(c.x - r * 1.5)} ${f1(y + r * 0.3)} ${f1(c.x - r)} ${f1(y - r)} ${f1(c.x)} ${f1(y - r)} C ${f1(c.x + r)} ${f1(y - r)} ${f1(c.x + r * 1.5)} ${f1(y + r * 0.3)} ${f1(c.x)} ${f1(knot)} Z`, tone, ...(filled ? { fill: tone } : {}) },
+    line(P(c.x, knot), P(c.x, c.y + size * 0.55), tone),
+  ];
+}
+
 function objects(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   if (f.rows) return shelves(f, box, lang);
   const cells = f.items.flatMap(i => Array.from({ length: i.n ?? 1 }, () => i));
@@ -213,7 +230,10 @@ function objects(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   cells.forEach((item, i) => {
     const c = at(i);
     if (item.marked) prims.push(circle(c, s * 0.46, 'mark', 'mark'));
-    prims.push(centred(P(c.x, c.y - (named ? s * 0.08 : 0)), item.icon, s * (named ? 0.55 : 0.66)));
+    const tone: Tone = item.color === 'red' ? 'accent' : item.color === 'green' ? 'green' : 'ink';
+    const mid = P(c.x, c.y - (named ? s * 0.08 : 0));
+    if (item.color && item.icon === '🎈') prims.push(...balloon(mid, s * (named ? 0.55 : 0.66), tone, item.color !== 'none'));
+    else prims.push({ ...centred(mid, item.icon, s * (named ? 0.55 : 0.66)), tone });
     if (item.name) prims.push(text(P(c.x, c.y + s * 0.44), item.name, Math.min(12, s * 0.2)));
     if (f.numbered) prims.push(text(P(c.x, c.y + s * 0.5 + 10), String(i + 1), 12, 'ink', true));
   });
@@ -237,7 +257,9 @@ function lengths(f: LengthFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   f.items.forEach((item, k) => {
     const y = top + rowH * k;
     const h = Math.min(14, rowH * 0.22);
-    const barY = y + rowH * 0.22;
+    // A name is written above its bar, so the bar leaves room for it: the first one was cut off at the top of the box.
+    const spare = rowH - h - (item.units?.length ?? 0) * (h + 4);
+    const barY = y + Math.max(rowH * 0.22, item.name ? Math.min(22, spare) : 0);
     const L = item.size * scale;
     const x1 = Math.min(x(0), x(L));
     prims.push(rect(x1, barY, L, h, 'ink', 'mark'), line(P(x(0), barY - 5), P(x(0), barY + h + 5)), line(P(x(L), barY - 5), P(x(L), barY + h + 5)));
@@ -426,7 +448,8 @@ function tens(f: TensFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
 function scene(f: SceneFigure, box: Box): Prim[] {
   const cx = box.w / 2;
   const u = Math.min(box.w / 5, box.h / 4);
-  const mid = box.h / 2;
+  // A box stands higher when something is under it, or the thing's feet leave the drawing.
+  const mid = box.h / 2 - (f.ref === 'box' && f.place === 'under' ? u * 0.4 : 0);
   const icon = (y: number, x = cx) => centred(P(x, y), f.object, u * 0.9);
   const table: Prim[] = f.ref === 'table'
     ? [rect(cx - u * 1.5, mid - u * 0.15, u * 3, u * 0.25, 'ink', 'muted'), line(P(cx - u * 1.3, mid + u * 0.1), P(cx - u * 1.3, mid + u * 1.5)), line(P(cx + u * 1.3, mid + u * 0.1), P(cx + u * 1.3, mid + u * 1.5))]

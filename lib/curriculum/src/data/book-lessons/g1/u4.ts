@@ -239,7 +239,7 @@ const l3: BookLesson = {
     q(3, 'e40-5', 40, 'practice', 'أُحَوِّطُ 10، ثُمَّ أَطْرَحُ: 13 − 8 = ____', '13 − 8 = 5', { ...ex, ...short, visual: pictured('🦋', 13) }),
     viaTen('s91-3', 91, 'check', 14, 9, false),
     q(3, 's90-talk', 90, 'check', 'كَيْفَ أَحْصُلُ عَلى 10 لِأَجِدَ ناتِجَ 16 − 9؟', 'أَطْرَحُ 6 مِنْ 16 لِأَحْصُلَ عَلى 10، ثُمَّ أَطْرَحُ 3 مِنْ 10، إِذَنْ 16 − 9 = 7.', { ...short, visual: frames(16) }),
-    viaTen('e40-1', 40, 'practice', 12, 4, true, { ...ex, visual: { kind: 'bond', whole: 4, parts: [2, 2] } }),
+    viaTen('e40-1', 40, 'practice', 12, 4, true, { ...ex, visual: bond(4, 2) }),
     viaTen('s91-2', 91, 'check', 15, 7, true),
     viaTen('s91-4', 91, 'check', 16, 8, true),
     viaTen('s91-5', 91, 'check', 13, 9, false),
