@@ -17,6 +17,7 @@ import { gradeLabel, subjectLabel } from '@/services/classSubjects';
 import { dateLocale } from '@/services/dateLabels';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Chip, CountsBlock, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
+import { AppraisalSection } from '@/components/school/AppraisalSection';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { ICON } from '@/constants/icons';
 import { SPACE } from '@/constants/theme';
@@ -191,6 +192,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
         )}
         {mayBeIncomplete && <Text style={caption}>{ar ? 'قد لا تظهر كل المراجعات القديمة.' : 'Older reviews may not all be shown.'}</Text>}
       </View>
+      <AppraisalSection schoolId={schoolId} teacherId={teacherId} />
     </>
   );
 }
