@@ -78,3 +78,11 @@ test('the teacher page mounts «تقييماتي» and the teacher view is read-
   assert.match(view, /<AppraisalReadOnly\b/);
   assert.doesNotMatch(view, /saveAppraisal|finaliseAppraisal|createAppraisal|TextInput/);
 });
+
+test('the teacher view treats a 404 as gone: calm line, no retry, stale detail cleared', () => {
+  const src = code(read('app/manager-notes/appraisal/[id].tsx'));
+  assert.match(src, /status === 404\) \{ setDetail\(null\); setError\(\{ kind: 'gone'/);
+  assert.match(src, /error\?\.kind === 'gone' \? \(\s*<Text style=\{caption\}>[^]*?<\/Text>\s*\) : detail/);
+  assert.equal((src.match(/<Chip\b/g) ?? []).length, 1, 'the only retry chip is the failed branch');
+  assert.match(src, /useEffect\(\(\) => \{ setDetail\(null\); setError\(null\); \}, \[appraisalId\]\)/);
+});
