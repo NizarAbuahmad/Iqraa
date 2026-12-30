@@ -25,6 +25,21 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
 ## The teaching-methods tool is named for what it gives — 2026-12-30
 
 «اقترح طريقة تدريس» read as if the teacher were asked to suggest a method. The tool is now «طرق تدريس مناسبة لحصتك»

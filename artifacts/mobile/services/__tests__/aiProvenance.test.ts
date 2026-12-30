@@ -240,6 +240,10 @@ test('aiErrorMessageKey tells the three actionable states apart', () => {
   assert.equal(aiErrorMessageKey(undefined), 'generationFailed');
 });
 
+test('a book file that would not download says so, not «try again»', () => {
+  assert.equal(aiErrorMessageKey({ code: 'content_load_failed' }), 'contentLoadFailed');
+});
+
 test('a capped call never substitutes mock content', async () => {
   fresh();
   let mockRan = false;

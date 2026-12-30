@@ -8,6 +8,8 @@
  * question names the ones it practises by index. Not exported from `index.ts`:
  * import `@workspace/curriculum/book-lessons`.
  */
+import { loadContent } from './loadContent.ts';
+
 export type BookQuestionType = 'multiple_choice' | 'true_false' | 'fill_blank' | 'short_answer';
 /** Where the page asks it: «أتحقق من فهمي», «أحل المسألة», «نشاط منزلي», or elsewhere (exercise book, guide). */
 export type BookPart = 'check' | 'solve' | 'home' | 'practice';
@@ -76,6 +78,6 @@ export function packKey(lessonId: string): string | null {
 export async function loadBookLesson(lessonId: string | null | undefined): Promise<BookLesson | null> {
   const load = lessonId ? PACKS[packKey(lessonId) ?? ''] : undefined;
   if (!load) return null;
-  const file = (await load()).default;
+  const file = (await loadContent(load)).default;
   return file.lessons.find(l => l.lessonId === lessonId) ?? null;
 }
