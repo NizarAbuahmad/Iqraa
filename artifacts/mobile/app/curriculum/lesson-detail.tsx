@@ -1,6 +1,6 @@
 import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,8 @@ import {
 } from '@/services/curriculumData';
 import { lockState } from '@/services/lessonLock';
 import { hasLessonGames } from '@/services/lessonGames';
+import { LESSON_GAME_PAGES } from '@/services/lessonPages';
+import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { useMasteryProgress } from '@/hooks/useMasteryProgress';
 import { LessonPrepPanel } from '@/components/ui/LessonPrepPanel';
 import { LessonMediaPanel } from '@/components/ui/LessonMediaPanel';
@@ -281,6 +283,23 @@ export default function LessonDetailScreen() {
             <Ionicons name="headset-outline" size={24} color="#fff" />
             <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
               {t('hubOpenFromLesson')}
+            </Text>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
+          </Pressable>
+        ) : null}
+
+        {LESSON_GAME_PAGES[lesson.id] ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + LESSON_GAME_PAGES[lesson.id])}
+            style={({ pressed }) => [
+              styles.hubLink,
+              { backgroundColor: colorFill, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.9 : 1 },
+            ]}
+          >
+            <Ionicons name="game-controller-outline" size={24} color="#fff" />
+            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
+              {t('lessonPageGameOpen')}
             </Text>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
           </Pressable>
