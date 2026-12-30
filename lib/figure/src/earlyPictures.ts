@@ -11,7 +11,7 @@ import { isNum, isRec, type Rec } from './labels.ts';
 export const EARLY_KINDS = ['objects', 'length', 'balance', 'containers', 'cut', 'cubes', 'frames', 'bond', 'tens', 'scene', 'moves'] as const;
 
 export const UNIT_NAMES = ['cube', 'clip', 'eraser'] as const;
-export const VESSEL_NAMES = ['bottle', 'cup', 'mug', 'bowl', 'bucket', 'jug', 'box', 'pot', 'basin', 'vase'] as const;
+export const VESSEL_NAMES = ['bottle', 'cup', 'mug', 'bowl', 'bucket', 'jug', 'box', 'pot', 'saucepan', 'basin', 'vase'] as const;
 export type UnitName = (typeof UNIT_NAMES)[number];
 export type VesselName = (typeof VESSEL_NAMES)[number];
 
@@ -21,7 +21,7 @@ export type ObjectItem = { icon: string; n?: number; name?: string; marked?: tru
  * Items in counting order, the first at the reading start (right in Arabic) unless `ltr`. Without any `n` they stay on
  * one line (an ordinal row); with `n` they fill rows of ten. `start` flags the first, `numbered` prints 1, 2, 3 under them.
  */
-export type ObjectsFigure = { kind: 'objects'; items: ObjectItem[]; start?: true; numbered?: true; ltr?: true };
+export type ObjectsFigure = { kind: 'objects'; items: ObjectItem[]; start?: true; numbered?: true; ltr?: true; rows?: true };
 /** Bars starting on one line, `size` long; a unit row under a bar splits its length into `n` equal units. */
 export type LengthFigure = { kind: 'length'; items: { size: number; name?: string; icon?: string; units?: { of: UnitName; n: number }[] }[] };
 export type Pan = { icon?: string; cubes?: number };
@@ -37,7 +37,7 @@ export type CubesFigure = { kind: 'cubes'; columns: { n: number; extra?: number 
 export type FramesFigure = { kind: 'frames'; filled: [number, number]; crossed?: [number, number] };
 /** A whole above two parts; null is an empty circle to fill. */
 export type BondFigure = { kind: 'bond'; whole: number | null; parts: [number | null, number | null] };
-export type TensFigure = { kind: 'tens'; groups: { tens: number; ones: number; crossedTens?: number; crossedOnes?: number }[]; plus?: true };
+export type TensFigure = { kind: 'tens'; groups: { tens: number; ones: number; crossedTens?: number; crossedOnes?: number }[]; plus?: true; minus?: true };
 export type SceneFigure = { kind: 'scene'; object: string; ref: 'table' | 'box'; place: 'above' | 'under' | 'front' | 'behind' };
 /** Rows of the 1-100 number chart with arrows for moves of 1 or 10 from `from`; `hidden` cells are left blank. */
 export type MovesFigure = { kind: 'moves'; startRow: number; rows: number; from: number; steps: (1 | -1 | 10 | -10)[]; hidden?: number[] };
@@ -62,12 +62,12 @@ const isName = (v: unknown): v is string => typeof v === 'string' && /^[\p{L}\p{
 export function resolveEarly(raw: Rec): EarlyFigure | null {
   const kind = raw['kind'];
   if (kind === 'objects') {
-    const { items, start, numbered, ltr } = raw;
-    if (!only(raw, ['kind', 'items', 'start', 'numbered', 'ltr']) || !flag(start) || !flag(numbered) || !flag(ltr)) return null;
+    const { items, start, numbered, ltr, rows } = raw;
+    if (!only(raw, ['kind', 'items', 'start', 'numbered', 'ltr', 'rows']) || !flag(rows) || !flag(start) || !flag(numbered) || !flag(ltr)) return null;
     const item = (v: unknown): v is ObjectItem =>
-      isRec(v) && only(v, ['icon', 'n', 'name', 'marked']) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], 1, 100))
+      isRec(v) && only(v, ['icon', 'n', 'name', 'marked']) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], rows ? 0 : 1, rows ? 10 : 100))
       && (v['name'] === undefined || isName(v['name'])) && flag(v['marked']);
-    if (!list(items, 1, 16, item)) return null;
+    if (!list(items, 1, rows ? 5 : 16, item)) return null;
     if (items.reduce((s, i) => s + (i.n ?? 1), 0) > 100) return null;
     return raw as unknown as ObjectsFigure;
   }
@@ -133,7 +133,7 @@ export function resolveEarly(raw: Rec): EarlyFigure | null {
       if (v['tens'] + v['ones'] < 1) return false;
       return (v['crossedTens'] === undefined || isInt(v['crossedTens'], 1, v['tens'])) && (v['crossedOnes'] === undefined || isInt(v['crossedOnes'], 1, v['ones']));
     };
-    return only(raw, ['kind', 'groups', 'plus']) && flag(raw['plus']) && list(raw['groups'], 1, 3, g) ? (raw as unknown as TensFigure) : null;
+    return only(raw, ['kind', 'groups', 'plus', 'minus']) && flag(raw['plus']) && flag(raw['minus']) && list(raw['groups'], 1, 3, g) ? (raw as unknown as TensFigure) : null;
   }
   if (kind === 'scene') {
     const { object, ref, place } = raw;
@@ -180,7 +180,22 @@ const circle = (c: Pt, r: number, tone: Tone = 'ink', fill?: Tone): Prim => ({
 });
 const cross = (c: Pt, r: number): Prim[] => [line(P(c.x - r, c.y - r), P(c.x + r, c.y + r), 'accent'), line(P(c.x - r, c.y + r), P(c.x + r, c.y - r), 'accent')];
 
+/** One branch or shelf per item, each holding `n` (which may be none), so an empty one is seen as empty. */
+function shelves(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
+  const rowH = (box.h - 8) / f.items.length;
+  const s = Math.min(40, rowH - 6, (box.w - 16) / 10);
+  const rtl = lang === 'ar';
+  return f.items.flatMap((item, k) => {
+    const y = 4 + rowH * (k + 1) - 4;
+    return [
+      line(P(8, y), P(box.w - 8, y), 'ink'),
+      ...Array.from({ length: item.n ?? 1 }, (_, i) => centred(P(rtl ? box.w - 8 - s * (i + 0.5) : 8 + s * (i + 0.5), y - s * 0.55), item.icon, s * 0.85)),
+    ];
+  });
+}
+
 function objects(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
+  if (f.rows) return shelves(f, box, lang);
   const cells = f.items.flatMap(i => Array.from({ length: i.n ?? 1 }, () => i));
   const oneRow = f.items.every(i => i.n === undefined);
   const per = oneRow ? cells.length : Math.min(10, cells.length);
@@ -275,7 +290,8 @@ function vessel(type: VesselName, x: number, base: number, w: number, h: number)
   if (type === 'box') return [s([[0, 0], [1, 0], [1, 1], [0, 1]], 'muted'), line(q(0, 0.8), q(1, 0.8))];
   if (type === 'jug') return [s([[0.1, 0], [0.85, 0], [0.75, 0.75], [0.9, 1], [0.15, 1], [0.25, 0.75]], 'muted'), handle()];
   if (type === 'vase') return [s([[0.3, 0], [0.7, 0], [0.95, 0.35], [0.6, 0.8], [0.75, 1], [0.25, 1], [0.4, 0.8], [0.05, 0.35]], 'muted')];
-  if (type === 'pot') return [s([[0.1, 0], [0.9, 0], [0.9, 0.8], [0.1, 0.8]], 'muted'), line(q(0.02, 0.86), q(0.98, 0.86), 'mark'), line(q(0.45, 1), q(0.55, 1))];
+  if (type === 'saucepan') return [s([[0, 0], [0.55, 0], [0.55, 0.8], [0, 0.8]], 'muted'), line(q(0.55, 0.7), q(1, 0.8), 'mark')];
+  if (type === 'pot') return [s([[0.1, 0], [0.9, 0], [0.9, 0.8], [0.1, 0.8]], 'muted'), line(q(0.02, 0.82), q(0.98, 0.82), 'mark'), s([[0.42, 0.82], [0.58, 0.82], [0.55, 0.98], [0.45, 0.98]], 'mark')];
   // cup, mug
   return [s([[0.15, 0], [0.85, 0], [0.92, 1], [0.08, 1]], 'muted'), ...(type === 'mug' ? [handle()] : [])];
 }
@@ -400,7 +416,7 @@ function tens(f: TensFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     }
     if (g.ones) x += s * 2.8;
     if (gi < groups.length - 1) {
-      if (f.plus) prims.push(text(P(x + s * 0.8, y + 5 * s + 8), '+', 24, 'ink', true));
+      if (f.plus || f.minus) prims.push(text(P(x + s * 0.8, y + 5 * s + 8), f.plus ? '+' : '−', 24, 'ink', true));
       x += s * 2;
     }
   });
