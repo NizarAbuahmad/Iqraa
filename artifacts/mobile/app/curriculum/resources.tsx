@@ -732,13 +732,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       key: 'islamic', icon: 'book-outline' as const, title: t('islamicTitle'), desc: t('islamicEntryHint'), ...cornerTile('islamic'),
       go: () => router.push('/curriculum/islamic' as never),
     },
-    // Grade 1's own game page (public/lessons/), also opened from its lesson.
-    ...(grade === 'grade-1'
-      ? [{
-          key: 'make-ten', icon: 'bus-outline' as const, title: t('libraryMakeTenTitle'), desc: t('libraryMakeTenDesc'), ...BRAND_TILE,
-          go: () => void Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + LESSON_GAME_PAGES['kbl-g1-math-s1-nccd-u3_l4']),
-        }]
-      : []),
+    // A grade's own game pages (public/lessons/), also opened from their lessons.
+    ...Object.entries(LESSON_GAME_PAGES)
+      .filter(([, page]) => page.gradeId === grade)
+      .map(([id, page]) => ({
+        key: id, icon: page.icon, title: t(page.titleKey), desc: t(page.descKey), ...BRAND_TILE,
+        go: () => void Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + page.path),
+      })),
     // «ملخصات الدروس»: a student's revision pass over a lesson that has an approved explanation.
     // The API route is student-only, so the tile is too (a parent's account would be refused).
     ...(isStudent

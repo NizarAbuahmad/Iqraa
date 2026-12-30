@@ -10,6 +10,19 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A second Grade 1 game: the tens factory — 2026-12-30
+
+A game for «الآحاد والعشرات» (Grade 1 maths, `u1_l2`, student book pp. 30-31): the child builds a number from ten-rods
+and one-cubes, and a tenth cube bundles into a rod. Static page at `public/lessons/grade-1/mathematics/u1_l2-tens-ones/`.
+`services/lessonPages.ts` now holds each game's lesson, grade and labels, so the lesson button and the Library tiles
+come from one list. «ما الجديد» entry added.
+
+**Verified.** All eight numbers built by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and Library tile were not clicked in the running app,
+and nothing was tried on Android. Arabic only.
+
 ## Grade 1 and 3 maths: drawings cut off or wrong, and equations with a blank read backwards — 2026-12-30
 
 Found by rendering all 855 distinct drawings of the two book packs in the live app.
