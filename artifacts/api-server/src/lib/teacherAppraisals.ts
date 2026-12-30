@@ -159,26 +159,33 @@ function parseRatings(v: unknown): AppraisalRating[] {
     if (!isCriterion(criterion) || seen.has(criterion)) throw new SchoolRuleError(400, shape);
     seen.add(criterion);
     if (!isRating(rating)) throw new SchoolRuleError(400, "Ratings must be whole numbers from 1 to 4");
-    if (typeof rawNote !== "string" || rawNote.trim().length > NOTE_MAX) throw new SchoolRuleError(400, `Write a note of up to ${NOTE_MAX} characters`);
+    if (typeof rawNote !== "string" || rawNote.includes("\u0000") || rawNote.trim().length > NOTE_MAX) throw new SchoolRuleError(400, `Write a note of up to ${NOTE_MAX} characters`);
     return { criterion, rating, note: rawNote.trim() };
   });
 }
 
 function parseComment(v: unknown): string {
-  if (typeof v !== "string" || v.trim().length > COMMENT_MAX) throw new SchoolRuleError(400, `Write a comment of up to ${COMMENT_MAX} characters`);
+  if (typeof v !== "string" || v.includes("\u0000") || v.trim().length > COMMENT_MAX) throw new SchoolRuleError(400, `Write a comment of up to ${COMMENT_MAX} characters`);
   return v.trim();
 }
 
 /** A manager starts a draft for a teacher of their school (optionally correcting an earlier final one). */
-export async function createDraft(userId: string, schoolId: string, teacherId: string, input: { supersedesId?: unknown }): Promise<AppraisalDetail> {
+export async function createDraft(userId: string, schoolIdIn: string, teacherIdIn: string, input: { supersedesId?: unknown }): Promise<AppraisalDetail> {
+  // Ids are compared as strings below: lower-case them so an upper-case copy of one cannot slip past the self-check.
+  const me = userId.toLowerCase();
+  const schoolId = schoolIdIn.toLowerCase();
+  const teacherId = teacherIdIn.toLowerCase();
   if (!(await isManagerOf(userId, schoolId))) throw new SchoolRuleError(404, "Not found");
-  if (teacherId === userId) throw new SchoolRuleError(403, "You cannot appraise yourself");
-  const wanted = input.supersedesId ?? null;
+  if (teacherId === me) throw new SchoolRuleError(403, "You cannot appraise yourself");
+  const raw = input.supersedesId ?? null;
   const badSupersedes = new SchoolRuleError(400, "supersedesId must name a final appraisal of this teacher");
-  if (wanted !== null && (typeof wanted !== "string" || !UUID.test(wanted))) throw badSupersedes;
+  if (raw !== null && (typeof raw !== "string" || !UUID.test(raw))) throw badSupersedes;
+  const wanted = raw === null ? null : (raw as string).toLowerCase();
   const id = await db.transaction(async tx => {
     // One lock per school: two managers correcting the same appraisal at once cannot both succeed.
     await lockSchool(tx, schoolId);
+    // Still a manager now, under the lock (a demotion or removal may have landed since the check above).
+    if (!(await isManagerOf(userId, schoolId, tx))) throw new SchoolRuleError(404, "Not found");
     const [t] = await tx.select({ schoolId: users.schoolId, role: users.role }).from(users).where(eq(users.id, teacherId)).limit(1);
     if (!t || t.schoolId !== schoolId || t.role !== "teacher") throw new SchoolRuleError(404, "Not found");
     if (wanted !== null) {
@@ -192,17 +199,35 @@ export async function createDraft(userId: string, schoolId: string, teacherId: s
       .returning({ id: teacherAppraisals.id });
     return row!.id;
   });
-  return (await getAppraisal(userId, id))!;
+  return detailOrNotFound(userId, id);
+}
+
+/** The appraisal as `userId` sees it; never null: a vanished row is the stranger's 404. */
+async function detailOrNotFound(userId: string, id: string): Promise<AppraisalDetail> {
+  const d = await getAppraisal(userId, id);
+  if (!d) throw new SchoolRuleError(404, "Not found");
+  return d;
+}
+
+/**
+ * Lock order is always the school row, then the appraisal row. The caller read `ref` without a lock only to learn
+ * the school; once both locks are held the row is re-read and must still belong to it, and the caller must still manage it.
+ */
+async function lockedDraftRow(tx: Tx, userId: string, ref: TeacherAppraisalRow): Promise<TeacherAppraisalRow> {
+  await lockSchool(tx, ref.schoolId);
+  if (!(await isManagerOf(userId, ref.schoolId, tx))) throw new SchoolRuleError(404, "Not found");
+  const [row] = await tx.select().from(teacherAppraisals).where(eq(teacherAppraisals.id, ref.id)).limit(1).for("update");
+  if (!row || row.schoolId !== ref.schoolId) throw new SchoolRuleError(404, "Not found");
+  return row;
 }
 
 /** Saves ratings and/or the overall comment on a draft. A `ratings` list REPLACES the draft's whole set. */
 export async function saveDraft(userId: string, id: string, input: { ratings?: unknown; overallComment?: unknown }): Promise<AppraisalDetail> {
-  await managerRef(userId, id);
+  const ref = await managerRef(userId, id);
   const ratings = input.ratings === undefined ? null : parseRatings(input.ratings);
   const comment = input.overallComment === undefined ? null : parseComment(input.overallComment);
   await db.transaction(async tx => {
-    const [row] = await tx.select().from(teacherAppraisals).where(eq(teacherAppraisals.id, id)).limit(1).for("update");
-    if (!row) throw new SchoolRuleError(404, "Not found");
+    const row = await lockedDraftRow(tx, userId, ref);
     if (row.status !== "draft") throw new SchoolRuleError(409, "This appraisal is final");
     if (!(await teacherStillIn(tx, row))) throw new SchoolRuleError(409, "This teacher has left the school");
     if (ratings) {
@@ -213,15 +238,14 @@ export async function saveDraft(userId: string, id: string, input: { ratings?: u
       .set({ ...(comment === null ? {} : { overallComment: comment }), updatedAt: new Date() })
       .where(eq(teacherAppraisals.id, id));
   });
-  return (await getAppraisal(userId, id))!;
+  return detailOrNotFound(userId, id);
 }
 
 /** Freezes a draft that has all six criteria rated. The row lock makes two finalises at once report one change. */
 export async function finalise(userId: string, id: string): Promise<AppraisalDetail> {
-  await managerRef(userId, id);
+  const ref = await managerRef(userId, id);
   await db.transaction(async tx => {
-    const [row] = await tx.select().from(teacherAppraisals).where(eq(teacherAppraisals.id, id)).limit(1).for("update");
-    if (!row) throw new SchoolRuleError(404, "Not found");
+    const row = await lockedDraftRow(tx, userId, ref);
     if (row.status !== "draft") throw new SchoolRuleError(409, "This appraisal is final");
     if (!(await teacherStillIn(tx, row))) throw new SchoolRuleError(409, "This teacher has left the school");
     const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(teacherAppraisalRatings).where(eq(teacherAppraisalRatings.appraisalId, id));
@@ -230,7 +254,7 @@ export async function finalise(userId: string, id: string): Promise<AppraisalDet
     await tx.update(teacherAppraisals).set({ status: "final", finalisedAt: now, updatedAt: now })
       .where(and(eq(teacherAppraisals.id, id), eq(teacherAppraisals.status, "draft")));
   });
-  return (await getAppraisal(userId, id))!;
+  return detailOrNotFound(userId, id);
 }
 
 async function teacherStillIn(tx: Tx, row: TeacherAppraisalRow): Promise<boolean> {
@@ -249,9 +273,11 @@ export async function getAppraisal(userId: string, id: string): Promise<Appraisa
 }
 
 /** A manager's list of one teacher's appraisals, drafts included, newest first. Not for the teacher themselves. */
-export async function listForTeacher(userId: string, schoolId: string, teacherId: string): Promise<AppraisalSummary[]> {
+export async function listForTeacher(userId: string, schoolIdIn: string, teacherIdIn: string): Promise<AppraisalSummary[]> {
+  const schoolId = schoolIdIn.toLowerCase();
+  const teacherId = teacherIdIn.toLowerCase();
   if (!(await isManagerOf(userId, schoolId))) throw new SchoolRuleError(404, "Not found");
-  if (teacherId === userId) throw new SchoolRuleError(404, "Not found");
+  if (teacherId === userId.toLowerCase()) throw new SchoolRuleError(404, "Not found");
   const rows = await load(and(eq(teacherAppraisals.schoolId, schoolId), eq(teacherAppraisals.teacherId, teacherId)), false);
   return rows.map(x => x.summary);
 }

@@ -302,7 +302,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function uuidParam(req: AuthenticatedRequest, name: string): string {
   const v = req.params[name] as string;
   if (!UUID.test(v)) throw new SchoolRuleError(404, "Not found");
-  return v;
+  // Lower-cased: ids are compared as strings later (self-checks), and Postgres prints uuids in lower case.
+  return v.toLowerCase();
 }
 
 /** The school in the path, if the caller manages it now; otherwise a 404 SchoolRuleError. */

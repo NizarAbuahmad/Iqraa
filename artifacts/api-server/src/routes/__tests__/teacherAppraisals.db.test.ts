@@ -254,6 +254,31 @@ describeDb("a school manager appraises a teacher", () => {
     assert.equal((await call(server, "GET", `/school/${sA}/teachers/${mA}/appraisals`, mA)).status, 404);
   });
 
+  it("an upper-case copy of one's own id does not get past the self-checks", async () => {
+    assert.equal((await create(mA, sA, mA.toUpperCase())).status, 403);
+    assert.equal((await create(mA, sA.toUpperCase(), mA.toUpperCase())).status, 403);
+    assert.equal((await call(server, "GET", `/school/${sA}/teachers/${mA.toUpperCase()}/appraisals`, mA)).status, 404);
+    // …and a legitimate target still works in upper case.
+    assert.equal((await create(mA, sA.toUpperCase(), tA.toUpperCase())).status, 201);
+  });
+
+  it("a NUL character in a note or the comment is a 400, not a 500", async () => {
+    const id = await draftFor(tA);
+    const nul = String.fromCharCode(0);
+    assert.equal((await save(mA, id, { ratings: [{ criterion: "planning", rating: 3, note: `a${nul}b` }] })).status, 400);
+    assert.equal((await save(mA, id, { overallComment: `a${nul}b` })).status, 400);
+  });
+
+  it("strangers get 404 on a FINAL appraisal too, on every route", async () => {
+    const id = await finalFor(tA);
+    for (const who of [outsider, tA2, mB, tB]) {
+      assert.equal((await get(who, id)).status, 404, "get");
+      assert.equal((await save(who, id, { overallComment: "x" })).status, 404, "save");
+      assert.equal((await finalise(who, id)).status, 404, "finalise");
+      assert.equal((await call(server, "GET", `/school/${sA}/teachers/${tA}/appraisals`, who)).status, 404, "list");
+    }
+  });
+
   it("the response carries no email, join code or student data", async () => {
     const id = await finalFor(tA);
     const r = await get(mA, id);
