@@ -7,8 +7,8 @@ import { GUIDE_LABELS, MANAGER_GUIDE, MANAGER_GUIDE_INTRO, MANAGER_GUIDE_TITLE }
 const root = join(import.meta.dirname, '..', '..');
 
 describe('the school manager’s guide', () => {
-  it('has the four topics the spec asks for, in Arabic and English, each non-empty', () => {
-    assert.deepEqual(MANAGER_GUIDE.map(s => s.id), ['code', 'seeing', 'reviewing', 'leaving']);
+  it('has the five topics the spec asks for, in Arabic and English, each non-empty', () => {
+    assert.deepEqual(MANAGER_GUIDE.map(s => s.id), ['code', 'seeing', 'reviewing', 'appraising', 'leaving']);
     for (const s of MANAGER_GUIDE) {
       for (const l of ['ar', 'en'] as const) {
         assert.ok(s.title[l].trim().length > 0, `${s.id} title ${l}`);

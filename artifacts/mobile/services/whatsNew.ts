@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'teacher-appraisal',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-30',
+    roles: ['teacher'],
+    titleKey: 'whatsNewAppraisalTitle',
+    bodyKey: 'whatsNewAppraisalBody',
+    route: '/manager-notes',
+  },
+  {
     id: 'math-book-grade-3',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-30',

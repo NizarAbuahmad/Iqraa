@@ -10,6 +10,58 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A school manager appraises a teacher — 2026-12-30
+
+Workshop item 16. A school manager can write an internal appraisal of a teacher on six criteria; the
+appraised teacher sees it, read-only, once it is final. Spec:
+`docs/superpowers/specs/2026-12-29-teacher-appraisal-design.md`.
+
+**Built.**
+- Two tables, `teacher_appraisals` and `teacher_appraisal_ratings`, in migration `0039_gifted_shocker.sql`
+  (additive; `rlsCoverage.test.ts` classifies both).
+- Six routes in `artifacts/api-server/src/routes/school.ts` (`lib/teacherAppraisals.ts`): create a draft, read
+  one, save a draft, finalise, list a teacher's appraisals (manager), list my own (teacher). `/school/appraisals/mine`
+  is declared before `/school/appraisals/:id`. The criteria live in `artifacts/api-server/src/lib/appraisalCriteria.ts`
+  and a mobile test pins the app's copy equal to it.
+- The manager's side: an appraisal section on the teacher's page (`components/school/AppraisalSection.tsx`) and the
+  form (`app/manage-school/appraisal/[id].tsx`, `RatingPicker.tsx`) with a confirmation before freezing and an
+  activity strip shown as context.
+- The teacher's side: «تقييماتي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
+- A «ما الجديد» entry (`teacher-appraisal`, teachers, opens `/manager-notes`) and an «تقييم المعلم» section in the
+  manager's guide (`services/managerGuide.ts`, with four new `GUIDE_LABELS`).
+  `managerGuide.test.ts` now expects the five topics, and the guide's body no longer repeats the
+  «no ranking» sentence (the intro keeps it; the test forbids the word outside it).
+
+**Access rules.** A stranger (another school, not a manager) gets 404. 403 only when a manager appraises
+themselves, or edits/finalises an appraisal about themselves. A draft is invisible to the teacher (404, and a
+replacement that is still a draft is never named). A final appraisal is frozen: it cannot be saved or finalised
+again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school.
+
+**Verified** (from the worktree, 2026-12-30):
+- Root `pnpm run typecheck`: exit 0.
+- `artifacts/api-server`: `pnpm build` exit 0; `pnpm test` with a local throwaway Postgres available, exit 0,
+  4712 tests, 4712 pass, 0 fail, 0 skipped. That includes `teacherAppraisals.db.test.ts` (20 of 20 pass when run
+  alone) and `appraisalCriteria.test.ts`.
+- `artifacts/mobile`: `pnpm test` exit 0, 11502 tests, 11492 pass, 0 fail, 10 skipped (skips not from this change).
+  `whatsNew.test.ts` and `managerGuide.test.ts` pass (43 of 43 together).
+- `lib/curriculum`: `pnpm test` 1197 of 1197, and `pnpm run verify` exit 0 (0 errors).
+- Not run: `artifacts/math-verifier` (unaffected), the `lib/db` RLS suite (`RLS_TEST_DATABASE_URL` not set).
+
+**Not verified.** Nothing was viewed in a browser or on a device. Not checked: RTL, dark mode, phone against
+desktop layout of the form and the rating targets; Android keyboard behaviour of the two text boxes; whether a
+screen reader announces `aria-checked` on a `radio`. The screens are covered by source-reading tests and the
+typechecker only.
+
+**Known limits.**
+- The six criteria and the 1-4 scale wording are a draft awaiting the owner's approval.
+- A teacher sees only FINAL appraisals about themselves.
+- No push notification when an appraisal is finalised, no unread count, no export, print or school-wide report.
+- A finalised appraisal cannot be edited; a correction draft cannot be discarded once started.
+- After a teacher's account is deleted, no list returns their appraisals.
+- The activity strip is context only: it feeds no rating, but a manager may still let it colour one.
+- A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
+- The «ما الجديد» entry is dated 2026-12-30; re-date it (and this section) if the merge is on another day.
+
 ## Grade 3 maths from the book — 2026-12-29
 
 All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,
