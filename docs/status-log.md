@@ -10,6 +10,33 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 3 maths from the book — 2026-12-29
+
+All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,
+joined by `g3MathS1.ts` / `g3MathS2.ts`): 1379 questions, 302 of them with a drawing, each citing its page.
+`lib/figure` gained one picture kind, `lines` (points, segments, rays, lines, curves, a right-angle mark),
+for unit 6.
+
+The reviewer's notes: **unit 6** drawings are in. **Unit 11** lessons 5–7 have grids and shapes; in lessons
+2–4 the book's photos of objects are tables of the labelled items, not pictures. **Unit 12** bar data is a
+bar chart (vertical only, so the book's horizontal ones are drawn vertical or as tables); `venn` holds
+numbers only, so Venn diagrams with words or shapes are tables, and drawn Venn diagrams are the empty ones.
+
+**Drawing fixes after review (2026-12-30):** place-value tables put thousands on the left as the book does;
+area and perimeter drawings are squared paper with no axes; equal-fraction questions draw every model; unit 4
+equal-group pictures show balloons, bees and butterflies (cherries and grapes stay circles, and the question says so).
+New optional figure fields: `table.ltr`, `plane.bare`, `fraction.more`, `counters.icon`.
+
+**Verified:** transcribed from page images, then an independent AI pass over every lesson's pages (keys,
+citations, drawing numbers); the pack test; all five offline tools run on every lesson with every goal
+reaching the quiz or worksheet; typecheck. **Not verified:** no teacher has read it; not opened in the app
+or a PDF export; no live-model run.
+
+**Known limits:** end-of-unit tests and «أستعد» pages are not transcribed. Not drawable: horizontal bars,
+fraction number lines, part of a set, dial scales, clocks without numbers, labelled polygons. SB p.97 #10
+and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
+and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
+
 ## Grade 1 maths: drawings that did not match their questions — 2026-12-30
 
 **What changed.** Fixes found by rendering every grade 1 drawing, each checked against the book page:
@@ -25,6 +52,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified.** Not opened in the running app, on a phone, or in PDF/Word export. Emoji look differs by device. Drawings are our own pictures, not the book's: the capacity containers are outlines, and relative sizes are only a hint.
 
+
 ## Triangle drawings reach the Grade 5 classification lessons
 
 Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. The `triangles` kind (#1752) already served Grade 7-8 angle and congruence lessons; this adds the two Grade 5 lessons «تصنيف المثلثات حسب أطوال أضلاعها / قياسات زواياها» (`TRIANGLES_TOPIC` in `figurePrompt.ts`, both fixtures re-pinned) and the «ما الجديد» entry that #1752 did not carry.
@@ -32,6 +60,7 @@ Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. Th
 - Verified: the topic-kind fixture tests (Arabic and English titles).
 - **Not verified:** what a live model emits for these lessons (check a few Grade 5 worksheets before relying on it: a classification question must not have its answer readable from the marks it draws); the app render on a device.
 - **Not done:** Grade 9 lessons (bisectors, medians and altitudes, proportional parts) still get `shape` only: unknown whether they need marked triangles. «متساوي الساقين» as a title wording does not match (the books say «متطابق الضلعين»).
+
 
 ## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
 
@@ -53,6 +82,7 @@ green.
 **Not verified.** Not seen on a device or in a browser. The Arabic wording is
 mine and has had no native review.
 
+
 ## A generator no longer serves a bank question — 2026-12-29
 
 A topic generator could write a sentence the concrete bank already holds, so one paper could print a question twice. It
@@ -66,6 +96,7 @@ suite and root `pnpm run typecheck` pass. **Limits:** the match is the exact sen
 without `index.ts` gets no guard. The `elementary.ts` operation drills do not go through `makeTopicItem` and were not
 checked. No «ما الجديد» entry: nothing a teacher would notice as a change.
 
+
 ## Skills Corner says which grade each activity is for
 
 Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
@@ -75,6 +106,7 @@ today; no examples for other grades were written.
 
 Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
 API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
 
 ## Grade 1 math built from the books, all lessons — 2026-12-29
 
@@ -202,6 +234,7 @@ question slide the reveal button still sits below the fold at 720p (scroll to re
 lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
 question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
 **Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
 
 ## Vector lines print in order — 2026-12-28
 
@@ -34051,7 +34084,7 @@ upgraded deliberately, is `sslmode=verify-full` in the Render env var.
 
 ### CLAUDE.md had unresolved conflict markers on main
 
-Found while editing it: `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` were
+Found while editing it: `<<<<<<< HEAD` / `=======` / `` were
 committed into the Commands block, straddling two different mobile test counts
 (962 and 925). A merge resolution had been half-done and the markers shipped.
 Resolved by **running the suite** rather than picking a side: 962 tests, 952
