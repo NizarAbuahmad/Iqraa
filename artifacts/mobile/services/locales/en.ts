@@ -1091,6 +1091,7 @@ export const en = {
   scopeNotTaughtHint:
     'This subject is not in your teaching setup for this grade, so it is not in the subject list. Pick another subject, or add it under “Subjects I teach” in Settings.',
   generationFailed: 'Could not finish. Try again.',
+  contentLoadFailed: 'Could not load the book content. Check your connection, then reload the page.',
   aiQuotaSpent:
     "This month's AI allowance is used up. You can still open saved worksheets and lessons.",
   aiUnavailable: 'The AI service is switched off right now. Try again later.',
@@ -1751,6 +1752,7 @@ export const en = {
   genCancel: 'Stop',
   genCancelled: 'You stopped it — nothing was generated. Your inputs are unchanged.',
   genRetry: 'Try again',
+  genReloadPage: 'Reload page',
   genFailedTitle: 'Could not generate',
   presentOnScreen: 'Present on screen',
   nextSlide: 'Next',

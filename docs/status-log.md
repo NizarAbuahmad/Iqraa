@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
 ## The press conference prints each expert card's question — 2026-12-30
 
 **Why.** CI on #1803 and #1809 failed on `activityBlueprints.test.ts` ("the two expert cards are different items", «5√2» twice). The test was right to want two different cards and wrong in how it looked: the press-conference step printed only each card's KEY, never its question, so two different items that share an answer (both «5√2») were indistinguishable. Most of the same family had already moved to comparing the printed questions (say-it-back, solution-chain, jigsaw, inside-outside); press-conference was the one left.
@@ -17,6 +32,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **What changed.** `pressConference` (Arabic and English) in `artifacts/mobile/services/ai/activityBlueprints.ts` now prints «بطاقة الخبير (أ)» / «Expert (A)'s card» as the card's question, then the teacher line with its key, the same shape the other card formats use. That also fixes a real gap: the teacher was told to hand each expert «a question from the lesson with its solution» but was shown only the answers. The test compares the two printed questions and still checks both keys are there.
 
 **Verified.** The rewritten test fails on the old text (no card is printed) and passes on the new. **Not verified:** the Arabic and English teacher wording was not read by a native speaker; it reuses the phrases of the sibling formats. The live-model path (`ACTIVITY_FORMAT_RULES_AR`/`_EN`) is unchanged; it already asks for a card per expert.
+
 
 ## The teaching-methods tool is named for what it gives — 2026-12-30
 
