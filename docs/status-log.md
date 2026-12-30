@@ -25,6 +25,19 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## A generator no longer serves a bank question — 2026-12-29
+
+A topic generator could write a sentence the concrete bank already holds, so one paper could print a question twice. It
+showed as a random CI failure: `g10_inverse` drawing `if-m3`, «أوجد f⁻¹(7)». A scan of the 395 generators found eight
+pairs in five of them (`powers`, `eq_mixed`, `solve_eq`, `fn_eval`, `g10_inverse`); some match only in English. The fix is
+in `makeTopicItem`, so it covers every generator: `index.ts` hands it the bank's sentences (`reserveStems`), a draw that
+matches one in either language is thrown away, and a generator that writes nothing else throws after 1000 tries.
+
+**Verified:** `topicBankStems.test.ts` (seeded, one case per pair) failed 11 of 11 before the fix; the `math-practice`
+suite and root `pnpm run typecheck` pass. **Limits:** the match is the exact sentence. A test that imports `topics.ts`
+without `index.ts` gets no guard. The `elementary.ts` operation drills do not go through `makeTopicItem` and were not
+checked. No «ما الجديد» entry: nothing a teacher would notice as a change.
+
 ## Skills Corner says which grade each activity is for
 
 Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
