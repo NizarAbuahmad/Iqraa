@@ -15,6 +15,7 @@ const crossedOut = (n: number, take: number): BookVisual => ({
 /** The two numbers of a cube table, the first being the one subtracted from. */
 const cubesOf = (a: number, b: number): BookVisual => ({
   kind: 'tens',
+  minus: true,
   groups: [a, b].map(n => ({ tens: Math.floor(n / 10), ones: n % 10 })),
 });
 
