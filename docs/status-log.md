@@ -10,6 +10,19 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Worksheet, homework, quiz and activity survive a badly shaped reply too — 2026-12-30
+
+The same crash #1828 fixed for slides and the lesson plan was on four more tools: a successful reply with an object
+where text belongs (React refuses to draw it), a string where a list belongs, or a null list entry. `aiShape.ts` now
+shapes these, and the infographic, where `RemoteAIService` receives them. A reply with no question or step left is
+treated as a failed generation, so the teacher gets the labelled offline content.
+
+**Verified** on a web build with a stubbed API: worksheet, homework, quiz, activity and lesson plan, each with a good
+reply and four bad ones. Typecheck and mobile tests pass.
+
+**Not verified.** The infographic only by unit test. Material already saved in «ملفاتي» in a bad shape is not reshaped
+on reopening. `api-server` still accepts and pools such replies.
+
 ## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
 
 A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
