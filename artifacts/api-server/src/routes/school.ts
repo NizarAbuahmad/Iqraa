@@ -17,6 +17,7 @@ import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
 import { addComment, approve, getReview, listForSchool, listMine, openForReview, parseReviewStatus, pendingCount, sendForReview } from "../lib/schoolReviews.js";
 import { notifyManagersOfReview, notifyTeacherOfFeedback } from "../lib/schoolReviewNotify.js";
+import { createDraft as createAppraisal, finalise as finaliseAppraisal, getAppraisal, listForTeacher as listTeacherAppraisals, listMine as listMyAppraisals, saveDraft as saveAppraisal } from "../lib/teacherAppraisals.js";
 import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
@@ -150,6 +151,70 @@ router.post("/school/reviews/:id/approve", async (req: AuthenticatedRequest, res
     res.json({ review: out.review });
   } catch (err) {
     refuse(res, err, "approve review failed");
+  }
+});
+
+// ── Teacher appraisals (spec 2026-12-29-teacher-appraisal-design.md §4) ──────────────────────────────
+
+/** GET /school/appraisals/mine — the teacher's own FINAL appraisals. Registered before `:id` so `mine` is not read as an id. */
+router.get("/school/appraisals/mine", async (req: AuthenticatedRequest, res) => {
+  try {
+    res.json({ items: await listMyAppraisals(req.user!.id) });
+  } catch (err) {
+    refuse(res, err, "my appraisals failed");
+  }
+});
+
+/** GET /school/appraisals/:id — a manager of its school, or the appraised teacher once it is final. */
+router.get("/school/appraisals/:id", async (req: AuthenticatedRequest, res) => {
+  try {
+    const appraisal = await getAppraisal(req.user!.id, uuidParam(req, "id"));
+    if (!appraisal) throw new SchoolRuleError(404, "Not found");
+    res.json({ appraisal });
+  } catch (err) {
+    refuse(res, err, "get appraisal failed");
+  }
+});
+
+/** PUT /school/appraisals/:id { ratings?, overallComment? } — save a draft; a `ratings` list replaces the set. */
+router.put("/school/appraisals/:id", async (req: AuthenticatedRequest, res) => {
+  try {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    res.json({ appraisal: await saveAppraisal(req.user!.id, uuidParam(req, "id"), { ratings: b["ratings"], overallComment: b["overallComment"] }) });
+  } catch (err) {
+    refuse(res, err, "save appraisal failed");
+  }
+});
+
+/** POST /school/appraisals/:id/finalise — freeze a draft that has all six criteria rated. */
+router.post("/school/appraisals/:id/finalise", async (req: AuthenticatedRequest, res) => {
+  try {
+    res.json({ appraisal: await finaliseAppraisal(req.user!.id, uuidParam(req, "id")) });
+  } catch (err) {
+    refuse(res, err, "finalise appraisal failed");
+  }
+});
+
+/** POST /school/:schoolId/teachers/:teacherId/appraisals { supersedesId? } — a manager starts a draft. */
+router.post("/school/:schoolId/teachers/:teacherId/appraisals", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    const teacherId = uuidParam(req, "teacherId");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    res.status(201).json({ appraisal: await createAppraisal(req.user!.id, schoolId, teacherId, { supersedesId: b["supersedesId"] }) });
+  } catch (err) {
+    refuse(res, err, "create appraisal failed");
+  }
+});
+
+/** GET /school/:schoolId/teachers/:teacherId/appraisals — one teacher's appraisals, for the school's managers. */
+router.get("/school/:schoolId/teachers/:teacherId/appraisals", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    const teacherId = uuidParam(req, "teacherId");
+    res.json({ items: await listTeacherAppraisals(req.user!.id, schoolId, teacherId) });
+  } catch (err) {
+    refuse(res, err, "list appraisals failed");
   }
 });
 
