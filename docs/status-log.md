@@ -25,6 +25,14 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Triangle drawings reach the Grade 5 classification lessons
+
+Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. The `triangles` kind (#1752) already served Grade 7-8 angle and congruence lessons; this adds the two Grade 5 lessons «تصنيف المثلثات حسب أطوال أضلاعها / قياسات زواياها» (`TRIANGLES_TOPIC` in `figurePrompt.ts`, both fixtures re-pinned) and the «ما الجديد» entry that #1752 did not carry.
+
+- Verified: the topic-kind fixture tests (Arabic and English titles).
+- **Not verified:** what a live model emits for these lessons (check a few Grade 5 worksheets before relying on it: a classification question must not have its answer readable from the marks it draws); the app render on a device.
+- **Not done:** Grade 9 lessons (bisectors, medians and altitudes, proportional parts) still get `shape` only: unknown whether they need marked triangles. «متساوي الساقين» as a title wording does not match (the books say «متطابق الضلعين»).
+
 ## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
 
 **What changed.** The Today nudge has a fourth step, `otherSubject`

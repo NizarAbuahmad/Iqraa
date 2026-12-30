@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/slides',
   },
   {
+    id: 'triangle-figures',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-29',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTriangleFiguresTitle',
+    bodyKey: 'whatsNewTriangleFiguresBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
     id: 'skills-grade-labels',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-29',
