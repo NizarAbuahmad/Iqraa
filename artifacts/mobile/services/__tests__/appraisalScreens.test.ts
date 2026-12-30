@@ -46,8 +46,24 @@ test('the manager form says it is internal, asks before freezing, and never feed
   assert.match(src, /confirm\(/);
   assert.match(src, /لا يمكن تعديله/);
   // The activity strip is context only: its counts never reach the save payload.
-  assert.doesNotMatch(src, /saveAppraisal\([^)]*counts/);
+  // The payload is exactly the ratings and the comment: pinned positively, since `[^)]*` stops at the first `)`.
+  assert.match(src, /saveAppraisal\(appraisalId, \{ ratings: toPayload\(ratings\), overallComment: comment \}\)/);
+  assert.equal((src.match(/saveAppraisal\(/g) ?? []).length, 1, 'one call site');
+  assert.doesNotMatch(src, /toPayload\([^)]*counts/);
   assert.match(src, /للاطلاع فقط/);
+});
+
+test('a refetch on focus never overwrites unsaved edits, and a language change never refetches', () => {
+  const src = code(read('app/manage-school/appraisal/[id].tsx'));
+  assert.match(src, /const dirty = useRef\(false\)/);
+  // every edit handler marks the form dirty; applying server data clears it
+  assert.equal((src.match(/edit\(\(\) => set/g) ?? []).length, 3, 'rating, note and comment go through edit()');
+  assert.match(src, /dirty\.current = true/);
+  assert.match(src, /apply = useCallback\(\(d: AppraisalDetail\) => \{\s*dirty\.current = false/);
+  // the load applies only when clean
+  assert.match(src, /mine === seq\.current && !dirty\.current\) apply\(/);
+  // lang is not a dependency of load (it is read through a ref)
+  assert.match(src, /\}, \[appraisalId, apply\]\);/);
 });
 
 test('the teacher page mounts the appraisal section', () => {

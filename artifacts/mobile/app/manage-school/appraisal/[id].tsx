@@ -41,7 +41,15 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
   const working = useRef(false);
   const seq = useRef(0);
 
+  // Set by every edit, cleared when the server copy is applied (a save or finalise). While set, a refetch on
+  // focus must not replace what the manager has typed.
+  const dirty = useRef(false);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const edit = (fn: () => void) => { dirty.current = true; fn(); };
+
   const apply = useCallback((d: AppraisalDetail) => {
+    dirty.current = false;
     setDetail(d);
     setRatings(d.ratings);
     setComment(d.overallComment);
@@ -51,10 +59,10 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
     const mine = ++seq.current;
     setError('');
     getAppraisal(appraisalId).then(
-      r => { if (mine === seq.current) apply(r.appraisal); },
-      e => { if (mine === seq.current) setError(schoolErrorMessage(e, lang)); },
+      r => { if (mine === seq.current && !dirty.current) apply(r.appraisal); },
+      e => { if (mine === seq.current) setError(schoolErrorMessage(e, langRef.current)); },
     );
-  }, [appraisalId, apply, lang]);
+  }, [appraisalId, apply]);
   useFocusEffect(useCallback(() => { load(); return () => { seq.current++; }; }, [load]));
 
   // Recent activity, beside the form and nowhere else. A teacher who has left has no overview (404): skip it quietly.
@@ -156,11 +164,11 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
           <View key={c.id} style={{ gap: SPACE.sm }}>
             <Text style={body}>{criterionLabel(c.id, lang)}</Text>
             <RatingPicker value={r?.rating ?? null} lang={lang} label={criterionLabel(c.id, lang)} disabled={busy}
-              onChange={v => setRatings(list => setRating(list, c.id, v))} />
+              onChange={v => edit(() => setRatings(list => setRating(list, c.id, v)))} />
             {r ? (
               <>
                 <Text style={caption}>{ratingMeaning(r.rating, lang)}</Text>
-                <TextInput value={r.note} onChangeText={t => setRatings(list => setNote(list, c.id, t))} multiline maxLength={NOTE_MAX}
+                <TextInput value={r.note} onChangeText={t => edit(() => setRatings(list => setNote(list, c.id, t)))} multiline maxLength={NOTE_MAX}
                   editable={!busy} placeholder={ar ? 'ملاحظة قصيرة (اختياري)' : 'A short note (optional)'} placeholderTextColor={colors.mutedForeground}
                   accessibilityLabel={`${criterionLabel(c.id, lang)}. ${ar ? 'ملاحظة' : 'Note'}`}
                   style={{ minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, padding: SPACE.sm, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }} />
@@ -172,7 +180,7 @@ function Appraisal({ appraisalId }: { appraisalId: string }) {
       {avg !== null ? <Text style={caption}>{ar ? `المتوسط (للاطلاع فقط): ${avg.toFixed(1)}` : `Average (for reference only): ${avg.toFixed(1)}`}</Text> : null}
       <View style={{ gap: SPACE.sm }}>
         <Text style={body}>{ar ? 'تعليق عام' : 'Overall comment'}</Text>
-        <TextInput value={comment} onChangeText={t => setComment(t.slice(0, COMMENT_MAX))} multiline maxLength={COMMENT_MAX} editable={!busy}
+        <TextInput value={comment} onChangeText={t => edit(() => setComment(t.slice(0, COMMENT_MAX)))} multiline maxLength={COMMENT_MAX} editable={!busy}
           placeholder={ar ? 'تعليق عام (اختياري)' : 'An overall comment (optional)'} placeholderTextColor={colors.mutedForeground}
           accessibilityLabel={ar ? 'تعليق عام' : 'Overall comment'}
           style={{ minHeight: 88, borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, padding: SPACE.sm, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }} />
