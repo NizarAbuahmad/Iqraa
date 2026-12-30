@@ -37,6 +37,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { greetingKey } from '@/services/greeting';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
+import { setupNudgeKeys } from '@/services/scheduleCalendar';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
@@ -193,7 +194,7 @@ export function PhoneToday() {
                 <Text style={[s.nudgeText, { color: colors.foreground, textAlign: align }]}>
                   {setup.step === 'timetable'
                     ? t('homeSetupTimetable')
-                    : t(setup.step === 'schedule' ? 'homeSetupSchedule' : 'homeSetupPlan', periodClassLabel(classNameFor(classes, setup.classGroupId, lang as 'ar' | 'en'), setup.subjectId, lang) ?? '')}
+                    : t(setupNudgeKeys(setup.step).text, periodClassLabel(classNameFor(classes, setup.classGroupId, lang as 'ar' | 'en'), setup.subjectId, lang) ?? '')}
                 </Text>
                 <PressableScale
                   onPress={() =>
@@ -207,7 +208,7 @@ export function PhoneToday() {
                   style={[s.nudgeBtn, { backgroundColor: colors.primary }]}
                 >
                   <Text style={[s.nudgeBtnText, { color: colors.primaryForeground }]}>
-                    {t(setup.step === 'timetable' ? 'homeSetupTimetableCta' : setup.step === 'schedule' ? 'homeSetupScheduleCta' : 'homeSetupPlanCta')}
+                    {t(setupNudgeKeys(setup.step).cta)}
                   </Text>
                 </PressableScale>
                 <Pressable

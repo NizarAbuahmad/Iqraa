@@ -1380,6 +1380,7 @@ export const ar = {
   homeSetupPlanCta: 'أضف الخطة',
   homeSetupSchedule: (cls: string) => `خطة ${cls || 'هذه الشعبة'} بلا دروس مجدولة بعد — أضف دروسها ليظهر هنا درس الحصة.`,
   homeSetupScheduleCta: 'جدول الدروس',
+  homeSetupOtherSubject: (cls: string) => `لا توجد خطة لمادة هذه الحصة${cls ? ` (${cls})` : ''} — خطط الشعبة الحالية لمواد أخرى. أضف خطة لها ليظهر هنا درس الحصة.`,
   homeSetupDismiss: 'إخفاء',
   homeOpen: 'افتح',
   homeQuickTools: 'أدوات سريعة لهذا الدرس',
