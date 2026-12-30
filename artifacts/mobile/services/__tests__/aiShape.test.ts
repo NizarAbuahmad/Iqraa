@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { shapeLessonPlan, shapeSlides } from '../ai/aiShape.ts';
+import { shapeActivity, shapeInfographic, shapeLessonPlan, shapeQuiz, shapeSlides, shapeWorksheet } from '../ai/aiShape.ts';
 import { buildRevisionDeck } from '../lessonSlides.ts';
 import { buildScopeRequest } from '../wideScopeRequest.ts';
 
@@ -46,4 +46,37 @@ test('a whole-book deck builds from a badly shaped reply', () => {
     checks: shapeSlides([{ type: 'question', title: 't', content: ['c'] }]),
   });
   assert.ok(deck.slides.length > 4);
+});
+
+test('a worksheet with objects for text, a null question and a broken key reads as text', () => {
+  const sheet = shapeWorksheet({
+    title: { a: 'ورقة' }, instructions: ['أ', 'ب'],
+    sections: [null, { type: 'short_answer', title: ['قسم'], questions: [null, { text: { q: 'سؤال' }, options: 'x', points: '2' }] }],
+    answerKey: [null, { num: '1', answer: ['ج'], solution: 'خطوة' }],
+  } as never);
+  assert.equal(sheet.title, 'ورقة');
+  assert.equal(sheet.instructions, 'أ\nب');
+  assert.equal(sheet.sections.length, 1);
+  assert.deepEqual(sheet.sections[0]!.questions, [{ text: 'سؤال', points: 2 }]);
+  assert.deepEqual(sheet.answerKey, [{ num: 1, answer: 'ج', solution: ['خطوة'] }]);
+});
+
+test('a quiz and an activity get their lists even when the reply holds something else', () => {
+  const quiz = shapeQuiz({ title: ['t'], questions: [null, { id: 1, text: { a: 'س' }, correctAnswer: ['ص'], options: [null, { a: 'خ' }] }] } as never);
+  assert.equal(quiz.questions.length, 1);
+  assert.equal(quiz.questions[0]!.text, 'س');
+  assert.deepEqual(quiz.questions[0]!.options, ['خ']);
+  const activity = shapeActivity({ title: 't', materials: 'ورق', steps: [null, { title: { a: 'خطوة' }, durationMin: '5' }] } as never);
+  assert.deepEqual(activity.materials, ['ورق']);
+  assert.deepEqual(activity.teacherTips, []);
+  assert.deepEqual(activity.steps, [{ title: 'خطوة', durationMin: 5 }]);
+  const info = shapeInfographic({ title: 't', keyFacts: 'x', sections: [{ heading: ['ع'] }], takeaway: ['خ'] } as never);
+  assert.deepEqual(info.keyFacts, []);
+  assert.deepEqual(info.sections, [{ heading: 'ع', points: [] }]);
+});
+
+test('a reply with nothing to show in it is refused, so it is not drawn as an empty paper', () => {
+  assert.throws(() => shapeWorksheet({ title: 't', sections: 'نص' } as never));
+  assert.throws(() => shapeQuiz({ title: 't', questions: [null] } as never));
+  assert.throws(() => shapeActivity({ title: 't', steps: {} } as never));
 });

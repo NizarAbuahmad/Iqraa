@@ -14,7 +14,7 @@
 import type { BookLesson } from '@workspace/curriculum/book-lessons';
 import { bookActivity, bookContext, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, composeBookFirst, emptyQuiz, emptyWorksheet } from './bookFirst.ts';
 import { plainActivity, plainLessonPlan } from './activityText';
-import { shapeLessonPlan, shapeSlides } from './aiShape.ts';
+import { shapeActivity, shapeInfographic, shapeLessonPlan, shapeQuiz, shapeSlides, shapeWorksheet } from './aiShape.ts';
 import {
   ActivityOutput, AIRequest, AIService,
   ClassroomActivity, ClassroomActivityRequest,
@@ -174,7 +174,7 @@ export class RemoteAIService extends AIService {
       // model's own codes for its own questions, and a bank-built format
       // question carries none. (On a wide scope no format is built anyway.)
       async () => appendFormats(
-        tagWorksheetLessons(await postJSON<WorksheetOutput>('/generate/worksheet', requestWithoutFormats(live), opts, DOCUMENT_TIMEOUT_MS), req),
+        tagWorksheetLessons(shapeWorksheet(await postJSON<WorksheetOutput>('/generate/worksheet', requestWithoutFormats(live), opts, DOCUMENT_TIMEOUT_MS)), req),
         req,
         splitFormatTypes(req.questionTypes ?? []).formats,
       ),
@@ -185,7 +185,7 @@ export class RemoteAIService extends AIService {
   async generateQuiz(req: AIRequest, opts?: GenerateOptions): Promise<QuizOutput> {
     return bookFirst(req, bookQuiz, live => generateWithProvenance(
       'quiz',
-      async () => tagQuizLessons(await postJSON<QuizOutput>('/generate/quiz', live, opts, DOCUMENT_TIMEOUT_MS), req),
+      async () => tagQuizLessons(shapeQuiz(await postJSON<QuizOutput>('/generate/quiz', live, opts, DOCUMENT_TIMEOUT_MS)), req),
       () => this.fallback.generateQuiz(req),
     ), emptyQuiz);
   }
@@ -195,7 +195,7 @@ export class RemoteAIService extends AIService {
     // reads markdown, so it would print as asterisks.
     return bookFirst(req, bookActivity, async live => plainActivity(await generateWithProvenance(
       'activity',
-      () => postJSON<ActivityOutput>('/generate/activity', live, opts, DOCUMENT_TIMEOUT_MS),
+      async () => shapeActivity(await postJSON<ActivityOutput>('/generate/activity', live, opts, DOCUMENT_TIMEOUT_MS)),
       () => this.fallback.generateActivity(req),
     )));
   }
@@ -203,7 +203,7 @@ export class RemoteAIService extends AIService {
   async generateInfographic(req: AIRequest, opts?: GenerateOptions): Promise<InfographicOutput> {
     return generateWithProvenance(
       'infographic',
-      () => postJSON<InfographicOutput>('/generate/infographic', req, opts),
+      async () => shapeInfographic(await postJSON<InfographicOutput>('/generate/infographic', req, opts)),
       () => this.fallback.generateInfographic(req),
     );
   }
@@ -211,7 +211,7 @@ export class RemoteAIService extends AIService {
   async generateHomework(req: AIRequest, opts?: GenerateOptions): Promise<WorksheetOutput> {
     return bookFirst(req, bookWorksheet, live => generateWithProvenance(
       'homework',
-      async () => tagWorksheetLessons(await postJSON<WorksheetOutput>('/generate/homework', live, opts), req),
+      async () => tagWorksheetLessons(shapeWorksheet(await postJSON<WorksheetOutput>('/generate/homework', live, opts)), req),
       () => this.fallback.generateHomework(req),
     ), emptyWorksheet);
   }
