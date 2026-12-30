@@ -10,8 +10,9 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 /** Code only: a comment may name `palette` or a colour to explain why it is not used. */
 const code = (src: string) => src.split('\n').filter(l => !/^\s*(\/\/|\/?\*)/.test(l)).join('\n');
 
-/** Task 6 adds `components/school/MyAppraisals.tsx` and `app/manager-notes/appraisal/[id].tsx` to this list. */
 const FILES = [
+  'components/school/MyAppraisals.tsx',
+  'app/manager-notes/appraisal/[id].tsx',
   'components/school/RatingPicker.tsx',
   'components/school/AppraisalReadOnly.tsx',
   'components/school/AppraisalSection.tsx',
@@ -69,4 +70,11 @@ test('a refetch on focus never overwrites unsaved edits, and a language change n
 test('the teacher page mounts the appraisal section', () => {
   const src = read('app/manage-school/teacher/[id].tsx');
   assert.match(src, /<AppraisalSection\b/);
+});
+
+test('the teacher page mounts «تقييماتي» and the teacher view is read-only', () => {
+  assert.match(read('app/manager-notes/index.tsx'), /<MyAppraisals\b/);
+  const view = code(read('app/manager-notes/appraisal/[id].tsx'));
+  assert.match(view, /<AppraisalReadOnly\b/);
+  assert.doesNotMatch(view, /saveAppraisal|finaliseAppraisal|createAppraisal|TextInput/);
 });
