@@ -117,7 +117,7 @@ export type CountersFigure =
   /** `frames` defaults to 1 (a frame is 10 cells, 5 across and 2 down); filled 0..10*frames, in reading order. */
   | { kind: 'counters'; mode: 'ten-frame'; filled: number; frames?: 1 | 2 }
   /** 1–4 groups, n 1–20, crossed 0..n (the first `crossed` objects get an X), total n <= 20. */
-  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[]; paired?: true };
+  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[]; paired?: true; icon?: string };
 
 /**
  * A category's name: the only free text in a figure. 1-14 Arabic or Latin letters and single spaces, no digit, operator or
