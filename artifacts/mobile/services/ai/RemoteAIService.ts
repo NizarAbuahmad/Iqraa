@@ -14,6 +14,7 @@
 import type { BookLesson } from '@workspace/curriculum/book-lessons';
 import { bookActivity, bookContext, bookLessonFor, bookLessonPlan, bookQuiz, bookWorksheet, composeBookFirst, emptyQuiz, emptyWorksheet } from './bookFirst.ts';
 import { plainActivity, plainLessonPlan } from './activityText';
+import { shapeLessonPlan, shapeSlides } from './aiShape.ts';
 import {
   ActivityOutput, AIRequest, AIService,
   ClassroomActivity, ClassroomActivityRequest,
@@ -153,11 +154,11 @@ export class RemoteAIService extends AIService {
   private fallback = new MockAIService();
 
   async generateLessonPlan(req: AIRequest, opts?: GenerateOptions): Promise<LessonPlanOutput> {
-    const plan = async (live: AIRequest) => plainLessonPlan(await generateWithProvenance(
+    const plan = async (live: AIRequest) => plainLessonPlan(shapeLessonPlan(await generateWithProvenance(
       'lesson-plan',
       () => postJSON<LessonPlanOutput>('/generate/lesson-plan', live, opts, DOCUMENT_TIMEOUT_MS),
       () => this.fallback.generateLessonPlan(req),
-    ));
+    )));
     // `plain`: the deck builder's connective tissue, which `bookDeck` labels itself.
     return opts?.plain ? plan(req) : bookFirst(req, bookLessonPlan, plan);
   }
@@ -226,7 +227,7 @@ export class RemoteAIService extends AIService {
     // that ignored the prompt's "there is a projector" line would otherwise
     // still tell the teacher to print the slides.
     return applyClassroomSetup(
-      activity,
+      { ...activity, slides: shapeSlides(activity.slides) },
       req.classroomSetup ?? 'screen',
       req.language === 'arabic',
     );
@@ -257,7 +258,7 @@ export class RemoteAIService extends AIService {
       { demoMode: false, strict: true },
     );
     return applyClassroomSetup(
-      activity,
+      { ...activity, slides: shapeSlides(activity.slides) },
       req.classroomSetup ?? 'screen',
       req.language === 'arabic',
     );

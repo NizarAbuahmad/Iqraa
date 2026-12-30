@@ -1091,6 +1091,7 @@ export const en = {
   scopeNotTaughtHint:
     'This subject is not in your teaching setup for this grade, so it is not in the subject list. Pick another subject, or add it under “Subjects I teach” in Settings.',
   generationFailed: 'Could not finish. Try again.',
+  contentLoadFailed: 'Could not load the book content. Check your connection, then reload the page.',
   aiQuotaSpent:
     "This month's AI allowance is used up. You can still open saved worksheets and lessons.",
   aiUnavailable: 'The AI service is switched off right now. Try again later.',
@@ -1751,6 +1752,7 @@ export const en = {
   genCancel: 'Stop',
   genCancelled: 'You stopped it — nothing was generated. Your inputs are unchanged.',
   genRetry: 'Try again',
+  genReloadPage: 'Reload page',
   genFailedTitle: 'Could not generate',
   presentOnScreen: 'Present on screen',
   nextSlide: 'Next',
@@ -2211,7 +2213,7 @@ export const en = {
   strategiesSource: 'Source',
   strategiesSourceNote: 'The source backs the strategy itself. The numbers and practical details are suggestions from classroom practice, not research findings.',
   strategiesAdvisorTitle: 'Want a method for one lesson?',
-  strategiesAdvisorBody: '«Suggest a teaching method» picks a method that fits the lesson’s goal and the session length, then builds the lesson with it.',
+  strategiesAdvisorBody: '«Teaching methods for your lesson» picks a method that fits the lesson’s goal and the session length, then builds the lesson with it.',
   helpVideosTitle: 'Short videos',
   helpVideoNarrationAr: 'Arabic narration',
   helpVideoOpensInBrowser: 'Opens in your browser',
@@ -4263,6 +4265,11 @@ export const en = {
 
   lessonGamesTitle: 'Lesson games',
   lessonGamesOpen: 'Play with the lesson terms',
+  lessonPageGameOpen: 'Play: the bus of ten',
+  libraryMakeTenTitle: 'The bus of ten',
+  libraryMakeTenDesc: 'A game: fill the bus up to 10',
+  whatsNewMakeTenTitle: 'A Grade 1 game: the bus of ten',
+  whatsNewMakeTenBody: 'The lesson “Number bonds to 10” now has a game where a child fills the bus seats up to 10. Open it from the lesson page, or from the Library with Grade 1 chosen.',
   lessonGamesNone: 'This lesson does not have enough key terms for a game.',
   lessonGameMemoryTitle: 'Term memory',
   lessonGameMemoryDesc: 'Flip the cards and match the lesson terms',
@@ -4648,8 +4655,8 @@ export const en = {
   vsMax: 'A sheet holds 10 words at most.',
   vsPrint: 'Print or PDF',
   vsPrintFailed: 'Could not create the file. Try again.',
-  toolTeachingMethodsTitle: 'Suggest a teaching method',
+  toolTeachingMethodsTitle: 'Teaching methods for your lesson',
   toolTeachingMethodsDesc: 'Pick the session goal and length, and Iqrra suggests one to three methods, each with its steps and source.',
-  whatsNewTeachingMethodsTitle: 'Suggest a teaching method',
+  whatsNewTeachingMethodsTitle: 'Teaching methods for your lesson',
   whatsNewTeachingMethodsBody: 'Pick the session goal and length and Iqrra shows one to three methods with the steps and the source, plus a button that builds the lesson with the one you choose.',
 } as const;

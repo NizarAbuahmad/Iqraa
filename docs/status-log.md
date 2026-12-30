@@ -69,6 +69,53 @@ typechecker only.
 - A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
 - The «ما الجديد» entry is dated 2026-12-30; re-date it (and this section) if the merge is on another day.
 
+## A Grade 1 game: the bus of ten — 2026-12-30
+
+A game for «مكوّنات العدد 10» (Grade 1 maths, `u3_l4`): the child fills a bus's ten seats by tapping the group that
+completes it, eight levels, no sound. A static page at `public/lessons/grade-1/mathematics/u3_l4-make-ten/`, opened
+from the lesson page and from a Library tile shown when Grade 1 is chosen. «ما الجديد» entry added.
+
+**Verified.** All eight levels finished by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and the Library tile were not clicked in the running
+app, and nothing was tried on Android (it opens the web page in the browser). The page is Arabic only.
+
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
+## The teaching-methods tool is named for what it gives — 2026-12-30
+
+«اقترح طريقة تدريس» read as if the teacher were asked to suggest a method. The tool is now «طرق تدريس مناسبة لحصتك»
+("Teaching methods for your lesson"): its title, its «ما الجديد» title and the sentence on the strategies library that
+quotes it. Descriptions unchanged; code comments still use the old name. A rename of a shipped tool, so no new «ما الجديد»
+entry.
+
+**Not verified.** The longer title on the tools grid and the chat «+» menu, in a browser.
+
+## Two activity tests compare the questions, not the answers — 2026-12-30
+
+`say-it-back: the two cards are different items` failed CI on `main` (`6437a57f`, #1820, which does not touch
+activities): the two Law of Sines questions drawn both came to 18. The test compared the answer keys, and two different
+questions can share one. It and the `solution-chain` twin now compare the questions, as `jigsaw` and `inside-outside`
+already do. Tests only; no app change and no «ما الجديد» entry.
+
+**Verified.** 5,000 generated activities of each format: the answers matched 23 and 20 times (about 0.4%), the questions
+never. With both cards forced to be the same item, both tests fail. Root typecheck clean; mobile 11483 tests, 11473
+pass, 0 fail, 10 skipped. The other packages' suites were left to CI.
+
 ## Grade 3 maths from the book — 2026-12-29
 
 All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,

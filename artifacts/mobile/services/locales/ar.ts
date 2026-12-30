@@ -1132,6 +1132,7 @@ export const ar = {
   scopeNotTaughtHint:
     'لم تُضف هذه المادة إلى موادّك في هذا الصف، لذلك لا تظهر ضمن قائمة المواد. اختر مادة أخرى، أو أضفها من «المواد التي أُدرّسها» في الإعدادات.',
   generationFailed: 'تعذّر إتمام العملية. حاول مرة أخرى.',
+  contentLoadFailed: 'تعذّر تحميل محتوى الكتاب. تحقّق من الاتصال ثم أعد تحميل الصفحة.',
   // Two states a teacher can act on, kept apart from generationFailed: one
   // says «wait, or reuse what you have», the other «this is switched off» —
   // and neither is «try again», which is the one thing that will not help.
@@ -1829,6 +1830,7 @@ export const ar = {
   genCancel: 'إيقاف',
   genCancelled: 'أوقفتَ التحضير — لم يُنشأ أي محتوى. بياناتك كما هي.',
   genRetry: 'أعد المحاولة',
+  genReloadPage: 'أعد تحميل الصفحة',
   genFailedTitle: 'تعذّر التحضير',
   presentOnScreen: 'اعرض على الشاشة',
   nextSlide: 'التالي',
@@ -2317,7 +2319,7 @@ export const ar = {
   strategiesSource: 'المصدر',
   strategiesSourceNote: 'المصدر يسند فكرة الاستراتيجية. أمّا الأرقام والتفاصيل العملية فاقتراحات من الممارسة الصفية، لا نتائج بحث.',
   strategiesAdvisorTitle: 'تريد طريقة لدرس بعينه؟',
-  strategiesAdvisorBody: 'أداة «اقترح طريقة تدريس» تختار لك طريقة تناسب هدف الدرس ومدّة الحصة، ثم تبني الحصة بها.',
+  strategiesAdvisorBody: 'أداة «طرق تدريس مناسبة لحصتك» تختار لك طريقة تناسب هدف الدرس ومدّة الحصة، ثم تبني الحصة بها.',
   helpVideosTitle: 'فيديوهات قصيرة',
   helpVideoNarrationAr: 'شرح بالعربية',
   helpVideoOpensInBrowser: 'يفتح في المتصفح',
@@ -4419,6 +4421,11 @@ export const ar = {
 
   lessonGamesTitle: 'ألعاب الدرس',
   lessonGamesOpen: 'العب بمصطلحات الدرس',
+  lessonPageGameOpen: 'العب: حافلة العشرة',
+  libraryMakeTenTitle: 'حافلة العشرة',
+  libraryMakeTenDesc: 'لعبة: أكمل الحافلة حتى 10',
+  whatsNewMakeTenTitle: 'لعبة للصف الأول: حافلة العشرة',
+  whatsNewMakeTenBody: 'في درس «مكوّنات العدد 10» لعبة يملأ فيها الطفل مقاعد الحافلة حتى تصير 10. تفتحها من صفحة الدرس، أو من المكتبة عند اختيار الصف الأول.',
   lessonGamesNone: 'لا توجد في هذا الدرس مصطلحات كافية لبناء لعبة.',
   lessonGameMemoryTitle: 'ذاكرة المصطلحات',
   lessonGameMemoryDesc: 'اقلب البطاقات وطابق مصطلحات الدرس',
@@ -4806,8 +4813,8 @@ export const ar = {
   vsMax: 'تضم الورقة 10 كلمات على الأكثر.',
   vsPrint: 'طباعة أو PDF',
   vsPrintFailed: 'تعذّر إنشاء الملف. حاول مرة أخرى.',
-  toolTeachingMethodsTitle: 'اقترح طريقة تدريس',
+  toolTeachingMethodsTitle: 'طرق تدريس مناسبة لحصتك',
   toolTeachingMethodsDesc: 'اختر هدف الحصة ومدتها، فتقترح عليك إقرأ طريقة إلى ثلاث طرق، لكل منها خطواتها ومصدرها.',
-  whatsNewTeachingMethodsTitle: 'اقترح طريقة تدريس',
+  whatsNewTeachingMethodsTitle: 'طرق تدريس مناسبة لحصتك',
   whatsNewTeachingMethodsBody: 'اختر هدف الحصة ومدتها فتعرض لك إقرأ طريقة إلى ثلاث طرق مع الخطوات والمصدر، وزرّ يبني الحصة بالطريقة التي اخترتها.',
 } as const;
