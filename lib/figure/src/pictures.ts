@@ -20,7 +20,7 @@ export type FlatName = (typeof FLAT_NAMES)[number];
 export type NetName = (typeof NET_NAMES)[number];
 export type XY = [number, number];
 
-export type FractionFigure = { kind: 'fraction'; shape: 'circle' | 'bar'; parts: number; shaded: number; wholes?: number };
+export type FractionFigure = { kind: 'fraction'; shape: 'circle' | 'bar'; parts: number; shaded: number; wholes?: number; more?: { parts: number; shaded: number }[] };
 /** `blank` draws the face with no hands, for «ارسم العقارب». */
 export type ClockFigure = { kind: 'clock'; hour: number; minute: number; blank?: true };
 export type MoneyFigure = { kind: 'money'; items: number[] };
@@ -30,7 +30,8 @@ export type NetFigure = { kind: 'net'; of: NetName };
 /** A region is the numbers written in it, or null for «؟». `outside` is the region outside both sets. */
 export type VennFigure = { kind: 'venn'; names: [string, string]; a: number[] | null; both: number[] | null; b: number[] | null; outside?: number[] | null };
 /** A small table (frequency, place value, x/y values). A null cell is empty, for the student to fill. */
-export type TableFigure = { kind: 'table'; head: string[]; rows: (string | number | null)[][] };
+/** `ltr` keeps the first column on the left in Arabic too: a place-value table reads like the number. */
+export type TableFigure = { kind: 'table'; head: string[]; rows: (string | number | null)[][]; ltr?: true };
 export type PlaneFigure = {
   kind: 'plane';
   x: [number, number];
@@ -38,6 +39,8 @@ export type PlaneFigure = {
   points?: { at: XY; label?: string }[];
   /** Segments (2 points) and polygons; `closed` joins the last to the first, `dashed` marks an image or a guide. */
   shapes?: { points: XY[]; closed?: true; dashed?: true }[];
+  /** Squared paper: the grid and the shapes, with no axes and no numbers. */
+  bare?: true;
 };
 
 /**
@@ -69,10 +72,14 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
   const kind = raw['kind'];
   if (kind === 'fraction') {
     const { shape, parts, shaded, wholes } = raw;
-    if (!only(raw, ['kind', 'shape', 'parts', 'shaded', 'wholes'])) return null;
+    if (!only(raw, ['kind', 'shape', 'parts', 'shaded', 'wholes', 'more'])) return null;
+    const more = raw['more'];
+    const model = (v: unknown): v is { parts: number; shaded: number } =>
+      isRec(v) && only(v, ['parts', 'shaded']) && isInt(v['parts'], 1, 12) && isInt(v['shaded'], 0, v['parts']);
+    if (more !== undefined && (shape !== 'bar' || wholes !== undefined || !list(more, 1, 3, model))) return null;
     if ((shape !== 'circle' && shape !== 'bar') || !isInt(parts, 1, 12) || !isInt(shaded, 0, parts)) return null;
     if (wholes !== undefined && !isInt(wholes, 1, 5)) return null;
-    return { kind, shape, parts, shaded, ...(wholes !== undefined ? { wholes } : {}) };
+    return { kind, shape, parts, shaded, ...(wholes !== undefined ? { wholes } : {}), ...(more !== undefined ? { more: more as { parts: number; shaded: number }[] } : {}) };
   }
   if (kind === 'clock') {
     const { hour, minute, blank } = raw;
@@ -104,14 +111,14 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
   }
   if (kind === 'table') {
     const { head, rows } = raw;
-    if (!only(raw, ['kind', 'head', 'rows']) || !list(head, 1, 6, isText)) return null;
+    if (!only(raw, ['kind', 'head', 'rows', 'ltr']) || (raw['ltr'] !== undefined && raw['ltr'] !== true) || !list(head, 1, 6, isText)) return null;
     const cell = (v: unknown): v is string | number | null => v === null || (isNum(v) && Math.abs(v) <= 1e7) || isText(v);
     const row = (v: unknown): v is (string | number | null)[] => list(v, head.length, head.length, cell);
-    return list(rows, 1, 8, row) ? { kind, head: [...head], rows: rows.map(r => [...r]) } : null;
+    return list(rows, 1, 8, row) ? { kind, head: [...head], rows: rows.map(r => [...r]), ...(raw['ltr'] ? { ltr: true as const } : {}) } : null;
   }
   if (kind === 'plane') {
     const { x, y, points, shapes } = raw;
-    if (!only(raw, ['kind', 'x', 'y', 'points', 'shapes'])) return null;
+    if (!only(raw, ['kind', 'x', 'y', 'points', 'shapes', 'bare']) || (raw['bare'] !== undefined && raw['bare'] !== true)) return null;
     const range = (v: unknown): v is [number, number] =>
       list(v, 2, 2, (n): n is number => isInt(n, -20, 20)) && v[0]! < v[1]! && v[1]! - v[0]! <= 24;
     if (!range(x) || !range(y)) return null;
@@ -123,7 +130,7 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
       isRec(v) && only(v, ['points', 'closed', 'dashed']) && list(v['points'], 2, 8, xy) && flag(v['closed']) && flag(v['dashed']);
     if (points !== undefined && !list(points, 1, 8, point)) return null;
     if (shapes !== undefined && !list(shapes, 1, 4, poly)) return null;
-    return { kind, x, y, ...(points ? { points } : {}), ...(shapes ? { shapes } : {}) };
+    return { kind, x, y, ...(points ? { points } : {}), ...(shapes ? { shapes } : {}), ...(raw['bare'] ? { bare: true as const } : {}) };
   }
   if (kind === 'lines') {
     const { items, right } = raw;
@@ -159,6 +166,16 @@ const ellipse = (c: Pt, rx: number, ry: number, tone: Tone, fill?: Tone): Prim =
 const polar = (c: Pt, r: number, deg: number): Pt => P(c.x + r * Math.sin((deg * Math.PI) / 180), c.y - r * Math.cos((deg * Math.PI) / 180));
 
 function fraction(f: FractionFigure, box: Box): Prim[] {
+  if (f.more) {
+    // Equal-length bars stacked, first on top, as the books compare two fractions.
+    const all = [{ parts: f.parts, shaded: f.shaded }, ...f.more];
+    const h = Math.min(44, (box.h - 8) / (all.length * 1.4));
+    const top = (box.h - h * (1.4 * all.length - 0.4)) / 2;
+    return all.flatMap((m, r) => Array.from({ length: m.parts }, (_, i) => {
+      const s = (box.w - 32) / m.parts, l = 16 + i * s, y = top + r * 1.4 * h;
+      return poly([P(l, y), P(l + s, y), P(l + s, y + h), P(l, y + h)], 'ink', i < m.shaded ? 'mark' : undefined);
+    }));
+  }
   const n = (f.wholes ?? 0) + 1;
   const prims: Prim[] = [];
   const gap = 16;
@@ -367,7 +384,7 @@ function table(f: TableFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     cellsOfRow.forEach((v, j) => {
       if (v === null) return;
       // Column 0 is the first read: on the right in Arabic.
-      const col = lang === 'ar' ? cols - 1 - j : j;
+      const col = lang === 'ar' && !f.ltr ? cols - 1 - j : j;
       prims.push(text(P(x0 + (col + 0.5) * cw, y0 + (i + 0.5) * rh + 5), typeof v === 'number' ? String(v) : v, 'ink', Math.min(14, rh * 0.55), i === 0));
     });
   });
@@ -387,11 +404,13 @@ function plane(f: PlaneFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   const prims: Prim[] = [];
   for (let x = x0; x <= x1; x++) prims.push(line(q([x, y0]), q([x, y1]), 'muted', true));
   for (let y = y0; y <= y1; y++) prims.push(line(q([x0, y]), q([x1, y]), 'muted', true));
+  if (!f.bare) {
   prims.push(line(q([x0, ay]), q([x1, ay])), line(q([ax, y0]), q([ax, y1])));
   const every = x1 - x0 > 12 || y1 - y0 > 12 ? 2 : 1;
   for (let x = x0; x <= x1; x++) if (x !== ax && x % every === 0) prims.push(text(P(q([x, ay]).x, q([x, ay]).y + 13), String(x), 'ink', 10));
   for (let y = y0; y <= y1; y++) if (y !== ay && y % every === 0) prims.push(text(P(q([ax, y]).x - 10, q([ax, y]).y + 4), String(y), 'ink', 10));
   prims.push(text(P(q([x1, ay]).x + 8, q([x1, ay]).y - 5), 'x'), text(P(q([ax, y1]).x + 9, q([ax, y1]).y), 'y'));
+  }
   for (const s of f.shapes ?? []) {
     const pts = s.points.map(q);
     const edges = pts.slice(1).map((p, i) => [pts[i]!, p] as const);
@@ -484,6 +503,7 @@ export function pictureAlt(f: PictureFigure, lang: 'ar' | 'en'): string {
     case 'venn': return ar ? `شكل فن للمجموعتين ${f.names[0]} و${f.names[1]}` : `Venn diagram of ${f.names[0]} and ${f.names[1]}`;
     case 'table': return `${ar ? 'جدول' : 'Table'}: ${[f.head, ...f.rows].map(r => r.map(c => (c === null ? '…' : String(c))).join(' | ')).join(' ؛ ')}`;
     case 'plane': {
+      if (f.bare) return ar ? 'شكل على ورق مربعات' : 'A shape on squared paper';
       const pts = (f.points ?? []).map(p => p.label).filter(Boolean).join(ar ? '، ' : ', ');
       return (ar ? 'المستوى الإحداثي' : 'Coordinate plane') + (pts ? ` (${pts})` : '');
     }

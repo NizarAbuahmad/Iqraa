@@ -18,7 +18,7 @@ const fill: Extra = { type: 'fill_blank' };
 const groups = (...ns: number[]): BookVisual => ({ kind: 'counters', mode: 'groups', shape: 'circle', groups: ns.map(n => ({ n })) });
 /** A rows × cols grid of unit squares. */
 const grid = (rows: number, cols: number): BookVisual => ({
-  kind: 'plane', x: [0, cols], y: [0, rows], shapes: [{ points: [[0, 0], [cols, 0], [cols, rows], [0, rows]], closed: true }],
+  kind: 'plane', bare: true, x: [0, cols], y: [0, rows], shapes: [{ points: [[0, 0], [cols, 0], [cols, rows], [0, rows]], closed: true }],
 });
 
 /** «أستعمل الشبكة لأجد ناتج القسمة» — exercise p. 42: the grid has `rows` rows. */

@@ -22,6 +22,11 @@ The reviewer's notes: **unit 6** drawings are in. **Unit 11** lessons 5–7 have
 bar chart (vertical only, so the book's horizontal ones are drawn vertical or as tables); `venn` holds
 numbers only, so Venn diagrams with words or shapes are tables, and drawn Venn diagrams are the empty ones.
 
+**Drawing fixes after review (2026-12-30):** place-value tables put thousands on the left as the book does;
+area and perimeter drawings are squared paper with no axes; equal-fraction questions draw every model; unit 4
+equal-group pictures show balloons, bees and butterflies (cherries and grapes stay circles, and the question says so).
+New optional figure fields: `table.ltr`, `plane.bare`, `fraction.more`, `counters.icon`.
+
 **Verified:** transcribed from page images, then an independent AI pass over every lesson's pages (keys,
 citations, drawing numbers); the pack test; all five offline tools run on every lesson with every goal
 reaching the quiz or worksheet; typecheck. **Not verified:** no teacher has read it; not opened in the app

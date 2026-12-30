@@ -47,7 +47,7 @@ const grid = (...rows: string[]): BookVisual => {
   const path = [...corners, corners[0]!];
   const shapes: { points: [number, number][] }[] = [];
   for (let i = 0; i < path.length - 1; i += 7) shapes.push({ points: path.slice(i, i + 8) });
-  return { kind: 'plane', x: [0, w + 2], y: [0, h + 2], shapes };
+  return { kind: 'plane', bare: true, x: [0, w + 2], y: [0, h + 2], shapes };
 };
 
 /** A rectangle of `r` rows with `c` squares in each. */
@@ -55,7 +55,7 @@ const rect = (r: number, c: number): BookVisual => grid(...Array<string>(r).fill
 
 /** A five-pointed star: 10 equal sides. */
 const STAR: BookVisual = {
-  kind: 'plane',
+  kind: 'plane', bare: true,
   x: [0, 10],
   y: [0, 10],
   shapes: [

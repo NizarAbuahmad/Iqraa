@@ -9,7 +9,8 @@ type Part = BookQuestion['part'];
 const L = (n: number) => `kbl-g3-math-s1-nccd-u4_l${n}`;
 const TRUE_FALSE = ['صَحيحٌ', 'خَطَأٌ'];
 
-const groups = (count: number, each: number, shape: 'circle' | 'square' | 'star' = 'circle'): BookVisual => ({
+const groups = (count: number, each: number, shape: 'circle' | 'square' | 'star' = 'circle', icon?: string): BookVisual => ({
+  ...(icon ? { icon } : {}),
   kind: 'counters',
   mode: 'groups',
   shape,
@@ -101,8 +102,8 @@ const chartRow = (id: string, n: number, columns: number[], page: number) =>
 const TO_TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** «أَكْتُبُ جُمْلَةَ الضَّرْبِ الْمُناسِبَةَ» for a picture of equal groups. */
-const sentence = (id: string, count: number, each: number, things: string, page: number) =>
-  q(id, `أَكْتُبُ جُمْلَةَ الضَّرْبِ الْمُناسِبَةَ لِصُورَةِ ${things}: ____ × ____ = ____`, `${count} × ${each} = ${count * each}`, page, 'check', false, groups(count, each));
+const sentence = (id: string, count: number, each: number, things: string, page: number, icon?: string, shape: 'circle' | 'square' = 'circle') =>
+  q(id, `أَكْتُبُ جُمْلَةَ الضَّرْبِ الْمُناسِبَةَ لِصُورَةِ ${things}: ____ × ____ = ____`, `${count} × ${each} = ${count * each}`, page, 'check', false, groups(count, each, shape, icon));
 
 const home = (id: string, stem: string, answer: string, page: number) => q(id, stem, answer, page, 'home');
 const homeActivity = (title: string, materials: string[], steps: string[], page: number) => ({ title: `نَشاطٌ مَنْزِلِيٌّ: ${title}`, materials, steps, page });
@@ -129,8 +130,8 @@ const lessons: BookLesson[] = [
     ],
     questions: [
       q('g3-u4l1-s56-talk', 'كَيْفَ أَجِدُ ناتِجَ ضَرْبِ عَدَدٍ في 2؟', 'بِالْعَدِّ الْقَفْزِيِّ اثْنَيْنِ اثْنَيْنِ، أَوْ بِرَسْمِ مَجْموعاتٍ في كُلٍّ مِنْها شَيْئانِ.', 56, 'check'),
-      sentence('g3-u4l1-s57-1', 4, 2, 'الْبالوناتِ', 57),
-      sentence('g3-u4l1-s57-2', 3, 2, 'الْمُكَعَّباتِ', 57),
+      sentence('g3-u4l1-s57-1', 4, 2, 'الْبالوناتِ', 57, '🎈'),
+      sentence('g3-u4l1-s57-2', 3, 2, 'الْمُكَعَّباتِ', 57, undefined, 'square'),
       q('g3-u4l1-s57-3', 'أَجِدُ ناتِجَ الضَّرْبِ: 9 × 2 = ____', 18, 57, 'check'),
       q('g3-u4l1-s57-4', 'أَجِدُ ناتِجَ الضَّرْبِ: 8 × 2 = ____', 16, 57, 'check'),
       q('g3-u4l1-s57-5', 'أَجِدُ ناتِجَ الضَّرْبِ: 1 × 2 = ____', 2, 57, 'check'),
@@ -164,8 +165,8 @@ const lessons: BookLesson[] = [
     ],
     questions: [
       q('g3-u4l2-s58-talk', 'كَيْفَ أَجِدُ ناتِجَ ضَرْبِ عَدَدٍ في 5؟', 'بِالْعَدِّ الْقَفْزِيِّ خَمْساتٍ، أَوْ بِرَسْمِ مَجْموعاتٍ في كُلٍّ مِنْها 5 أَشْياءَ.', 58, 'check'),
-      sentence('g3-u4l2-s59-1', 1, 5, 'النَّحْلِ', 59),
-      sentence('g3-u4l2-s59-2', 2, 5, 'الْفَراشاتِ', 59),
+      sentence('g3-u4l2-s59-1', 1, 5, 'النَّحْلِ', 59, '🐝'),
+      sentence('g3-u4l2-s59-2', 2, 5, 'الْفَراشاتِ', 59, '🦋'),
       q('g3-u4l2-s59-3', 'أَجِدُ ناتِجَ الضَّرْبِ: 4 × 5 = ____', 20, 59, 'check'),
       q('g3-u4l2-s59-4', 'أَجِدُ ناتِجَ الضَّرْبِ: 8 × 5 = ____', 40, 59, 'check'),
       q('g3-u4l2-s59-5', 'أَجِدُ ناتِجَ الضَّرْبِ: 1 × 5 = ____', 5, 59, 'check'),
@@ -228,8 +229,8 @@ const lessons: BookLesson[] = [
     ],
     questions: [
       q('g3-u4l4-s62-talk', 'كَيْفَ أَجِدُ ناتِجَ ضَرْبِ عَدَدٍ في 3؟', 'بِالْعَدِّ الْقَفْزِيِّ ثَلاثاتٍ، أَوْ بِرَسْمِ مَجْموعاتٍ في كُلٍّ مِنْها 3 أَشْياءَ.', 62, 'check'),
-      sentence('g3-u4l4-s63-1', 3, 3, 'الْكَرَزِ', 63),
-      sentence('g3-u4l4-s63-2', 4, 3, 'الْعِنَبِ', 63),
+      sentence('g3-u4l4-s63-1', 3, 3, 'الْكَرَزِ (كُلُّ دائِرَةٍ حَبَّةُ كَرَزٍ)', 63),
+      sentence('g3-u4l4-s63-2', 4, 3, 'الْعِنَبِ (كُلُّ دائِرَةٍ حَبَّةُ عِنَبٍ)', 63),
       q('g3-u4l4-s63-3', 'أَجِدُ ناتِجَ الضَّرْبِ: 6 × 3 = ____', 18, 63, 'check'),
       q('g3-u4l4-s63-4', 'أَجِدُ ناتِجَ الضَّرْبِ: 7 × 3 = ____', 21, 63, 'check'),
       q('g3-u4l4-s63-5', 'أَجِدُ ناتِجَ الضَّرْبِ: 10 × 3 = ____', 30, 63, 'check'),

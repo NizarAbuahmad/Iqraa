@@ -38,6 +38,7 @@ const choice = (id: string, page: number, part: BookPart, stem: string, options:
 /** A grid of `rows` × `cols` squares; `split` marks where the book changes colour. */
 const grid = (rows: number, cols: number, split?: number): BookVisual => ({
   kind: 'plane',
+  bare: true,
   x: [0, cols + 1],
   y: [0, rows + 1],
   shapes: [

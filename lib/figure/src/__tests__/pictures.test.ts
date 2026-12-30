@@ -82,3 +82,12 @@ test('lines: segments, rays and lines pass; a line needs two ends and the alt ne
   ]) assert.equal(resolveFigure(bad), null);
   assert.ok(!/شعاع|قطعة|مستقيم/.test(figureAltText(resolveFigure(good)!, 'ar')));
 });
+
+test('the gate keeps the flags the books need', () => {
+  for (const f of [
+    { kind: 'table', head: ['a', 'b'], rows: [[1, 2]], ltr: true },
+    { kind: 'plane', x: [0, 3], y: [0, 2], bare: true },
+    { kind: 'fraction', shape: 'bar', parts: 3, shaded: 2, more: [{ parts: 9, shaded: 6 }] },
+    { kind: 'counters', mode: 'groups', shape: 'circle', groups: [{ n: 2 }], icon: '🎈' },
+  ]) assert.deepEqual(resolveFigure(f), f);
+});
