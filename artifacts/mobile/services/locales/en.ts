@@ -4265,6 +4265,11 @@ export const en = {
 
   lessonGamesTitle: 'Lesson games',
   lessonGamesOpen: 'Play with the lesson terms',
+  lessonPageGameOpen: 'Play: the bus of ten',
+  libraryMakeTenTitle: 'The bus of ten',
+  libraryMakeTenDesc: 'A game: fill the bus up to 10',
+  whatsNewMakeTenTitle: 'A Grade 1 game: the bus of ten',
+  whatsNewMakeTenBody: 'The lesson “Number bonds to 10” now has a game where a child fills the bus seats up to 10. Open it from the lesson page, or from the Library with Grade 1 chosen.',
   lessonGamesNone: 'This lesson does not have enough key terms for a game.',
   lessonGameMemoryTitle: 'Term memory',
   lessonGameMemoryDesc: 'Flip the cards and match the lesson terms',
