@@ -1132,6 +1132,7 @@ export const ar = {
   scopeNotTaughtHint:
     'لم تُضف هذه المادة إلى موادّك في هذا الصف، لذلك لا تظهر ضمن قائمة المواد. اختر مادة أخرى، أو أضفها من «المواد التي أُدرّسها» في الإعدادات.',
   generationFailed: 'تعذّر إتمام العملية. حاول مرة أخرى.',
+  contentLoadFailed: 'تعذّر تحميل محتوى الكتاب. تحقّق من الاتصال ثم أعد تحميل الصفحة.',
   // Two states a teacher can act on, kept apart from generationFailed: one
   // says «wait, or reuse what you have», the other «this is switched off» —
   // and neither is «try again», which is the one thing that will not help.
@@ -1829,6 +1830,7 @@ export const ar = {
   genCancel: 'إيقاف',
   genCancelled: 'أوقفتَ التحضير — لم يُنشأ أي محتوى. بياناتك كما هي.',
   genRetry: 'أعد المحاولة',
+  genReloadPage: 'أعد تحميل الصفحة',
   genFailedTitle: 'تعذّر التحضير',
   presentOnScreen: 'اعرض على الشاشة',
   nextSlide: 'التالي',
