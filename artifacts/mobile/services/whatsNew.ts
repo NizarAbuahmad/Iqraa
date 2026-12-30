@@ -40,6 +40,50 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'math-book-grade-3',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-30',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookMath3Title',
+    bodyKey: 'whatsNewBookMath3Body',
+  },
+  {
+    id: 'triangle-figures',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-29',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTriangleFiguresTitle',
+    bodyKey: 'whatsNewTriangleFiguresBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'skills-grade-labels',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-29',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsGradeTitle',
+    bodyKey: 'whatsNewSkillsGradeBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'math-grade-1-books',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-29',
+    roles: ['teacher'],
+    titleKey: 'whatsNewMathG1Title',
+    bodyKey: 'whatsNewMathG1Body',
+    route: '/curriculum/math',
+  },
+  {
+    id: 'art-grades-4-5',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-28',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtGrades45Title',
+    bodyKey: 'whatsNewArtGrades45Body',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'vocab-sheet',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
     date: '2026-12-28',
@@ -181,6 +225,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewArtRoomTitle',
     bodyKey: 'whatsNewArtRoomBody',
     route: '/curriculum/arts',
+  },
+  {
+    id: 'solve-graphically-plane',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolvePlaneTitle',
+    bodyKey: 'whatsNewSolvePlaneBody',
+    route: '/ai-tools/quiz',
   },
   {
     id: 'exit-ticket-in-tools',

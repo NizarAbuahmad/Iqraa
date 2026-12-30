@@ -85,7 +85,7 @@ function attempt(f: NumberLineFigure, box: Box, lang: 'ar' | 'en', size: number)
   const above = unknown !== null ? (jumps.length > 0 ? 54 : 30) : jumps.length > 0 ? 42 : 14;
   const below = rows > 0 ? 8 + rows * pitch + 4 : 10;
   const free = box.h - above - below;
-  const fits = free >= 0;
+  const fits = free >= 0 && (f.labels !== 'every' || rows <= 1);
   const yL = above + Math.max(0, free) / 2;
   const rowY = (k: number, sz: number) => yL + TICK_HALF + 4 + 0.86 * sz + k * (1.15 * sz + 3);
   const clampY = (y: number, sz: number) => Math.min(Math.max(y, 0.86 * sz + 2), Math.max(0.86 * sz + 2, box.h - 0.29 * sz - 2));
