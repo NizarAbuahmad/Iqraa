@@ -237,11 +237,27 @@ describeDb("a school manager appraises a teacher", () => {
     const old = await finalFor(t);
     const replacement = await create(mA, sA, t, { supersedesId: old });
     const mine = await call(server, "GET", "/school/appraisals/mine", t);
-    assert.equal(mine.json.items.find((x: { id: string }) => x.id === old).supersededById, null);
+    const seen = mine.json.items.find((x: { id: string }) => x.id === old);
+    assert.equal(seen.supersededById, null);
+    assert.equal(seen.supersededByStatus, null);
+    assert.ok(!JSON.stringify(mine.json).includes(replacement.json.appraisal.id));
     await save(mA, replacement.json.appraisal.id, { ratings: six(4) });
     await finalise(mA, replacement.json.appraisal.id);
     const after = await call(server, "GET", "/school/appraisals/mine", t);
     assert.equal(after.json.items.find((x: { id: string }) => x.id === old).supersededById, replacement.json.appraisal.id);
+  });
+
+  it("a manager sees whether the replacement is still a draft, then final once it is finalised", async () => {
+    const t = await user("Hind"); await member(t, sA);
+    const old = await finalFor(t);
+    const replacement = await create(mA, sA, t, { supersedesId: old });
+    const row = async () => (await call(server, "GET", `/school/${sA}/teachers/${t}/appraisals`, mA)).json.items.find((x: { id: string }) => x.id === old);
+    const draft = await row();
+    assert.equal(draft.supersededById, replacement.json.appraisal.id);
+    assert.equal(draft.supersededByStatus, "draft");
+    await save(mA, replacement.json.appraisal.id, { ratings: six(4) });
+    await finalise(mA, replacement.json.appraisal.id);
+    assert.equal((await row()).supersededByStatus, "final");
   });
 
   it("the manager's list is newest first and closed to others", async () => {

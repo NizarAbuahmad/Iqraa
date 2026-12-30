@@ -37,6 +37,8 @@ export interface AppraisalSummary {
   updatedAt: string;
   supersedesId: string | null;
   supersededById: string | null;
+  /** The replacement's status: a manager sees «draft» while it is being written; a teacher only ever sees «final» (or null). */
+  supersededByStatus: "draft" | "final" | null;
   /** The teacher is no longer in the school (or the account is gone): «معلم سابق», read-only. */
   former: boolean;
 }
@@ -68,6 +70,7 @@ async function load(where: SQL | undefined, teacherView: boolean): Promise<Loade
       tFirst: teacherUser.firstName, tLast: teacherUser.lastName, tSchool: teacherUser.schoolId,
       mFirst: managerUser.firstName, mLast: managerUser.lastName,
       supersededById: sql<string | null>`(select s.id from teacher_appraisals s where s.supersedes_id = ${teacherAppraisals.id} ${onlyFinal} limit 1)`,
+      supersededByStatus: sql<"draft" | "final" | null>`(select s.status from teacher_appraisals s where s.supersedes_id = ${teacherAppraisals.id} ${onlyFinal} limit 1)`,
     })
     .from(teacherAppraisals)
     .leftJoin(teacherUser, eq(teacherUser.id, teacherAppraisals.teacherId))
@@ -101,6 +104,7 @@ async function load(where: SQL | undefined, teacherView: boolean): Promise<Loade
         updatedAt: r.a.updatedAt.toISOString(),
         supersedesId: r.a.supersedesId,
         supersededById: r.supersededById,
+        supersededByStatus: r.supersededByStatus,
         former: r.a.teacherId === null || r.tSchool !== r.a.schoolId,
       },
     };

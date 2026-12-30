@@ -12,6 +12,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { pushWithin } from "../lib/pushWithin.js";
+import { safeErrorFields } from "../lib/safeErrorLog.js";
 import { notifyManagersOfJoinRequest } from "../lib/schoolJoinNotify.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
@@ -32,7 +33,8 @@ function refuse(res: import("express").Response, err: unknown, what: string): vo
     res.status(err.status).json({ error: err.message });
     return;
   }
-  logger.error({ err }, what);
+  // Never `{ err }`: a database error's message holds the query's params (ratings, notes, comments).
+  logger.error(safeErrorFields(err), what);
   res.status(500).json({ error: "Something went wrong" });
 }
 
