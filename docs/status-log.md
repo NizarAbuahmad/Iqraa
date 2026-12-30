@@ -25,6 +25,26 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
+
+**What changed.** The Today nudge has a fourth step, `otherSubject`
+(`timetableSetupStep`, `services/scheduleCalendar.ts`). A timetable period that
+names its subject reads only that subject's plans (`plansForPeriod`), so a class
+whose plans are all for another subject used to get «لا توجد خطة زمنية لـ …» — a
+denial of plans the teacher can see in their list. It now says the class's plans
+are for other subjects and offers «أضف الخطة» for the period's subject (same
+destination as the `plan` step). A class with no plan at all, or a period naming
+no subject, is unchanged. The step → copy-key mapping moved out of the phone and
+desktop screens into one `setupNudgeKeys`, which both now call.
+
+**Verified.** `scheduleCalendar.test.ts`: the two cases that asserted `plan` for
+another-subject plans now assert `otherSubject` (red first); `setupNudgeKeys`
+names strings present in both dictionaries. Typecheck clean; full mobile suite
+green.
+
+**Not verified.** Not seen on a device or in a browser. The Arabic wording is
+mine and has had no native review.
+
 ## A generator no longer serves a bank question — 2026-12-29
 
 A topic generator could write a sentence the concrete bank already holds, so one paper could print a question twice. It
