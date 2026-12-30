@@ -4,7 +4,7 @@
  * Same contract as the other kinds: never repairs, a bad spec is refused whole, and the alt text never
  * states what the question asks the reader to find.
  */
-import type { Drawing, Prim, Tone } from './drawing.ts';
+import { mathText, type Drawing, type Prim, type Tone } from './drawing.ts';
 import type { Box, Pt } from './geometry.ts';
 import { isNum, isRec, type Rec } from './labels.ts';
 import { EARLY_KINDS, earlyAlt, isEarlyFigure, layoutEarly, resolveEarly, type EarlyFigure } from './earlyPictures.ts';
@@ -219,9 +219,9 @@ function clock(f: ClockFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     prims.push(text(P(at.x, at.y + 5), String(h), 'ink', Math.max(10, Math.min(16, r / 7)), true));
   }
   if (!f.blank) {
-    prims.push(line(c, polar(c, r * 0.48, f.hour * 30 + f.minute / 2), 'accent'));
-    prims.push(line(c, polar(c, r * 0.5, f.hour * 30 + f.minute / 2), 'accent'));
     prims.push(line(c, polar(c, r * 0.72, f.minute * 6), 'mark'));
+    // The shorter hour hand goes on top: at 12:00 the minute hand hid it and the clock showed one hand.
+    prims.push(line(c, polar(c, r * 0.5, f.hour * 30 + f.minute / 2), 'accent'));
   }
   prims.push({ t: 'dot', at: c, r: 3, tone: 'ink' });
   return prims;
@@ -369,23 +369,44 @@ function venn(f: VennFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   return prims;
 }
 
+/** About how wide a cell's text is, with a little room each side; vowel marks take none. */
+const cellWidth = (v: string | number | null, size: number) => (v === null ? 0 : String(v).replace(/\p{M}/gu, '').length * size * 0.52 + 8);
+/** «3 مثلثات» in a left-to-right drawing puts its number on the wrong side, unless it is isolated. */
+const DIGIT_LED_ARABIC = /^[0-9].*\p{Script=Arabic}/u;
+
 function table(f: TableFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   const cols = f.head.length;
   const rows = f.rows.length + 1;
-  const cw = Math.min(120, (box.w - 8) / cols);
   const rh = Math.min(30, (box.h - 8) / rows);
-  const w = cw * cols;
+  const all = [f.head, ...f.rows];
+  const equal = Math.min(120, (box.w - 8) / cols);
+  let size = Math.min(14, rh * 0.55);
+  // Equal columns while every cell fits. Otherwise each column takes its share by its longest cell, and the text shrinks
+  // only when even that is wider than the box: a long cell used to run over its neighbour and out of the drawing.
+  const need = f.head.map((_, j) => Math.max(...all.map(r => cellWidth(r[j] ?? null, size))));
+  let widths = need.map(() => equal);
+  if (need.some(n => n > equal)) {
+    const sum = need.reduce((a, b) => a + b, 0);
+    const total = Math.min(box.w - 8, Math.max(sum, equal * cols));
+    widths = need.map(n => (n * total) / sum);
+    if (total < sum) size *= total / sum;
+  }
+  const rtl = lang === 'ar' && !f.ltr;
+  const w = widths.reduce((a, b) => a + b, 0);
   const x0 = (box.w - w) / 2;
   const y0 = (box.h - rh * rows) / 2;
   const prims: Prim[] = [poly([P(x0, y0), P(x0 + w, y0), P(x0 + w, y0 + rh), P(x0, y0 + rh)], 'ink', 'muted')];
   for (let i = 0; i <= rows; i++) prims.push(line(P(x0, y0 + i * rh), P(x0 + w, y0 + i * rh)));
-  for (let j = 0; j <= cols; j++) prims.push(line(P(x0 + j * cw, y0), P(x0 + j * cw, y0 + rows * rh)));
-  [f.head, ...f.rows].forEach((cellsOfRow, i) => {
+  // Column 0 is the first read: on the right in Arabic.
+  const placed = rtl ? [...widths].reverse() : widths;
+  const edges = placed.reduce((xs, cw) => [...xs, xs[xs.length - 1]! + cw], [x0]);
+  for (const x of edges) prims.push(line(P(x, y0), P(x, y0 + rows * rh)));
+  all.forEach((cellsOfRow, i) => {
     cellsOfRow.forEach((v, j) => {
       if (v === null) return;
-      // Column 0 is the first read: on the right in Arabic.
-      const col = lang === 'ar' && !f.ltr ? cols - 1 - j : j;
-      prims.push(text(P(x0 + (col + 0.5) * cw, y0 + (i + 0.5) * rh + 5), typeof v === 'number' ? String(v) : v, 'ink', Math.min(14, rh * 0.55), i === 0));
+      const col = rtl ? cols - 1 - j : j;
+      const s = String(v);
+      prims.push(text(P((edges[col]! + edges[col + 1]!) / 2, y0 + (i + 0.5) * rh + 5), DIGIT_LED_ARABIC.test(s) ? mathText(s, lang) : s, 'ink', size, i === 0));
     });
   });
   return prims;
