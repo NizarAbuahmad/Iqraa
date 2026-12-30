@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
 ## Two activity tests compare the questions, not the answers — 2026-12-30
 
 `say-it-back: the two cards are different items` failed CI on `main` (`6437a57f`, #1820, which does not touch
