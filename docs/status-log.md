@@ -25,6 +25,14 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified.** Not opened in the running app, on a phone, or in PDF/Word export. Emoji look differs by device. Drawings are our own pictures, not the book's: the capacity containers are outlines, and relative sizes are only a hint.
 
+## Triangle drawings reach the Grade 5 classification lessons
+
+Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. The `triangles` kind (#1752) already served Grade 7-8 angle and congruence lessons; this adds the two Grade 5 lessons «تصنيف المثلثات حسب أطوال أضلاعها / قياسات زواياها» (`TRIANGLES_TOPIC` in `figurePrompt.ts`, both fixtures re-pinned) and the «ما الجديد» entry that #1752 did not carry.
+
+- Verified: the topic-kind fixture tests (Arabic and English titles).
+- **Not verified:** what a live model emits for these lessons (check a few Grade 5 worksheets before relying on it: a classification question must not have its answer readable from the marks it draws); the app render on a device.
+- **Not done:** Grade 9 lessons (bisectors, medians and altitudes, proportional parts) still get `shape` only: unknown whether they need marked triangles. «متساوي الساقين» as a title wording does not match (the books say «متطابق الضلعين»).
+
 ## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
 
 **What changed.** The Today nudge has a fourth step, `otherSubject`
