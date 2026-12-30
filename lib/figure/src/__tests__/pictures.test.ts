@@ -15,6 +15,19 @@ const GOOD = [
   { kind: 'plane', x: [-5, 5], y: [-5, 5], points: [{ at: [1, 2], label: 'أ' }], shapes: [{ points: [[0, 0], [2, 0], [2, 2]], closed: true }] },
   { kind: 'counters', mode: 'base-ten', hundreds: 2, tens: 3, ones: 4 },
   { kind: 'counters', mode: 'groups', shape: 'circle', paired: true, groups: [{ n: 11 }] },
+  { kind: 'objects', items: [{ icon: '🐘', name: 'فيل' }, { icon: '🐭' }], start: true },
+  { kind: 'objects', items: [{ icon: '★', n: 27 }, { icon: '○', n: 3, marked: true }] },
+  { kind: 'length', items: [{ size: 8, name: 'قلم' }, { size: 5, icon: '✏️', units: [{ of: 'cube', n: 5 }, { of: 'clip', n: 3 }] }] },
+  { kind: 'balance', left: { icon: '⚽' }, right: { cubes: 8 }, tilt: 'left' },
+  { kind: 'containers', items: [{ type: 'bottle', w: 1, h: 3 }, { type: 'jug', w: 2, h: 3 }, { type: 'bowl', w: 3, h: 1 }, { type: 'mug', w: 1, h: 1 }] },
+  { kind: 'cut', shape: 'square', cols: 2, rows: 2, shaded: [0, 3] },
+  { kind: 'cut', shape: 'rectangle', diagonals: 2, shaded: [1] },
+  { kind: 'cubes', columns: [{ n: 4 }, { n: 4, extra: 1 }] },
+  { kind: 'frames', filled: [8, 5], crossed: [2, 0] },
+  { kind: 'bond', whole: 13, parts: [10, null] },
+  { kind: 'tens', groups: [{ tens: 5, ones: 8, crossedTens: 2 }, { tens: 1, ones: 0 }], plus: true },
+  { kind: 'scene', object: '🐱', ref: 'table', place: 'behind' },
+  { kind: 'moves', startRow: 2, rows: 3, from: 34, steps: [1, -10], hidden: [25] },
 ];
 
 test('every picture passes the gate unchanged and draws in both languages', () => {
@@ -42,6 +55,10 @@ test('bad pictures are refused whole', () => {
     { kind: 'net', of: 'sphere' },
     { kind: 'venn', names: ['a', 'b'], a: [1], both: [1] },
     { kind: 'clock', hour: 1, minute: 0, answer: 1 },
+    { kind: 'objects', items: [{ icon: 'a' }] },
+    { kind: 'cut', shape: 'square', cols: 2, shaded: [2] },
+    { kind: 'frames', filled: [3, 0], crossed: [4, 0] },
+    { kind: 'balance', left: {}, right: {}, tilt: 'up' },
   ];
   for (const raw of bad) assert.equal(resolveFigure(raw), null, JSON.stringify(raw));
 });

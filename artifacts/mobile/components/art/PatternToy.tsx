@@ -12,7 +12,7 @@ import { ArtFigure } from './ArtFigure';
 import { SolvedMark } from './SolvedMark';
 
 const CELL = 48;
-const SHAPE_KEY = { circle: 'artShapeCircle', square: 'artShapeSquare', triangle: 'artShapeTriangle', rectangle: 'artShapeSquare' } as const;
+const SHAPE_KEY = { circle: 'artShapeCircle', square: 'artShapeSquare', triangle: 'artShapeTriangle', rectangle: 'artShapeRectangle' } as const;
 
 /**
  * Continue the pattern: a row of tokens with empty places at the end. The child taps a place, then a token from the
