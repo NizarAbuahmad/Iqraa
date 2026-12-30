@@ -63,7 +63,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
-import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
+import { BookDrawings, DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -638,7 +638,7 @@ function viewKind(item: SavedMaterial, content: unknown): SavedMaterial['type'] 
 function LessonView({ plan, colors, isRTL, t, accent }: {
   plan: LessonPlanOutput; colors: any; isRTL: boolean; t: any; accent: string;
 }) {
-  const sections: Array<{ key: Exclude<keyof LessonPlanOutput, 'sources' | 'ministryRoles'>; titleKey: string; icon: string }> = [
+  const sections: Array<{ key: Exclude<keyof LessonPlanOutput, 'sources' | 'ministryRoles' | 'bookVisuals'>; titleKey: string; icon: string }> = [
     { key: 'objectives', titleKey: 'sectionObjectives', icon: 'flag-outline' },
     { key: 'materials', titleKey: 'sectionMaterials', icon: 'bag-outline' },
     { key: 'introduction', titleKey: 'sectionIntroduction', icon: 'play-outline' },
@@ -652,13 +652,14 @@ function LessonView({ plan, colors, isRTL, t, accent }: {
   ];
   return (
     <>
+      <BookDrawings figures={plan.bookVisuals} lang={isRTL ? 'ar' : 'en'} />
       {sections.map(s => {
         const val = plan[s.key];
         if (!val) return null;
         return (
           <ContentSection key={s.key} title={t(s.titleKey)} icon={s.icon as any} isRTL={isRTL} accent={accent} colors={colors}>
             {Array.isArray(val)
-              ? val.map((item: string, i: number) => (
+              ? (val as string[]).map((item, i) => (
                 <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' }]}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, marginTop: 7, flexShrink: 0 }} />
                   <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{item}</Text>
@@ -689,6 +690,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
 }) {
   return (
     <>
+      <BookDrawings figures={activity.bookVisuals} lang={isAr ? 'ar' : 'en'} />
       <View
         style={[
           {
@@ -750,7 +752,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
                   {step.title}
                 </Text>
                 <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }]}>
-                  {step.durationMin} {t('activityMin')}
+                  {step.durationMin ? `${step.durationMin} ${t('activityMin')}` : null}
                 </Text>
               </View>
               <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -823,6 +825,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
       {ws.workedExample && (
         <ContentSection title={t('workedExampleTitle')} icon="create-outline" isRTL={isRTL} accent={accent} colors={colors}>
           <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{ws.workedExample.problem}</Text>
+          {ws.workedExample.visual ? <DrawnFigure figure={ws.workedExample.visual} lang={isRTL ? 'ar' : 'en'} /> : null}
           {ws.workedExample.steps.map((step, i) => (
             <View key={i} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 4, alignItems: 'flex-start' }}>
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{i + 1}.</Text>
@@ -1108,7 +1111,10 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
               <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: WORKSHEET, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+                {'visual' in q && q.visual ? <DrawnFigure figure={q.visual} lang={lang === 'en' ? 'en' : 'ar'} /> : null}
+              </View>
             </View>
           ))}
         </View>
@@ -1124,7 +1130,10 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
               <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: EXIT_TICKET, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+                {'visual' in q && q.visual ? <DrawnFigure figure={q.visual} lang={lang === 'en' ? 'en' : 'ar'} /> : null}
+              </View>
             </View>
           ))}
         </View>

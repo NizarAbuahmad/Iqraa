@@ -34,6 +34,7 @@ import exerciseS1 from './data/book-items/math-s1-exercise-book.json' with { typ
 import exerciseS2 from './data/book-items/math-s2-exercise-book.json' with { type: 'json' };
 import guideS1 from './data/book-items/math-s1-teacher-guide.json' with { type: 'json' };
 import studentS2 from './data/book-items/math-s2-student-book.json' with { type: 'json' };
+import readG10 from './data/book-items/g10-math-read.json' with { type: 'json' };
 
 export type BookItemStatus = 'verified' | 'computed' | 'book-key' | 'quarantined';
 export type BookItemKind = 'exercise' | 'unit-test-mcq' | 'unit-test';
@@ -78,7 +79,7 @@ export interface BookItem {
 /** What a paper may draw. Narrow to `['verified']` here and nowhere else. */
 export const SERVED_STATUSES: readonly BookItemStatus[] = ['verified', 'computed', 'book-key'];
 
-const ALL: readonly BookItem[] = [exerciseS1, exerciseS2, guideS1, studentS2].flatMap(
+const ALL: readonly BookItem[] = [exerciseS1, exerciseS2, guideS1, studentS2, readG10].flatMap(
   f => (f as unknown as { items: BookItem[] }).items,
 );
 
@@ -138,6 +139,11 @@ export function displayMath(text: string): string {
     .replace(/\^(\d+)/g, (_, digits: string) => digits.replace(/[0-9]/g, d => SUPERSCRIPT[Number(d)]!))
     .replace(/-/g, '\u2212')
     .replace(/\bf \(/g, 'f(');
+}
+
+/** The question as asked: the instruction, then its maths where the sentence does not already hold it. */
+export function bookPrompt(item: Pick<BookItem, 'instruction' | 'stem'>): string {
+  return [item.instruction, item.stem].filter(Boolean).join('\n');
 }
 
 const arabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);

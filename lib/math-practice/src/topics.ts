@@ -28,7 +28,7 @@ import { G7_TOPICS } from './g7.ts';
 import { G5_TOPICS } from './g5.ts';
 import { FRESH_DRAWS, servedFrames, spreadScore, stemFrame } from './stemFrame.ts';
 import { EARLY_CHOICE, EARLY_DRAWS, choosesByDifficulty, pickByDifficulty } from './earlyDifficulty.ts';
-import {
+import { kindFor,
   dinars, gcd, int, lcm, mixed, nz, numWrongs, numerator, paren, pick, sfrac, signed, sup, tamyiz, tier, valueOf, wrongsFrom,
   type Ctx, type Draft, type Rng, type Topic,
 } from './topicKit.ts';
@@ -1941,9 +1941,58 @@ const ratCompare: Topic = {
   id: 'rat_compare', match: /مقارنه الاعداد النسبيه/, grades: [7, 7],
   make({ rng, diff }) {
     const f = (x: { n: number; d: number }) => `${signed(x.n)}/${x.d}`;
-    const kind = pick(rng, [0, 1, 2]);
+    // easy: one denominator; medium: unlike denominators, the greatest or least of four; hard: an
+    // order, a number between two others, fractions and decimals together
+    const kind = kindFor(rng, diff, { easy: [0, 3], medium: [0, 2], hard: [1, 4, 5] });
+    if (kind === 3) {
+      const d = pick(rng, [3, 4, 5, 6, 8]);
+      const a = numerator(rng, d, d * 2);
+      let b = numerator(rng, d, d * 2);
+      while (b === a) b = numerator(rng, d, d * 2);
+      const ans = f({ n: Math.max(a, b), d });
+      return {
+        eq: `bigger ${f({ n: a, d })} ${f({ n: b, d })}`, answer: ans,
+        wrongs: [f({ n: Math.min(a, b), d }), 'هما متساويان', 'لا يمكن المقارنة بينهما'],
+        ar: `أيّ العددين النسبيين أكبر: ${f({ n: a, d })} أم ${f({ n: b, d })}؟`,
+        en: `Which rational number is greater: ${f({ n: a, d })} or ${f({ n: b, d })}?`,
+      };
+    }
+    if (kind === 4) {
+      const [d1, d2] = [pick(rng, [2, 3, 4, 5]), pick(rng, [2, 3, 4, 5])];
+      const n1 = numerator(rng, d1, d1 * 2), n2 = numerator(rng, d2, d2 * 2);
+      if (n1 * d2 === n2 * d1) return ratCompare.make({ rng, diff, grade: 7 });
+      // over 2·d1·d2 both ends are even, so the middle and the half-gap are whole
+      const D = 2 * d1 * d2;
+      const lo = 2 * Math.min(n1 * d2, n2 * d1), hi = 2 * Math.max(n1 * d2, n2 * d1), half = (hi - lo) / 2;
+      const [from, to] = n1 * d2 < n2 * d1 ? [f({ n: n1, d: d1 }), f({ n: n2, d: d2 })] : [f({ n: n2, d: d2 }), f({ n: n1, d: d1 })];
+      const ans = sfrac(lo + half, D);
+      const wrongs = [sfrac(lo - half, D), sfrac(hi + half, D), sfrac(lo - 2 * half, D)];
+      const at = int(rng, 0, 3);
+      const listed = [...wrongs.slice(0, at), ans, ...wrongs.slice(at)].join(' ، ');
+      return {
+        eq: `between ${from} ${to} ${listed}`, answer: ans, wrongs,
+        ar: `أيّ الأعداد النسبية الآتية يقع بين ${from} و ${to}: ${listed}؟`,
+        en: `Which of these rational numbers lies between ${from} and ${to}: ${listed}?`,
+      };
+    }
+    if (kind === 5) {
+      const d = pick(rng, [4, 5, 8]);
+      const values = [numerator(rng, d, d) / d, -numerator(rng, 4, 4) / 4, (int(rng, 1, 9) * (rng() < 0.5 ? -1 : 1)) / 10];
+      if (new Set(values).size < 3) return ratCompare.make({ rng, diff, grade: 7 });
+      // the first two as fractions, the third as a decimal
+      const shown = [sfrac(Math.round(values[0]! * d), d), sfrac(Math.round(values[1]! * 4), 4), signed(values[2]!)];
+      const desc = [0, 1, 2].sort((x, y) => values[y]! - values[x]!).map(i => shown[i]!);
+      const ans = desc.join(' ، ');
+      return {
+        eq: `mixed ${shown.join(' ')}`, answer: ans,
+        wrongs: wrongsFrom(ans, [desc.slice().reverse().join(' ، '), shown.join(' ، '), ...orders(desc, x => x)], () => ''),
+        ar: `رتّب الأعداد الآتية تنازليًّا: ${shown.join(' ، ')}`,
+        en: `Order these numbers from greatest to least: ${shown.join(', ')}`,
+      };
+    }
     if (kind === 0) {
-      const [d1, d2] = [pick(rng, [2, 3, 4, 5, 6, 8]), pick(rng, [2, 3, 4, 5, 6, 8])];
+      const d1 = pick(rng, diff === 'easy' ? [3, 4, 5, 6, 8] : [2, 3, 4, 5, 6, 8]);
+      const d2 = diff === 'easy' ? d1 : pick(rng, [2, 3, 4, 5, 6, 8].filter(x => x !== d1));
       const n1 = numerator(rng, d1, d1 * 2), n2 = numerator(rng, d2, d2 * 2);
       if (n1 * d2 === n2 * d1) return ratCompare.make({ rng, diff, grade: 7 });
       const ans = n1 * d2 < n2 * d1 ? '<' : '>';
@@ -2042,7 +2091,7 @@ const ratOp = (id: string, match: RegExp, ops: Array<'+' | '−' | '×' | '÷'>)
 /** The repeating block of a fraction; a repeating decimal written as a fraction; and a repeating decimal compared with a number. */
 const repeating: Topic = {
   id: 'repeating', match: /الكسور العشريه الدوريه/, grades: [7, 7],
-  make({ rng }) {
+  make({ rng, diff }) {
     for (let a = 0; a < 100; a++) {
       const d = pick(rng, [3, 6, 7, 9, 11, 12, 13, 15]);
       const n = int(rng, 1, d - 1);
@@ -2059,7 +2108,40 @@ const repeating: Topic = {
       const D = prefix + period;
       // «0.1666…», «0.4545…»: the block written out until it is clear what repeats
       const shown = `0.${prefix}${period.repeat(period.length === 1 ? 3 : 2)}…`;
-      const kind = pick(rng, [0, 1, 2]);
+      // easy: read the block, spot the repeating decimal; medium: long division, compare;
+      // hard: back to a fraction, the digit in a far place
+      const kind = kindFor(rng, diff, { easy: [3, 4], medium: [0, 2], hard: [1, 5] });
+      if (kind === 3) {
+        return {
+          eq: `read ${shown}`, answer: period,
+          wrongs: wrongsFrom(period, [D, period.split('').reverse().join(''), `${period}${period}`, prefix], j => String(Number(period) + Math.abs(j)).padStart(period.length, '0')),
+          ar: `ما الرقم أو الأرقام المتكررة في العدد العشري الدوري ${shown}؟`,
+          en: `Which digit or digits repeat in the recurring decimal ${shown}?`,
+        };
+      }
+      if (kind === 4) {
+        // three decimals that end, beside the one that repeats
+        const ends = new Set<string>();
+        while (ends.size < 3) ends.add(`0.${int(rng, 1, 9)}${int(rng, 0, 8)}${int(rng, 1, 9)}`);
+        const wrongs = [...ends];
+        const at = int(rng, 0, 3);
+        const listed = [...wrongs.slice(0, at), shown, ...wrongs.slice(at)].join(' ، ');
+        return {
+          eq: `which ${listed}`, answer: shown, wrongs,
+          ar: `أيّ الأعداد العشرية الآتية عدد عشري دوري: ${listed}؟`,
+          en: `Which of these is a recurring decimal: ${listed}?`,
+        };
+      }
+      if (kind === 5) {
+        const at = int(rng, 10, 40);
+        const digit = String(at <= start ? digs[at - 1]! : digs[start + ((at - 1 - start) % period.length)]!);
+        return {
+          eq: `place ${at} ${n}/${d}`, answer: digit,
+          wrongs: wrongsFrom(digit, digs.map(String), j => String((Number(digit) + j + 10) % 10)),
+          ar: `حوّل ${n}/${d} إلى عدد عشري، ثم حدّد الرقم الذي ترتيبه ${at} بعد الفاصلة العشرية.`,
+          en: `Convert ${n}/${d} to a decimal. Which digit is in place ${at} after the decimal point?`,
+        };
+      }
       if (kind === 1) {
         const ans = `${n}/${d}`;
         // ignoring the digits before the block, and treating the decimal as if it ended
@@ -2806,6 +2888,21 @@ export function topicFor(title: string, grade: number): Topic | null {
 /** A figure is part of the question: one sentence over two figures is two questions. */
 const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)}` : '');
 
+/** The bank's sentences, which no generator may serve: a paper draws from both. */
+const bankStems = new Set<string>();
+
+/**
+ * Called by `index.ts` once the bank is built. Handed in rather than imported:
+ * `index.ts` imports this module, and a cycle breaks the Expo dev bundle
+ * (`devLoadOrder.test.ts`).
+ */
+export function reserveStems(stems: readonly string[]): void {
+  for (const s of stems) bankStems.add(s);
+}
+
+/** Draws in a row that may all be bank sentences before the generator is called broken. */
+const BANK_DRAW_LIMIT = 1000;
+
 /**
  * A fresh item for a lesson `topicFor` matched; a draw that repeats a stem this
  * pass is retried.
@@ -2842,8 +2939,12 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
   // Grades 1–4 go on drawing until the least-served kinds offer a choice of
   // `EARLY_CHOICE`, so a later item of a paper is chosen by difficulty too.
   const enough = () => fresh >= draws && (!byDifficulty || least.length >= EARLY_CHOICE);
+  const draw = () => topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}), ...(opts.figures ? { figures: true } : {}) });
+  const inBank = (x: Draft) => bankStems.has(x.ar) || bankStems.has(x.en);
   for (let attempt = 0; attempt < 6 * draws && !enough(); attempt++) {
-    d = topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}), ...(opts.figures ? { figures: true } : {}) });
+    const next = draw();
+    if (inBank(next)) continue;
+    d = next;
     if (used.has(`stem:${d.ar}${figureKey(d)}`)) continue;
     fresh += 1;
     const n = spreadScore(stemFrame(d.ar), served);
@@ -2856,6 +2957,14 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
     }
     if (n === 0 && !byDifficulty) break;
   }
+  // `d` is the fallback when every draw was already served, so it is unset only
+  // if all of them were bank sentences. A repeat of this pass may be served; a
+  // bank sentence may not.
+  for (let attempt = 0; !d && attempt < BANK_DRAW_LIMIT; attempt++) {
+    const next = draw();
+    if (!inBank(next)) d = next;
+  }
+  if (!d) throw new Error(`generator ${topic.id} draws only bank sentences`);
   d = byDifficulty && least.length > 0 ? pickByDifficulty(least, diff, rng, x => x) : best ?? d;
   used.add(`stem:${d!.ar}${figureKey(d!)}`);
   used.add(`ask:${d!.ar}`);

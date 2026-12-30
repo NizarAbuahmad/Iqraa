@@ -1,8 +1,7 @@
 /**
  * What this guards. `PlaneGrid` imports react-native-svg and cannot load under bare `node --test`, so it is
  * checked as source. Seen on a real screen (2026-11-03): a y tick at the very top edge printed half its number
- * above the box. (Negative Arabic ticks were checked at the same time and already read «−٢» with the sign on
- * the left, in order, for «−١٠» too; the sign is not reordered in SVG text, so no override is wanted there.)
+ * above the box. (Negative ticks were checked at the same time and read with the sign on the left.)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,6 +21,6 @@ test('a y tick whose number would sit above the box keeps its gridline but loses
 test('the tick text keeps the sign before the digits in both languages', () => {
   // `axisLabel` builds sign + digits + degree mark in that order; the draw sites print it as is.
   assert.match(src, /return `\$\{value < 0 \? '−' : ''\}\$\{body\}\$\{degrees \? '°' : ''\}`/);
-  assert.match(src, /\{axisLabel\(t\.value, lang, degreeAxis\)\}/);
-  assert.match(src, /\{axisLabel\(t\.value, lang, false\)\}/);
+  assert.match(src, /\{axisLabel\(t\.value, degreeAxis\)\}/);
+  assert.match(src, /\{axisLabel\(t\.value, false\)\}/);
 });

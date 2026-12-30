@@ -3,7 +3,7 @@
  * `formatPrintHtml.ts` both need `esc`, and while it lived in the former the
  * two imported each other.
  */
-import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
+import { hasArabicLetter, isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 
 /** Escape only. For attribute values — above all URLs, which must not carry
  *  the directional isolates `esc` adds. */
@@ -18,7 +18,19 @@ export function escAttr(s: string): string {
  * whitespace collapsing would run the lines together.
  */
 export function escLines(s: string): string {
-  return (s ?? '').split('\n').map(esc).join('<br>');
+  return (s ?? '').split('\n').map(escLine).join('<br>');
+}
+
+/**
+ * `esc` for one line. A maths line that lists things with commas («x = −2, x = 1»,
+ * «11, 20, 35»), labels one with a colon («sin x > 0: 90° < x < 180°») or leaves
+ * an empty box in it («8x²y³ / □ = 4»), and a vector line («a • b», «r ⊥ s», «a ∥ b»), is
+ * several runs to the bidi algorithm, and a right-to-left page prints them last
+ * first: with no Arabic letter in it, the whole line is laid out left to right.
+ */
+export function escLine(line: string): string {
+  const html = esc(line);
+  return /[,:□•⊥∥]/.test(line) && /[A-Za-z0-9]/.test(line) && !hasArabicLetter(line) ? `<bdi dir="ltr">${html}</bdi>` : html;
 }
 
 /**

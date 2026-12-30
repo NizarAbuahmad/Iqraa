@@ -3,10 +3,10 @@
  * other kinds already use. Pure: a figure and a box in, primitives out.
  *
  * What is printed is decided here and nowhere else: the two given corners are texts, the hidden corner is an accent
- * outline with NO text, and the operation's sign sits between the two bottom corners, above the base line (the line runs
- * through both boxes and would strike the sign out). The ANSWER side (`side === 'answer'`, the teacher's key only) writes the
+ * outline with NO text, and the operation's sign sits between the two bottom corners, above the base line. The three sides are cut at the
+ * boxes they join, so no line runs through a number. The ANSWER side (`side === 'answer'`, the teacher's key only) writes the
  * hidden corner's number into its outline; nothing else changes. Numbers are never mirrored (the SVG is left to right in Arabic too);
- * only the digits are Arabic-Indic (`mathText`).
+ * digits are 0-9 (`mathText`).
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
@@ -19,6 +19,24 @@ const MARGIN = 6;
 const rect = (x0: number, y0: number, x1: number, y1: number): string =>
   `M ${f1(x0)} ${f1(y0)} L ${f1(x1)} ${f1(y0)} L ${f1(x1)} ${f1(y1)} L ${f1(x0)} ${f1(y1)} L ${f1(x0)} ${f1(y0)}`;
 
+/** How far a ray leaves a box centred on its start (half sizes hx, hy), as a share of the segment a→b (the part of it inside the box). */
+const exitShare = (dx: number, dy: number, hx: number, hy: number): number =>
+  Math.min(dx === 0 ? Infinity : hx / Math.abs(dx), dy === 0 ? Infinity : hy / Math.abs(dy));
+
+const GAP = 2;
+
+/** The side joining two corner boxes (both bw × bh, centred on a and b): only the stretch between them, with a small gap at each end. */
+function cutSide(a: { x: number; y: number }, b: { x: number; y: number }, bw: number, bh: number): Prim {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const t0 = exitShare(dx, dy, bw / 2, bh / 2) + GAP / len;
+  const t1 = 1 - t0;
+  // boxes that touch or overlap leave nothing to draw between them: a zero-length segment
+  const [u, v] = t0 < t1 ? [t0, t1] : [0.5, 0.5];
+  return { t: 'path', d: `M ${f1(a.x + dx * u)} ${f1(a.y + dy * u)} L ${f1(a.x + dx * v)} ${f1(a.y + dy * v)}`, tone: 'muted' };
+}
+
 /** A corner value read from a figure that may have skipped the gate: a finite number, or 0. */
 const val = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -28,8 +46,12 @@ export function layoutFactTriangle(f: FactTriangleFigure, box: Box, lang: 'ar' |
   const top = { x: box.w / 2, y: MARGIN + bh / 2 };
   const left = { x: MARGIN + bw / 2, y: box.h - MARGIN - bh / 2 };
   const right = { x: box.w - MARGIN - bw / 2, y: box.h - MARGIN - bh / 2 };
+  // Each side is its own segment, cut at the two boxes it joins: drawn corner centre to corner centre, it ran through
+  // the digits (the apex line struck out the top number, the base struck out both bottom ones).
   const prims: Prim[] = [
-    { t: 'path', d: `M ${f1(top.x)} ${f1(top.y)} L ${f1(left.x)} ${f1(left.y)} L ${f1(right.x)} ${f1(right.y)} L ${f1(top.x)} ${f1(top.y)}`, tone: 'muted' },
+    cutSide(top, left, bw, bh),
+    cutSide(top, right, bw, bh),
+    cutSide(left, right, bw, bh),
   ];
   const marks: Prim[] = [];
   const size = Math.max(14, Math.min(26, bh * 0.6));

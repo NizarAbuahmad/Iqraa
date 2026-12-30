@@ -10,15 +10,13 @@ import React from 'react';
 import { Line, Rect, Text as SvgText } from 'react-native-svg';
 import type { useColors } from '@/hooks/useColors';
 import { TYPE } from '@/constants/theme';
-import { toArabicDigits } from '@/services/labFormat';
 import { gridTicks, toPx, type Viewport } from '@/services/mathViewport';
 
 type Colors = ReturnType<typeof useColors>;
 
-/** An axis number for the screen: Arabic-Indic in Arabic, a real minus sign in both. */
-export function axisLabel(value: number, lang: 'ar' | 'en', degrees: boolean): string {
-  const s = Math.abs(value).toString();
-  const body = lang === 'ar' ? toArabicDigits(s) : s;
+/** An axis number for the screen: 0-9 as the book's graphs print them, a real minus sign. */
+export function axisLabel(value: number, degrees: boolean): string {
+  const body = Math.abs(value).toString();
   return `${value < 0 ? '−' : ''}${body}${degrees ? '°' : ''}`;
 }
 
@@ -60,13 +58,13 @@ export function PlaneGrid({
           textAnchor={t.px < 18 ? 'start' : t.px > vp.w - 18 ? 'end' : 'middle'}
           {...label}
         >
-          {axisLabel(t.value, lang, degreeAxis)}
+          {axisLabel(t.value, degreeAxis)}
         </SvgText>
       ))}
       {/* A tick at the top edge keeps its gridline but not its number: the text would sit above the box. */}
       {ys.filter(t => t.value !== 0 && t.px - 3 >= TYPE.dense).map(t => (
         <SvgText key={`ly${t.value}`} x={yLabelX} y={t.px - 3} textAnchor="start" {...label}>
-          {axisLabel(t.value, lang, false)}
+          {axisLabel(t.value, false)}
         </SvgText>
       ))}
     </>

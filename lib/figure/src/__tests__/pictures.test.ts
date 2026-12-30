@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { figureAltText, figureSvg, PICTURE_KINDS, resolveFigure } from '../index.ts';
+
+const GOOD = [
+  { kind: 'fraction', shape: 'circle', parts: 4, shaded: 1 },
+  { kind: 'fraction', shape: 'bar', parts: 3, shaded: 2, wholes: 1 },
+  { kind: 'clock', hour: 3, minute: 30 },
+  { kind: 'money', items: [1, 5, 25, 100] },
+  { kind: 'shapes', items: ['circle', 'square', 'hexagon'], numbered: true },
+  { kind: 'solids', items: ['cube', 'cone', 'sphere', 'pyramid', 'prism', 'cylinder'] },
+  { kind: 'net', of: 'cube' },
+  { kind: 'venn', names: ['أ', 'ب'], a: [1, 2], both: [3], b: null },
+  { kind: 'table', head: ['العدد', 'التكرار'], rows: [[1, 3], [2, null]] },
+  { kind: 'plane', x: [-5, 5], y: [-5, 5], points: [{ at: [1, 2], label: 'أ' }], shapes: [{ points: [[0, 0], [2, 0], [2, 2]], closed: true }] },
+  { kind: 'counters', mode: 'base-ten', hundreds: 2, tens: 3, ones: 4 },
+  { kind: 'counters', mode: 'groups', shape: 'circle', paired: true, groups: [{ n: 11 }] },
+  { kind: 'objects', items: [{ icon: '🐘', name: 'فيل' }, { icon: '🐭' }], start: true },
+  { kind: 'objects', items: [{ icon: '★', n: 27 }, { icon: '○', n: 3, marked: true }] },
+  { kind: 'length', items: [{ size: 8, name: 'قلم' }, { size: 5, icon: '✏️', units: [{ of: 'cube', n: 5 }, { of: 'clip', n: 3 }] }] },
+  { kind: 'balance', left: { icon: '⚽' }, right: { cubes: 8 }, tilt: 'left' },
+  { kind: 'containers', items: [{ type: 'bottle', w: 1, h: 3 }, { type: 'jug', w: 2, h: 3 }, { type: 'bowl', w: 3, h: 1 }, { type: 'mug', w: 1, h: 1 }] },
+  { kind: 'cut', shape: 'square', cols: 2, rows: 2, shaded: [0, 3] },
+  { kind: 'cut', shape: 'rectangle', diagonals: 2, shaded: [1] },
+  { kind: 'cubes', columns: [{ n: 4 }, { n: 4, extra: 1 }] },
+  { kind: 'frames', filled: [8, 5], crossed: [2, 0] },
+  { kind: 'bond', whole: 13, parts: [10, null] },
+  { kind: 'tens', groups: [{ tens: 5, ones: 8, crossedTens: 2 }, { tens: 1, ones: 0 }], plus: true },
+  { kind: 'scene', object: '🐱', ref: 'table', place: 'behind' },
+  { kind: 'moves', startRow: 2, rows: 3, from: 34, steps: [1, -10], hidden: [25] },
+];
+
+test('every picture passes the gate unchanged and draws in both languages', () => {
+  for (const raw of GOOD) {
+    const figure = resolveFigure(raw);
+    assert.deepEqual(figure, raw);
+    for (const lang of ['ar', 'en'] as const) {
+      const svg = figureSvg(figure!, { lang, width: 360, height: 240 });
+      assert.ok(svg.startsWith('<svg') && !svg.includes('NaN') && !svg.includes('undefined'), `${raw.kind}: ${svg.slice(0, 200)}`);
+      assert.ok(figureAltText(figure!, lang).length > 0);
+    }
+  }
+  assert.ok(PICTURE_KINDS.every(k => GOOD.some(g => g.kind === k)), 'every picture kind has a sample');
+});
+
+test('bad pictures are refused whole', () => {
+  const bad = [
+    { kind: 'fraction', shape: 'circle', parts: 4, shaded: 5 },
+    { kind: 'clock', hour: 13, minute: 0 },
+    { kind: 'money', items: [3] },
+    { kind: 'shapes', items: [] },
+    { kind: 'table', head: ['<script>'], rows: [[1]] },
+    { kind: 'table', head: ['a', 'b'], rows: [[1]] },
+    { kind: 'plane', x: [-5, 5], y: [-5, 5], points: [{ at: [9, 0] }] },
+    { kind: 'net', of: 'sphere' },
+    { kind: 'venn', names: ['a', 'b'], a: [1], both: [1] },
+    { kind: 'clock', hour: 1, minute: 0, answer: 1 },
+    { kind: 'objects', items: [{ icon: 'a' }] },
+    { kind: 'cut', shape: 'square', cols: 2, shaded: [2] },
+    { kind: 'frames', filled: [3, 0], crossed: [4, 0] },
+    { kind: 'balance', left: {}, right: {}, tilt: 'up' },
+  ];
+  for (const raw of bad) assert.equal(resolveFigure(raw), null, JSON.stringify(raw));
+});
+
+test('alt text does not state the time, the fraction or the count', () => {
+  assert.doesNotMatch(figureAltText(resolveFigure(GOOD[2])!, 'en'), /3|30/);
+  assert.doesNotMatch(figureAltText(resolveFigure(GOOD[0])!, 'en'), /[0-9]/);
+  assert.doesNotMatch(figureAltText(resolveFigure(GOOD[11])!, 'ar'), /11|١١/);
+});

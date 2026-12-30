@@ -131,13 +131,14 @@ const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-vi
 const svgTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(t => t[1]!.replace(BIDI, '')));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
-const toArabicDigits = (n: number | string) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
+/** Figures print digits 0-9 in Arabic too. */
+const figureDigits = (n: number | string) => String(n);
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 const latinNumbersIn = (s: string): string[] => numbersIn(s).map(toLatin);
 const sortedNums = (xs: number[]): string[] => xs.map(String).sort();
 /** A drawing's alt text and its aria-label are in the paper's digits: Arabic-Indic in Arabic, Latin in English, never both. */
 function assertDigitScript(text: string, isAr: boolean, where: string): void {
-  if (isAr) assert.ok(!/[0-9]/.test(text), `${where}: a Latin digit in the Arabic alt text: ${text}`);
+  if (isAr) assert.ok(!/[٠-٩]/.test(text), `${where}: an Arabic-Indic digit in the Arabic alt text: ${text}`);
   else assert.ok(!/[٠-٩]/.test(text), `${where}: an Arabic-Indic digit in the English alt text: ${text}`);
 }
 
@@ -146,10 +147,10 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
   const svg = drawings(html)[0]!;
   const texts = svgTexts(html);
   const all = texts.join(' ');
-  const digitsOf = (n: number) => (isAr ? toArabicDigits(n) : String(n));
+  const digitsOf = (n: number) => (isAr ? figureDigits(n) : String(n));
   // The root is drawn left to right, so `text-anchor` and the scale read the same inside an Arabic page.
   assert.match(svg, /^<div class="q-visual">\s*<svg [^>]*direction="ltr"/, `${where}: the svg root carries direction="ltr"`);
-  if (isAr) assert.ok(!/[0-9]/.test(all), `${where}: no Latin digit in the Arabic svg text: ${all}`);
+  if (isAr) assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the Arabic svg text: ${all}`);
   else assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the English svg text: ${all}`);
 
   // Every number is the scale's or a boundary's (the set), and the multiset is EXACTLY the boundaries plus the scale as drawn: a value
@@ -237,7 +238,7 @@ describe('a Grade 6 histogram\'s class option «a–b» (the existing histogram 
         assert.ok(page.includes(`<bdi dir="ltr">${options[0]}</bdi>`), 'the key line too');
         // Each option is also a class label of the drawing, in the paper's digits.
         const texts = svgTexts(page);
-        for (const o of options) assert.ok(texts.includes(isAr ? toArabicDigits(o) : o), `the option «${o}» labels a class of the drawing`);
+        for (const o of options) assert.ok(texts.includes(isAr ? figureDigits(o) : o), `the option «${o}» labels a class of the drawing`);
         const text = formatWorksheetText(ws, 'w', meta, isAr, true);
         for (const o of options) assert.ok(text.includes(o), `the exported option «${o}»`);
         assert.ok(!/[\u202A-\u202E\u2066-\u2069]/.test(text), 'no bidi control in the text export');

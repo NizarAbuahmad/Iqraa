@@ -135,11 +135,13 @@
   "angles"
  ],
  "5|Classifying Triangles by Side Lengths": [
-  "shape"
+  "shape",
+  "triangles"
  ],
  "5|Classifying Triangles by Angle Measures": [
   "angles",
-  "shape"
+  "shape",
+  "triangles"
  ],
  "5|Perimeter and Area of a Compound Shape": [
   "shape"

@@ -74,10 +74,11 @@ export function isR2Configured(): boolean {
 }
 
 /**
- * Distinct from `isR2Configured()`: an avatar upload also needs
- * `R2_PUBLIC_BASE_URL` (the bucket's `pub-<hash>.r2.dev` origin) to hand back
- * a URL the client can render, which the private-bucket lesson-media path
- * never needed since it signs a URL instead of composing one.
+ * Distinct from `isR2Configured()`: a public-bucket write (library uploads,
+ * generated images) also needs `R2_PUBLIC_BASE_URL` (the bucket's
+ * `pub-<hash>.r2.dev` origin) to hand back a URL the client can render. The
+ * private-bucket paths (lesson media, chat, profile photos since 2026-12-27)
+ * never need it: they sign a URL instead of composing one.
  */
 export function isPublicR2Configured(): boolean {
   return r2Client() !== null && !!process.env.R2_PUBLIC_BASE_URL;
@@ -105,9 +106,15 @@ export function newLibraryKey(extension: string): string {
   return `library/${randomUUID()}${extension}`;
 }
 
-/** Same reasoning as newLessonMediaKey, but under the public bucket's own `avatars/` prefix. */
+/**
+ * A profile photo, in the PRIVATE bucket (since 2026-12-27), served by a
+ * signed URL. Any account may set one, a student's included, and nobody but
+ * its owner is ever shown it, so it has no business at a permanent public URL.
+ * Photos stored before then sit in the public bucket under `avatars/`; the
+ * prefix is how `lib/avatarStorage.ts` tells the two apart.
+ */
 export function newAvatarKey(extension: string): string {
-  return `avatars/${randomUUID()}${extension}`;
+  return `user-avatars/${randomUUID()}${extension}`;
 }
 
 /**
@@ -214,6 +221,22 @@ export async function listObjects(
   prefix: string,
   opts: { maxKeys?: number } = {},
 ): Promise<{ objects: ListedObject[]; truncated: boolean }> {
+  return listIn(bucket(), prefix, opts);
+}
+
+/** `listObjects`, in the PUBLIC bucket — for `scripts/move-legacy-avatars.ts`'s sweep of old `avatars/` photos. */
+export async function listPublicObjects(
+  prefix: string,
+  opts: { maxKeys?: number } = {},
+): Promise<{ objects: ListedObject[]; truncated: boolean }> {
+  return listIn(publicBucket(), prefix, opts);
+}
+
+async function listIn(
+  bucketName: string,
+  prefix: string,
+  opts: { maxKeys?: number },
+): Promise<{ objects: ListedObject[]; truncated: boolean }> {
   if (!prefix) throw new Error("listObjects needs a prefix");
   const client = r2Client();
   if (!client) throw new Error("R2 is not configured");
@@ -223,7 +246,7 @@ export async function listObjects(
   for (;;) {
     const page = await client.send(
       new ListObjectsV2Command({
-        Bucket: bucket(),
+        Bucket: bucketName,
         Prefix: prefix,
         MaxKeys: Math.max(1, Math.min(LIST_PAGE_SIZE, cap - objects.length)),
         ContinuationToken: token,
@@ -238,6 +261,25 @@ export async function listObjects(
     // the listing is incomplete, and a caller must not read it as "this is everything".
     if (objects.length >= cap || !page.NextContinuationToken) return { objects, truncated: true };
     token = page.NextContinuationToken;
+  }
+}
+
+/**
+ * One object from the PUBLIC bucket, or null if it is not there. Only
+ * `scripts/move-legacy-avatars.ts` reads the public bucket server-side; the
+ * app reads it by URL.
+ */
+export async function getPublicObject(key: string): Promise<{ body: Buffer; contentType: string | undefined } | null> {
+  const client = r2Client();
+  if (!client) throw new Error("R2 is not configured");
+  try {
+    const res = await client.send(new GetObjectCommand({ Bucket: publicBucket(), Key: key }));
+    if (!res.Body) throw new Error(`GetObject ${key} answered with no body`);
+    return { body: Buffer.from(await res.Body.transformToByteArray()), contentType: res.ContentType };
+  } catch (err) {
+    // Only a missing OBJECT is "not there". A 404 for a missing bucket (a mistyped R2_PUBLIC_BUCKET) is an error.
+    if ((err as { name?: string }).name === "NoSuchKey") return null;
+    throw err;
   }
 }
 

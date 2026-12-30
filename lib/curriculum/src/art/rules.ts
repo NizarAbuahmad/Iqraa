@@ -2,8 +2,8 @@
  * What each ask means, computed from the figure. An activity stores no answer: it lists its choices and an ask, and the
  * answer is the one choice for which `matches` is true. `answerIndex` returns that choice's index, or -1 unless exactly one matches.
  */
-import { PRIMARY, SECONDARY, luminance, temperature, toneHex, type ColourName } from './colours.ts';
-import { figuresEqual, type Figure, type Orientation, type Point, type ShapeName, type StrokeStyle, type Token } from './figure.ts';
+import { PRIMARY, SECONDARY, complementOf, luminance, temperature, toneHex, type ColourName, type Tone } from './colours.ts';
+import { figuresEqual, type Copy, type Figure, type HatchAngle, type Orientation, type Point, type ShapeName, type Side, type Spacing, type StrokeStyle, type Token } from './figure.ts';
 
 /** True when the points mirror onto themselves about x = 0. A point-set test: right for the curated outlines in `POLYS`. */
 export function isSymmetric(points: readonly Point[]): boolean {
@@ -41,6 +41,62 @@ export function isGradation(tones: readonly number[]): boolean {
   return up || down;
 }
 
+const norm360 = (a: number): number => ((a % 360) + 360) % 360;
+
+/** Three or more copies of one motif at equal angular gaps. */
+export function isRadial(copies: readonly Copy[]): boolean {
+  if (copies.length < 3) return false;
+  const key = tokenKey(copies[0]!.token);
+  if (!copies.every((c) => tokenKey(c.token) === key)) return false;
+  const angles = copies.map((c) => norm360(c.angle)).sort((a, b) => a - b);
+  const want = 360 / copies.length;
+  return angles.every((a, i) => {
+    const gap = i === angles.length - 1 ? angles[0]! + 360 - a : angles[i + 1]! - a;
+    return Math.abs(gap - want) < 0.5;
+  });
+}
+
+/**
+ * The same object (one shape, one colour) in at least three steps whose size changes one way only, from one end to the
+ * other: all non-increasing or all non-decreasing, and the two ends differ. It never turns back, so a mound is not it.
+ * Which end is the far one depends on the child's reading direction, so neither direction is privileged.
+ */
+export function isReceding(tokens: readonly Token[]): boolean {
+  if (tokens.length < 3) return false;
+  const first = tokens[0]!;
+  if (!tokens.every((t) => t.shape === first.shape && t.colour === first.colour)) return false;
+  const last = tokens[tokens.length - 1]!;
+  if (first.size === last.size) return false;
+  const shrinking = tokens.every((t, i) => i === 0 || t.size <= tokens[i - 1]!.size);
+  const growing = tokens.every((t, i) => i === 0 || t.size >= tokens[i - 1]!.size);
+  return shrinking || growing;
+}
+
+/** One colour in at least two tones, in a strip of at least three. */
+export function isMonochrome(swatches: readonly { colour: ColourName; tone: Tone }[]): boolean {
+  return swatches.length >= 3 && swatches.every((s) => s.colour === swatches[0]!.colour) && new Set(swatches.map((s) => s.tone)).size >= 2;
+}
+
+/** The shadow falls away from the light. */
+export const shadowIsRight = (light: Side, shadowSide: Side): boolean => light !== shadowSide;
+/** A lower light (height 1) casts a longer shadow. The order is the rule; no angles are computed. */
+export const shadowLength = (height: 1 | 2 | 3): number => 4 - height;
+/** More directions or tighter spacing is darker. */
+export const hatchDarkness = (directions: readonly HatchAngle[], spacing: Spacing): number => directions.length * (4 - spacing);
+
+/** Exactly one object differs from a group of at least two identical ones. */
+export function hasDominant(tokens: readonly Token[]): boolean {
+  if (tokens.length < 3) return false;
+  const counts = new Map<string, number>();
+  for (const t of tokens) counts.set(tokenKey(t), (counts.get(tokenKey(t)) ?? 0) + 1);
+  if (counts.size !== 2) return false;
+  const sizes = [...counts.values()].sort((a, b) => a - b);
+  return sizes[0] === 1 && sizes[1]! >= 2;
+}
+
+/** A bigger or smaller copy of the rectangle: the same ratio, not the same size. */
+export const sameProportion = (w: number, h: number, refW: number, refH: number): boolean => w * refH === h * refW && !(w === refW && h === refH);
+
 export type Ask =
   | { type: 'stroke-style'; style: StrokeStyle }
   | { type: 'orientation'; orientation: Orientation }
@@ -52,7 +108,21 @@ export type Ask =
   | { type: 'repeats'; value: boolean }
   | { type: 'tone'; which: 'darkest' | 'lightest' }
   | { type: 'gradation' }
-  | { type: 'odd' };
+  | { type: 'odd' }
+  | { type: 'radial'; value: boolean }
+  | { type: 'radial-count'; n: number }
+  | { type: 'depth' }
+  | { type: 'receding' }
+  | { type: 'monochrome'; value: boolean }
+  | { type: 'shadow-side' }
+  | { type: 'shadow-length'; which: 'longest' | 'shortest' }
+  | { type: 'dominant'; value: boolean }
+  | { type: 'hatch'; directions: 'one' | 'two' }
+  | { type: 'hatch-dark'; which: 'darkest' | 'lightest' }
+  | { type: 'space'; which: 'positive' | 'negative' }
+  | { type: 'complementary'; value: boolean }
+  | { type: 'complement-of'; colour: ColourName }
+  | { type: 'proportion'; w: number; h: number };
 
 const colourOf = (f: Figure): ColourName | null =>
   f.kind === 'shape' || f.kind === 'scene' ? f.token.colour : f.kind === 'poly' || f.kind === 'swatch' || f.kind === 'ramp' ? f.colour : null;
@@ -82,6 +152,32 @@ export function matches(ask: Ask, figure: Figure, all: readonly Figure[]): boole
       const others = all.filter(f => f !== figure);
       return others.length >= 2 && others.every(o => figuresEqual(o, others[0]!)) && !figuresEqual(figure, others[0]!);
     }
+    case 'radial': return figure.kind === 'radial' && isRadial(figure.copies) === ask.value;
+    case 'radial-count': return figure.kind === 'radial' && isRadial(figure.copies) && figure.copies.length === ask.n;
+    case 'depth': return figure.kind === 'road' && figure.converge;
+    case 'receding': return figure.kind === 'row' && isReceding(figure.tokens);
+    case 'monochrome': return figure.kind === 'strip' && isMonochrome(figure.swatches) === ask.value;
+    case 'shadow-side': return figure.kind === 'shadow' && shadowIsRight(figure.light, figure.shadowSide);
+    case 'shadow-length': {
+      if (figure.kind !== 'shadow') return false;
+      const lens = all.map((f) => (f.kind === 'shadow' ? shadowLength(f.height) : NaN));
+      if (lens.some(Number.isNaN)) return false;
+      const target = ask.which === 'longest' ? Math.max(...lens) : Math.min(...lens);
+      return shadowLength(figure.height) === target;
+    }
+    case 'dominant': return figure.kind === 'row' && hasDominant(figure.tokens) === ask.value;
+    case 'hatch': return figure.kind === 'hatch' && (ask.directions === 'one' ? figure.directions.length === 1 : figure.directions.length >= 2);
+    case 'hatch-dark': {
+      if (figure.kind !== 'hatch') return false;
+      const dark = all.map((f) => (f.kind === 'hatch' ? hatchDarkness(f.directions, f.spacing) : NaN));
+      if (dark.some(Number.isNaN)) return false;
+      const target = ask.which === 'darkest' ? Math.max(...dark) : Math.min(...dark);
+      return hatchDarkness(figure.directions, figure.spacing) === target;
+    }
+    case 'space': return figure.kind === 'space' && figure.filled === (ask.which === 'positive' ? 'shape' : 'around');
+    case 'complementary': return figure.kind === 'pair' && (complementOf(figure.a) === figure.b) === ask.value;
+    case 'complement-of': return figure.kind === 'swatch' && figure.colour === complementOf(ask.colour);
+    case 'proportion': return figure.kind === 'rect' && sameProportion(figure.w, figure.h, ask.w, ask.h);
   }
 }
 
@@ -91,7 +187,7 @@ export function answerIndex(ask: Ask, choices: readonly Figure[]): number {
   return hits.length === 1 ? hits[0]! : -1;
 }
 
-export type SortRule = { type: 'temperature' } | { type: 'primary-secondary' };
+export type SortRule = { type: 'temperature' } | { type: 'primary-secondary' } | { type: 'value' };
 
 /** Which of the rule's two bins an item belongs in (0 = first label), or null when the rule does not cover it. */
 export function binOf(rule: SortRule, item: Figure): 0 | 1 | null {
@@ -103,5 +199,7 @@ export function binOf(rule: SortRule, item: Figure): 0 | 1 | null {
     }
     case 'primary-secondary':
       return colour && PRIMARY.includes(colour) ? 0 : colour && SECONDARY.includes(colour) ? 1 : null;
+    case 'value':
+      return item.kind === 'swatch' ? (item.tone <= 1 ? 0 : item.tone >= 3 ? 1 : null) : null;
   }
 }
