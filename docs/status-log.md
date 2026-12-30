@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 5 maths S2: slides built from the book's own text — 2026-12-30
+
+The same fix as the S1 entry below, for Grade 5 maths semester 2 (all 27 lessons, units 6-10). `iqra_curriculum_g5_math_sem2.json`
+now holds `definition_ar` per vocabulary term where the book prints a definition, `rules_ar` for all 27 lessons and `examples_ar`
+(«problem الجواب: answer») for 25, read from the student-book page images (`g5-math-s2-student-book`, p.8-139) and passed through
+the catalog that S1 already wired (`makeNccdCatalog`). Test: `g5MathS2Content.test.ts`.
+
+**What was and was not verified.** Every example's answer is **printed in the student book** (worked solutions in «مثال»
+boxes); none was computed here, and «أتحقق من فهمي» / «أتدرب» items were not used (their answers are not printed in the
+book). Each number was checked against the page image; a figure-only example is kept only where its stem can be stated in words
+from the printed text (e.g. the L-shaped garden, 10 cm × 8 cm minus 2 cm × 4 cm, 72 cm²). Not done: u8_l2 (polygons) and u8_l6
+(translation) have rules and definitions but no examples — their examples are all pictures. Semester 2 has **no page images on
+R2**, so there are no book-page fallback slides for it (the S1 «one reference page» slide does not appear). Fractions are written
+`a/b` and `2 1/3`; check them in the RTL deck. The teacher-guide and exercise-book answers were not needed and were not used.
+
 ## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
 
 A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
