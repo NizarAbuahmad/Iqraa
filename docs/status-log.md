@@ -10,6 +10,17 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Two activity tests compare the questions, not the answers — 2026-12-30
+
+`say-it-back: the two cards are different items` failed CI on `main` (`6437a57f`, #1820, which does not touch
+activities): the two Law of Sines questions drawn both came to 18. The test compared the answer keys, and two different
+questions can share one. It and the `solution-chain` twin now compare the questions, as `jigsaw` and `inside-outside`
+already do. Tests only; no app change and no «ما الجديد» entry.
+
+**Verified.** 5,000 generated activities of each format: the answers matched 23 and 20 times (about 0.4%), the questions
+never. With both cards forced to be the same item, both tests fail. Root typecheck clean; mobile 11483 tests, 11473
+pass, 0 fail, 10 skipped. The other packages' suites were left to CI.
+
 ## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
 
 **What changed.** The Today nudge has a fourth step, `otherSubject`
