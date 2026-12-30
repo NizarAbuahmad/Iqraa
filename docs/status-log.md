@@ -25,6 +25,16 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+## Skills Corner says which grade each activity is for
+
+Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
+reads «الرياضيات · الصف العاشر · <lesson>». The grade is read from the example's lesson (`services/skillsGrades.ts`,
+example → lesson → unit → book), never typed beside it. Every shipped example is Grade 10, so every card says the same
+today; no examples for other grades were written.
+
+Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
+API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
 ## Grade 1 math built from the books, all lessons — 2026-12-29
 
 All 66 Grade 1 math lessons (both semesters) have a book pack in
