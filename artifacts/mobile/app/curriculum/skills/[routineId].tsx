@@ -18,6 +18,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { getLessonById } from '@/services/knowledgeBase';
 import { canFullscreen, isFullscreen, onFullscreenChange, toggleFullscreen } from '@/services/presentationUtils';
 import { copyToClipboard } from '@/services/share';
+import { examplePlace } from '@/services/skillsGrades';
 import { resolveSkillParam, skillsShareUrl } from '@/services/skillsLinks';
 import { GROUP_LABEL, LEVEL_LABEL, SKILL_LABEL, localDigits } from '@/services/skillsLabels';
 import { CornerFrame } from '@/components/corners/CornerFrame';
@@ -62,6 +63,7 @@ export default function SkillRoutineScreen() {
   const example = examples[at]!;
   const lesson = getLessonById(example.lessonId);
   const lessonTitle = lesson ? (ar ? lesson.titleAr : lesson.titleEn) : '';
+  const counter = [localDigits(t('skillsExampleOf', at + 1, count), l), examplePlace(example, l), lessonTitle].filter(Boolean).join(' · ');
   const subtitle = [t(SKILL_LABEL[routine.skill]), localDigits(t('skillsMinutes', routine.minutes), l), t(GROUP_LABEL[routine.group])].join(' · ');
   const body = { fontSize: TYPE.body, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align } as const;
   const heading = [styles.heading, { color: colors.primary, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' }];
@@ -142,8 +144,7 @@ export default function SkillRoutineScreen() {
           <BoardTimer key={example.promptAr + example.lessonId} seconds={routine.timerSeconds} />
         </View>
         <Text style={[styles.counter, { color: colors.mutedForeground, textAlign: align, fontFamily: 'ReadexPro_500Medium' }]}>
-          {localDigits(t('skillsExampleOf', at + 1, count), l)}
-          {lessonTitle ? ` · ${lessonTitle}` : ''}
+          {counter}
         </Text>
         <ExampleActivity key={example.promptAr + example.lessonId} example={example} />
 
