@@ -4,6 +4,10 @@ export const LESSON_GAME_PAGES = {
     path: '/lessons/grade-1/mathematics/u1_l2-tens-ones/',
     gradeId: 'grade-1', icon: 'cube-outline', openKey: 'lessonPageTensOpen', titleKey: 'libraryTensTitle', descKey: 'libraryTensDesc',
   },
+  'kbl-g1-math-s1-nccd-u2_l4': {
+    path: '/lessons/grade-1/mathematics/u2_l4-compare/',
+    gradeId: 'grade-1', icon: 'swap-horizontal-outline', openKey: 'lessonPageCompareOpen', titleKey: 'libraryCompareTitle', descKey: 'libraryCompareDesc',
+  },
   'kbl-g1-math-s1-nccd-u3_l4': {
     path: '/lessons/grade-1/mathematics/u3_l4-make-ten/',
     gradeId: 'grade-1', icon: 'bus-outline', openKey: 'lessonPageGameOpen', titleKey: 'libraryMakeTenTitle', descKey: 'libraryMakeTenDesc',
