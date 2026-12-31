@@ -15,7 +15,7 @@ import {
 } from '@/services/curriculumData';
 import { lockState } from '@/services/lessonLock';
 import { hasLessonGames } from '@/services/lessonGames';
-import { LESSON_GAME_PAGES } from '@/services/lessonPages';
+import { lessonGamePage } from '@/services/lessonPages';
 import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { useMasteryProgress } from '@/hooks/useMasteryProgress';
 import { LessonPrepPanel } from '@/components/ui/LessonPrepPanel';
@@ -288,10 +288,10 @@ export default function LessonDetailScreen() {
           </Pressable>
         ) : null}
 
-        {LESSON_GAME_PAGES[lesson.id] ? (
+        {lessonGamePage(lesson.id) ? (
           <Pressable
             accessibilityRole="link"
-            onPress={() => Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + LESSON_GAME_PAGES[lesson.id])}
+            onPress={() => Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + lessonGamePage(lesson.id)!.path)}
             style={({ pressed }) => [
               styles.hubLink,
               { backgroundColor: colorFill, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.9 : 1 },
@@ -299,7 +299,7 @@ export default function LessonDetailScreen() {
           >
             <Ionicons name="game-controller-outline" size={24} color="#fff" />
             <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
-              {t('lessonPageGameOpen')}
+              {t(lessonGamePage(lesson.id)!.openKey)}
             </Text>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
           </Pressable>
