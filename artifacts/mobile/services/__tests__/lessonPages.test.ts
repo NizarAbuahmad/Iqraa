@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LEVELS, startLevel, board, canStillClear } from '../../public/lessons/grade-1/mathematics/u3_l4-make-ten/rules.js';
 import { LEVELS as TENS, add, empty, value } from '../../public/lessons/grade-1/mathematics/u1_l2-tens-ones/rules.js';
+import { LEVELS as PAIRS, sign, hint } from '../../public/lessons/grade-1/mathematics/u2_l4-compare/rules.js';
 import { KB_LESSONS } from '../knowledgeBase.ts';
 import { LESSON_GAME_PAGES } from '../lessonPages.ts';
 
@@ -42,5 +43,13 @@ describe('the tens factory', () => {
       assert.equal(value(s), n);
     }
     assert.equal(value(add({ tens: 9, ones: 9 }, 'one')), 99);
+  });
+});
+
+describe('the hungry crocodile', () => {
+  it('picks the sign and gives the book hint', () => {
+    assert.deepEqual(PAIRS.slice(0, 3).map((p: { a: number; b: number }) => sign(p.a, p.b)), ['>', '<', '=']);
+    assert.match(hint(26, 35), /العشرات/);
+    assert.match(hint(26, 23), /الآحاد/);
   });
 });
