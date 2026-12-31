@@ -37,11 +37,13 @@ const bars = (...items: Bar[]): BookVisual => ({
 const measured = (icon: string, of: Unit, n: number): BookVisual => ({ kind: 'length', items: [{ size: n, icon, units: [{ of, n }] }] });
 /** Pictured things, listed from the right of the page. */
 const things = (...items: [icon: string, name: string][]): BookVisual => ({ kind: 'objects', items: items.map(([icon, name]) => ({ icon, name })) });
-type Vessel = [type: 'bottle' | 'cup' | 'mug' | 'bowl' | 'bucket' | 'jug' | 'box' | 'pot' | 'basin' | 'vase', w: number, h: number, name?: string];
+type Vessel = [type: 'bottle' | 'cup' | 'mug' | 'bowl' | 'bucket' | 'jug' | 'box' | 'pot' | 'saucepan' | 'basin' | 'vase', w: number, h: number, name?: string];
 /** Vessels, listed from the right of the page. */
 const vessels = (...items: Vessel[]): BookVisual => ({ kind: 'containers', items: items.map(([type, w, h, name]) => ({ type, w, h, ...(name ? { name } : {}) })) });
 type Pan = { icon?: string; cubes?: number };
 /** `tilt` is the side that is down; `left` and `right` are as on the page. */
+/** One container beside the red cup the page prints under its two estimates. */
+const beside = (type: Vessel[0], w: number, h: number): BookVisual => vessels(['cup', 1, 1, 'كوبٌ'], [type, w, h]);
 const balance = (left: Pan, right: Pan, tilt: 'left' | 'right' | 'level'): BookVisual => ({ kind: 'balance', left, right, tilt });
 
 const VARIES = 'تَخْتَلِفُ الْإِجاباتُ بِحَسَبِ الشَّيْءِ وَوَحْدَةِ الْقِياسِ';
@@ -440,7 +442,7 @@ const PICTURES: Record<string, BookVisual> = {
   'g1-u11l3-s89-1': things(['🪶', 'الرّيشَةُ'], ['🖊️', 'قَلَمُ التَّأْشيرِ']),
   'g1-u11l3-s89-3': things(['🖊️', 'قَلَمُ الْحِبْرِ'], ['📓', 'الدَّفْتَرُ']),
   'g1-u11l3-s89-6': things(['🎒', 'الْحَقيبَةُ'], ['✂️', 'الْمِقَصُّ'], ['⏰', 'ساعَةُ الْمُنَبِّهِ']),
-  'g1-u11l3-s89-7': things(['🎾', 'كُرَةُ التِّنِسِ'], ['🎈', 'الْبالونُ']),
+  'g1-u11l3-s89-7': things(['🟡', 'كُرَةُ التِّنِسِ'], ['🎈', 'الْبالونُ']),
   'g1-u11l3-e37-1': things(['🦁', 'الْأَسَدُ'], ['🐱', 'الْقِطُّ']),
   'g1-u11l3-e37-2': things(['🐘', 'الْفيلُ'], ['🐭', 'الْفَأْرُ']),
   'g1-u11l3-e37-4': things(['🪶', 'الرّيشَةُ'], ['🖍️', 'قَلَمُ التَّلْوينِ'], ['🎨', 'لَوْحَةُ الْأَلْوانِ']),
@@ -470,23 +472,23 @@ const PICTURES: Record<string, BookVisual> = {
   'g1-u11l5-e39-2': vessels(['mug', 2, 2, 'الْفِنْجانُ'], ['bucket', 3, 4, 'الدَّلْوُ']),
   'g1-u11l5-e39-3': vessels(['mug', 2, 1, 'الْفِنْجانُ'], ['bucket', 4, 4, 'الدَّلْوُ الْكَبيرُ'], ['jug', 3, 3, 'إِبْريقُ الْقِياسِ']),
   'g1-u11l5-e39-4': vessels(['bottle', 2, 4, 'عُلْبَةُ الْجَلْيِ'], ['vase', 2, 3, 'الْمَزْهَرِيَّةُ'], ['cup', 1, 1, 'الْكَأْسُ'], ['bottle', 3, 4, 'الْقارورَةُ']),
-  'g1-u11l5-s98-5': vessels(['pot', 3, 4, 'الْقِدْرُ الْكَبيرَةُ'], ['pot', 2, 2, 'الْقِدْرُ الصَّغيرَةُ']),
+  'g1-u11l5-s98-5': vessels(['pot', 3, 4, 'الْقِدْرُ الْكَبيرَةُ'], ['saucepan', 3, 2, 'الْقِدْرُ الصَّغيرَةُ']),
   'g1-u11l5-s98-6': vessels(['mug', 2, 2, 'الْكوبُ الْكَبيرُ'], ['mug', 1, 1, 'فِنْجانُ الشّايِ']),
 
-  'g1-u11l6-s95-1': vessels(['pot', 3, 3]),
-  'g1-u11l6-s95-2': vessels(['mug', 2, 2]),
-  'g1-u11l6-s95-3': vessels(['jug', 3, 3]),
-  'g1-u11l6-s95-4': vessels(['bottle', 3, 4]),
-  'g1-u11l6-s95-5': vessels(['jug', 2, 4]),
-  'g1-u11l6-s95-6': vessels(['jug', 3, 4]),
+  'g1-u11l6-s95-1': beside('pot', 3, 3),
+  'g1-u11l6-s95-2': beside('mug', 2, 2),
+  'g1-u11l6-s95-3': beside('jug', 3, 3),
+  'g1-u11l6-s95-4': beside('bottle', 3, 4),
+  'g1-u11l6-s95-5': beside('jug', 2, 4),
+  'g1-u11l6-s95-6': beside('jug', 3, 4),
   'g1-u11l6-s95-7': vessels(['bucket', 3, 3]),
-  'g1-u11l6-s99-10': vessels(['bottle', 1, 4]),
-  'g1-u11l6-e40-1': vessels(['bucket', 3, 3]),
-  'g1-u11l6-e40-2': vessels(['mug', 2, 2]),
-  'g1-u11l6-e40-3': vessels(['jug', 2, 3]),
-  'g1-u11l6-e40-4': vessels(['bucket', 4, 4]),
-  'g1-u11l6-e40-5': vessels(['jug', 2, 2]),
-  'g1-u11l6-e40-6': vessels(['basin', 4, 2]),
+  'g1-u11l6-s99-10': beside('bottle', 1, 4),
+  'g1-u11l6-e40-1': beside('bucket', 3, 3),
+  'g1-u11l6-e40-2': beside('mug', 2, 2),
+  'g1-u11l6-e40-3': beside('jug', 2, 3),
+  'g1-u11l6-e40-4': beside('bucket', 4, 4),
+  'g1-u11l6-e40-5': beside('jug', 2, 2),
+  'g1-u11l6-e40-6': beside('basin', 4, 2),
 };
 
 const drawn: BookLesson[] = lessons.map(lesson => ({

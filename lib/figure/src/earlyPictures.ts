@@ -11,17 +11,21 @@ import { isNum, isRec, type Rec } from './labels.ts';
 export const EARLY_KINDS = ['objects', 'length', 'balance', 'containers', 'cut', 'cubes', 'frames', 'bond', 'tens', 'scene', 'moves'] as const;
 
 export const UNIT_NAMES = ['cube', 'clip', 'eraser'] as const;
-export const VESSEL_NAMES = ['bottle', 'cup', 'mug', 'bowl', 'bucket', 'jug', 'box', 'pot', 'basin', 'vase'] as const;
+export const VESSEL_NAMES = ['bottle', 'cup', 'mug', 'bowl', 'bucket', 'jug', 'box', 'pot', 'saucepan', 'basin', 'vase'] as const;
 export type UnitName = (typeof UNIT_NAMES)[number];
 export type VesselName = (typeof VESSEL_NAMES)[number];
 
-/** A row of pictures. `icon` is one emoji or one of a few symbols; `n` repeats it; `marked` colours it (a part of a set). */
-export type ObjectItem = { icon: string; n?: number; name?: string; marked?: true };
+/** A row of pictures. `icon` is one emoji or one of a few symbols; `n` repeats it; `marked` rings it (a part of a set).
+ * `color` is for a question that names the colour: a symbol is written in it, and «🎈» is drawn, not typed, because the
+ * emoji is always red (`none` is an uncoloured one).
+ */
+export const OBJECT_COLORS = ['red', 'green', 'none'] as const;
+export type ObjectItem = { icon: string; n?: number; name?: string; marked?: true; color?: (typeof OBJECT_COLORS)[number] };
 /**
  * Items in counting order, the first at the reading start (right in Arabic) unless `ltr`. Without any `n` they stay on
  * one line (an ordinal row); with `n` they fill rows of ten. `start` flags the first, `numbered` prints 1, 2, 3 under them.
  */
-export type ObjectsFigure = { kind: 'objects'; items: ObjectItem[]; start?: true; numbered?: true; ltr?: true };
+export type ObjectsFigure = { kind: 'objects'; items: ObjectItem[]; start?: true; numbered?: true; ltr?: true; rows?: true };
 /** Bars starting on one line, `size` long; a unit row under a bar splits its length into `n` equal units. */
 export type LengthFigure = { kind: 'length'; items: { size: number; name?: string; icon?: string; units?: { of: UnitName; n: number }[] }[] };
 export type Pan = { icon?: string; cubes?: number };
@@ -37,7 +41,7 @@ export type CubesFigure = { kind: 'cubes'; columns: { n: number; extra?: number 
 export type FramesFigure = { kind: 'frames'; filled: [number, number]; crossed?: [number, number] };
 /** A whole above two parts; null is an empty circle to fill. */
 export type BondFigure = { kind: 'bond'; whole: number | null; parts: [number | null, number | null] };
-export type TensFigure = { kind: 'tens'; groups: { tens: number; ones: number; crossedTens?: number; crossedOnes?: number }[]; plus?: true };
+export type TensFigure = { kind: 'tens'; groups: { tens: number; ones: number; crossedTens?: number; crossedOnes?: number }[]; plus?: true; minus?: true };
 export type SceneFigure = { kind: 'scene'; object: string; ref: 'table' | 'box'; place: 'above' | 'under' | 'front' | 'behind' };
 /** Rows of the 1-100 number chart with arrows for moves of 1 or 10 from `from`; `hidden` cells are left blank. */
 export type MovesFigure = { kind: 'moves'; startRow: number; rows: number; from: number; steps: (1 | -1 | 10 | -10)[]; hidden?: number[] };
@@ -57,17 +61,20 @@ const list = <T>(v: unknown, min: number, max: number, ok: (x: unknown) => x is 
 const flag = (v: unknown) => v === undefined || v === true;
 /** One emoji (with its optional variation selector) or one symbol; never a letter or a digit. */
 const isIcon = (v: unknown): v is string => typeof v === 'string' && /^(?:\p{Extended_Pictographic}️?|[●○■□▲△★☆◆◇↑←→↰↱])$/u.test(v);
+/** A colour only where it can show: an emoji brings its own. */
+const isColor = (v: Rec) => v['color'] === undefined
+  || ((OBJECT_COLORS as readonly unknown[]).includes(v['color']) && (v['icon'] === '🎈' || !/\p{Emoji_Presentation}/u.test(String(v['icon']))));
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[\p{L}\p{M} ]{1,24}$/u.test(v) && v.trim() !== '';
 
 export function resolveEarly(raw: Rec): EarlyFigure | null {
   const kind = raw['kind'];
   if (kind === 'objects') {
-    const { items, start, numbered, ltr } = raw;
-    if (!only(raw, ['kind', 'items', 'start', 'numbered', 'ltr']) || !flag(start) || !flag(numbered) || !flag(ltr)) return null;
+    const { items, start, numbered, ltr, rows } = raw;
+    if (!only(raw, ['kind', 'items', 'start', 'numbered', 'ltr', 'rows']) || !flag(rows) || !flag(start) || !flag(numbered) || !flag(ltr)) return null;
     const item = (v: unknown): v is ObjectItem =>
-      isRec(v) && only(v, ['icon', 'n', 'name', 'marked']) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], 1, 100))
+      isRec(v) && only(v, ['icon', 'n', 'name', 'marked', 'color']) && isColor(v) && isIcon(v['icon']) && (v['n'] === undefined || isInt(v['n'], rows ? 0 : 1, rows ? 10 : 100))
       && (v['name'] === undefined || isName(v['name'])) && flag(v['marked']);
-    if (!list(items, 1, 16, item)) return null;
+    if (!list(items, 1, rows ? 5 : 16, item)) return null;
     if (items.reduce((s, i) => s + (i.n ?? 1), 0) > 100) return null;
     return raw as unknown as ObjectsFigure;
   }
@@ -133,7 +140,7 @@ export function resolveEarly(raw: Rec): EarlyFigure | null {
       if (v['tens'] + v['ones'] < 1) return false;
       return (v['crossedTens'] === undefined || isInt(v['crossedTens'], 1, v['tens'])) && (v['crossedOnes'] === undefined || isInt(v['crossedOnes'], 1, v['ones']));
     };
-    return only(raw, ['kind', 'groups', 'plus']) && flag(raw['plus']) && list(raw['groups'], 1, 3, g) ? (raw as unknown as TensFigure) : null;
+    return only(raw, ['kind', 'groups', 'plus', 'minus']) && flag(raw['plus']) && flag(raw['minus']) && list(raw['groups'], 1, 3, g) ? (raw as unknown as TensFigure) : null;
   }
   if (kind === 'scene') {
     const { object, ref, place } = raw;
@@ -180,7 +187,32 @@ const circle = (c: Pt, r: number, tone: Tone = 'ink', fill?: Tone): Prim => ({
 });
 const cross = (c: Pt, r: number): Prim[] => [line(P(c.x - r, c.y - r), P(c.x + r, c.y + r), 'accent'), line(P(c.x - r, c.y + r), P(c.x + r, c.y - r), 'accent')];
 
+/** One branch or shelf per item, each holding `n` (which may be none), so an empty one is seen as empty. */
+function shelves(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
+  const rowH = (box.h - 8) / f.items.length;
+  const s = Math.min(40, rowH - 6, (box.w - 16) / 10);
+  const rtl = lang === 'ar';
+  return f.items.flatMap((item, k) => {
+    const y = 4 + rowH * (k + 1) - 4;
+    return [
+      line(P(8, y), P(box.w - 8, y), 'ink'),
+      ...Array.from({ length: item.n ?? 1 }, (_, i) => centred(P(rtl ? box.w - 8 - s * (i + 0.5) : 8 + s * (i + 0.5), y - s * 0.55), item.icon, s * 0.85)),
+    ];
+  });
+}
+
+function balloon(c: Pt, size: number, tone: Tone, filled: boolean): Prim[] {
+  const r = size * 0.36;
+  const y = c.y - size * 0.12;
+  const knot = y + r * 1.15;
+  return [
+    { t: 'path', d: `M ${f1(c.x)} ${f1(knot)} C ${f1(c.x - r * 1.5)} ${f1(y + r * 0.3)} ${f1(c.x - r)} ${f1(y - r)} ${f1(c.x)} ${f1(y - r)} C ${f1(c.x + r)} ${f1(y - r)} ${f1(c.x + r * 1.5)} ${f1(y + r * 0.3)} ${f1(c.x)} ${f1(knot)} Z`, tone, ...(filled ? { fill: tone } : {}) },
+    line(P(c.x, knot), P(c.x, c.y + size * 0.55), tone),
+  ];
+}
+
 function objects(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
+  if (f.rows) return shelves(f, box, lang);
   const cells = f.items.flatMap(i => Array.from({ length: i.n ?? 1 }, () => i));
   const oneRow = f.items.every(i => i.n === undefined);
   const per = oneRow ? cells.length : Math.min(10, cells.length);
@@ -198,7 +230,10 @@ function objects(f: ObjectsFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   cells.forEach((item, i) => {
     const c = at(i);
     if (item.marked) prims.push(circle(c, s * 0.46, 'mark', 'mark'));
-    prims.push(centred(P(c.x, c.y - (named ? s * 0.08 : 0)), item.icon, s * (named ? 0.55 : 0.66)));
+    const tone: Tone = item.color === 'red' ? 'accent' : item.color === 'green' ? 'green' : 'ink';
+    const mid = P(c.x, c.y - (named ? s * 0.08 : 0));
+    if (item.color && item.icon === '🎈') prims.push(...balloon(mid, s * (named ? 0.55 : 0.66), tone, item.color !== 'none'));
+    else prims.push({ ...centred(mid, item.icon, s * (named ? 0.55 : 0.66)), tone });
     if (item.name) prims.push(text(P(c.x, c.y + s * 0.44), item.name, Math.min(12, s * 0.2)));
     if (f.numbered) prims.push(text(P(c.x, c.y + s * 0.5 + 10), String(i + 1), 12, 'ink', true));
   });
@@ -222,7 +257,9 @@ function lengths(f: LengthFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   f.items.forEach((item, k) => {
     const y = top + rowH * k;
     const h = Math.min(14, rowH * 0.22);
-    const barY = y + rowH * 0.22;
+    // A name is written above its bar, so the bar leaves room for it: the first one was cut off at the top of the box.
+    const spare = rowH - h - (item.units?.length ?? 0) * (h + 4);
+    const barY = y + Math.max(rowH * 0.22, item.name ? Math.min(22, spare) : 0);
     const L = item.size * scale;
     const x1 = Math.min(x(0), x(L));
     prims.push(rect(x1, barY, L, h, 'ink', 'mark'), line(P(x(0), barY - 5), P(x(0), barY + h + 5)), line(P(x(L), barY - 5), P(x(L), barY + h + 5)));
@@ -275,7 +312,8 @@ function vessel(type: VesselName, x: number, base: number, w: number, h: number)
   if (type === 'box') return [s([[0, 0], [1, 0], [1, 1], [0, 1]], 'muted'), line(q(0, 0.8), q(1, 0.8))];
   if (type === 'jug') return [s([[0.1, 0], [0.85, 0], [0.75, 0.75], [0.9, 1], [0.15, 1], [0.25, 0.75]], 'muted'), handle()];
   if (type === 'vase') return [s([[0.3, 0], [0.7, 0], [0.95, 0.35], [0.6, 0.8], [0.75, 1], [0.25, 1], [0.4, 0.8], [0.05, 0.35]], 'muted')];
-  if (type === 'pot') return [s([[0.1, 0], [0.9, 0], [0.9, 0.8], [0.1, 0.8]], 'muted'), line(q(0.02, 0.86), q(0.98, 0.86), 'mark'), line(q(0.45, 1), q(0.55, 1))];
+  if (type === 'saucepan') return [s([[0, 0], [0.55, 0], [0.55, 0.8], [0, 0.8]], 'muted'), line(q(0.55, 0.7), q(1, 0.8), 'mark')];
+  if (type === 'pot') return [s([[0.1, 0], [0.9, 0], [0.9, 0.8], [0.1, 0.8]], 'muted'), line(q(0.02, 0.82), q(0.98, 0.82), 'mark'), s([[0.42, 0.82], [0.58, 0.82], [0.55, 0.98], [0.45, 0.98]], 'mark')];
   // cup, mug
   return [s([[0.15, 0], [0.85, 0], [0.92, 1], [0.08, 1]], 'muted'), ...(type === 'mug' ? [handle()] : [])];
 }
@@ -400,7 +438,7 @@ function tens(f: TensFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     }
     if (g.ones) x += s * 2.8;
     if (gi < groups.length - 1) {
-      if (f.plus) prims.push(text(P(x + s * 0.8, y + 5 * s + 8), '+', 24, 'ink', true));
+      if (f.plus || f.minus) prims.push(text(P(x + s * 0.8, y + 5 * s + 8), f.plus ? '+' : '−', 24, 'ink', true));
       x += s * 2;
     }
   });
@@ -410,7 +448,8 @@ function tens(f: TensFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
 function scene(f: SceneFigure, box: Box): Prim[] {
   const cx = box.w / 2;
   const u = Math.min(box.w / 5, box.h / 4);
-  const mid = box.h / 2;
+  // A box stands higher when something is under it, or the thing's feet leave the drawing.
+  const mid = box.h / 2 - (f.ref === 'box' && f.place === 'under' ? u * 0.4 : 0);
   const icon = (y: number, x = cx) => centred(P(x, y), f.object, u * 0.9);
   const table: Prim[] = f.ref === 'table'
     ? [rect(cx - u * 1.5, mid - u * 0.15, u * 3, u * 0.25, 'ink', 'muted'), line(P(cx - u * 1.3, mid + u * 0.1), P(cx - u * 1.3, mid + u * 1.5)), line(P(cx + u * 1.3, mid + u * 0.1), P(cx + u * 1.3, mid + u * 1.5))]

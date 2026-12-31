@@ -6,10 +6,10 @@ const L = (n: number) => `kbl-g1-math-s1-nccd-u5_l${n}`;
 type Cell = string | number | null;
 const table = (head: string[], rows: Cell[][]): BookVisual => ({ kind: 'table', head, rows });
 /** The book's picture graph. Its own pictures (hearts, birds, stick figures…) become circles, one per person. */
-const picto = (rows: [string, number][]): BookVisual => ({
+const picto = (rows: [string, number][], symbol: 'circle' | 'cloud' = 'circle'): BookVisual => ({
   kind: 'chart',
   mode: 'picto',
-  symbol: 'circle',
+  symbol,
   each: 1,
   items: rows.map(([name, n]) => ({ name, n })),
 });
@@ -415,7 +415,7 @@ const lessons: BookLesson[] = [
         problem: 'ماذا تَعْني الْغُيومُ في جَدْوَلِ الْأَيّامِ الْغائِمَةِ؟',
         steps: ['أَقْرَأُ اسْمَ كُلِّ أُسْبوعٍ.', 'أَعُدُّ الصُّوَرَ في صَفِّهِ: كُلُّ صورَةِ غَيْمَةٍ تُمَثِّلُ يَوْمًا غائِمًا.'],
         answer: 'كُلُّ غَيْمَةٍ تَعْني يَوْمًا غائِمًا: 4 أَيّامٍ في الْأُسْبوعِ الْأَوَّلِ، وَيَوْمانِ في الثّاني، وَ3 أَيّامٍ في الثّالِثِ، وَيَوْمٌ واحِدٌ في الرّابِعِ.',
-        visual: picto([['الأسبوع الأول', 4], ['الأسبوع الثاني', 2], ['الأسبوع الثالث', 3], ['الأسبوع الرابع', 1]]),
+        visual: picto([['الأسبوع الأول', 4], ['الأسبوع الثاني', 2], ['الأسبوع الثالث', 3], ['الأسبوع الرابع', 1]], 'cloud'),
         page: 108,
       },
     ],

@@ -16,7 +16,7 @@ import type { CountersFigure } from './types.ts';
 
 const BASE_TEN_KEYS = new Set(['kind', 'mode', 'tens', 'ones', 'hundreds']);
 const FRAME_KEYS = new Set(['kind', 'mode', 'filled', 'frames']);
-const GROUPS_KEYS = new Set(['kind', 'mode', 'shape', 'groups', 'paired']);
+const GROUPS_KEYS = new Set(['kind', 'mode', 'shape', 'groups', 'paired', 'icon']);
 const GROUP_KEYS = new Set(['n', 'crossed']);
 
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -49,6 +49,8 @@ export function resolveCounters(raw: Rec): CountersFigure | null {
     const list = raw['groups'];
     const paired = raw['paired'];
     if (paired !== undefined && paired !== true) return null;
+    const icon = raw['icon'];
+    if (icon !== undefined && (typeof icon !== 'string' || !/^\p{Extended_Pictographic}\uFE0F?$/u.test(icon))) return null;
     // An empty list is a figure that draws nothing: refused, not quietly dropped.
     if (!Array.isArray(list) || list.length < 1 || list.length > L.maxGroups) return null;
     const groups: { n: number; crossed?: number }[] = [];
@@ -63,7 +65,7 @@ export function resolveCounters(raw: Rec): CountersFigure | null {
       groups.push(crossed === undefined ? { n } : { n, crossed });
     }
     if (total > L.maxGroupTotal) return null;
-    return { kind: 'counters', mode, shape, groups, ...(paired ? { paired: true as const } : {}) };
+    return { kind: 'counters', mode, shape, groups, ...(paired ? { paired: true as const } : {}), ...(icon !== undefined ? { icon } : {}) };
   }
 
   return null;
