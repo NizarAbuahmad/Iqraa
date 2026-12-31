@@ -10,6 +10,18 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The API no longer pools a badly shaped reply — 2026-12-30
+
+The source of the crashes #1828 and #1833 worked around: the gate only asked that required fields were not empty, so an
+object where text belongs, a string where a list belongs or a null entry was stored and served to every teacher asking
+for that lesson. `lib/replyShape.ts` now shapes a reply inside `assertUsableGeneration`, before it is stored, and a
+reply left with nothing to show is refused like any unusable one. Only wrong-typed values change.
+
+**Verified.** New unit tests; api-server build and tests; typecheck.
+
+**Not verified.** No live model call. Rows already pooled are unchanged; the app shapes them on arrival, so old app
+builds still receive them as stored.
+
 ## A second Grade 1 game: the tens factory — 2026-12-30
 
 A game for «الآحاد والعشرات» (Grade 1 maths, `u1_l2`, student book pp. 30-31): the child builds a number from ten-rods
