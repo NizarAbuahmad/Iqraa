@@ -13,6 +13,14 @@
  */
 const EXCLUDED = ['/guardian', '/homework-project', '/homework-submissions'] as const;
 
+/**
+ * The path as analytics may see it: the join code of an exam (`/take/CODE`) or
+ * a live game (`/live/CODE`) lets anyone in, so it is not sent.
+ */
+export function analyticsPath(pathname: string): string {
+  return pathname.replace(/^\/(take|live)\/[^/]+/, '/$1/code');
+}
+
 export function shouldTrackScreen(pathname: string): boolean {
   return !EXCLUDED.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }

@@ -28,7 +28,7 @@ import { CHEM_BANK, detectChemFamily, type ChemFamily } from './chemistry.ts';
 import { subjectIdFromName } from './subjects.ts';
 import { stepsFor } from './steps.ts';
 import { elementaryOpsForTitle, makeElementaryItem } from './elementary.ts';
-import { makeTopicItem, topicFor } from './topics.ts';
+import { makeTopicItem, reserveStems, topicFor } from './topics.ts';
 import { G10_LESSON_FIRST } from './grade10.ts';
 import { servedFrames, spreadScore, stemFrame } from './stemFrame.ts';
 import { ITEM_FOCUS, SPLIT_FAMILIES, focusForTitles, type LessonFocus } from './lessonFocus.ts';
@@ -830,6 +830,8 @@ for (const item of MATH_BANK) {
 }
 /** The maths items, which alone are keyed by their equation (`eqKey`). */
 const MATH_ITEMS = new Set<ConcreteItem>(MATH_BANK);
+
+reserveStems([...MATH_BANK, ...CHEM_BANK].flatMap(i => [itemStem(i, true), itemStem(i, false)]));
 
 /**
  * The question as a teacher would write it.

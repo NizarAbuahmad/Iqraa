@@ -153,7 +153,9 @@ Checked 2026-10-22:
   replay: the project's *Data masking* is on «Full masking» with 0 page and 0 element rules
   (owner's screenshot; do not add rules, they unmask), and the code puts `data-cs-mask` on
   `<body>`. **Still to do: open one real recording under Replays and confirm it shows no names,
-  marks or answers.** PostHog (usage events everywhere, session replay on Android): from the merge
+  marks or answers.** Web addresses are a separate path that masking does not cover: student names
+  and emails were in query strings until the 2027-01-01 change, so older recordings can hold them
+  («Names and emails out of web addresses» in the log). PostHog (usage events everywhere, session replay on Android): from the merge
   of the 2026-10-30 change the app reports to the owner's own **EU** project 326639, created
   2026-10-30 (key and `EXPO_PUBLIC_POSTHOG_HOST` change together in four files, pinned by
   `posthogProject.test.ts`); the older US project behind the previous key has no known owner and
@@ -282,6 +284,7 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
+- 2026-12-29 — Grade 6 grammar (both semesters) in the English corner — built, shown to nobody yet
 - 2026-12-27 — Profile photos are private (signed URLs); anonymous requests get a 1 MB body limit
 - 2026-12-27 — Exams: a closed exam can be marked, and four other faults from the 2026-12-27 review
 - 2026-12-26 — «تحقق سريع» is a card in Create → Tools
@@ -311,11 +314,10 @@ The 30 newest dated entries, titles only; the text of each is in the [log](./doc
 - 2026-10-24 — English audio on phones: clips are saved on the device and a lesson's clips are fetched ahead
 - 2026-10-24 — Tests for the roster consent gate
 - 2026-10-24 — Tests for the login-code reissue route
-- 2026-10-24 — Grade 10 grammar (Semester 2) in the English corner — built, shown to nobody yet
 
 ## Finding older detail, and recording new work
 
-- The log has 423 sections. Anything cited elsewhere as
+- The log has 424 sections. Anything cited elsewhere as
   «see STATUS.md «X»» means the entry titled X in [`docs/status-log.md`](./docs/status-log.md).
 - **A PR adds its write-up to the top of the log** and edits **this page only when a line above
   stops being true** (a flag flips, a service moves, an open item closes). Re-verify a line

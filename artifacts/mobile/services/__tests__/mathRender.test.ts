@@ -262,6 +262,18 @@ describe('isolateForeignRuns', () => {
     assert.equal(isolateForeignRuns('أوجد العدد المجهول: ؟ × 9 = 63'), `أوجد العدد المجهول: ${LTR('؟ × 9 = 63')}`);
     assert.equal(isolateForeignRuns('أكمل: 9 + 9 + 9 = 9 × ؟'), `أكمل: ${LTR('9 + 9 + 9 = 9 × ؟')}`);
   });
+  it('keeps a rule or an empty box inside its equation', () => {
+    const LTR = (run: string) => `\u2066${run}\u2069`;
+    assert.equal(isolateForeignRuns('أُجَزِّئُ 8 إِلى 7 وَ ____، ثُمَّ: 17 − ____ = 10، 10 − ____ = ____'), `أُجَزِّئُ 8 إِلى 7 وَ ____، ثُمَّ: ${LTR('17 − ____ = 10')}، ${LTR('10 − ____ = ____')}`);
+    assert.equal(isolateForeignRuns('ثُمَّ أَطْرَحُ: 13 − 8 = ____ (كتاب التمارين)'), `ثُمَّ أَطْرَحُ: ${LTR('13 − 8 = ____')} (كتاب التمارين)`);
+    assert.equal(isolateForeignRuns('أكتب جملة الضرب: ____ × ____ = ____'), `أكتب جملة الضرب: ${LTR('____ × ____ = ____')}`);
+    assert.equal(isolateForeignRuns('أضع الرمز المناسب: 26 ☐ 35'), `أضع الرمز المناسب: ${LTR('26 ☐ 35')}`);
+  });
+  it('leaves a rule that is not in an equation in the Arabic flow', () => {
+    for (const line of ['الاسم: ______ الصف: ____', 'التاريخ: ____ / ____ / ____', 'الأعداد: 40، ____، 42', 'مُحيطُ الشَّكْلِ يُساوي ____ وَحْدَةً.']) {
+      assert.equal(isolateForeignRuns(line), line);
+    }
+  });
   it('leaves a sentence-ending «؟» in the Arabic flow', () => {
     assert.equal(isolateForeignRuns('ما ناتج 3 + 4؟'), 'ما ناتج ⁦3 + 4⁩؟');
     assert.equal(isolateForeignRuns('كم مربعًا في الشبكة؟'), 'كم مربعًا في الشبكة؟');

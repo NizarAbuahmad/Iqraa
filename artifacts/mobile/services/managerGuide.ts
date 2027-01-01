@@ -63,16 +63,32 @@ export const MANAGER_GUIDE: GuideSection[] = [
     },
   },
   {
+    id: 'appraising',
+    title: { ar: 'تقييم المعلم', en: 'Appraising a teacher' },
+    body: {
+      ar: [
+        'من صفحة المعلم اضغط «تقييم جديد» لتبدأ مسودة. تقيّم ستة معايير بمقياس من 1 إلى 4، ويمكنك أن تكتب ملاحظة قصيرة لكل معيار وتعليقًا عامًا.',
+        'احفظ المسودة متى شئت ولا يراها المعلم. وحين تضغط «اعتماد التقييم» لا يعود قابلًا للتعديل ويظهر للمعلم في «ملاحظات المدير» ثم «تقييم المدير لي». وإن وقع خطأ فاكتب «كتابة تقييم بديل» ليحلّ محله.',
+        'هذا تقييم داخلي للمدرسة وليس تقييمًا رسميًا. المتوسط للاطلاع فقط، وأرقام النشاط الظاهرة بجانب النموذج لا تدخل في أي تقدير.',
+      ],
+      en: [
+        'From the teacher’s page tap “New appraisal” to start a draft. You rate six criteria from 1 to 4, and can add a short note to each and an overall comment.',
+        'Save the draft whenever you like; the teacher cannot see it. When you tap “Finalise appraisal” it can no longer be edited and the teacher sees it under “Manager notes”, then “Appraisals of me”. If you made a mistake, tap “Write a replacement” and it takes its place.',
+        'This is an internal school appraisal, not an official one. The average is for reference only, and the activity figures beside the form feed no rating.',
+      ],
+    },
+  },
+  {
     id: 'leaving',
     title: { ar: 'حين يغادر معلم', en: 'When a teacher leaves' },
     body: {
       ar: [
         'حين يغادر المعلم المدرسة أو تزيله، تتوقف رؤيتك لعمله الحالي.',
-        'تبقى المراجعات التي أرسلها لدى المدرسة للقراءة فقط، ويُكتب عليها «معلم سابق»، ولا تقبل ملاحظات جديدة ولا اعتمادًا.',
+        'تبقى المراجعات التي أرسلها والتقييمات التي كتبتها له لدى المدرسة للقراءة فقط، ويُكتب عليها «معلم سابق»، ولا تقبل ملاحظات جديدة ولا اعتمادًا.',
       ],
       en: [
         'When a teacher leaves the school, or you remove them, you stop seeing their current work.',
-        'The reviews they sent stay with the school, read-only, marked “Former teacher”. They take no new notes and cannot be approved.',
+        'The reviews they sent and the appraisals you wrote about them stay with the school, read-only, marked “Former teacher”. They take no new notes and cannot be approved.',
       ],
     },
   },
@@ -90,4 +106,8 @@ export const GUIDE_LABELS: { label: string; en: string; file: string }[] = [
   { label: 'اعتُمدت نسخة سابقة', en: 'An earlier version was approved', file: 'services/schoolReviewView.ts' },
   { label: 'معلم سابق', en: 'Former teacher', file: 'components/school/ReviewThread.tsx' },
   { label: 'مدرستي', en: 'My school', file: 'app/my-school.tsx' },
+  { label: 'تقييم جديد', en: 'New appraisal', file: 'components/school/AppraisalSection.tsx' },
+  { label: 'اعتماد التقييم', en: 'Finalise appraisal', file: 'app/manage-school/appraisal/[id].tsx' },
+  { label: 'كتابة تقييم بديل', en: 'Write a replacement', file: 'app/manage-school/appraisal/[id].tsx' },
+  { label: 'تقييم المدير لي', en: 'Appraisals of me', file: 'components/school/MyAppraisals.tsx' },
 ];

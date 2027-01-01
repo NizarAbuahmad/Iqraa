@@ -64,6 +64,7 @@ import {
   type RosterStudent,
   type StudentChanges,
 } from '@/services/roster';
+import { setHandoff } from '@/services/handoff';
 import { startThread } from '@/services/messaging';
 import { chatTarget } from '@/services/rosterLinks';
 import { SUBJECTS, getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
@@ -1114,7 +1115,7 @@ export default function ClassDetailScreen() {
                   The server refuses regardless — see routes/roster.ts. */}
               {studentAccounts ? (
                 <Pressable
-                  onPress={() => router.push(`/messaging/claim/${item.id}?studentName=${encodeURIComponent(item.displayName)}`)}
+                  onPress={() => { setHandoff(`student-name:${item.id}`, item.displayName); router.push(`/messaging/claim/${item.id}`); }}
                   hitSlop={10}
                   accessibilityRole="button"
                   accessibilityLabel={t('messagingStudentCodes')}
@@ -2013,7 +2014,7 @@ function JoinStatusSection({
             {unjoined.map(s => (
               <Pressable
                 key={s.id}
-                onPress={() => router.push(`/messaging/claim/${s.id}?studentName=${encodeURIComponent(s.displayName)}`)}
+                onPress={() => { setHandoff(`student-name:${s.id}`, s.displayName); router.push(`/messaging/claim/${s.id}`); }}
                 style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: colors.border }}
               >
                 <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>{s.displayName}</Text>
@@ -2053,9 +2054,10 @@ function ParentContactSection({
   const MAX_NAMES = 8;
 
   const openLetter = (s: { id: string; displayName: string }, kind: string | undefined, subjectId: string | undefined) => {
+    setHandoff(`student-name:${s.id}`, s.displayName);
     router.push({
       pathname: '/ai-tools/parent-message',
-      params: { studentId: s.id, studentName: s.displayName, ...(subjectId ? { subjectId } : {}), ...(kind ? { kind } : {}) },
+      params: { studentId: s.id, ...(subjectId ? { subjectId } : {}), ...(kind ? { kind } : {}) },
     });
   };
   const onName = (s: { id: string; displayName: string }, kind?: string) => {

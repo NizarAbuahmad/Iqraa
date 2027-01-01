@@ -179,7 +179,8 @@ function groups(f: Extract<CountersFigure, { mode: 'groups' }>, box: Box): Drawi
     for (let i = 0; i < g.n; i++) {
       const cx = bx + (i % PER_ROW) * p + p / 2;
       const cy = by + Math.floor(i / PER_ROW) * p + p / 2;
-      if (f.shape === 'circle') prims.push({ t: 'dot', at: { x: f1(cx), y: f1(cy) }, r: f1(Math.max(0.1, s / 2)), tone: 'mark' });
+      if (f.icon) prims.push({ t: 'text', at: { x: f1(cx), y: f1(cy + s * 0.35) }, s: f.icon, tone: 'ink', anchor: 'middle', size: f1(s) });
+      else if (f.shape === 'circle') prims.push({ t: 'dot', at: { x: f1(cx), y: f1(cy) }, r: f1(Math.max(0.1, s / 2)), tone: 'mark' });
       else if (f.shape === 'square') prims.push({ t: 'path', d: rect(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2), tone: 'mark' });
       else prims.push({ t: 'path', d: star(cx, cy, s / 2), tone: 'mark' });
       // The first `crossed` objects of a group are struck out: an X of two lines.

@@ -114,7 +114,6 @@ describe('a note that is not approved changes nothing', () => {
         }
       }
     }
-    assert.ok(needles.length > 0, 'probe: there are non-approved texts to look for');
 
     const dumps: string[] = [];
     for (const lesson of PHYSICS) {
@@ -130,6 +129,12 @@ describe('a note that is not approved changes nothing', () => {
     assert.equal(dumps.length, PHYSICS.length * 2 * Object.keys(DECKS).length + 2, 'probe: every deck was built');
     assert.ok(dumps.every(d => d.includes('fig://')), 'probe: every deck carries book figures');
 
+    const approved = NOTES_FILES.flatMap(f => Object.values(f.notes)).filter(e => e.status === 'approved');
+    assert.ok(approved.length > 0 || needles.length > 0, 'probe: the shipped notes hold texts to look for');
+    if (approved.length > 0) {
+      const onSlide = (t: string) => dumps.some(d => d.includes(JSON.stringify(t.trim()).slice(1, -1)));
+      assert.ok(approved.some(e => onSlide(e.ar!.caption)), 'probe: the default reader puts approved notes on decks');
+    }
     for (const needle of needles) {
       for (const d of dumps) assert.equal(d.includes(needle), false, `non-approved note text reached a deck: ${needle.slice(0, 40)}`);
     }
