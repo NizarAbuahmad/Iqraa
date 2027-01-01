@@ -2,7 +2,7 @@
  * Grade 8 Semester 2 grammar on the authored lessons (docs/superpowers/specs/2027-01-01-english-corner-grammar-g8-s2-design.md):
  * the lessons, their book statements, the item rules and the audio list. The wrongness of a distractor and the force of a
  * marker are a teacher's call on the printed form; these tests only catch a malformed item and the traps the plan names.
- * BUILT lists the lessons written so far (each task appends its own, in hub order); SIZES pins all ten.
+ * BUILT lists the lessons written (all ten, in hub order); SIZES pins the sub-topic sizes and kinds of all ten.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,9 +19,9 @@ import { GRAMMAR_ONLY_LESSONS, hubLesson } from '../englishHub.ts';
 const dataFile = () => JSON.parse(readFileSync(new URL('../data/iqra_curriculum_g8_eng_sem2.json', import.meta.url), 'utf8'));
 const L = (s: string) => `kbl-g8-eng-s2-nccd-${s}`;
 
-/** Every lesson of the plan, in hub order. BUILT is the prefix written so far. */
+/** Every lesson of the plan, in hub order; all ten are built, so BUILT is ALL written out. */
 const ALL = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4', 'u10_l1', 'u10_l3'];
-const BUILT = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4'];
+const BUILT = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4', 'u10_l1', 'u10_l3'];
 
 /** topic: [size, kind] — the kind is pinned per sub-topic, so a meaning item cannot appear outside the topics meant for it. */
 const SIZES: Record<string, Record<string, [number, 'form' | 'meaning']>> = {
@@ -72,7 +72,7 @@ const agrees = (subject: string, be: string) => beNumber(be) === subjectNumber(s
 
 describe('Grade 8 Semester 2 authored lessons', () => {
   it('are the hub lessons in order, unsigned and offered to nobody', () => {
-    assert.deepEqual(BUILT, ALL.slice(0, BUILT.length), 'BUILT is a prefix of the ten lessons, in hub order');
+    assert.deepEqual(BUILT, ALL, 'all ten lessons are built, in hub order');
     assert.deepEqual(ids(), BUILT.map(L));
     for (const id of ids()) {
       assert.ok(hubLesson(id), id);
@@ -547,7 +547,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u8_l1, u8_l3, u9_l1 and u9_l4: no listed premodifier, place or day name, unlike-determiner pair, trailing adverb after two noun phrases or bare mass noun gives a second Build order (same first and last word)', () => {
+  it('u8_l1, u8_l3, u9_l1, u9_l4, u10_l1 and u10_l3: no listed premodifier, place or day name, unlike-determiner pair, trailing adverb after two noun phrases or bare mass noun gives a second Build order (same first and last word)', () => {
     // «The tall firefighter bravely climbed the ladder», «My tidy cousin has a bedroom», «My English cousin reads very well» and «The fast river flows
     // after rain» are also valid English with the same first and last word, and Build compares the exact string. A modifier is therefore only allowed
     // in a row with one determiner-led noun phrase, «fast» ends its sentence, and a word that is both a language and an adjective is never used.
@@ -556,11 +556,11 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const LANGUAGES = new Set(['english', 'french', 'arabic']);
     const PRONOUN_SUBJECT = new Set(['i', 'you', 'he', 'she', 'we', 'they', 'it']);
     const DET_MORE = new Set(['which', 'this', 'that', 'these', 'those', 'some', 'every', 'each']);
-    const TRAIL = new Set(['again', 'first', 'soon', 'today', 'tomorrow', 'tonight', 'now', 'later', 'together', 'too', 'yet', 'there', 'here', 'outside', 'home']);
+    const TRAIL = new Set(['again', 'first', 'soon', 'today', 'tomorrow', 'tonight', 'now', 'later', 'together', 'too', 'yet', 'already', 'there', 'here', 'outside', 'home']);
     const PROPER = new Set(['aqaba', 'amman', 'petra', 'irbid', 'jordan', 'saturday', 'sunday', 'monday', 'friday', 'thursday']);
     const PREPS = new Set(['in', 'to', 'at', 'on', 'from', 'near', 'of', 'for']);
     const BARE_MASS = new Set(['bread', 'cake', 'rice', 'milk', 'fruit', 'juice', 'homework', 'sugar', 'salt', 'soup', 'traffic', 'sand', 'food', 'meat', 'tea', 'coffee', 'music', 'paper']);
-    for (const id of ['u8_l1', 'u8_l3', 'u9_l1', 'u9_l4']) for (const x of sentencesOf(L(id))) {
+    for (const id of ['u8_l1', 'u8_l3', 'u9_l1', 'u9_l4', 'u10_l1', 'u10_l3']) for (const x of sentencesOf(L(id))) {
       const t = wordsOf(x.text);
       const dets = t.filter(w => DET.has(w)).length;
       assert.ok(!t.some(w => LANGUAGES.has(w)), `${x.text}: a language word can also be an adjective («My English cousin»)`);
@@ -574,9 +574,10 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       // «fast» is a premodifier too («the fast river»), so it ends its sentence («well» stands in very / so / how / as frames, checked above)
       if (x.patternId === 'irregular-adverbs' && x.choose!.right === 'fast') assert.equal(t[t.length - 1], 'fast', `${x.text}: «fast» must end the sentence`);
       // A place or day name beside an adjective or without a preposition can become a modifier («My Aqaba cousins will visit soon», «a night in quiet
-      // Aqaba»): it follows a preposition and the row has no attributive adjective or listed modifier.
+      // Aqaba»): it follows a preposition and the row has no attributive adjective or listed modifier. A name that is the LAST word («visited Petra.»)
+      // is exempt: its tile carries the full stop, so every order ends with it and it cannot modify a later word.
       t.forEach((w, n) => {
-        if (n === 0 || !PROPER.has(w)) return;
+        if (n === 0 || n === t.length - 1 || !PROPER.has(w)) return;
         assert.ok(PREPS.has(t[n - 1]!), `${x.text}: «${w}» after «${t[n - 1]}» without a preposition can become a modifier`);
         assert.ok(!mod && !/\b(a|an) \w+ (night|day|morning)\b|\b(a|an) \w+$/.test(t.slice(0, n).join(' ')), `${x.text}: «${w}» in a row with an adjective («a night in quiet Aqaba»)`);
       });
@@ -838,15 +839,236 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.ok(sentencesOf(L('u9_l4')).filter(x => /\bDad\b/.test(x.text)).length <= 2);
   });
 
-  it('u9_l1 and u9_l4: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
+  it('u9_l1, u9_l4, u10_l1 and u10_l3: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
     const other = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].flatMap(l => l.items.map(i => new Set(wordsOf(i.text))));
-    for (const id of ['u9_l1', 'u9_l4']) for (const x of sentencesOf(L(id))) {
+    for (const id of ['u9_l1', 'u9_l4', 'u10_l1', 'u10_l3']) for (const x of sentencesOf(L(id))) {
       const mine = new Set(wordsOf(x.text));
       for (const o of other) {
         const both = [...mine].filter(w => o.has(w)).length;
         assert.ok(both / (mine.size + o.size - both) < 0.75, `${x.text} is too like «${[...o].join(' ')}»`);
       }
     }
+  });
+
+  // ── u10: the Present Perfect ─────────────────────────────────────────────────────────────────────────
+  /** Participle -> its past simple: the approved irregular pairs, and only these. */
+  const PART_TO_PAST: Record<string, string> = { seen: 'saw', been: 'was', eaten: 'ate', gone: 'went', done: 'did', written: 'wrote', taken: 'took', ridden: 'rode', flown: 'flew', driven: 'drove', known: 'knew', given: 'gave', spoken: 'spoke', broken: 'broke', chosen: 'chose', worn: 'wore', grown: 'grew', thrown: 'threw', drawn: 'drew', fallen: 'fell' };
+  const AUX = /^(have|has|Have|Has|haven't|hasn't)$/;
+  /** A regular participle against its base verb: visited / visit, invited / invite, carried / carry. */
+  const regularOf = (right: string, base: string) => right === base + 'ed' || right === base + 'd' || right === base.slice(0, -1) + 'ied';
+  /** The participle is spoiled the way the lesson spoils it: a regular one to its base, an irregular one to its past simple. */
+  const participleSpoiled = (right: string, wrong: string) => regularOf(right, wrong) || PART_TO_PAST[right] === wrong;
+  /** have agrees with I, we, you, they and plurals; has with a singular subject (the subject is the words before the auxiliary). */
+  const auxAgrees = (subject: string, aux: string) => (/^has$/i.test(aux) ? subjectNumber(subject) === 'sg' : subjectNumber(subject) !== 'sg');
+  const U10 = ['u10_l1', 'u10_l3'];
+  const u10Rows = () => U10.flatMap(u => sentencesOf(L(u)));
+
+  it('u10_l1: no sentence or twin has got, forgot, drank, sang, swam, began, spoke or broke (their second form is heard or was once used as a participle)', () => {
+    for (const x of sentencesOf(L('u10_l1'))) assert.ok(!/\b(got|gotten|forgot|forgotten|drank|drunk|sang|sung|swam|swum|began|begun|spoke|spoken|broke|broken)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+  });
+
+  it('u10_l1 and u10_l3: no subject is a collective noun (team, class, family…), where have and has are both heard', () => {
+    for (const x of u10Rows()) assert.ok(!/\b(team|class|family|group|crowd|staff|band|club|audience|committee)\b/i.test(x.text), x.text);
+  });
+
+  it('u10_l1: a have-has-participle row is either an agreement swap (8) or a regular participle against its base verb (6), and the auxiliary agrees with its subject', () => {
+    const r = rows('u10_l1', 'have-has-participle');
+    for (const x of r) {
+      const { right, wrong } = x.choose!;
+      const agreement = AUX.test(right) && AUX.test(wrong);
+      assert.ok(agreement || regularOf(right, wrong), `${x.text}: ${pair(x)}`);
+      const m = /^(.+?) (have|has) (\w+)\b/.exec(x.text);
+      assert.ok(m, `${x.text}: «subject have/has participle»`);
+      if (agreement) {
+        assert.ok(auxAgrees(m![1]!, right), `${x.text}: «${right}» must agree with «${m![1]}»`);
+        assert.ok(!auxAgrees(m![1]!, wrong), `${x.text}: «${wrong}» must not agree with «${m![1]}»`);
+        assert.ok(/ed$/.test(m![3]!) || m![3]! in PART_TO_PAST, `${x.text}: «${m![3]}» is a participle`);
+      } else {
+        assert.ok(auxAgrees(m![1]!, m![2]!), `${x.text}: the auxiliary agrees with «${m![1]}»`);
+        assert.equal(m![3], right, `${x.text}: the participle follows the auxiliary`);
+        assert.ok(new RegExp(`\\b(have|has) ${wrong}\\b`).test(x.claim!.falseText), `${x.text}: the twin is have/has + the base verb`);
+      }
+    }
+    assert.equal(r.filter(x => AUX.test(x.choose!.right)).length, 8);
+    assert.equal(r.filter(x => !AUX.test(x.choose!.right)).length, 6);
+    assert.equal(r.filter(x => x.choose!.right === 'have').length, 4, 'four have and four has');
+  });
+
+  it('u10_l1: an irregular participle follows have or has, is set only against its own past simple from the approved map, and every row has its own participle', () => {
+    const r = rows('u10_l1', 'irregular-participles');
+    for (const x of r) {
+      assert.equal(PART_TO_PAST[x.choose!.right], x.choose!.wrong, `${x.text}: ${pair(x)}`);
+      const m = /^(.+?) (have|has) (\w+)\b/.exec(x.text);
+      assert.ok(m && m[3] === x.choose!.right, `${x.text}: the participle follows have/has`);
+      assert.ok(auxAgrees(m![1]!, m![2]!), `${x.text}: the auxiliary agrees with «${m![1]}»`);
+    }
+    assert.equal(new Set(r.map(x => x.choose!.right)).size, r.length, 'no participle is the answer of two rows');
+  });
+
+  it('u10_l1: an ever-never row keeps ever or never in the twin, never swaps them, and spoils an agreement or a participle; ever sits in seven questions and never in five contracted statements', () => {
+    const r = rows('u10_l1', 'ever-never-form');
+    for (const x of r) {
+      assert.ok(/\b(ever|never)\b/.test(x.text), x.text);
+      assert.ok(/\b(ever|never)\b/.test(x.claim!.falseText), `the twin of «${x.text}» must keep ever or never`);
+      assert.ok(pair(x) !== 'ever|never' && pair(x) !== 'never|ever', x.text);
+      const { right, wrong } = x.choose!;
+      const agreement = AUX.test(right) && AUX.test(wrong);
+      assert.ok(agreement || participleSpoiled(right, wrong), `${x.text}: ${pair(x)}`);
+      const t = wordsOf(x.text);
+      if (/\bever\b/.test(x.text)) {
+        // Have/Has + subject + ever + participle: a question, so ever has one place and the sentence-final mark sits on the last word
+        const m = /^(Have|Has) (.+?) ever (\w+)\b/.exec(x.text);
+        assert.ok(m && /\?$/.test(x.text), `${x.text}: «Have/Has subject ever participle?»`);
+        assert.ok(!/\bnever\b/.test(x.text));
+        if (agreement) {
+          assert.ok(auxAgrees(m![2]!, right), `${x.text}: «${right}» must agree with «${m![2]}»`);
+          assert.ok(!auxAgrees(m![2]!, wrong), `${x.text}: «${wrong}» must not agree with «${m![2]}»`);
+        } else {
+          assert.ok(auxAgrees(m![2]!, m![1]!), `${x.text}: the auxiliary agrees`);
+          assert.equal(m![3], right, x.text);
+        }
+      } else {
+        // a contracted auxiliary right before never: I've never, She's never (never have/has would let never move before the auxiliary)
+        assert.ok(/^(I|We|You|They|He|She)'(ve|s)$/.test(x.tokens[0]!) && t[1] === 'never' && /\.$/.test(x.text), `${x.text}: «pronoun've/'s never participle.»`);
+        assert.ok(!agreement, `${x.text}: a contracted auxiliary cannot swap, so the participle is spoiled`);
+        assert.equal(t[2], right, x.text);
+      }
+    }
+    assert.equal(r.filter(x => /\bever\b/.test(x.text)).length, 7);
+    assert.equal(r.filter(x => /\bnever\b/.test(x.text)).length, 5);
+    assert.equal(r.filter(x => AUX.test(x.choose!.right)).length, 3, 'three agreement rows, all in questions');
+  });
+
+  it('u10_l1: the lesson note names only what the rows have (have seen, has invite, I have saw; I\'ve never; no spoke or broke; no collective subject)', () => {
+    const all = sentencesOf(L('u10_l1'));
+    assert.ok(all.some(x => x.text === 'We have seen a falcon.' && x.claim!.falseText === 'We have saw a falcon.'), 'have seen / have saw');
+    assert.ok(all.some(x => /\bhas invited\b/.test(x.text) && /\bhas invite\b/.test(x.claim!.falseText)), 'has invite');
+    assert.ok(all.some(x => /^I've never\b/.test(x.text)) && all.some(x => /^She's never\b/.test(x.text)), "I've never and She's never");
+  });
+
+  it('u10_l3: already, just and yet only as already/yet (5), just/yet (5) and yet/just (4); already is the last word, just stands right before the last word, yet is last in a negative or a question', () => {
+    const OK = new Set(['already|yet', 'just|yet', 'yet|just']);
+    const r = rows('u10_l3', 'already-just-yet');
+    const count = (p: string) => r.filter(x => pair(x) === p).length;
+    assert.equal(count('already|yet'), 5);
+    assert.equal(count('just|yet'), 5);
+    assert.equal(count('yet|just'), 4);
+    for (const x of r) {
+      assert.ok(OK.has(pair(x)), `${x.text}: ${pair(x)}`);
+      assert.ok(/\b(have|has|haven't|hasn't)\b|'ve\b/i.test(x.text), `${x.text}: a present perfect`);
+      assert.ok(!/\b(hasn't|haven't)\b[^.?!]*\balready\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+      const t = wordsOf(x.text);
+      if (x.choose!.right === 'yet') {
+        assert.ok(/n't|\?$/.test(x.text), `${x.text}: yet sits in a negative or a question`);
+        assert.equal(t[t.length - 1], 'yet', `${x.text}: yet is the last word`);
+        assert.ok(!/\b(already|just)\b/.test(x.text), x.text);
+      } else {
+        assert.ok(!/\?$|n't|\bnot\b|\bnever\b/i.test(x.text), `${x.text}: already and just sit in a positive statement`);
+        if (x.choose!.right === 'already') assert.equal(t[t.length - 1], 'already', `${x.text}: already is the last word (so it has one place)`);
+        else {
+          // just right before the participle, and nothing after it: «has just started» has no object for just to move onto
+          assert.equal(t[t.length - 2], 'just', `${x.text}: just stands right before the last word`);
+          assert.ok(/^(has|have)$/.test(t[t.length - 3]!), `${x.text}: have/has, just, participle`);
+          assert.ok(!/^(a|an|the|my|your|his|her|our|their)$/.test(t[t.length - 1]!), x.text);
+        }
+      }
+    }
+    assert.equal(r.filter(x => x.choose!.right === 'yet' && /\?$/.test(x.text)).length, 2);
+    assert.equal(r.filter(x => x.choose!.right === 'yet' && !/\?$/.test(x.text)).length, 2);
+  });
+
+  it('u10_l3: a result-now sentence is a present perfect, then a comma and so or but with the result; the twin is the wrong have/has (7) or a spoiled participle (7); now, where it occurs, ends the sentence', () => {
+    const r = rows('u10_l3', 'result-now');
+    for (const x of r) {
+      assert.ok(/\b(has|have)\b/.test(x.text), x.text);
+      assert.ok(/, (so|but) /i.test(x.text), `${x.text}: «, so» or «, but» and the result clause`);
+      assert.ok(!/\b(yesterday|last \w+|ago|already|just|yet|ever|never)\b/i.test(x.text), x.text);
+      const m = /^(.+?) (have|has) (\w+)\b/.exec(x.text);
+      assert.ok(m, `${x.text}: subject, have/has, participle before the comma`);
+      const { right, wrong } = x.choose!;
+      if (AUX.test(right)) {
+        assert.ok(AUX.test(wrong) && auxAgrees(m![1]!, right) && !auxAgrees(m![1]!, wrong), `${x.text}: ${pair(x)}`);
+      } else {
+        assert.ok(participleSpoiled(right, wrong), `${x.text}: ${pair(x)}`);
+        assert.equal(m![3], right, x.text);
+        assert.ok(auxAgrees(m![1]!, m![2]!), `${x.text}: the auxiliary agrees`);
+      }
+      assert.equal((x.text.match(/\b(have|has)\b/g) ?? []).length, 1, `${x.text}: one have or has, so the answer has one place`);
+      if (/\bnow\b/.test(x.text)) assert.equal(wordsOf(x.text).slice(-1)[0], 'now', `${x.text}: now is the last word`);
+    }
+    assert.equal(r.filter(x => AUX.test(x.choose!.right)).length, 7);
+    assert.equal(r.filter(x => !AUX.test(x.choose!.right) && regularOf(x.choose!.right, x.choose!.wrong)).length, 5);
+    assert.equal(r.filter(x => !AUX.test(x.choose!.right) && PART_TO_PAST[x.choose!.right] === x.choose!.wrong).length, 2);
+    assert.equal(r.filter(x => /\bnow\b/.test(x.text)).length, 2);
+    assert.ok(r.some(x => x.text === 'She has hurt her foot, so she is resting.'), 'the note example is a row');
+  });
+
+  it('u10_l3: a perfect-vs-past-simple sentence ends with a finished-past marker, has the past simple right after a pronoun subject, and is set against have/has + the same participle', () => {
+    const END = /\b(yesterday|last (night|week|month|year|summer|Friday)|(two|three|four|five|six) (days|weeks|months|years|hours) ago)\.$/i;
+    // an event noun before the marker lets the marker attach to it («a concert yesterday»), which would make the twin natural
+    const EVENT = /\b(concert|match|party|exam|test|trip|visit|holiday|festival|game|lesson|meeting|quiz|race|wedding|show|class|picnic|journey|birthday|film|lunch|dinner|breakfast|storm|accident)\b/i;
+    const r = rows('u10_l3', 'perfect-vs-past-simple');
+    const kinds = new Set<string>();
+    for (const x of r) {
+      const m = END.exec(x.text);
+      assert.ok(m, `${x.text}: a finished-past marker ends the sentence`);
+      kinds.add(/ago\.$/i.test(x.text) ? 'ago' : m![1]!.toLowerCase());
+      assert.ok(!EVENT.test(x.text), `${x.text}: an event noun lets the marker attach to it`);
+      assert.ok(!/\b(already|just|yet|ever|never)\b/i.test(x.text), x.text);
+      assert.equal((x.text.match(/\b(yesterday|last|ago)\b/gi) ?? []).length, 1, `${x.text}: one marker`);
+      const [aux, part] = x.choose!.wrong.split(' ');
+      assert.ok(/^(have|has)$/.test(aux!) && part, `${x.text}: ${pair(x)}`);
+      assert.ok(part === x.choose!.right || PART_TO_PAST[part!] === x.choose!.right, `${x.text}: «${part}» is not the participle of «${x.choose!.right}»`);
+      const subject = x.tokens[0]!.toLowerCase();
+      assert.ok(/^(he|she|it|i|you|we|they)$/.test(subject), `${x.text}: starts with a pronoun`);
+      assert.equal(aux, /^(he|she|it)$/.test(subject) ? 'has' : 'have', `${x.text}: the twin's auxiliary agrees`);
+      assert.equal(x.tokens[1], x.choose!.right, `${x.text}: the past simple follows the subject`);
+    }
+    assert.deepEqual([...kinds].sort(), ['ago', 'last friday', 'last month', 'last night', 'last summer', 'last week', 'last year', 'yesterday'], 'every marker of the note occurs');
+  });
+
+  it('u10_l1 and u10_l3: Build has one order: a noun phrase pair cannot swap (one determiner, or the sentence ends in determiner + noun), and a free adverb keeps its place', () => {
+    const DETS = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
+    for (const x of u10Rows()) {
+      const t = wordsOf(x.text);
+      const dets = t.filter(w => DETS.has(w)).length;
+      // two determiner-led noun phrases whose nouns are not the last word swap with the same first and last word («The snow has melted, so the road is clear»)
+      if (dets >= 2) assert.ok(DETS.has(t[t.length - 2]!), `${x.text}: two determiner-led phrases whose nouns are not last can swap`);
+    }
+  });
+
+  it('u10_l1 and u10_l3: «Dad» and «Mum» are each in at most two rows, and no object or place is the last word of two rows (bar the closed-class endings)', () => {
+    const all = u10Rows();
+    for (const w of ['Dad', 'Mum']) assert.ok(all.filter(x => new RegExp(`\\b${w}\\b`).test(x.text)).length <= 2, `${w} is in too many rows`);
+    // already, yet, now, again and a marker word end many rows on purpose (they fix the Build order)
+    const CLOSED = new Set(['already', 'yet', 'now', 'again', 'ago', 'yesterday', 'night', 'week', 'month', 'year', 'summer', 'friday']);
+    for (const u of U10) {
+      const seen = new Map<string, string>();
+      for (const x of sentencesOf(L(u))) {
+        const last = wordsOf(x.text).slice(-1)[0]!;
+        if (CLOSED.has(last)) continue;
+        assert.ok(!seen.has(last), `${x.text}: «${last}» also ends «${seen.get(last)}»`);
+        seen.set(last, x.text);
+      }
+    }
+  });
+
+  it('u10_l3: the lesson note names only what the rows have (already last, just before the participle, yet last; has rung yet, has yet started, hasn\'t arrived just; no already or just with a past simple)', () => {
+    const all = sentencesOf(L('u10_l3'));
+    assert.ok(all.some(x => x.patternId === 'already-just-yet' && /\bhas rung already\.$/.test(x.text) && /\bhas rung yet\.$/.test(x.claim!.falseText)), 'has rung already / yet');
+    assert.ok(all.some(x => x.text === 'The concert has just started.' && x.claim!.falseText === 'The concert has yet started.'), 'has yet started');
+    assert.ok(all.some(x => x.text === "The letter hasn't arrived yet." && x.claim!.falseText === "The letter hasn't arrived just."), "hasn't arrived just");
+    for (const x of rows('u10_l3', 'perfect-vs-past-simple')) assert.ok(!/\b(already|just)\b/i.test(x.text), x.text);
+  });
+
+  it('are complete: ten lessons, 400 items, 40 of them meaning-decided, and the form covers all twenty Grade 8 lessons', () => {
+    assert.equal(G8S2_ITEM_LESSONS.length, 10);
+    assert.deepEqual(BUILT, ALL);
+    const all = ids().flatMap(id => sentencesOf(id));
+    assert.equal(all.length, 400);
+    assert.equal(all.filter(x => x.kind === 'meaning').length, 40);
+    assert.equal(all.filter(x => x.kind === 'form').length, 360);
+    assert.equal(grammarUnitsForGrade(8).length, 20);
   });
 
   // ── the audio list and the registry ─────────────────────────────────────────────────────────────────
