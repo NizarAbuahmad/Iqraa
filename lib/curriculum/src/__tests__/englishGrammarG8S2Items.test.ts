@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GRAMMAR_UNITS, allGrammarSpoken, grammarUnit, grammarUnitsForGrade, offeredGrammar, unitSentences } from '../englishGrammar.ts';
 import { G8S2_ITEM_LESSONS } from '../englishGrammarG8S2Items.ts';
+import { NOT_COVERED_G8 } from '../englishGrammarG8.ts';
+import { renderGrammarReviewHtml } from '../englishGrammarReview.ts';
 import { G5_ITEM_LESSONS } from '../englishGrammarG5Items.ts';
 import { G6_ITEM_LESSONS } from '../englishGrammarG6Items.ts';
 import { G8_ITEM_LESSONS } from '../englishGrammarG8Items.ts';
@@ -376,7 +378,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const FORMS: Record<string, [string, string]> = {
       visiting: ['visited', 'visited'], buying: ['bought', 'bought'], seeing: ['saw', 'seen'], painting: ['painted', 'painted'],
       joining: ['joined', 'joined'], writing: ['wrote', 'written'], making: ['made', 'made'], cleaning: ['cleaned', 'cleaned'], leaving: ['left', 'left'],
-      arriving: ['arrived', 'arrived'], playing: ['played', 'played'], singing: ['sang', 'sung'], fixing: ['fixed', 'fixed'], eating: ['ate', 'eaten'],
+      arriving: ['arrived', 'arrived'], camping: ['camped', 'camped'], singing: ['sang', 'sung'], fixing: ['fixed', 'fixed'], eating: ['ate', 'eaten'],
     };
     for (const x of rows('u7_l4', 'future-marker')) {
       assert.ok(marker.test(x.text), x.text);
@@ -592,6 +594,81 @@ describe('Grade 8 Semester 2 authored lessons', () => {
         if (n > 0 && BARE_MASS.has(w)) assert.ok(DET.has(t[n - 1]!) || PREPS.has(t[n - 1]!) || MODS.has(t[n - 1]!), `${x.text}: bare «${w}» can become a noun modifier`);
       });
     }
+  });
+
+  /**
+   * Build compares the exact word order, and the first and last tile are fixed (the capital and the full stop), so a row has a second
+   * valid order only when two movable pieces sit in the middle. The generic Build guard above does not run on Units 6 and 7 (its list of
+   * modifiers and bare nouns is a poor fit for comparatives, too/enough and going to), so these are the shapes those units had, each with
+   * the old row it caught at the final review. A reviewer who finds another shape adds it here and a row that breaks it.
+   */
+  const ATTRIBUTIVE = new Set(['tall', 'short', 'old', 'new', 'young', 'big', 'small', 'little', 'heavy', 'hot', 'cold', 'wet', 'narrow', 'wide', 'fresh', 'red', 'blue', 'green', 'strong', 'dark', 'warm', 'fast', 'long', 'cheap']);
+  const SUBJECT_PRONOUN = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they', 'this', 'that']);
+  const BE_WORD = new Set(['is', 'are', 'am', 'was', 'were']);
+  const PLACE_OR_TIME = new Set(['in', 'at', 'on', 'inside', 'outside', 'near', 'behind', 'under', 'beside', 'across', 'today', 'yesterday', 'tomorrow', 'tonight', 'now', 'here', 'there', 'after', 'before', 'during']);
+  const DETERMINER = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its', 'this', 'that', 'these', 'those']);
+  /** The reason a Units 6-7 row can be built in a second way with the same first and last tile, or null. */
+  const secondBuildOrder = (u: string, topic: string, text: string, right: string): string | null => {
+    const t = wordsOf(text);
+    const answer = right.toLowerCase().split(' ');
+    // two attributive adjectives and «one»: «The blue bag … the red one» / «The red bag … the blue one»
+    const one = t.findIndex(w => w === 'one' || w === 'ones');
+    if (one >= 0 && t.slice(0, one).filter(w => ATTRIBUTIVE.has(w) || answer.includes(w)).length >= 2) return 'two adjectives and «one» can swap';
+    // better / worse with a time or place phrase: «The weather today is worse than yesterday»
+    if (u === 'u6_l1' && /^(better|worse)$/.test(right)) { const w = t.find(x => PLACE_OR_TIME.has(x)); if (w) return `«${w}» phrase beside better/worse can move`; }
+    // «too much» after a verb of doing reads as an adverb: «He eats bread too much at breakfast»
+    if (topic === 'too-much-many' && right === 'too much') { const before = t[t.indexOf('too') - 1]!; if (!/^(is|are|have|has|had|put)$/.test(before)) return `«${before} too much» can be read as verb + adverb`; }
+    if (topic === 'too-enough-adjective') {
+      const be = t.findIndex(w => BE_WORD.has(w));
+      // a noun subject + be + adjective + enough: the adjective moves in front of the noun («The strong boy is enough to lift it»)
+      if (/ enough$/.test(right) && !(be === 1 && SUBJECT_PRONOUN.has(t[0]!))) return 'a noun subject lets the adjective move before it (enough)';
+      // a premodifier in a «too» row swaps with the predicate adjective («My small coat is too old now»)
+      if (/^too /.test(right) && t.slice(0, be).some(w => ATTRIBUTIVE.has(w))) return 'a premodifier can swap with the adjective after too';
+    }
+    // «I am not going to tell» has the second order «I am going to not tell»: only isn't and aren't
+    if (u === 'u7_l1' && t.includes('not')) return '«not» can move after going to';
+    if (u === 'u7_l4') {
+      // an -ing verb with a place phrase: «are swimming at the club» / «are at the swimming club», «are playing outside» / «are outside playing»
+      const w = t.find(x => /^(in|at|inside|outside|near|behind|under|beside|across)$/.test(x));
+      if (w) return `a «${w}» phrase can move around the -ing verb`;
+      // «you» is subject and object alike, so it swaps with another noun phrase before the marker («Are the children reading to you tomorrow?»)
+      if ((t.includes('you') || t.includes('it')) && t.some(x => DETERMINER.has(x))) return '«you» can swap with another noun phrase';
+    }
+    return null;
+  };
+  /** The rows the final review found with a second Build order: each must be caught, or the guard above is vacuous. */
+  const OLD_BUILD_ROWS: [string, string, string, string][] = [
+    ['u6_l1', 'short-er-est', 'The blue bag is cheaper than the red one.', 'cheaper'],
+    ['u6_l1', 'short-er-est', 'The red car is the fastest one.', 'fastest'],
+    ['u6_l1', 'irregular', 'My new bike is better than my old one.', 'better'],
+    ['u6_l1', 'irregular', 'The weather is worse today than yesterday.', 'worse'],
+    ['u6_l1', 'irregular', 'Traffic is worse in Amman than in Aqaba.', 'worse'],
+    ['u6_l4', 'too-enough-adjective', 'My brother is tall enough to reach the shelf.', 'tall enough'],
+    ['u6_l4', 'too-enough-adjective', 'The water is warm enough for the children.', 'warm enough'],
+    ['u6_l4', 'too-enough-adjective', 'This bag is big enough for my books.', 'big enough'],
+    ['u6_l4', 'too-enough-adjective', 'The boy is strong enough to lift it.', 'strong enough'],
+    ['u6_l4', 'too-enough-adjective', 'My bike is fast enough to win.', 'fast enough'],
+    ['u6_l4', 'too-enough-adjective', 'My old coat is too small now.', 'too small'],
+    ['u6_l4', 'too-much-many', 'I drank too much water after the game.', 'too much'],
+    ['u6_l4', 'too-much-many', 'He eats too much bread at breakfast.', 'too much'],
+    ['u6_l4', 'too-much-many', 'My brother drinks too much milk at night.', 'too much'],
+    ['u7_l1', 'questions-negatives', 'I am not going to tell anyone.', 'am not'],
+    ['u7_l4', 'form', 'The twins are swimming at the club tonight.', 'are swimming'],
+    ['u7_l4', 'form', 'We are growing beans at school next month.', 'are growing'],
+    ['u7_l4', 'questions-negatives', 'Are you reading to the children tomorrow?', 'Are'],
+    ['u7_l4', 'questions-negatives', "She isn't singing in the show tomorrow.", "isn't"],
+    ['u7_l4', 'future-marker', 'The girls are playing outside next weekend.', 'are playing'],
+  ];
+
+  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject before «adjective enough», no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
+    for (const u of ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4']) for (const x of sentencesOf(L(u))) {
+      assert.equal(secondBuildOrder(u, x.patternId, x.text, x.choose!.right), null, `${x.text}: ${secondBuildOrder(u, x.patternId, x.text, x.choose!.right)}`);
+    }
+    // the guard is not vacuous: every old row it replaced is caught
+    for (const [u, topic, text, right] of OLD_BUILD_ROWS) assert.notEqual(secondBuildOrder(u, topic, text, right), null, `${text} is not caught`);
+    // and it is not over-eager: the comparison rows with a place or time phrase that cannot move are still allowed
+    assert.equal(secondBuildOrder('u6_l1', 'short-er-est', 'Aqaba is hotter than Amman in summer.', 'hotter'), null);
+    assert.equal(secondBuildOrder('u6_l1', 'irregular', 'Her English is better than mine.', 'better'), null);
   });
 
   it('u8_l3: the irregular adverbs are well/good (8) and fast/fastly (6), and no row tests early, hard, hardly or lately', () => {
@@ -839,15 +916,21 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.ok(sentencesOf(L('u9_l4')).filter(x => /\bDad\b/.test(x.text)).length <= 2);
   });
 
-  it('u9_l1, u9_l4, u10_l1 and u10_l3: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
+  it('all ten lessons: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
     const other = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].flatMap(l => l.items.map(i => new Set(wordsOf(i.text))));
-    for (const id of ['u9_l1', 'u9_l4', 'u10_l1', 'u10_l3']) for (const x of sentencesOf(L(id))) {
+    for (const id of ALL) for (const x of sentencesOf(L(id))) {
       const mine = new Set(wordsOf(x.text));
       for (const o of other) {
         const both = [...mine].filter(w => o.has(w)).length;
         assert.ok(both / (mine.size + o.size - both) < 0.75, `${x.text} is too like «${[...o].join(' ')}»`);
       }
     }
+    // and none of the 400 is a near copy of another of the 400 (the closest pair measured 0.50 at the final review)
+    const own = ALL.flatMap(id => sentencesOf(L(id)).map(x => ({ text: x.text, words: new Set(wordsOf(x.text)) })));
+    own.forEach((a, i) => own.slice(i + 1).forEach(b => {
+      const both = [...a.words].filter(w => b.words.has(w)).length;
+      assert.ok(both / (a.words.size + b.words.size - both) < 0.75, `${a.text} is too like «${b.text}»`);
+    }));
   });
 
   // ── u10: the Present Perfect ─────────────────────────────────────────────────────────────────────────
@@ -1017,6 +1100,16 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
+  /**
+   * «so» can move onto a gradable adjective that ends the result clause («…, it is quiet» → «…, it is so quiet»), which is a second valid order with the same
+   * first and last tile. A result clause therefore ends on a verb or its object (we can rest, we are staying, we miss them), never on be + a word that is not -ing.
+   */
+  const resultEndsInBeAdjective = (text: string) => {
+    const result = text.replace(/[.?!]+$/, '').split(/,\s*(?:so|but)\s/)[1] ?? '';
+    const m = /\b(?:am|is|are|was|were)\s+(\w+)(?:\s+now)?$/i.exec(result);
+    return !!m && !/ing$/i.test(m[1]!);
+  };
+
   it('u10_l3: a result-now sentence is a present perfect, then a comma and so or but with the result; the twin is the wrong have/has (7) or a spoiled participle (7); now, where it occurs, ends the sentence', () => {
     const r = rows('u10_l3', 'result-now');
     for (const x of r) {
@@ -1035,7 +1128,11 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       }
       assert.equal((x.text.match(/\b(have|has)\b/g) ?? []).length, 1, `${x.text}: one have or has, so the answer has one place`);
       if (/\bnow\b/.test(x.text)) assert.equal(wordsOf(x.text).slice(-1)[0], 'now', `${x.text}: now is the last word`);
+      assert.equal(resultEndsInBeAdjective(x.text), false, `${x.text}: the result clause ends in be + a word that can follow «so» (a second Build order)`);
     }
+    // the guard is not vacuous: the rows it replaced (and «he is back») are caught, a progressive result is not
+    for (const old of ['Our guests have departed, so it is quiet.', 'The waiter has apologised, so we are happy.', 'The neighbours have moved, so we are sad.', 'The bird has flown, so it is free now.', 'The player has recovered, so he is back.']) assert.equal(resultEndsInBeAdjective(old), true, old);
+    assert.equal(resultEndsInBeAdjective('The lesson has ended, so we are leaving.'), false);
     assert.equal(r.filter(x => AUX.test(x.choose!.right)).length, 7);
     assert.equal(r.filter(x => !AUX.test(x.choose!.right) && regularOf(x.choose!.right, x.choose!.wrong)).length, 5);
     assert.equal(r.filter(x => !AUX.test(x.choose!.right) && PART_TO_PAST[x.choose!.right] === x.choose!.wrong).length, 2);
@@ -1108,6 +1205,32 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.ok(all.some(x => x.text === "We've just landed." && x.claim!.falseText === "We've yet landed."), "We've yet landed");
     assert.ok(all.some(x => x.text === "The pizza hasn't cooled yet." && x.claim!.falseText === "The pizza hasn't cooled just."), "hasn't cooled just");
     for (const x of rows('u10_l3', 'perfect-vs-past-simple')) assert.ok(!/\b(already|just)\b/i.test(x.text), x.text);
+  });
+
+  it('the printed notes of u6_l4, u7_l1 and u7_l4 and the Grade 8 lead say only what the rows have', () => {
+    const note = (u: string) => NOT_COVERED_G8[L(u)]!.join(' ');
+    // u6_l4: the be forms before the adjective, read from the rows (are, but no were)
+    const beBefore = (topicRight: (r: string) => boolean, word: (r: string) => string) => new Set(rows('u6_l4', 'too-enough-adjective').filter(x => topicRight(x.choose!.right)).map(x => { const t = wordsOf(x.text); return t[t.indexOf(word(x.choose!.right)) - 1]!; }));
+    const enoughBe = beBefore(r => / enough$/.test(r), r => r.split(' ')[0]!);
+    const tooBe = beBefore(r => /^too /.test(r), () => 'too');
+    assert.deepEqual([...enoughBe].sort(), ['are', 'is']);
+    assert.deepEqual([...tooBe].sort(), ['am', 'is', 'was']);
+    assert.ok(note('u6_l4').includes('is أو are مباشرة في صفوف enough') && note('u6_l4').includes('is أو am أو was مباشرة في صفوف too'));
+    assert.ok(!/\bwere\b/.test(note('u6_l4')), 'no row uses were');
+    // u7_l4: every «next …» the note names is in a future-marker row, and next year / next Friday are not named
+    const markerText = rows('u7_l4', 'future-marker').map(x => x.text).join(' ');
+    const bullet = NOT_COVERED_G8[L('u7_l4')]!.find(b => b.includes('في صفوف meaning'))!;
+    const named = bullet.match(/next \w+/g) ?? [];
+    assert.deepEqual([...new Set(named)].sort(), ['next month', 'next summer', 'next weekend', 'next week'].sort());
+    for (const m of named) assert.ok(markerText.includes(m), `${m} is named by the note but no row has it`);
+    // the wrong-be twins are a teacher's call on the printed form, and the examples the notes give are twins of rows
+    for (const u of ['u7_l1', 'u7_l4']) assert.ok(note(u).includes('تُسمع في بعض اللهجات') && note(u).includes('حكمًا يراجعه المعلم'), u);
+    const twins = (u: string) => sentencesOf(L(u)).map(x => x.claim!.falseText);
+    assert.ok(twins('u7_l1').some(t => /^I is going to\b/.test(t)) && twins('u7_l1').some(t => /^The boys isn't going to\b/.test(t)));
+    assert.ok(twins('u7_l4').some(t => /^She are joining\b/.test(t)) && twins('u7_l4').some(t => /^The twins is swimming\b/.test(t)));
+    // the lead: both lessons without word activities have fewer than four words (feel sick, go to the dentist, hurt / dress, go bald)
+    const html = renderGrammarReviewHtml(8);
+    assert.ok(html.includes('مفرداتهما أقل من أربع') && !html.includes('لا مفردات لهما'));
   });
 
   it('are complete: ten lessons, 400 items, 40 of them meaning-decided, and the form covers all twenty Grade 8 lessons', () => {

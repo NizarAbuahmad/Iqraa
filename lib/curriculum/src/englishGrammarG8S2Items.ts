@@ -33,8 +33,8 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['This room is colder than mine.', 'colder', 'more cold'],
         ['She is the tallest girl in class.', 'tallest', 'most tall'],
         ['My cousin is younger than me.', 'younger', 'more young'],
-        ['The blue bag is cheaper than the red one.', 'cheaper', 'more cheap'],
-        ['The red car is the fastest one.', 'fastest', 'most fast'],
+        ['Tea is cheaper than juice.', 'cheaper', 'more cheap'],
+        ['She is the fastest runner at school.', 'fastest', 'most fast'],
         ['Our house is bigger than theirs.', 'bigger', 'more big'],
         ['That is the longest road in town.', 'longest', 'most long'],
         ['My grandfather is the oldest in our family.', 'oldest', 'most old'],
@@ -58,24 +58,24 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Fresh bread is more delicious than old bread.', 'more delicious', 'deliciouser'],
         ['It was the most exciting match of the year.', 'most exciting', 'excitingest'],
         ['The lesson was more boring than the video.', 'more boring', 'boringer'],
-        ['Petra is the most beautiful place in Jordan.', 'most beautiful', 'beautifulest'],
+        ['Petra is the most beautiful place I have visited.', 'most beautiful', 'beautifulest'],
         ['A taxi is more expensive than a bus.', 'more expensive', 'expensiver'],
         ['This is the most crowded beach in Aqaba.', 'most crowded', 'crowdedest'],
       ]),
       // good and bad have their own forms: better, best, worse, worst. The distractor doubles the comparison or builds it on good.
       // Not badder or baddest (slang uses them), not farther or further, not more good or more bad (some sentences accept them).
       ...items('irregular', 'form', [
-        ['My new bike is better than my old one.', 'better', 'gooder'],
+        ['My new bike is better than hers.', 'better', 'gooder'],
         ['Her English is better than mine.', 'better', 'more better'],
         ['Fresh juice is better than soda.', 'better', 'gooder'],
-        ['She is the best player in our team.', 'best', 'goodest'],
+        ['She is the best swimmer I know.', 'best', 'goodest'],
         ['This is the best book in the library.', 'best', 'most best'],
         ['He is the best cook in the family.', 'best', 'goodest'],
-        ['The weather is worse today than yesterday.', 'worse', 'worser'],
+        ['His handwriting is worse than yours.', 'worse', 'worser'],
         ['My cold is worse than it was.', 'worse', 'more worse'],
-        ['Traffic is worse in Amman than in Aqaba.', 'worse', 'worser'],
+        ['The noise is worse than the heat.', 'worse', 'worser'],
         ['This is the worst film I have seen.', 'worst', 'most worst'],
-        ['It was the worst storm of the year.', 'worst', 'most worst'],
+        ['It was the worst meal of the week.', 'worst', 'most worst'],
         ['This is the worst song on the album.', 'worst', 'most worst'],
       ]),
     ],
@@ -85,18 +85,20 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     statement: 'I can use too and (not) enough to talk about the quantity of something.',
     items: [
       // too much goes with an uncountable noun and too many with a plural one, and the noun follows at once; the distractor is the other.
+      // Build: «too much» follows is, have, has, had or put, never a verb of doing («He eats too much bread at breakfast» also builds as «He eats bread too much at
+      // breakfast»); see the Build-order guard for Units 6 and 7 in the test.
       ...items('too-much-many', 'form', [
         ['There is too much traffic on this road.', 'too much', 'too many'],
         ['We have too many books in this bag.', 'too many', 'too much'],
-        ['I drank too much water after the game.', 'too much', 'too many'],
+        ['There is too much noise in this room.', 'too much', 'too many'],
         ['There are too many people on the bus.', 'too many', 'too much'],
         ['Mum put too much salt in the soup.', 'too much', 'too many'],
         ['The teacher gave us too many tests.', 'too many', 'too much'],
-        ['He eats too much bread at breakfast.', 'too much', 'too many'],
+        ['The city has too much pollution.', 'too much', 'too many'],
         ['There are too many cars in the city.', 'too many', 'too much'],
         ['We have too much homework today.', 'too much', 'too many'],
         ['My sister has too many shoes.', 'too many', 'too much'],
-        ['My brother drinks too much milk at night.', 'too much', 'too many'],
+        ['You have too much luggage.', 'too much', 'too many'],
         ['There are too many mistakes on this page.', 'too many', 'too much'],
         ['We had too much rain last winter.', 'too much', 'too many'],
         ['The children ate too many sweets.', 'too many', 'too much'],
@@ -122,17 +124,18 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
       // Six rows: enough comes after the adjective (tall enough), the distractor puts it before. Six rows: too comes before the
       // adjective, the distractor is too much. The adjective always follows a form of be («is tall enough», «is too hot»), so it
-      // cannot be read as an adverb (run fast enough). Never very or much too.
+      // cannot be read as an adverb (run fast enough). Never very or much too. Build: an «adjective enough» row has a pronoun subject (She, It, They), because with a
+      // noun subject the adjective can move in front of it («The strong boy is enough to lift it»); a «too» row has no adjective before its subject («My small coat is too old now»).
       ...items('too-enough-adjective', 'form', [
-        ['My brother is tall enough to reach the shelf.', 'tall enough', 'enough tall'],
+        ['She is tall enough to reach the shelf.', 'tall enough', 'enough tall'],
         ['He is old enough to go alone.', 'old enough', 'enough old'],
-        ['The water is warm enough for the children.', 'warm enough', 'enough warm'],
-        ['This bag is big enough for my books.', 'big enough', 'enough big'],
-        ['The boy is strong enough to lift it.', 'strong enough', 'enough strong'],
-        ['My bike is fast enough to win.', 'fast enough', 'enough fast'],
+        ['It is warm enough to swim.', 'warm enough', 'enough warm'],
+        ['This is big enough for my books.', 'big enough', 'enough big'],
+        ['They are strong enough to lift it.', 'strong enough', 'enough strong'],
+        ['You are fast enough to win.', 'fast enough', 'enough fast'],
         ['The box is too heavy to lift.', 'too heavy', 'too much heavy'],
         ['The tea is too hot to drink.', 'too hot', 'too much hot'],
-        ['My old coat is too small now.', 'too small', 'too much small'],
+        ['My coat is too small now.', 'too small', 'too much small'],
         ['I am too tired to play football.', 'too tired', 'too much tired'],
         ['The test was too difficult for the class.', 'too difficult', 'too much difficult'],
         ['The soup is too salty to eat.', 'too salty', 'too much salty'],
@@ -191,7 +194,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["We aren't going to wait for him.", "aren't", "don't"],
         ["He isn't going to eat his soup.", "isn't", "doesn't"],
         ["The bank isn't going to open today.", "isn't", "doesn't"],
-        ['I am not going to tell anyone.', 'am not', "don't"],
+        ["The pupils aren't going to tell anyone.", "aren't", "don't"],
         ["They aren't going to leave early.", "aren't", "don't"],
         ["It isn't going to snow in Aqaba.", "isn't", "doesn't"],
       ]),
@@ -203,33 +206,34 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     items: [
       // am, is or are + an -ing verb + a future time. The distractor is the be that does not agree, or the right be with the bare verb
       // (am bake). Never a bare present simple («I meet Dad tomorrow» is English for an arrangement), and never a missing be.
+      // Build: no place phrase in any row of the lesson («are swimming at the club» also builds as «are at the swimming club»), and no «you» with another noun phrase.
       ...items('form', 'form', [
         ['I am baking a cake for Dad tonight.', 'am baking', 'am bake'],
         ['She is joining the chess club next week.', 'is joining', 'are joining'],
         ['My friends are decorating the classroom tomorrow.', 'are decorating', 'am decorating'],
         ["We are celebrating my aunt's birthday on Friday.", 'are celebrating', 'am celebrating'],
-        ['He is building a model plane this weekend.', 'is building', 'is build'],
+        ['He is building a shed this weekend.', 'is building', 'is build'],
         ['They are collecting old books next month.', 'are collecting', 'are collect'],
         ['The teacher is inviting our parents tomorrow.', 'is inviting', 'are inviting'],
         ['We are practising the play this afternoon.', 'are practising', 'are practise'],
         ['My uncle is repairing our car on Thursday.', 'is repairing', 'are repairing'],
         ['I am returning the keys tomorrow.', 'am returning', 'am return'],
-        ['The twins are swimming at the club tonight.', 'are swimming', 'is swimming'],
-        ['We are growing beans at school next month.', 'are growing', 'are grow'],
+        ['The twins are swimming tonight.', 'are swimming', 'is swimming'],
+        ['We are growing beans next month.', 'are growing', 'are grow'],
         ['Dad is watering the garden this evening.', 'is watering', 'are watering'],
         ['My sister is learning to sail next summer.', 'is learning', 'is learn'],
       ]),
       // Am, Is or Are first, or isn't, aren't, am not, with an -ing verb and a future time. The distractor is Do or Does (don't or
       // doesn't) with an -ing verb, or a be that does not agree with the subject.
       ...items('questions-negatives', 'form', [
-        ['Are you reading to the children tomorrow?', 'Are', 'Do'],
+        ['Are you reading aloud tomorrow?', 'Are', 'Do'],
         ['Is she bringing her camera tomorrow?', 'Is', 'Does'],
         ['Are they packing their bags tomorrow?', 'Are', 'Do'],
         ['Is your sister driving us tomorrow?', 'Is', 'Are'],
         ['Am I meeting the headteacher next week?', 'Am', 'Is'],
         ['Are we wearing sports clothes next week?', 'Are', 'Do'],
         ["My parents aren't working on Friday.", "aren't", "don't"],
-        ["She isn't singing in the show tomorrow.", "isn't", "doesn't"],
+        ["She isn't dancing tomorrow.", "isn't", "doesn't"],
         ['I am not cooking dinner tonight.', 'am not', "don't"],
         ["The shops aren't opening until next week.", "aren't", "don't"],
         ["Dad isn't shopping this weekend.", "isn't", "doesn't"],
@@ -249,7 +253,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['My brother is cleaning our garage next summer.', 'is cleaning', 'cleaned'],
         ['Mum is leaving for Irbid next week.', 'is leaving', 'left'],
         ['Our guests are arriving next weekend.', 'are arriving', 'have arrived'],
-        ['The girls are playing outside next weekend.', 'are playing', 'played'],
+        ['The girls are camping next weekend.', 'are camping', 'camped'],
         ['We are singing to the children next month.', 'are singing', 'have sung'],
         ['Our neighbour is fixing his roof tomorrow.', 'is fixing', 'fixed'],
         ['I am eating with my grandparents tomorrow.', 'am eating', 'have eaten'],
@@ -605,21 +609,22 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // irregular one (flown / flew). Each sentence has one have or has, the first clause ends in the participle or a bare noun (the comma fixes its last word, and
       // a, an, the or a possessive never follows the participle: «her hurt foot» would give a second Build order), and it has at most one determiner-led noun
       // phrase; now, where it occurs, ends the sentence. The base verb of a spoiled participle is never a noun that could stand alone after have (no work, paint).
-      // No time word and no already, just, yet, ever or never.
+      // No time word and no already, just, yet, ever or never. The result clause ends on a verb or its object (so we can rest, so we are staying, so we miss them),
+      // never on be + an adjective («it is quiet» also builds as «it is so quiet»).
       ...items('result-now', 'form', [
         ['The snow has melted, so we can go out.', 'has', 'have'],
         ['The milk has spoiled, so we are buying more.', 'has', 'have'],
-        ['The player has recovered, so he is back.', 'has', 'have'],
+        ['The player has recovered, so he is training.', 'has', 'have'],
         ['The lesson has ended, so we are leaving.', 'has', 'have'],
         ['You have passed, so you can relax.', 'have', 'has'],
         ['The workers have finished, so we can cross.', 'have', 'has'],
-        ['Our guests have departed, so it is quiet.', 'have', 'has'],
+        ['Our guests have departed, so we can rest.', 'have', 'has'],
         ['Granny has cooked dinner, so we can eat now.', 'cooked', 'cook'],
         ['They have packed, so they can leave.', 'packed', 'pack'],
-        ['The waiter has apologised, so we are happy.', 'apologised', 'apologise'],
-        ['The neighbours have moved, so we are sad.', 'moved', 'move'],
+        ['The waiter has apologised, so we are staying.', 'apologised', 'apologise'],
+        ['The neighbours have moved, so we miss them.', 'moved', 'move'],
         ['My sister has applied, so she is waiting.', 'applied', 'apply'],
-        ['The bird has flown, so it is free now.', 'flown', 'flew'],
+        ['The bird has flown, so we are searching now.', 'flown', 'flew'],
         ['The kids have eaten, but they want sweets.', 'eaten', 'ate'],
       ]),
       // A finished-past marker ends the sentence, after a concrete object or the verb and never after an event noun (a «concert yesterday» reads as a noun phrase,

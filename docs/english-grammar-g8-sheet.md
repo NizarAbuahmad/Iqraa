@@ -488,8 +488,8 @@ Not reviewed yet — shown to nobody.
 | This room is colder than mine. | **colder** / more cold | _This room is more cold than mine._ |
 | She is the tallest girl in class. | **tallest** / most tall | _She is the most tall girl in class._ |
 | My cousin is younger than me. | **younger** / more young | _My cousin is more young than me._ |
-| The blue bag is cheaper than the red one. | **cheaper** / more cheap | _The blue bag is more cheap than the red one._ |
-| The red car is the fastest one. | **fastest** / most fast | _The red car is the most fast one._ |
+| Tea is cheaper than juice. | **cheaper** / more cheap | _Tea is more cheap than juice._ |
+| She is the fastest runner at school. | **fastest** / most fast | _She is the most fast runner at school._ |
 | Our house is bigger than theirs. | **bigger** / more big | _Our house is more big than theirs._ |
 | That is the longest road in town. | **longest** / most long | _That is the most long road in town._ |
 | My grandfather is the oldest in our family. | **oldest** / most old | _My grandfather is the most old in our family._ |
@@ -510,20 +510,20 @@ Not reviewed yet — shown to nobody.
 | Fresh bread is more delicious than old bread. | **more delicious** / deliciouser | _Fresh bread is deliciouser than old bread._ |
 | It was the most exciting match of the year. | **most exciting** / excitingest | _It was the excitingest match of the year._ |
 | The lesson was more boring than the video. | **more boring** / boringer | _The lesson was boringer than the video._ |
-| Petra is the most beautiful place in Jordan. | **most beautiful** / beautifulest | _Petra is the beautifulest place in Jordan._ |
+| Petra is the most beautiful place I have visited. | **most beautiful** / beautifulest | _Petra is the beautifulest place I have visited._ |
 | A taxi is more expensive than a bus. | **more expensive** / expensiver | _A taxi is expensiver than a bus._ |
 | This is the most crowded beach in Aqaba. | **most crowded** / crowdedest | _This is the crowdedest beach in Aqaba._ |
-| My new bike is better than my old one. | **better** / gooder | _My new bike is gooder than my old one._ |
+| My new bike is better than hers. | **better** / gooder | _My new bike is gooder than hers._ |
 | Her English is better than mine. | **better** / more better | _Her English is more better than mine._ |
 | Fresh juice is better than soda. | **better** / gooder | _Fresh juice is gooder than soda._ |
-| She is the best player in our team. | **best** / goodest | _She is the goodest player in our team._ |
+| She is the best swimmer I know. | **best** / goodest | _She is the goodest swimmer I know._ |
 | This is the best book in the library. | **best** / most best | _This is the most best book in the library._ |
 | He is the best cook in the family. | **best** / goodest | _He is the goodest cook in the family._ |
-| The weather is worse today than yesterday. | **worse** / worser | _The weather is worser today than yesterday._ |
+| His handwriting is worse than yours. | **worse** / worser | _His handwriting is worser than yours._ |
 | My cold is worse than it was. | **worse** / more worse | _My cold is more worse than it was._ |
-| Traffic is worse in Amman than in Aqaba. | **worse** / worser | _Traffic is worser in Amman than in Aqaba._ |
+| The noise is worse than the heat. | **worse** / worser | _The noise is worser than the heat._ |
 | This is the worst film I have seen. | **worst** / most worst | _This is the most worst film I have seen._ |
-| It was the worst storm of the year. | **worst** / most worst | _It was the most worst storm of the year._ |
+| It was the worst meal of the week. | **worst** / most worst | _It was the most worst meal of the week._ |
 | This is the worst song on the album. | **worst** / most worst | _This is the most worst song on the album._ |
 
 ## Semester 2 · Unit 6 — The arts around us
@@ -534,15 +534,15 @@ Not reviewed yet — shown to nobody.
 |---|---|---|
 | There is too much traffic on this road. | **too much** / too many | _There is too many traffic on this road._ |
 | We have too many books in this bag. | **too many** / too much | _We have too much books in this bag._ |
-| I drank too much water after the game. | **too much** / too many | _I drank too many water after the game._ |
+| There is too much noise in this room. | **too much** / too many | _There is too many noise in this room._ |
 | There are too many people on the bus. | **too many** / too much | _There are too much people on the bus._ |
 | Mum put too much salt in the soup. | **too much** / too many | _Mum put too many salt in the soup._ |
 | The teacher gave us too many tests. | **too many** / too much | _The teacher gave us too much tests._ |
-| He eats too much bread at breakfast. | **too much** / too many | _He eats too many bread at breakfast._ |
+| The city has too much pollution. | **too much** / too many | _The city has too many pollution._ |
 | There are too many cars in the city. | **too many** / too much | _There are too much cars in the city._ |
 | We have too much homework today. | **too much** / too many | _We have too many homework today._ |
 | My sister has too many shoes. | **too many** / too much | _My sister has too much shoes._ |
-| My brother drinks too much milk at night. | **too much** / too many | _My brother drinks too many milk at night._ |
+| You have too much luggage. | **too much** / too many | _You have too many luggage._ |
 | There are too many mistakes on this page. | **too many** / too much | _There are too much mistakes on this page._ |
 | We had too much rain last winter. | **too much** / too many | _We had too many rain last winter._ |
 | The children ate too many sweets. | **too many** / too much | _The children ate too much sweets._ |
@@ -560,15 +560,15 @@ Not reviewed yet — shown to nobody.
 | We haven't got enough milk for breakfast. | **enough milk** / enough of milk | _We haven't got enough of milk for breakfast._ |
 | Are there enough plates for the party? | **enough plates** / enough of plates | _Are there enough of plates for the party?_ |
 | He didn't bring enough pens for everyone. | **enough pens** / enough of pens | _He didn't bring enough of pens for everyone._ |
-| My brother is tall enough to reach the shelf. | **tall enough** / enough tall | _My brother is enough tall to reach the shelf._ |
+| She is tall enough to reach the shelf. | **tall enough** / enough tall | _She is enough tall to reach the shelf._ |
 | He is old enough to go alone. | **old enough** / enough old | _He is enough old to go alone._ |
-| The water is warm enough for the children. | **warm enough** / enough warm | _The water is enough warm for the children._ |
-| This bag is big enough for my books. | **big enough** / enough big | _This bag is enough big for my books._ |
-| The boy is strong enough to lift it. | **strong enough** / enough strong | _The boy is enough strong to lift it._ |
-| My bike is fast enough to win. | **fast enough** / enough fast | _My bike is enough fast to win._ |
+| It is warm enough to swim. | **warm enough** / enough warm | _It is enough warm to swim._ |
+| This is big enough for my books. | **big enough** / enough big | _This is enough big for my books._ |
+| They are strong enough to lift it. | **strong enough** / enough strong | _They are enough strong to lift it._ |
+| You are fast enough to win. | **fast enough** / enough fast | _You are enough fast to win._ |
 | The box is too heavy to lift. | **too heavy** / too much heavy | _The box is too much heavy to lift._ |
 | The tea is too hot to drink. | **too hot** / too much hot | _The tea is too much hot to drink._ |
-| My old coat is too small now. | **too small** / too much small | _My old coat is too much small now._ |
+| My coat is too small now. | **too small** / too much small | _My coat is too much small now._ |
 | I am too tired to play football. | **too tired** / too much tired | _I am too much tired to play football._ |
 | The test was too difficult for the class. | **too difficult** / too much difficult | _The test was too much difficult for the class._ |
 | The soup is too salty to eat. | **too salty** / too much salty | _The soup is too much salty to eat._ |
@@ -616,7 +616,7 @@ Not reviewed yet — shown to nobody.
 | We aren't going to wait for him. | **aren't** / don't | _We don't going to wait for him._ |
 | He isn't going to eat his soup. | **isn't** / doesn't | _He doesn't going to eat his soup._ |
 | The bank isn't going to open today. | **isn't** / doesn't | _The bank doesn't going to open today._ |
-| I am not going to tell anyone. | **am not** / don't | _I don't going to tell anyone._ |
+| The pupils aren't going to tell anyone. | **aren't** / don't | _The pupils don't going to tell anyone._ |
 | They aren't going to leave early. | **aren't** / don't | _They don't going to leave early._ |
 | It isn't going to snow in Aqaba. | **isn't** / doesn't | _It doesn't going to snow in Aqaba._ |
 
@@ -630,24 +630,24 @@ Not reviewed yet — shown to nobody.
 | She is joining the chess club next week. | **is joining** / are joining | _She are joining the chess club next week._ |
 | My friends are decorating the classroom tomorrow. | **are decorating** / am decorating | _My friends am decorating the classroom tomorrow._ |
 | We are celebrating my aunt's birthday on Friday. | **are celebrating** / am celebrating | _We am celebrating my aunt's birthday on Friday._ |
-| He is building a model plane this weekend. | **is building** / is build | _He is build a model plane this weekend._ |
+| He is building a shed this weekend. | **is building** / is build | _He is build a shed this weekend._ |
 | They are collecting old books next month. | **are collecting** / are collect | _They are collect old books next month._ |
 | The teacher is inviting our parents tomorrow. | **is inviting** / are inviting | _The teacher are inviting our parents tomorrow._ |
 | We are practising the play this afternoon. | **are practising** / are practise | _We are practise the play this afternoon._ |
 | My uncle is repairing our car on Thursday. | **is repairing** / are repairing | _My uncle are repairing our car on Thursday._ |
 | I am returning the keys tomorrow. | **am returning** / am return | _I am return the keys tomorrow._ |
-| The twins are swimming at the club tonight. | **are swimming** / is swimming | _The twins is swimming at the club tonight._ |
-| We are growing beans at school next month. | **are growing** / are grow | _We are grow beans at school next month._ |
+| The twins are swimming tonight. | **are swimming** / is swimming | _The twins is swimming tonight._ |
+| We are growing beans next month. | **are growing** / are grow | _We are grow beans next month._ |
 | Dad is watering the garden this evening. | **is watering** / are watering | _Dad are watering the garden this evening._ |
 | My sister is learning to sail next summer. | **is learning** / is learn | _My sister is learn to sail next summer._ |
-| Are you reading to the children tomorrow? | **Are** / Do | _Do you reading to the children tomorrow?_ |
+| Are you reading aloud tomorrow? | **Are** / Do | _Do you reading aloud tomorrow?_ |
 | Is she bringing her camera tomorrow? | **Is** / Does | _Does she bringing her camera tomorrow?_ |
 | Are they packing their bags tomorrow? | **Are** / Do | _Do they packing their bags tomorrow?_ |
 | Is your sister driving us tomorrow? | **Is** / Are | _Are your sister driving us tomorrow?_ |
 | Am I meeting the headteacher next week? | **Am** / Is | _Is I meeting the headteacher next week?_ |
 | Are we wearing sports clothes next week? | **Are** / Do | _Do we wearing sports clothes next week?_ |
 | My parents aren't working on Friday. | **aren't** / don't | _My parents don't working on Friday._ |
-| She isn't singing in the show tomorrow. | **isn't** / doesn't | _She doesn't singing in the show tomorrow._ |
+| She isn't dancing tomorrow. | **isn't** / doesn't | _She doesn't dancing tomorrow._ |
 | I am not cooking dinner tonight. | **am not** / don't | _I don't cooking dinner tonight._ |
 | The shops aren't opening until next week. | **aren't** / don't | _The shops don't opening until next week._ |
 | Dad isn't shopping this weekend. | **isn't** / doesn't | _Dad doesn't shopping this weekend._ |
@@ -662,7 +662,7 @@ Not reviewed yet — shown to nobody.
 | My brother is cleaning our garage next summer. | **is cleaning** / cleaned | _My brother cleaned our garage next summer._ |
 | Mum is leaving for Irbid next week. | **is leaving** / left | _Mum left for Irbid next week._ |
 | Our guests are arriving next weekend. | **are arriving** / have arrived | _Our guests have arrived next weekend._ |
-| The girls are playing outside next weekend. | **are playing** / played | _The girls played outside next weekend._ |
+| The girls are camping next weekend. | **are camping** / camped | _The girls camped next weekend._ |
 | We are singing to the children next month. | **are singing** / have sung | _We have sung to the children next month._ |
 | Our neighbour is fixing his roof tomorrow. | **is fixing** / fixed | _Our neighbour fixed his roof tomorrow._ |
 | I am eating with my grandparents tomorrow. | **am eating** / have eaten | _I have eaten with my grandparents tomorrow._ |
@@ -924,17 +924,17 @@ Not reviewed yet — shown to nobody.
 | Has the doctor called yet? | **yet** / just | _Has the doctor called just?_ |
 | The snow has melted, so we can go out. | **has** / have | _The snow have melted, so we can go out._ |
 | The milk has spoiled, so we are buying more. | **has** / have | _The milk have spoiled, so we are buying more._ |
-| The player has recovered, so he is back. | **has** / have | _The player have recovered, so he is back._ |
+| The player has recovered, so he is training. | **has** / have | _The player have recovered, so he is training._ |
 | The lesson has ended, so we are leaving. | **has** / have | _The lesson have ended, so we are leaving._ |
 | You have passed, so you can relax. | **have** / has | _You has passed, so you can relax._ |
 | The workers have finished, so we can cross. | **have** / has | _The workers has finished, so we can cross._ |
-| Our guests have departed, so it is quiet. | **have** / has | _Our guests has departed, so it is quiet._ |
+| Our guests have departed, so we can rest. | **have** / has | _Our guests has departed, so we can rest._ |
 | Granny has cooked dinner, so we can eat now. | **cooked** / cook | _Granny has cook dinner, so we can eat now._ |
 | They have packed, so they can leave. | **packed** / pack | _They have pack, so they can leave._ |
-| The waiter has apologised, so we are happy. | **apologised** / apologise | _The waiter has apologise, so we are happy._ |
-| The neighbours have moved, so we are sad. | **moved** / move | _The neighbours have move, so we are sad._ |
+| The waiter has apologised, so we are staying. | **apologised** / apologise | _The waiter has apologise, so we are staying._ |
+| The neighbours have moved, so we miss them. | **moved** / move | _The neighbours have move, so we miss them._ |
 | My sister has applied, so she is waiting. | **applied** / apply | _My sister has apply, so she is waiting._ |
-| The bird has flown, so it is free now. | **flown** / flew | _The bird has flew, so it is free now._ |
+| The bird has flown, so we are searching now. | **flown** / flew | _The bird has flew, so we are searching now._ |
 | The kids have eaten, but they want sweets. | **eaten** / ate | _The kids have ate, but they want sweets._ |
 | I left my umbrella yesterday. | **left** / have left | _I have left my umbrella yesterday._ |
 | She drew a picture last night. | **drew** / has drawn | _She has drawn a picture last night._ |
