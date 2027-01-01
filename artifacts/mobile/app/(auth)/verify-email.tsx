@@ -13,6 +13,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Ionicons } from '@expo/vector-icons';
+import { getHandoff } from '@/services/handoff';
 import { toLatinDigits } from '@/services/latinDigits';
 import { apiErrorMessage } from '@/services/apiErrorKey';
 import { emailNotSent } from '@/services/emailDelivery';
@@ -25,12 +26,12 @@ export default function VerifyEmailScreen() {
   const insets = useSafeAreaInsets();
   const { verifyEmail, resendVerification, changeUnverifiedEmail } = useAuth();
   const { t, isRTL } = useLanguage();
-  const params = useLocalSearchParams<{ email: string; sendFailed?: string }>();
+  const params = useLocalSearchParams<{ sendFailed?: string }>();
 
-  // Held in state, not read from the route param directly: changing the
-  // address below has to move what this screen says the code went to, and the
-  // param it arrived with is fixed.
-  const [email, setEmail] = useState(params.email ?? '');
+  // Handed over in memory, not in the route: an email must not be in a web
+  // address. Held in state, as changing the address below has to move what this
+  // screen says the code went to.
+  const [email, setEmail] = useState(() => getHandoff('verify-email'));
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);

@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Names and emails out of web addresses, 2027-01-01
+
+Found while checking screen-recording privacy. The web recording masks what is on screen (`data-cs-mask`, and the project's
+«Full masking»), but not the page address, and Contentsquare collects the query string by default (its «Events and
+Properties» reference, read through a web search; `docs.contentsquare.com` is not reachable from the cloud session). The app
+put a student's name in the address of the parent-message and claim-code screens (`?studentName=`), and an email in the
+verify-email one (`?email=`). Exam and live-game join codes are in the path (`/take/CODE`, `/live/CODE`).
+
+Now: names and emails travel through `services/handoff.ts` (memory, plus `sessionStorage` on web), never route params
+(`privateUrls.test.ts` scans `app/` and `components/` for the old forms); the join code is replaced before Contentsquare
+or PostHog get the path (`analyticsPath`); and the tag is told `setQuery '?hidden'` before it loads.
+
+**Not verified:** that `setQuery` does what the search result says (no docs page was read, no recording was seen); that any
+past recording holds a name or email (look in Contentsquare and delete those sessions if so); page titles and what replay
+itself stores as the page address; Android replay. `/live?code=` and `/join` style codes still show in the address bar.
+
 ## A first PDF export on the web keeps its Arabic spacing — 2027-01-01
 
 The first PDF downloaded in a session could come out in Arial with wide gaps between Arabic words. The exporter lends the
