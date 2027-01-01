@@ -760,3 +760,97 @@ Not reviewed yet — shown to nobody.
 | This is a safe road at night. | **safe** / safely | _This is a safely road at night._ |
 | The music was loud. | **loud** / loudly | _The music was loudly._ |
 | She is a serious student. | **serious** / seriously | _She is a seriously student._ |
+
+## Semester 2 · Unit 9 — Fit and healthy
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Visitors must sign the book. | **sign** / signs | _Visitors must signs the book._ |
+| The driver must stop at the gate. | **stop** / stopping | _The driver must stopping at the gate._ |
+| Every team must pick a captain. | **pick** / to pick | _Every team must to pick a captain._ |
+| I must return this library book. | **return** / to return | _I must to return this library book._ |
+| We must win this match. | **win** / wins | _We must wins this match._ |
+| The chef must taste the soup. | **taste** / tasted | _The chef must tasted the soup._ |
+| Fans mustn't block the exit. | **block** / blocking | _Fans mustn't blocking the exit._ |
+| Cyclists mustn't ride on the pavement. | **ride** / rode | _Cyclists mustn't rode on the pavement._ |
+| Pupils mustn't chew gum in class. | **chew** / chewed | _Pupils mustn't chewed gum in class._ |
+| You mustn't write on the desks. | **write** / to write | _You mustn't to write on the desks._ |
+| They mustn't miss the bus. | **miss** / missing | _They mustn't missing the bus._ |
+| I mustn't lose this ticket. | **lose** / loses | _I mustn't loses this ticket._ |
+| My sister has to tidy her room. | **has** / have | _My sister have to tidy her room._ |
+| The twins have to share a desk. | **have** / has | _The twins has to share a desk._ |
+| We have to feed the chickens. | **feed** / feeding | _We have to feeding the chickens._ |
+| They have to climb the stairs. | **climb** / climbed | _They have to climbed the stairs._ |
+| Pupils have to wait for lunch. | **wait** / waits | _Pupils have to waits for lunch._ |
+| Does Dad have to drive us? | **Does** / Do | _Do Dad have to drive us?_ |
+| Do we have to bring our books? | **Do** / Does | _Does we have to bring our books?_ |
+| Do the boys have to carry the chairs? | **Do** / Does | _Does the boys have to carry the chairs?_ |
+| My aunt doesn't have to open the shop. | **doesn't** / don't | _My aunt don't have to open the shop._ |
+| We don't have to draw a map. | **don't** / doesn't | _We doesn't have to draw a map._ |
+| My cousin doesn't have to take a taxi. | **doesn't** / don't | _My cousin don't have to take a taxi._ |
+| I have to water the plants. | **water** / waters | _I have to waters the plants._ |
+| Our neighbour has to catch a train. | **has** / have | _Our neighbour have to catch a train._ |
+| You have to press the button. | **press** / pressed | _You have to pressed the button._ |
+| The paint is wet, so you mustn't touch it. | **mustn't** / don't have to | _The paint is wet, so you don't have to touch it._ |
+| Entry is free, so we don't have to pay. | **don't have to** / mustn't | _Entry is free, so we mustn't pay._ |
+| The baby is sleeping, so we mustn't shout. | **mustn't** / don't have to | _The baby is sleeping, so we don't have to shout._ |
+| Mum is driving, so I don't have to walk. | **don't have to** / mustn't | _Mum is driving, so I mustn't walk._ |
+| The oven is hot, so children mustn't open it. | **mustn't** / don't have to | _The oven is hot, so children don't have to open it._ |
+| Choir is optional, so you don't have to sing. | **don't have to** / mustn't | _Choir is optional, so you mustn't sing._ |
+| The floor is slippery, so you mustn't run. | **mustn't** / don't have to | _The floor is slippery, so you don't have to run._ |
+| The door's open, so you don't have to knock. | **don't have to** / mustn't | _The door's open, so you mustn't knock._ |
+| The dog bites, so people mustn't tease it. | **mustn't** / don't have to | _The dog bites, so people don't have to tease it._ |
+| Exams are over, so I don't have to study. | **don't have to** / mustn't | _Exams are over, so I mustn't study._ |
+| Fishing is banned, so you mustn't fish. | **mustn't** / don't have to | _Fishing is banned, so you don't have to fish._ |
+| Breakfast is included, so they don't have to cook. | **don't have to** / mustn't | _Breakfast is included, so they mustn't cook._ |
+| Fire is dangerous, so we mustn't play with it. | **mustn't** / don't have to | _Fire is dangerous, so we don't have to play with it._ |
+| Seats are reserved, so we don't have to queue. | **don't have to** / mustn't | _Seats are reserved, so we mustn't queue._ |
+
+## Semester 2 · Unit 9 — Fit and healthy
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Students should listen to the teacher. | **listen** / listens | _Students should listens to the teacher._ |
+| We should reuse old jars. | **reuse** / reused | _We should reused old jars._ |
+| She should ask her coach for help. | **ask** / to ask | _She should to ask her coach for help._ |
+| You should brush your teeth after lunch. | **brush** / brushing | _You should brushing your teeth after lunch._ |
+| Pupils should arrive on time. | **arrive** / arrived | _Pupils should arrived on time._ |
+| My sister should see the dentist. | **see** / sees | _My sister should sees the dentist._ |
+| He should wear warm clothes. | **wear** / wore | _He should wore warm clothes._ |
+| I should call my grandmother. | **call** / to call | _I should to call my grandmother._ |
+| They should close the windows. | **close** / closes | _They should closes the windows._ |
+| The boys should share the ball. | **share** / sharing | _The boys should sharing the ball._ |
+| You should take a break. | **take** / taking | _You should taking a break._ |
+| Everyone should help at home. | **help** / helps | _Everyone should helps at home._ |
+| My cousin should join a club. | **join** / to join | _My cousin should to join a club._ |
+| We should grow more plants. | **grow** / grew | _We should grew more plants._ |
+| We shouldn't shout at our friends. | **shout** / shouting | _We shouldn't shouting at our friends._ |
+| Farmers shouldn't waste water. | **waste** / wastes | _Farmers shouldn't wastes water._ |
+| Children shouldn't skip breakfast. | **skip** / skipped | _Children shouldn't skipped breakfast._ |
+| He shouldn't cheat in games. | **cheat** / cheats | _He shouldn't cheats in games._ |
+| They shouldn't throw rubbish on the ground. | **throw** / threw | _They shouldn't threw rubbish on the ground._ |
+| You shouldn't copy your friend's answers. | **copy** / to copy | _You shouldn't to copy your friend's answers._ |
+| I shouldn't buy so many toys. | **buy** / bought | _I shouldn't bought so many toys._ |
+| She shouldn't carry heavy bags. | **carry** / carries | _She shouldn't carries heavy bags._ |
+| We shouldn't leave litter in the park. | **leave** / leaving | _We shouldn't leaving litter in the park._ |
+| Players shouldn't argue with the referee. | **argue** / argued | _Players shouldn't argued with the referee._ |
+| You shouldn't forget your keys. | **forget** / to forget | _You shouldn't to forget your keys._ |
+| My brother shouldn't talk while eating. | **talk** / talks | _My brother shouldn't talks while eating._ |
+| Should I bring a present? | **bring** / brought | _Should I brought a present?_ |
+| Should we wait for the others? | **wait** / waited | _Should we waited for the others?_ |
+| Should she tell her teacher? | **tell** / tells | _Should she tells her teacher?_ |
+| Should they start the game? | **start** / to start | _Should they to start the game?_ |
+| Should he finish his report? | **finish** / finished | _Should he finished his report?_ |
+| Should I pack a sandwich? | **pack** / to pack | _Should I to pack a sandwich?_ |
+| Should we invite our neighbours? | **invite** / invites | _Should we invites our neighbours?_ |
+| Should Mum choose a card? | **choose** / chose | _Should Mum chose a card?_ |
+| Should you use a dictionary? | **use** / used | _Should you used a dictionary?_ |
+| What should we cook for dinner? | **cook** / cooks | _What should we cooks for dinner?_ |
+| Where should they meet? | **meet** / met | _Where should they met?_ |
+| When should the boys go home? | **go** / went | _When should the boys went home?_ |
+| How should children learn new words? | **learn** / learned | _How should children learned new words?_ |
+| Which book should she read? | **read** / reads | _Which book should she reads?_ |

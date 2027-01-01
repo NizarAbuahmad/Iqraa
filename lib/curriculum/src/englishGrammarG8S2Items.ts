@@ -389,4 +389,126 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
     ],
   },
+  {
+    lessonId: L('u9_l1'),
+    statement: "I can use must, mustn't, have to, don't have to to talk about necessity.",
+    items: [
+      // must or mustn't + the bare verb. The answer is the verb right after the modal, never must itself (and never must against have to, which
+      // are interchangeable for a positive obligation); the twin keeps the modal and spoils the same verb: to + verb, -s, -ing, -ed or an irregular
+      // past. Six rows with must and six with mustn't. Never needn't, should or had to, and no past that is also another word (saw, left, drove).
+      ...items('must-forms', 'form', [
+        ['Visitors must sign the book.', 'sign', 'signs'],
+        ['The driver must stop at the gate.', 'stop', 'stopping'],
+        ['Every team must pick a captain.', 'pick', 'to pick'],
+        ['I must return this library book.', 'return', 'to return'],
+        ['We must win this match.', 'win', 'wins'],
+        ['The chef must taste the soup.', 'taste', 'tasted'],
+        ["Fans mustn't block the exit.", 'block', 'blocking'],
+        ["Cyclists mustn't ride on the pavement.", 'ride', 'rode'],
+        ["Pupils mustn't chew gum in class.", 'chew', 'chewed'],
+        ["You mustn't write on the desks.", 'write', 'to write'],
+        ["They mustn't miss the bus.", 'miss', 'missing'],
+        ["I mustn't lose this ticket.", 'lose', 'loses'],
+      ]),
+      // have to, has to, don't have to, doesn't have to, Do/Does … have to. No must anywhere, and never had to. Three rows set have against has,
+      // three set Do against Does, three set don't against doesn't (each agreeing with its subject, never a collective noun), and five keep the
+      // agreement and spoil the verb after to (-s, -ing, -ed). The answer is the agreement or the verb, never must against have to.
+      ...items('have-to-forms', 'form', [
+        ['My sister has to tidy her room.', 'has', 'have'],
+        ['The twins have to share a desk.', 'have', 'has'],
+        ['We have to feed the chickens.', 'feed', 'feeding'],
+        ['They have to climb the stairs.', 'climb', 'climbed'],
+        ['Pupils have to wait for lunch.', 'wait', 'waits'],
+        ['Does Dad have to drive us?', 'Does', 'Do'],
+        ['Do we have to bring our books?', 'Do', 'Does'],
+        ['Do the boys have to carry the chairs?', 'Do', 'Does'],
+        ["My aunt doesn't have to open the shop.", "doesn't", "don't"],
+        ["We don't have to draw a map.", "don't", "doesn't"],
+        ["My cousin doesn't have to take a taxi.", "doesn't", "don't"],
+        ['I have to water the plants.', 'water', 'waters'],
+        ['Our neighbour has to catch a train.', 'has', 'have'],
+        ['You have to press the button.', 'press', 'pressed'],
+      ]),
+      // A reason clause, then «, so», then mustn't or don't have to + a verb. Seven of each. The reason says a ban or a danger (wet, sleeping,
+      // hot, slippery, bites, banned, dangerous) for mustn't, or that the job is free, optional, done or provided (free, optional, driving, open,
+      // over, included, reserved) for don't have to; the twin is the other one, grammatical but not what the reason says. No time or place word
+      // in the clause (a «today» or «here» can make the twin natural), no modal in the reason, and none of the verbs that mustn't makes an
+      // ordinary request out of (worry, hurry, wait, stop). The subject takes both answers (you, we, I, they, a plural).
+      ...items('mustnt-vs-dont-have-to', 'meaning', [
+        ["The paint is wet, so you mustn't touch it.", "mustn't", "don't have to"],
+        ["Entry is free, so we don't have to pay.", "don't have to", "mustn't"],
+        ["The baby is sleeping, so we mustn't shout.", "mustn't", "don't have to"],
+        ["Mum is driving, so I don't have to walk.", "don't have to", "mustn't"],
+        ["The oven is hot, so children mustn't open it.", "mustn't", "don't have to"],
+        ["Choir is optional, so you don't have to sing.", "don't have to", "mustn't"],
+        ["The floor is slippery, so you mustn't run.", "mustn't", "don't have to"],
+        ["The door's open, so you don't have to knock.", "don't have to", "mustn't"],
+        ["The dog bites, so people mustn't tease it.", "mustn't", "don't have to"],
+        ["Exams are over, so I don't have to study.", "don't have to", "mustn't"],
+        ["Fishing is banned, so you mustn't fish.", "mustn't", "don't have to"],
+        ["Breakfast is included, so they don't have to cook.", "don't have to", "mustn't"],
+        ["Fire is dangerous, so we mustn't play with it.", "mustn't", "don't have to"],
+        ["Seats are reserved, so we don't have to queue.", "don't have to", "mustn't"],
+      ]),
+    ],
+  },
+  {
+    lessonId: L('u9_l4'),
+    statement: 'I can use should and shouldn\'t to give an opinion or advice.',
+    items: [
+      // should + the bare verb. The answer is the verb, never should (swapping or dropping should gives another grammatical sentence); the
+      // twin keeps should and spoils the same verb: to + verb, -s, -ing, -ed or an irregular past. Never must, have to, ought or need, and
+      // never a past that is also another word (saw, left). Every row of the lesson has its own verb.
+      ...items('should-form', 'form', [
+        ['Students should listen to the teacher.', 'listen', 'listens'],
+        ['We should reuse old jars.', 'reuse', 'reused'],
+        ['She should ask her coach for help.', 'ask', 'to ask'],
+        ['You should brush your teeth after lunch.', 'brush', 'brushing'],
+        ['Pupils should arrive on time.', 'arrive', 'arrived'],
+        ['My sister should see the dentist.', 'see', 'sees'],
+        ['He should wear warm clothes.', 'wear', 'wore'],
+        ['I should call my grandmother.', 'call', 'to call'],
+        ['They should close the windows.', 'close', 'closes'],
+        ['The boys should share the ball.', 'share', 'sharing'],
+        ['You should take a break.', 'take', 'taking'],
+        ['Everyone should help at home.', 'help', 'helps'],
+        ['My cousin should join a club.', 'join', 'to join'],
+        ['We should grow more plants.', 'grow', 'grew'],
+      ]),
+      // shouldn't + the bare verb, spoiled the same ways.
+      ...items('shouldnt', 'form', [
+        ["We shouldn't shout at our friends.", 'shout', 'shouting'],
+        ["Farmers shouldn't waste water.", 'waste', 'wastes'],
+        ["Children shouldn't skip breakfast.", 'skip', 'skipped'],
+        ["He shouldn't cheat in games.", 'cheat', 'cheats'],
+        ["They shouldn't throw rubbish on the ground.", 'throw', 'threw'],
+        ["You shouldn't copy your friend's answers.", 'copy', 'to copy'],
+        ["I shouldn't buy so many toys.", 'buy', 'bought'],
+        ["She shouldn't carry heavy bags.", 'carry', 'carries'],
+        ["We shouldn't leave litter in the park.", 'leave', 'leaving'],
+        ["Players shouldn't argue with the referee.", 'argue', 'argued'],
+        ["You shouldn't forget your keys.", 'forget', 'to forget'],
+        ["My brother shouldn't talk while eating.", 'talk', 'talks'],
+      ]),
+      // Nine questions with Should + subject + verb and five with a wh-word + should + subject + verb. The answer is the verb after the subject,
+      // never Should: replacing Should by Do gives another grammatical question («Do I bring a present?»). The twin keeps should and the word order
+      // and spoils the verb with -s, -ed, an irregular past or to; never -ing («Should you coming?» is not standard English, though it is heard).
+      ...items('should-questions', 'form', [
+        ['Should I bring a present?', 'bring', 'brought'],
+        ['Should we wait for the others?', 'wait', 'waited'],
+        ['Should she tell her teacher?', 'tell', 'tells'],
+        ['Should they start the game?', 'start', 'to start'],
+        ['Should he finish his report?', 'finish', 'finished'],
+        ['Should I pack a sandwich?', 'pack', 'to pack'],
+        ['Should we invite our neighbours?', 'invite', 'invites'],
+        ['Should Mum choose a card?', 'choose', 'chose'],
+        ['Should you use a dictionary?', 'use', 'used'],
+        ['What should we cook for dinner?', 'cook', 'cooks'],
+        ['Where should they meet?', 'meet', 'met'],
+        ['When should the boys go home?', 'go', 'went'],
+        ['How should children learn new words?', 'learn', 'learned'],
+        ['Which book should she read?', 'read', 'reads'],
+      ]),
+    ],
+  },
 ];

@@ -21,7 +21,7 @@ const L = (s: string) => `kbl-g8-eng-s2-nccd-${s}`;
 
 /** Every lesson of the plan, in hub order. BUILT is the prefix written so far. */
 const ALL = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4', 'u10_l1', 'u10_l3'];
-const BUILT = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3'];
+const BUILT = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4'];
 
 /** topic: [size, kind] — the kind is pinned per sub-topic, so a meaning item cannot appear outside the topics meant for it. */
 const SIZES: Record<string, Record<string, [number, 'form' | 'meaning']>> = {
@@ -46,9 +46,9 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 const wordsOf = (text: string) => text.split(/\s+/).map(w => w.replace(/[.,?!]+$/, '').toLowerCase());
 
 /** Irregular past forms the guards treat as «spoiled» after to / will / should (never read, put, cut, hit: the same as the base). */
-const IRREG_PAST = new Set(['went', 'saw', 'ate', 'took', 'met', 'came', 'ran', 'swam', 'bought', 'did', 'had', 'made', 'sat', 'got', 'gave', 'wrote', 'drove', 'rode', 'sang', 'began', 'flew', 'spoke', 'left', 'won', 'lost', 'knew', 'broke', 'chose', 'wore', 'grew', 'threw', 'drew', 'fell']);
+const IRREG_PAST = new Set(['went', 'saw', 'ate', 'took', 'met', 'came', 'ran', 'swam', 'bought', 'brought', 'did', 'had', 'made', 'sat', 'got', 'gave', 'wrote', 'drove', 'rode', 'sang', 'began', 'flew', 'spoke', 'left', 'won', 'lost', 'knew', 'broke', 'chose', 'wore', 'grew', 'threw', 'drew', 'fell']);
 /** The base verb of each irregular past, so a guard can check the twin spoils the SAME verb. */
-const IRREG_BASE: Record<string, string> = { went: 'go', saw: 'see', ate: 'eat', took: 'take', met: 'meet', came: 'come', ran: 'run', swam: 'swim', bought: 'buy', did: 'do', had: 'have', made: 'make', sat: 'sit', got: 'get', gave: 'give', wrote: 'write', drove: 'drive', rode: 'ride', sang: 'sing', began: 'begin', flew: 'fly', spoke: 'speak', left: 'leave', won: 'win', lost: 'lose', knew: 'know', broke: 'break', chose: 'choose', wore: 'wear', grew: 'grow', threw: 'throw', drew: 'draw', fell: 'fall' };
+const IRREG_BASE: Record<string, string> = { went: 'go', saw: 'see', ate: 'eat', took: 'take', met: 'meet', came: 'come', ran: 'run', swam: 'swim', bought: 'buy', brought: 'bring', did: 'do', had: 'have', made: 'make', sat: 'sit', got: 'get', gave: 'give', wrote: 'write', drove: 'drive', rode: 'ride', sang: 'sing', began: 'begin', flew: 'fly', spoke: 'speak', left: 'leave', won: 'win', lost: 'lose', knew: 'know', broke: 'break', chose: 'choose', wore: 'wear', grew: 'grow', threw: 'throw', drew: 'draw', fell: 'fall' };
 /** A verb form that cannot follow «to», «will» or «should»: -s, -ing, -ed, an irregular past, or «to» + verb. */
 const spoiled = (w: string) => /^(to \w+|\w+s|\w+ing|\w+ed)$/.test(w) || IRREG_PAST.has(w);
 
@@ -547,7 +547,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u8_l1 and u8_l3: no listed premodifier, place or day name, unlike-determiner pair, trailing adverb after two noun phrases or bare mass noun gives a second Build order (same first and last word)', () => {
+  it('u8_l1, u8_l3, u9_l1 and u9_l4: no listed premodifier, place or day name, unlike-determiner pair, trailing adverb after two noun phrases or bare mass noun gives a second Build order (same first and last word)', () => {
     // «The tall firefighter bravely climbed the ladder», «My tidy cousin has a bedroom», «My English cousin reads very well» and «The fast river flows
     // after rain» are also valid English with the same first and last word, and Build compares the exact string. A modifier is therefore only allowed
     // in a row with one determiner-led noun phrase, «fast» ends its sentence, and a word that is both a language and an adjective is never used.
@@ -559,7 +559,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const PROPER = new Set(['aqaba', 'amman', 'petra', 'irbid', 'jordan', 'saturday', 'sunday', 'monday', 'friday', 'thursday']);
     const PREPS = new Set(['in', 'to', 'at', 'on', 'from', 'near', 'of', 'for']);
     const BARE_MASS = new Set(['bread', 'cake', 'rice', 'milk', 'fruit', 'juice', 'homework', 'sugar', 'salt', 'soup', 'traffic', 'sand', 'food', 'meat', 'tea', 'coffee', 'music', 'paper']);
-    for (const id of ['u8_l1', 'u8_l3']) for (const x of sentencesOf(L(id))) {
+    for (const id of ['u8_l1', 'u8_l3', 'u9_l1', 'u9_l4']) for (const x of sentencesOf(L(id))) {
       const t = wordsOf(x.text);
       const dets = t.filter(w => DET.has(w)).length;
       assert.ok(!t.some(w => LANGUAGES.has(w)), `${x.text}: a language word can also be an adjective («My English cousin»)`);
@@ -633,6 +633,192 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       if (next === undefined) continue; // the end of the sentence
       if (next === 'about' || next === 'of') continue; // the adjective's own complement: «nervous about», «proud of»
       assert.ok(/^(a|an)$/.test(before!) && NOUNS.has(next), `${x.text}: «${next}» after the adjective is not the end, about/of or a listed noun`);
+    }
+  });
+
+  /** The twin's verb is the answer spoiled in exactly one way (-s, -ing, -ed, «to» + verb or its irregular past), and never a past that is also a word. */
+  const spoilsExactly = (v: string, w: string) => (IRREG_PAST.has(w) ? IRREG_BASE[w] === v : inflections(v).has(w)) && !PAST_THAT_IS_ALSO_A_WORD.has(w);
+  /** Which way a spoiled verb is spoiled: a «to» before it, -s / -es, -ing, a regular -ed, or an irregular past. */
+  const spoilKind = (w: string) => (/^to /.test(w) ? 'to' : IRREG_PAST.has(w) ? 'irregular' : /ing$/.test(w) ? 'ing' : /ed$/.test(w) ? 'ed' : 's');
+  const kindsOf = (xs: { choose: { wrong: string } | null }[]) => {
+    const n: Record<string, number> = {};
+    for (const x of xs) n[spoilKind(x.choose!.wrong)] = (n[spoilKind(x.choose!.wrong)] ?? 0) + 1;
+    return n;
+  };
+
+  // ── u9_l1: must, mustn't, have to, don't have to ───────────────────────────────────────────────────
+  it('u9_l1: no sentence or twin has needn\'t, need, should, ought or had to', () => {
+    for (const x of sentencesOf(L('u9_l1'))) assert.ok(!/\b(needn't|need|needs|should|shouldn't|ought|had to|will have to)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+  });
+
+  it('u9_l1: a must-forms answer is the verb right after must or mustn\'t (six each), spoiled in the twin in exactly one way', () => {
+    const r = rows('u9_l1', 'must-forms');
+    assert.equal(r.filter(x => /\bmust\b/.test(x.text)).length, 6);
+    assert.equal(r.filter(x => /\bmustn't\b/.test(x.text)).length, 6);
+    for (const x of r) {
+      assert.ok(/\b(must|mustn't)\b/.test(x.text) && !/\bhave to\b/i.test(x.text), x.text);
+      assert.ok(!/^(must|mustn't)$/.test(x.choose!.right), `${x.text}: the answer is the verb`);
+      assert.ok(spoiled(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}»`);
+      const t = wordsOf(x.text);
+      const m = t.findIndex(w => w === 'must' || w === "mustn't");
+      assert.equal(t[m + 1], x.choose!.right, `${x.text}: the answer is right after the modal`);
+      assert.ok(spoilsExactly(x.choose!.right, x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not an exact, unambiguous spoiling of «${x.choose!.right}»`);
+      assert.equal(x.claim!.falseText, x.text.replace(x.choose!.right, x.choose!.wrong), x.text);
+    }
+    const k = kindsOf(r);
+    for (const kind of ['to', 's', 'ing', 'ed']) assert.ok((k[kind] ?? 0) >= 2, `${kind}: ${JSON.stringify(k)}`);
+  });
+
+  it('u9_l1: a have-to-forms sentence has have to, has to, or Do/Does … have to, and no must', () => {
+    for (const x of rows('u9_l1', 'have-to-forms')) {
+      assert.ok(/\b(have|has) to\b/i.test(x.text), x.text);
+      assert.ok(!/\b(must|mustn't)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+    }
+  });
+
+  it('u9_l1: every have-to-forms row is agreement (3), a Do/Does question (3), a negative (3) or a spoiled verb (5), each exact and agreeing with its subject', () => {
+    const n = { agreement: 0, question: 0, negative: 0, verb: 0 };
+    for (const x of rows('u9_l1', 'have-to-forms')) {
+      const { right, wrong } = x.choose!;
+      const q = /^(Do|Does) (.+?) have to\b/.exec(x.text);
+      const neg = /^(.+?) (don't|doesn't) have to\b/.exec(x.text);
+      const pos = /^(.+?) (have|has) to (\w+)/.exec(x.text);
+      if (q) {
+        n.question += 1;
+        assert.deepEqual([right, wrong].sort(), ['Do', 'Does'], x.text);
+        assert.equal(right, subjectNumber(q[2]!) === 'sg' ? 'Does' : 'Do', `${x.text}: «${right}» must agree with «${q[2]}»`);
+      } else if (neg) {
+        n.negative += 1;
+        assert.deepEqual([right, wrong].sort(), ["doesn't", "don't"], x.text);
+        assert.equal(right, subjectNumber(neg[1]!) === 'sg' ? "doesn't" : "don't", `${x.text}: «${right}» must agree with «${neg[1]}»`);
+      } else if (pos) {
+        const agree = subjectNumber(pos[1]!) === 'sg' ? 'has' : 'have';
+        assert.equal(pos[2], agree, `${x.text}: the sentence itself must agree with «${pos[1]}»`);
+        if (right === 'have' || right === 'has') {
+          n.agreement += 1;
+          assert.deepEqual([right, wrong].sort(), ['has', 'have'], x.text);
+          assert.equal(right, agree, x.text);
+        } else {
+          n.verb += 1;
+          assert.equal(right, pos[3], `${x.text}: the answer is the verb right after «${pos[2]} to»`);
+          assert.ok(spoilsExactly(right, wrong), `${x.text}: «${wrong}» is not an exact spoiling of «${right}»`);
+        }
+      } else assert.fail(`${x.text}: not a have-to shape`);
+    }
+    assert.deepEqual(n, { agreement: 3, question: 3, negative: 3, verb: 5 });
+  });
+
+  it('u9_l1: a mustn\'t-or-don\'t-have-to sentence has a reason clause, «, so», and only those two answers', () => {
+    for (const x of rows('u9_l1', 'mustnt-vs-dont-have-to')) {
+      assert.ok(pair(x) === "don't have to|mustn't" || pair(x) === "mustn't|don't have to", `${x.text}: ${pair(x)}`);
+      const [reason, result] = x.text.split(/,\s*so\s/);
+      assert.ok(reason && result, `${x.text}: a clause, then «, so»`);
+      assert.ok(result!.includes(x.choose!.right), `${x.text}: the answer is after «so»`);
+    }
+  });
+
+  it('u9_l1: in every meaning row a word of the reason clause itself decides the answer (seven of each), and the twin is the other one', () => {
+    // A ban or a danger decides mustn't; a gift, a choice or a job already done decides don't have to. The words are exact, whole words of the reason.
+    const BAN = new Set(['wet', 'sleeping', 'hot', 'slippery', 'bites', 'banned', 'dangerous']);
+    const NO_NEED = new Set(['free', 'optional', 'driving', 'open', 'over', 'included', 'reserved']);
+    // «you mustn't worry / hurry / wait / rush» is an ordinary thing to say, so a verb like these can never be the excluded twin
+    const IDIOM = new Set(['worry', 'hurry', 'rush', 'panic', 'wait', 'stop', 'forget', 'go', 'stay']);
+    const TIME_PLACE = /\b(today|tomorrow|tonight|yesterday|now|soon|later|here|there|always|never|often|sometimes|already|yet|still|again)\b/i;
+    let mustnt = 0;
+    let dont = 0;
+    for (const x of rows('u9_l1', 'mustnt-vs-dont-have-to')) {
+      const [reason, result] = x.text.split(/,\s*so\s/) as [string, string];
+      const words = wordsOf(reason);
+      const ban = words.filter(w => BAN.has(w));
+      const noNeed = words.filter(w => NO_NEED.has(w));
+      assert.ok(!TIME_PLACE.test(x.text), `${x.text}: a time or place word can make the twin natural`);
+      assert.ok(!/\b(must|mustn't|have to|don't|doesn't|can't|should)\b/i.test(reason), `${x.text}: the reason clause has no modal of its own`);
+      const [subject, ...after] = result.replace(/[.?!]+$/, '').split(' ');
+      assert.notEqual(subjectNumber(subject!), 'sg', `${x.text}: «don't» needs a plural subject, and both answers share it`);
+      const verb = after.slice(after.join(' ').startsWith("don't have to") ? 3 : 1)[0]!;
+      assert.ok(!IDIOM.has(verb), `${x.text}: «${verb}» can follow mustn't in a sentence that means no need`);
+      if (x.choose!.right === "mustn't") {
+        mustnt += 1;
+        assert.ok(ban.length >= 1 && noNeed.length === 0, `${x.text}: a ban word and no no-need word in «${reason}»`);
+      } else {
+        dont += 1;
+        assert.ok(noNeed.length >= 1 && ban.length === 0, `${x.text}: a no-need word and no ban word in «${reason}»`);
+      }
+      assert.ok(!words.includes(verb), `${x.text}: the reason does not repeat the verb`);
+    }
+    assert.deepEqual([mustnt, dont], [7, 7]);
+  });
+
+  it('u9_l1: the note example «Entry is free, so …» is a row, and «Dad» is in at most two rows', () => {
+    const all = sentencesOf(L('u9_l1'));
+    assert.ok(all.some(x => x.text === "Entry is free, so we don't have to pay."));
+    assert.ok(all.filter(x => /\bDad\b/.test(x.text)).length <= 2);
+  });
+
+  // ── u9_l4: should and shouldn't ─────────────────────────────────────────────────────────────────────
+  it('u9_l4: every sentence has should or shouldn\'t and none has must, have to, ought or need', () => {
+    for (const x of sentencesOf(L('u9_l4'))) {
+      assert.ok(/\b(should|shouldn't)\b/i.test(x.text), x.text);
+      assert.ok(!/\b(must|mustn't|have to|has to|ought|need|needn't)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+    }
+  });
+
+  it('u9_l4: the answer is the verb, never should or an auxiliary, and the twin spoils it', () => {
+    for (const x of sentencesOf(L('u9_l4'))) {
+      assert.ok(!/^(should|shouldn't|do|does|did|is|are|am)$/i.test(x.choose!.right), `${x.text}: the answer is the verb, not an auxiliary`);
+      assert.ok(!/^(do|does|did)$/i.test(x.choose!.wrong), `${x.text}: a do twin can be a grammatical question`);
+      assert.ok(spoiled(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}»`);
+    }
+  });
+
+  it('u9_l4: a should-question is a question and a shouldn\'t row has shouldn\'t', () => {
+    for (const x of rows('u9_l4', 'should-questions')) assert.ok(/\?$/.test(x.text), x.text);
+    for (const x of rows('u9_l4', 'shouldnt')) assert.ok(/\bshouldn't\b/.test(x.text), x.text);
+  });
+
+  it('u9_l4: the answer stands right after should / shouldn\'t (statements) or after should + subject (questions), and the twin is an exact spoiling of it', () => {
+    const SUBJ = '(?:(?:the|your|my|our) \\w+|\\w+)';
+    for (const x of sentencesOf(L('u9_l4'))) {
+      const v = x.choose!.right;
+      const t = wordsOf(x.text);
+      if (x.patternId === 'should-form') assert.equal(t[t.indexOf('should') + 1], v, `${x.text}: the verb right after should`);
+      else if (x.patternId === 'shouldnt') assert.equal(t[t.indexOf("shouldn't") + 1], v, `${x.text}: the verb right after shouldn't`);
+      else {
+        assert.ok(new RegExp(`^Should ${SUBJ} ${v}\\b`).test(x.text) || new RegExp(`^(What|Where|When|How|Why|Which \\w+) should ${SUBJ} ${v}\\b`).test(x.text), `${x.text}: «${v}» is not the verb right after should + subject`);
+      }
+      assert.ok(spoilsExactly(v, x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not an exact, unambiguous spoiling of «${v}»`);
+      assert.equal(x.claim!.falseText, x.text.replace(v, x.choose!.wrong), x.text);
+    }
+    // a statement starts with its subject; should-form has «should» (never shouldn't), shouldnt has «shouldn't» (never plain should)
+    for (const x of rows('u9_l4', 'should-form')) assert.ok(!/\?$|shouldn't/.test(x.text), x.text);
+    for (const x of rows('u9_l4', 'shouldnt')) assert.ok(!/\?$|\bshould\b/.test(x.text), x.text);
+  });
+
+  it('u9_l4: nine questions start with Should and five with a wh-word; none has an -ing twin, and the twins are varied', () => {
+    const r = rows('u9_l4', 'should-questions');
+    assert.equal(r.filter(x => /^Should /.test(x.text)).length, 9);
+    assert.equal(r.filter(x => /^(What|Where|When|How|Why|Which) /.test(x.text)).length, 5);
+    for (const x of r) assert.ok(spoilKind(x.choose!.wrong) !== 'ing', `${x.text}: «Should you coming?» is heard, so no -ing twin in a question`);
+    const k = kindsOf(r);
+    for (const kind of ['to', 's', 'ed', 'irregular']) assert.ok((k[kind] ?? 0) >= 2, `${kind}: ${JSON.stringify(k)}`);
+    const st = kindsOf([...rows('u9_l4', 'should-form'), ...rows('u9_l4', 'shouldnt')]);
+    for (const kind of ['to', 's', 'ing', 'ed', 'irregular']) assert.ok((st[kind] ?? 0) >= 3, `${kind}: ${JSON.stringify(st)}`);
+  });
+
+  it('u9_l4: no verb is the answer of two rows, and «Dad» is in at most two rows', () => {
+    const v = sentencesOf(L('u9_l4')).map(x => x.choose!.right);
+    assert.equal(new Set(v).size, v.length, 'every row tests its own verb');
+    assert.ok(sentencesOf(L('u9_l4')).filter(x => /\bDad\b/.test(x.text)).length <= 2);
+  });
+
+  it('u9_l1 and u9_l4: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
+    const other = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].flatMap(l => l.items.map(i => new Set(wordsOf(i.text))));
+    for (const id of ['u9_l1', 'u9_l4']) for (const x of sentencesOf(L(id))) {
+      const mine = new Set(wordsOf(x.text));
+      for (const o of other) {
+        const both = [...mine].filter(w => o.has(w)).length;
+        assert.ok(both / (mine.size + o.size - both) < 0.75, `${x.text} is too like «${[...o].join(' ')}»`);
+      }
     }
   });
 
