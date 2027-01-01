@@ -10,6 +10,19 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Three physics figure drafts no longer carry a «[تحقّق]» marker — 2027-01-01
+
+The three marked drafts (S1 `p022.png`, S1 `p072-v2.png`, S2 `p076.png`) were compared with their book pages, and the
+teacher notes, Arabic and English, were rewritten. All three stay `draft`, so nothing a user sees changes and there is no
+«ما الجديد» entry.
+
+- p.22: v4 points the same way in panels 8/أ and 8/ب, and the example uses 8/ب for the sum. The draft was right.
+- p.72: the vertical axis is the acceleration in m/s². The crop still cuts that title, and the note says so.
+- p.76: the page does not label the funnels. The note no longer asks the reader to settle which is which, and the caption
+  already names neither.
+
+The review page for all 96 drafts now exists, as a private Artifact; no verdict has been saved on it yet.
+
 ## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
 
 A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
