@@ -12,6 +12,10 @@ export const LESSON_GAME_PAGES = {
     path: '/lessons/grade-1/mathematics/u3_l4-make-ten/',
     gradeId: 'grade-1', icon: 'bus-outline', openKey: 'lessonPageGameOpen', titleKey: 'libraryMakeTenTitle', descKey: 'libraryMakeTenDesc',
   },
+  'kbl-g1-arabic-s2-nccd-u8_l3': {
+    path: '/lessons/grade-1/arabic/s2-u8_l3-star/',
+    gradeId: 'grade-1', icon: 'moon-outline', openKey: 'lessonPageStarOpen', titleKey: 'libraryStarTitle', descKey: 'libraryStarDesc',
+  },
 } as const;
 
 export const lessonGamePage = (lessonId: string) =>
