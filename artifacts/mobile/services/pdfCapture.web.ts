@@ -13,6 +13,7 @@
  * this is not a jsPDF text API job (jsPDF does no Arabic shaping).
  */
 
+import { splitIsolates } from './pdfBidi.ts';
 import { planPageSlices } from './pdfPagination.ts';
 import { isIOSWeb, saveBlob } from './webSave.ts';
 
@@ -67,6 +68,26 @@ function measureBreaks(doc: Document): { breakpoints: number[]; forced: number[]
     return out;
   });
   return { breakpoints, forced };
+}
+
+/** Gives every left-to-right isolate its own `dir="ltr"` span, which html2canvas does read (`pdfBidi.ts`). */
+function markLtrRuns(doc: Document) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    const parts = splitIsolates(node.data);
+    // An SVG drawing's labels cannot hold an HTML span.
+    if (!parts.some(p => p.ltr) || node.parentElement?.closest('svg')) continue;
+    node.replaceWith(...parts.map(part => {
+      if (!part.ltr) return doc.createTextNode(part.text);
+      const span = doc.createElement('span');
+      span.dir = 'ltr';
+      span.style.unicodeBidi = 'isolate';
+      span.textContent = part.text;
+      return span;
+    }));
+  }
 }
 
 type Html2Canvas = typeof import('html2canvas').default;
@@ -140,6 +161,7 @@ export async function capturePdf(iframe: HTMLIFrameElement, filename: string): P
     ol > li { counter-increment: pdfn; }
     ol > li::before { content: counter(pdfn) '. '; }`;
   doc.head.appendChild(style);
+  markLtrRuns(doc);
 
   // html2canvas paints text with canvas `ctx.font`, which resolves against the
   // fonts of the page that owns the canvas — this one, not the iframe. The
