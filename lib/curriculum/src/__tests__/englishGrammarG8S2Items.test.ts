@@ -148,34 +148,47 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       assert.ok(/^\w+(er|est)$/.test(x.choose!.right), `${x.text}: the answer is an -er or -est form`);
       assert.ok(/^(more|most) \w+$/.test(x.choose!.wrong), `${x.text}: the distractor is more or most + adjective`);
       const base = x.choose!.right.replace(/(est|er)$/, '');
-      assert.ok(SHORT.has(base) || SHORT.has(base.slice(0, -1)) || SHORT.has(base + 'e'), `${x.text}: «${base}» is not in the short-adjective list`);
+      const adj = [base, base.slice(0, -1), base + 'e'].find(a => SHORT.has(a));
+      assert.ok(adj, `${x.text}: «${base}» is not in the short-adjective list`);
+      // the distractor is the same adjective in the same degree: -est against most, -er against more
+      assert.equal(x.choose!.wrong, `${/est$/.test(x.choose!.right) ? 'most' : 'more'} ${adj}`, x.text);
     }
   });
 
   it('u6_l1: long adjectives take more/most against a doubled -er/-est form, from a list', () => {
-    const LONG = new Set(['expensive', 'beautiful', 'interesting', 'dangerous', 'comfortable', 'difficult', 'important', 'popular', 'delicious', 'exciting', 'boring', 'crowded', 'useful', 'famous', 'modern']);
+    const LONG = new Set(['expensive', 'beautiful', 'interesting', 'dangerous', 'comfortable', 'difficult', 'important', 'popular', 'delicious', 'exciting', 'boring', 'crowded']);
     for (const x of rows('u6_l1', 'more-most')) {
       assert.ok(/^(more|most) \w+$/.test(x.choose!.right), x.text);
       const adj = x.choose!.right.split(' ')[1]!;
       assert.ok(LONG.has(adj), `${x.text}: «${adj}» is not in the long-adjective list`);
-      assert.ok(x.choose!.wrong.startsWith(adj) && /(er|est)$/.test(x.choose!.wrong), `${x.text}: the distractor is the adjective + er/est`);
+      // the same adjective in the same degree: most + adjective against adjective + est, more + adjective against adjective + er
+      // (an adjective in -e takes the suffix without doubling its e: expensive + est = expensivest)
+      const suffix = x.choose!.right.startsWith('most') ? 'est' : 'er';
+      const forms = [adj + suffix, ...(adj.endsWith('e') ? [adj + suffix.slice(1)] : [])];
+      assert.ok(forms.includes(x.choose!.wrong), `${x.text}: the distractor is the adjective + ${suffix}`);
     }
   });
 
-  it('u6_l1: irregular forms are set against doubled forms, never farther or further', () => {
-    const WRONG = new Set(['gooder', 'goodest', 'badder', 'baddest', 'worser', 'more better', 'most best', 'more worse', 'most worst']);
+  it('u6_l1: irregular forms are set against doubled forms of the same degree and base, never farther or further', () => {
+    // badder and baddest are not used: slang treats them as real words
+    const WRONG: Record<string, string[]> = {
+      better: ['gooder', 'more better'],
+      best: ['goodest', 'most best'],
+      worse: ['worser', 'more worse'],
+      worst: ['most worst'],
+    };
     for (const x of rows('u6_l1', 'irregular')) {
-      assert.ok(/^(better|best|worse|worst)$/.test(x.choose!.right), x.text);
-      assert.ok(WRONG.has(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}»`);
+      assert.ok(WRONG[x.choose!.right]?.includes(x.choose!.wrong), `${x.text}: «${x.choose!.right}» against «${x.choose!.wrong}»`);
     }
     for (const x of sentencesOf(L('u6_l1'))) assert.ok(!/\b(farther|further|farthest|furthest)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
   });
 
-  it('u6_l1: a comparative has «than» and a superlative has «the»', () => {
+  it('u6_l1: a comparative has «than» and a superlative has «the» directly before the answer', () => {
     for (const x of sentencesOf(L('u6_l1'))) {
       const r = x.choose!.right;
       const comparative = /^more\b/.test(r) || /er$/.test(r) || r === 'worse';
-      assert.ok(comparative ? /\bthan\b/i.test(x.text) : /\bthe\b/i.test(x.text), x.text);
+      if (comparative) assert.ok(/\bthan\b/i.test(x.text), x.text);
+      else assert.ok(new RegExp(`\\bthe ${r}\\b`, 'i').test(x.text), x.text);
     }
   });
 
@@ -194,20 +207,32 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u6_l4: «enough» goes before the noun, swapped in the twin, and never with a noun that says «time enough»', () => {
+  it('u6_l4: «enough» goes before the noun, the twin is «enough of» and the bare noun, and never with a noun that says «time enough»', () => {
     for (const x of rows('u6_l4', 'enough-noun')) {
       assert.ok(/^enough \w+$/.test(x.choose!.right), x.text);
-      assert.equal(x.choose!.wrong, x.choose!.right.split(' ').reverse().join(' '), x.text);
+      const noun = x.choose!.right.split(' ')[1]!;
+      assert.equal(x.choose!.wrong, `enough of ${noun}`, x.text);
       assert.ok(!/\b(time|room|money|space|reason|courage)\b/i.test(x.text), x.text);
+      assert.ok(!/\bhad enough\b/i.test(x.text), `${x.text}: «had enough of» is English`);
     }
   });
 
-  it('u6_l4: the adjective rows are six «adjective enough» and six «too adjective», never «very» or «much too»', () => {
+  it('u6_l4: the adjective rows are six «adjective enough» and six «too adjective», each adjective directly after be, never «very» or «much too»', () => {
     const r = rows('u6_l4', 'too-enough-adjective');
+    const BE = new Set(['is', 'are', 'was', 'were', 'am']);
     const enoughRows = r.filter(x => /^\w+ enough$/.test(x.choose!.right) && x.choose!.wrong === `enough ${x.choose!.right.split(' ')[0]}`);
     const tooRows = r.filter(x => /^too \w+$/.test(x.choose!.right) && x.choose!.wrong === `too much ${x.choose!.right.split(' ')[1]}`);
     assert.equal(enoughRows.length, 6);
     assert.equal(tooRows.length, 6);
+    // an adjective, never an adverb: «is tall enough», «is too hot», not «run fast enough»
+    for (const x of enoughRows) {
+      const t = wordsOf(x.text);
+      assert.ok(BE.has(t[t.indexOf(x.choose!.right.split(' ')[0]!) - 1] ?? ''), `${x.text}: the adjective follows a form of be`);
+    }
+    for (const x of tooRows) {
+      const t = wordsOf(x.text);
+      assert.ok(BE.has(t[t.indexOf('too') - 1] ?? ''), `${x.text}: «too adjective» follows a form of be`);
+    }
     for (const x of sentencesOf(L('u6_l4'))) assert.ok(!/\b(very|much too)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
   });
 
