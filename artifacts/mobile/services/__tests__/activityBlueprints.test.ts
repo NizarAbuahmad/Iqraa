@@ -394,7 +394,11 @@ describe('each format carries the structure that defines it', () => {
     const k1 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
     const k2 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[2]!.description);
     assert.ok(k1 && k2, 'both keys are printed');
-    assert.notEqual(k1![1], k2![1]);
+    // Compare the questions, not the keys: two different items can share an
+    // answer (two Law of Sines draws both came to 18 and failed CI).
+    const cards = [a.steps[1]!, a.steps[2]!].map((s) => /\n([^]*?)\n\(للمعلم/.exec(s.description)?.[1]);
+    assert.ok(cards[0] && cards[1], 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
   });
 
   it('solution-chain: the two cards are different items', async () => {
@@ -402,7 +406,10 @@ describe('each format carries the structure that defines it', () => {
     const k1 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
     const k2 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[2]!.description);
     assert.ok(k1 && k2, 'both keys are printed');
-    assert.notEqual(k1![1], k2![1]);
+    // The questions, not the keys, as in say-it-back above.
+    const cards = [a.steps[1]!, a.steps[2]!].map((s) => /\n([^]*?)\n\(للمعلم/.exec(s.description)?.[1]);
+    assert.ok(cards[0] && cards[1], 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
   });
 
   it('jigsaw: the two cards are different items', async () => {

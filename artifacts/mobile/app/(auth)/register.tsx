@@ -19,6 +19,7 @@ import { GoogleSignInButton, isGoogleSignInAvailable } from '@/components/ui/Goo
 import { Input } from '@/components/ui/Input';
 import { PillSelector } from '@/components/ui/PillSelector';
 import { CodeSignupForm } from '@/components/CodeSignupForm';
+import { setHandoff } from '@/services/handoff';
 import { useStudentAccountsStatus } from '@/services/features';
 import { apiErrorMessage } from '@/services/apiErrorKey';
 import { emailNotSent } from '@/services/emailDelivery';
@@ -181,9 +182,10 @@ export default function RegisterScreen() {
       // still signs straight in via handleGoogleCredential, unaffected.
       // The account exists either way; if the code email could not be sent the
       // verify screen says so rather than waiting on a message that won't come.
+      setHandoff('verify-email', registered.email);
       router.replace({
         pathname: '/(auth)/verify-email',
-        params: { email: registered.email, ...(emailNotSent(registered) ? { sendFailed: '1' } : {}) },
+        params: emailNotSent(registered) ? { sendFailed: '1' } : {},
       });
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

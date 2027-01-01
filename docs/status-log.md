@@ -186,6 +186,380 @@ and 10; **no app screen, server, schema or migration change**: the only app-side
   clue, two untrue notes and a weak guard); Task 3 was approved with no findings; a final fix wave (above) followed the review of the
   whole change.
 
+## Names and emails out of web addresses, 2027-01-01
+
+Found while checking screen-recording privacy. The web recording masks what is on screen (`data-cs-mask`, and the project's
+«Full masking»), but not the page address, and Contentsquare collects the query string by default (its «Events and
+Properties» reference, read through a web search; `docs.contentsquare.com` is not reachable from the cloud session). The app
+put a student's name in the address of the parent-message and claim-code screens (`?studentName=`), and an email in the
+verify-email one (`?email=`). Exam and live-game join codes are in the path (`/take/CODE`, `/live/CODE`).
+
+Now: names and emails travel through `services/handoff.ts` (memory, plus `sessionStorage` on web), never route params
+(`privateUrls.test.ts` scans `app/` and `components/` for the old forms); the join code is replaced before Contentsquare
+or PostHog get the path (`analyticsPath`); and the tag is told `setQuery '?hidden'` before it loads.
+
+**Not verified:** that `setQuery` does what the search result says (no docs page was read, no recording was seen); that any
+past recording holds a name or email (look in Contentsquare and delete those sessions if so); page titles and what replay
+itself stores as the page address; Android replay. `/live?code=` and `/join` style codes still show in the address bar.
+
+## A first PDF export on the web keeps its Arabic spacing — 2027-01-01
+
+The first PDF downloaded in a session could come out in Arial with wide gaps between Arabic words. The exporter lends the
+frame's fonts to the page before drawing, but it took the list while the font stylesheet was still loading, so the list
+was empty. It now waits for the stylesheet and for the faces the text needs (`services/pdfFonts.ts`, 3 s at most).
+
+**Checked:** two unit tests; in headless Chrome on a local build, the first export had the four faces at draw time and
+normal spacing. **Not checked:** iPhone Safari, Firefox, the live app, or a slide-deck export.
+
+## Grade 10 physics figure notes are approved and reach the slides (PR 2) — 2027-01-01
+
+All 96 drafted notes are now `approved`, so a Grade 10 physics book figure on a slide carries its caption, and its
+teacher note sits in the speaker notes. «ما الجديد» entry `physics-figure-notes`.
+
+**Who approved, and what that means.** The owner asked for every note to be marked good, without going through the
+cards and without a saved verdict on the review page. `reviewedBy` records the owner. **No physics teacher has read
+these texts**: a model drafted them from the images, other model passes checked them, and only the three once-marked
+drafts were compared with their book pages. A wrong note is fixed by setting its status to `needs-fix`, which takes it
+off every slide.
+
+**Verified.** Root typecheck passes; mobile suite run with one test updated (`figureNoteDecks` assumed a draft still
+existed; it now also checks that approved text reaches a deck). Two figure slides of lesson u1_l1 were looked at in the
+HTML/PDF export, Arabic.
+
+**Not verified.** PowerPoint, the presenter, English slides and the other lessons were not looked at.
+
+## Three physics figure drafts no longer carry a «[تحقّق]» marker — 2027-01-01
+
+The three marked drafts (S1 `p022.png`, S1 `p072-v2.png`, S2 `p076.png`) were compared with their book pages, and the
+teacher notes, Arabic and English, were rewritten. All three stay `draft`, so nothing a user sees changes and there is no
+«ما الجديد» entry.
+
+- p.22: v4 points the same way in panels 8/أ and 8/ب, and the example uses 8/ب for the sum. The draft was right.
+- p.72: the vertical axis is the acceleration in m/s². The crop still cuts that title, and the note says so.
+- p.76: the page does not label the funnels. The note no longer asks the reader to settle which is which, and the caption
+  already names neither.
+
+The review page for all 96 drafts now exists, as a private Artifact; no verdict has been saved on it yet.
+
+## A school manager appraises a teacher — 2027-01-01
+
+Workshop item 16. A school manager can write an internal appraisal of a teacher on six criteria; the
+appraised teacher sees it, read-only, once it is final. Spec:
+`docs/superpowers/specs/2026-12-29-teacher-appraisal-design.md`.
+
+**Built.**
+- Two tables, `teacher_appraisals` and `teacher_appraisal_ratings`, in migration `0039_gifted_shocker.sql`
+  (additive; `rlsCoverage.test.ts` classifies both).
+- Six routes in `artifacts/api-server/src/routes/school.ts` (`lib/teacherAppraisals.ts`): create a draft, read
+  one, save a draft, finalise, list a teacher's appraisals (manager), list my own (teacher). `/school/appraisals/mine`
+  is declared before `/school/appraisals/:id`. The criteria live in `artifacts/api-server/src/lib/appraisalCriteria.ts`
+  and a mobile test pins the app's copy equal to it.
+- The manager's side: an appraisal section on the teacher's page (`components/school/AppraisalSection.tsx`) and the
+  form (`app/manage-school/appraisal/[id].tsx`, `RatingPicker.tsx`) with a confirmation before freezing and an
+  activity strip shown as context.
+- The teacher's side: «تقييم المدير لي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
+- A «ما الجديد» entry (`teacher-appraisal`, teachers, opens `/manager-notes`) and an «تقييم المعلم» section in the
+  manager's guide (`services/managerGuide.ts`, with four new `GUIDE_LABELS`).
+  `managerGuide.test.ts` now expects the five topics, and the guide's body no longer repeats the
+  «no ranking» sentence (the intro keeps it; the test forbids the word outside it).
+
+**Access rules.** A stranger (another school, not a manager) gets 404. 403 only when a manager appraises
+themselves, or edits/finalises an appraisal about themselves. A draft is invisible to the teacher (404, and a
+replacement that is still a draft is never named). A final appraisal is frozen: it cannot be saved or finalised
+again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school
+(the join and leave screens and the manager's guide now say so). A manager sees a replacement that is still a draft as
+«بدأت كتابة تقييم بديل» (`supersededByStatus`); a teacher is never given a draft's id or status.
+
+**Verified** (from the worktree, 2026-12-30):
+- Root `pnpm run typecheck`: exit 0.
+- `artifacts/api-server`: `pnpm build` exit 0; `pnpm test` with a local throwaway Postgres available, exit 0,
+  4712 tests, 4712 pass, 0 fail, 0 skipped. That includes `teacherAppraisals.db.test.ts` (20 of 20 pass when run
+  alone) and `appraisalCriteria.test.ts`.
+- `artifacts/mobile`: `pnpm test` exit 0, 11502 tests, 11492 pass, 0 fail, 10 skipped (skips not from this change).
+  `whatsNew.test.ts` and `managerGuide.test.ts` pass (43 of 43 together).
+- `lib/curriculum`: `pnpm test` 1197 of 1197, and `pnpm run verify` exit 0 (0 errors).
+- Not run: `artifacts/math-verifier` (unaffected), the `lib/db` RLS suite (`RLS_TEST_DATABASE_URL` not set).
+
+**Not verified.** Nothing was viewed in a browser or on a device. Not checked: RTL, dark mode, phone against
+desktop layout of the form and the rating targets; Android keyboard behaviour of the two text boxes; whether a
+screen reader announces `aria-checked` on a `radio`. The screens are covered by source-reading tests and the
+typechecker only.
+
+**Known limits.**
+- The six criteria and the 1-4 scale wording are a draft awaiting the owner's approval.
+- A teacher sees only FINAL appraisals about themselves.
+- No push notification when an appraisal is finalised, no unread count, no export, print or school-wide report.
+- A finalised appraisal cannot be edited; a correction draft cannot be discarded once started.
+- A former teacher's appraisals stay with the school and the API can read them (by id), but the app has no screen that
+  lists former teachers, so a manager cannot reach them in the app yet (follow-up: a school-level list). Rows of a
+  deleted account show a blank name.
+- Two managers editing one draft: the last save wins, and a finalise can freeze the other manager's changes.
+- `criteriaVersion` is stored but not yet used to choose labels; a later wording change needs versioned labels before it ships.
+- `constants/legal.ts` and the delete-account text do not mention appraisals (an owner question).
+- The activity strip is context only: it feeds no rating, but a manager may still let it colour one.
+- A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
+- The «ما الجديد» entry is dated 2027-01-01; re-date it (and this section) if the merge is on another day.
+
+## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
+
+A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
+Cause: 3,351 of 3,381 lessons carry no rules, no examples and no defined terms, so `buildLessonDeck` had nothing to build from and
+fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of its 25 lessons):
+
+- `lib/curriculum`: `iqra_curriculum_g5_math_sem1.json` now holds `definition_ar` per vocabulary term, `rules_ar` and `examples_ar`
+  («problem الجواب: answer»), read from the student-book page images and passed through `nccdCatalog.ts` as `keyTerms[].definitionAr`,
+  `rulesAr`, `examplesAr`. Examples split on the label, so each answer stays behind the reveal.
+- `lessonSlides.ts`: a lesson with its own rules or examples shows one reference book page instead of three.
+- Tests: `g5MathContent.test.ts`; one block in `lessonSlides.test.ts`.
+
+**Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
+page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
+curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+
+## A third Grade 1 game: the hungry crocodile — 2026-12-31
+
+A game for «مقارنة الأعداد» (Grade 1 maths, `u2_l4`, student book pp. 54-55): pick `<`, `=` or `>` between two numbers
+taken from the lesson; a wrong pick gives the book's method (tens first, then ones). Static page at
+`public/lessons/grade-1/mathematics/u2_l4-compare/`, listed in `services/lessonPages.ts`. «ما الجديد» entry added.
+
+**Verified.** All eight pairs answered by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and Library tile were not clicked in the running app,
+and nothing was tried on Android. Arabic only.
+
+## The API no longer pools a badly shaped reply — 2026-12-30
+
+The source of the crashes #1828 and #1833 worked around: the gate only asked that required fields were not empty, so an
+object where text belongs, a string where a list belongs or a null entry was stored and served to every teacher asking
+for that lesson. `lib/replyShape.ts` now shapes a reply inside `assertUsableGeneration`, before it is stored, and a
+reply left with nothing to show is refused like any unusable one. Only wrong-typed values change.
+
+**Verified.** New unit tests; api-server build and tests; typecheck.
+
+**Not verified.** No live model call. Rows already pooled are unchanged; the app shapes them on arrival, so old app
+builds still receive them as stored.
+
+## A second Grade 1 game: the tens factory — 2026-12-30
+
+A game for «الآحاد والعشرات» (Grade 1 maths, `u1_l2`, student book pp. 30-31): the child builds a number from ten-rods
+and one-cubes, and a tenth cube bundles into a rod. Static page at `public/lessons/grade-1/mathematics/u1_l2-tens-ones/`.
+`services/lessonPages.ts` now holds each game's lesson, grade and labels, so the lesson button and the Library tiles
+come from one list. «ما الجديد» entry added.
+
+**Verified.** All eight numbers built by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and Library tile were not clicked in the running app,
+and nothing was tried on Android. Arabic only.
+
+## Worksheet, homework, quiz and activity survive a badly shaped reply too — 2026-12-30
+
+The same crash #1828 fixed for slides and the lesson plan was on four more tools: a successful reply with an object
+where text belongs (React refuses to draw it), a string where a list belongs, or a null list entry. `aiShape.ts` now
+shapes these, and the infographic, where `RemoteAIService` receives them. A reply with no question or step left is
+treated as a failed generation, so the teacher gets the labelled offline content.
+
+**Verified** on a web build with a stubbed API: worksheet, homework, quiz, activity and lesson plan, each with a good
+reply and four bad ones. Typecheck and mobile tests pass.
+
+**Not verified.** The infographic only by unit test. Material already saved in «ملفاتي» in a bad shape is not reshaped
+on reopening. `api-server` still accepts and pools such replies.
+
+## Grade 1 and 3 maths: drawings cut off or wrong, and equations with a blank read backwards — 2026-12-30
+
+Found by rendering all 855 distinct drawings of the two book packs in the live app.
+
+**Equations.** `isolateForeignRuns` did not count the books' blank (`____`, `☐`) as part of an equation, so an Arabic page cut
+it there and laid the pieces right to left: «17 − ____ = 10» printed as «10 = ____ − 17», and «26 ☐ 35» as «35 ☐ 26», which
+asks for the opposite sign. A blank next to an operator, or between two numbers, now stays inside. A blank elsewhere (a name
+line, a date, a number list) is untouched. It is the shared text pass, so it applies to every grade and to the exports.
+
+**Drawings.**
+- `table`: columns take their width from their longest cell when equal ones are too narrow, and the text shrinks only after
+  that; «3 مثلثات» keeps its number on the right side.
+- `clock`: the hour hand is drawn over the minute hand, so 12:00 shows both.
+- `scene`: a thing under a box is no longer cut off. `length`: nor is the name over the first bar.
+- `objects`: new optional `color` (`red`, `green`, `none`) for a question that names the colour; a coloured «🎈» is drawn, since
+  the emoji is always red. Used by unit 9 lesson 4 (pp. 56-57).
+- Exercise book p. 40 item 1: the number bond showed the part the question asks for; it is blank now.
+
+**Verified.** New tests fail without the fix. In a local web build in Chrome: all 855 drawings drew in light, the 79 that changed
+also in dark, and none has text outside its frame (four did); the changed ones were looked at. All 592 book lines with a blank
+keep each equation whole. Character positions measured on screen, live against this build. The printed worksheet page too.
+
+**Not verified.** An Android phone, a Word file, and the drawings against the book pages.
+
+## A Grade 1 game: the bus of ten — 2026-12-30
+
+A game for «مكوّنات العدد 10» (Grade 1 maths, `u3_l4`): the child fills a bus's ten seats by tapping the group that
+completes it, eight levels, no sound. A static page at `public/lessons/grade-1/mathematics/u3_l4-make-ten/`, opened
+from the lesson page and from a Library tile shown when Grade 1 is chosen. «ما الجديد» entry added.
+
+**Verified.** All eight levels finished by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and the Library tile were not clicked in the running
+app, and nothing was tried on Android (it opens the web page in the browser). The page is Arabic only.
+
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
+## The teaching-methods tool is named for what it gives — 2026-12-30
+
+«اقترح طريقة تدريس» read as if the teacher were asked to suggest a method. The tool is now «طرق تدريس مناسبة لحصتك»
+("Teaching methods for your lesson"): its title, its «ما الجديد» title and the sentence on the strategies library that
+quotes it. Descriptions unchanged; code comments still use the old name. A rename of a shipped tool, so no new «ما الجديد»
+entry.
+
+**Not verified.** The longer title on the tools grid and the chat «+» menu, in a browser.
+
+## Two activity tests compare the questions, not the answers — 2026-12-30
+
+`say-it-back: the two cards are different items` failed CI on `main` (`6437a57f`, #1820, which does not touch
+activities): the two Law of Sines questions drawn both came to 18. The test compared the answer keys, and two different
+questions can share one. It and the `solution-chain` twin now compare the questions, as `jigsaw` and `inside-outside`
+already do. Tests only; no app change and no «ما الجديد» entry.
+
+**Verified.** 5,000 generated activities of each format: the answers matched 23 and 20 times (about 0.4%), the questions
+never. With both cards forced to be the same item, both tests fail. Root typecheck clean; mobile 11483 tests, 11473
+pass, 0 fail, 10 skipped. The other packages' suites were left to CI.
+
+## Grade 3 maths from the book — 2026-12-29
+
+All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,
+joined by `g3MathS1.ts` / `g3MathS2.ts`): 1379 questions, 302 of them with a drawing, each citing its page.
+`lib/figure` gained one picture kind, `lines` (points, segments, rays, lines, curves, a right-angle mark),
+for unit 6.
+
+The reviewer's notes: **unit 6** drawings are in. **Unit 11** lessons 5–7 have grids and shapes; in lessons
+2–4 the book's photos of objects are tables of the labelled items, not pictures. **Unit 12** bar data is a
+bar chart (vertical only, so the book's horizontal ones are drawn vertical or as tables); `venn` holds
+numbers only, so Venn diagrams with words or shapes are tables, and drawn Venn diagrams are the empty ones.
+
+**Drawing fixes after review (2026-12-30):** place-value tables put thousands on the left as the book does;
+area and perimeter drawings are squared paper with no axes; equal-fraction questions draw every model; unit 4
+equal-group pictures show balloons, bees and butterflies (cherries and grapes stay circles, and the question says so).
+New optional figure fields: `table.ltr`, `plane.bare`, `fraction.more`, `counters.icon`.
+
+**Verified:** transcribed from page images, then an independent AI pass over every lesson's pages (keys,
+citations, drawing numbers); the pack test; all five offline tools run on every lesson with every goal
+reaching the quiz or worksheet; typecheck. **Not verified:** no teacher has read it; not opened in the app
+or a PDF export; no live-model run.
+
+**Known limits:** end-of-unit tests and «أستعد» pages are not transcribed. Not drawable: horizontal bars,
+fraction number lines, part of a set, dial scales, clocks without numbers, labelled polygons. SB p.97 #10
+and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
+and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
+
+## Grade 1 maths: drawings that did not match their questions — 2026-12-30
+
+**What changed.** Fixes found by rendering every grade 1 drawing, each checked against the book page:
+- A stem that names a thing now draws it (ducks, roses, apples, oranges, a fish, birds, faces, a leaf to draw on) instead of dots; the cloudy-days picture graph uses clouds.
+- Peaches: four branches, the last one empty (`objects` with `rows`).
+- Cube subtraction prints its minus sign (`tens` with `minus`).
+- «قسّم الأشكال» shows all four shapes; the loaf is shown uncut.
+- Tennis ball is a ball, not a racket; the pot lid has a knob that touches it, and the small pot has its long handle (`saucepan`).
+- A number line that labels every tick (0 to 20) keeps its labels on one row, in smaller type. This is the shared layout, so it applies to every grade.
+- The capacity estimates draw the book's cup beside the container.
+
+**Verified.** Figure tests, the book-first and «ما الجديد» tests, the unit validator for the changed units; the changed drawings rendered in Chrome and looked at.
+
+**Not verified.** Not opened in the running app, on a phone, or in PDF/Word export. Emoji look differs by device. Drawings are our own pictures, not the book's: the capacity containers are outlines, and relative sizes are only a hint.
+
+
+## Triangle drawings reach the Grade 5 classification lessons
+
+Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. The `triangles` kind (#1752) already served Grade 7-8 angle and congruence lessons; this adds the two Grade 5 lessons «تصنيف المثلثات حسب أطوال أضلاعها / قياسات زواياها» (`TRIANGLES_TOPIC` in `figurePrompt.ts`, both fixtures re-pinned) and the «ما الجديد» entry that #1752 did not carry.
+
+- Verified: the topic-kind fixture tests (Arabic and English titles).
+- **Not verified:** what a live model emits for these lessons (check a few Grade 5 worksheets before relying on it: a classification question must not have its answer readable from the marks it draws); the app render on a device.
+- **Not done:** Grade 9 lessons (bisectors, medians and altitudes, proportional parts) still get `shape` only: unknown whether they need marked triangles. «متساوي الساقين» as a title wording does not match (the books say «متطابق الضلعين»).
+
+
+## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
+
+**What changed.** The Today nudge has a fourth step, `otherSubject`
+(`timetableSetupStep`, `services/scheduleCalendar.ts`). A timetable period that
+names its subject reads only that subject's plans (`plansForPeriod`), so a class
+whose plans are all for another subject used to get «لا توجد خطة زمنية لـ …» — a
+denial of plans the teacher can see in their list. It now says the class's plans
+are for other subjects and offers «أضف الخطة» for the period's subject (same
+destination as the `plan` step). A class with no plan at all, or a period naming
+no subject, is unchanged. The step → copy-key mapping moved out of the phone and
+desktop screens into one `setupNudgeKeys`, which both now call.
+
+**Verified.** `scheduleCalendar.test.ts`: the two cases that asserted `plan` for
+another-subject plans now assert `otherSubject` (red first); `setupNudgeKeys`
+names strings present in both dictionaries. Typecheck clean; full mobile suite
+green.
+
+**Not verified.** Not seen on a device or in a browser. The Arabic wording is
+mine and has had no native review.
+
+
+## A generator no longer serves a bank question — 2026-12-29
+
+A topic generator could write a sentence the concrete bank already holds, so one paper could print a question twice. It
+showed as a random CI failure: `g10_inverse` drawing `if-m3`, «أوجد f⁻¹(7)». A scan of the 395 generators found eight
+pairs in five of them (`powers`, `eq_mixed`, `solve_eq`, `fn_eval`, `g10_inverse`); some match only in English. The fix is
+in `makeTopicItem`, so it covers every generator: `index.ts` hands it the bank's sentences (`reserveStems`), a draw that
+matches one in either language is thrown away, and a generator that writes nothing else throws after 1000 tries.
+
+**Verified:** `topicBankStems.test.ts` (seeded, one case per pair) failed 11 of 11 before the fix; the `math-practice`
+suite and root `pnpm run typecheck` pass. **Limits:** the match is the exact sentence. A test that imports `topics.ts`
+without `index.ts` gets no guard. The `elementary.ts` operation drills do not go through `makeTopicItem` and were not
+checked. No «ما الجديد» entry: nothing a teacher would notice as a change.
+
+
+## Skills Corner says which grade each activity is for
+
+Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
+reads «الرياضيات · الصف العاشر · <lesson>». The grade is read from the example's lesson (`services/skillsGrades.ts`,
+example → lesson → unit → book), never typed beside it. Every shipped example is Grade 10, so every card says the same
+today; no examples for other grades were written.
+
+Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
+API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
+
+## Grade 1 math built from the books, all lessons — 2026-12-29
+
+All 66 Grade 1 math lessons (both semesters) have a book pack in
+`lib/curriculum/src/data/book-lessons/g1/u0..u11.ts`, so the five offline tools
+put the book's definitions, examples and questions first, with page numbers, and
+label the rest «مصدر خارجي». Eleven new picture kinds in
+`lib/figure/src/earlyPictures.ts` (any grade may use them): `objects`, `length`,
+`balance`, `containers`, `cut`, `cubes`, `frames`, `bond`, `tens`, `scene`,
+`moves`.
+
+Verified: every pack validates (real lessons, drawable figures, keys that fit,
+goals covered), figure tests, `bookFirst.test.ts`, and a spot read of the five
+tools on three lessons.
+
+**Not** verified: the running app and exports on screen for the new drawings
+(seen only in a standalone preview); every answer key against the page by a
+second reader; the live (model) path.
+
+**Not fixed** (kept in words or left out): everyday-object pictures (units 9 and
+11), dot grids with a given segment, unequal cuts of polygons other than the
+rectangle and circle, daily-activity pictures and an hour-hand-only clock, the
+abacus, empty picture-graph grids, a blank number line, the p9 grid route, the
+five-box cross, numbers written on objects. The app's number chart is 1–100
+where the book's is 0–99. In `scene`, "behind" reads weakly.
+
 ## The graphing tool's Arabic hint says x^2
 
 `mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
@@ -287,6 +661,7 @@ question slide the reveal button still sits below the fold at 720p (scroll to re
 lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
 question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
 **Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
 
 ## Vector lines print in order — 2026-12-28
 
@@ -34136,7 +34511,7 @@ upgraded deliberately, is `sslmode=verify-full` in the Render env var.
 
 ### CLAUDE.md had unresolved conflict markers on main
 
-Found while editing it: `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` were
+Found while editing it: `<<<<<<< HEAD` / `=======` / `` were
 committed into the Commands block, straddling two different mobile test counts
 (962 and 925). A merge resolution had been half-done and the markers shipped.
 Resolved by **running the suite** rather than picking a side: 962 tests, 952

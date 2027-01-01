@@ -4,9 +4,10 @@
  * Same contract as the other kinds: never repairs, a bad spec is refused whole, and the alt text never
  * states what the question asks the reader to find.
  */
-import type { Drawing, Prim, Tone } from './drawing.ts';
+import { mathText, type Drawing, type Prim, type Tone } from './drawing.ts';
 import type { Box, Pt } from './geometry.ts';
 import { isNum, isRec, type Rec } from './labels.ts';
+import { EARLY_KINDS, earlyAlt, isEarlyFigure, layoutEarly, resolveEarly, type EarlyFigure } from './earlyPictures.ts';
 
 export const SOLID_NAMES = ['cube', 'cuboid', 'cylinder', 'cone', 'sphere', 'pyramid', 'prism'] as const;
 export const FLAT_NAMES = ['circle', 'square', 'rectangle', 'triangle', 'pentagon', 'hexagon', 'rhombus', 'trapezoid', 'parallelogram'] as const;
@@ -19,7 +20,7 @@ export type FlatName = (typeof FLAT_NAMES)[number];
 export type NetName = (typeof NET_NAMES)[number];
 export type XY = [number, number];
 
-export type FractionFigure = { kind: 'fraction'; shape: 'circle' | 'bar'; parts: number; shaded: number; wholes?: number };
+export type FractionFigure = { kind: 'fraction'; shape: 'circle' | 'bar'; parts: number; shaded: number; wholes?: number; more?: { parts: number; shaded: number }[] };
 /** `blank` draws the face with no hands, for «ارسم العقارب». */
 export type ClockFigure = { kind: 'clock'; hour: number; minute: number; blank?: true };
 export type MoneyFigure = { kind: 'money'; items: number[] };
@@ -29,7 +30,8 @@ export type NetFigure = { kind: 'net'; of: NetName };
 /** A region is the numbers written in it, or null for «؟». `outside` is the region outside both sets. */
 export type VennFigure = { kind: 'venn'; names: [string, string]; a: number[] | null; both: number[] | null; b: number[] | null; outside?: number[] | null };
 /** A small table (frequency, place value, x/y values). A null cell is empty, for the student to fill. */
-export type TableFigure = { kind: 'table'; head: string[]; rows: (string | number | null)[][] };
+/** `ltr` keeps the first column on the left in Arabic too: a place-value table reads like the number. */
+export type TableFigure = { kind: 'table'; head: string[]; rows: (string | number | null)[][]; ltr?: true };
 export type PlaneFigure = {
   kind: 'plane';
   x: [number, number];
@@ -37,12 +39,21 @@ export type PlaneFigure = {
   points?: { at: XY; label?: string }[];
   /** Segments (2 points) and polygons; `closed` joins the last to the first, `dashed` marks an image or a guide. */
   shapes?: { points: XY[]; closed?: true; dashed?: true }[];
+  /** Squared paper: the grid and the shapes, with no axes and no numbers. */
+  bare?: true;
 };
 
-export type PictureFigure =
-  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure;
+/**
+ * Points, segments, rays and lines as the books draw them (dots end a segment, arrowheads say «continues»),
+ * on an unmarked 0-10 grid with y upwards. `right` marks a right-angle square where the first two items meet.
+ */
+export type LineItem = { type: 'point' | 'segment' | 'ray' | 'line' | 'curve'; from: XY; to?: XY };
+export type LinesFigure = { kind: 'lines'; items: LineItem[]; right?: XY };
 
-export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane'] as const;
+export type PictureFigure =
+  | FractionFigure | ClockFigure | MoneyFigure | ShapesFigure | SolidsFigure | NetFigure | VennFigure | TableFigure | PlaneFigure | LinesFigure | EarlyFigure;
+
+export const PICTURE_KINDS = ['fraction', 'clock', 'money', 'shapes', 'solids', 'net', 'venn', 'table', 'plane', 'lines', ...EARLY_KINDS] as const;
 export const isPictureFigure = (f: { kind: string }): f is PictureFigure => (PICTURE_KINDS as readonly string[]).includes(f.kind);
 
 /* ---------- gate ---------- */
@@ -61,10 +72,14 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
   const kind = raw['kind'];
   if (kind === 'fraction') {
     const { shape, parts, shaded, wholes } = raw;
-    if (!only(raw, ['kind', 'shape', 'parts', 'shaded', 'wholes'])) return null;
+    if (!only(raw, ['kind', 'shape', 'parts', 'shaded', 'wholes', 'more'])) return null;
+    const more = raw['more'];
+    const model = (v: unknown): v is { parts: number; shaded: number } =>
+      isRec(v) && only(v, ['parts', 'shaded']) && isInt(v['parts'], 1, 12) && isInt(v['shaded'], 0, v['parts']);
+    if (more !== undefined && (shape !== 'bar' || wholes !== undefined || !list(more, 1, 3, model))) return null;
     if ((shape !== 'circle' && shape !== 'bar') || !isInt(parts, 1, 12) || !isInt(shaded, 0, parts)) return null;
     if (wholes !== undefined && !isInt(wholes, 1, 5)) return null;
-    return { kind, shape, parts, shaded, ...(wholes !== undefined ? { wholes } : {}) };
+    return { kind, shape, parts, shaded, ...(wholes !== undefined ? { wholes } : {}), ...(more !== undefined ? { more: more as { parts: number; shaded: number }[] } : {}) };
   }
   if (kind === 'clock') {
     const { hour, minute, blank } = raw;
@@ -96,14 +111,14 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
   }
   if (kind === 'table') {
     const { head, rows } = raw;
-    if (!only(raw, ['kind', 'head', 'rows']) || !list(head, 1, 6, isText)) return null;
+    if (!only(raw, ['kind', 'head', 'rows', 'ltr']) || (raw['ltr'] !== undefined && raw['ltr'] !== true) || !list(head, 1, 6, isText)) return null;
     const cell = (v: unknown): v is string | number | null => v === null || (isNum(v) && Math.abs(v) <= 1e7) || isText(v);
     const row = (v: unknown): v is (string | number | null)[] => list(v, head.length, head.length, cell);
-    return list(rows, 1, 8, row) ? { kind, head: [...head], rows: rows.map(r => [...r]) } : null;
+    return list(rows, 1, 8, row) ? { kind, head: [...head], rows: rows.map(r => [...r]), ...(raw['ltr'] ? { ltr: true as const } : {}) } : null;
   }
   if (kind === 'plane') {
     const { x, y, points, shapes } = raw;
-    if (!only(raw, ['kind', 'x', 'y', 'points', 'shapes'])) return null;
+    if (!only(raw, ['kind', 'x', 'y', 'points', 'shapes', 'bare']) || (raw['bare'] !== undefined && raw['bare'] !== true)) return null;
     const range = (v: unknown): v is [number, number] =>
       list(v, 2, 2, (n): n is number => isInt(n, -20, 20)) && v[0]! < v[1]! && v[1]! - v[0]! <= 24;
     if (!range(x) || !range(y)) return null;
@@ -115,9 +130,22 @@ export function resolvePicture(raw: Rec): PictureFigure | null {
       isRec(v) && only(v, ['points', 'closed', 'dashed']) && list(v['points'], 2, 8, xy) && flag(v['closed']) && flag(v['dashed']);
     if (points !== undefined && !list(points, 1, 8, point)) return null;
     if (shapes !== undefined && !list(shapes, 1, 4, poly)) return null;
-    return { kind, x, y, ...(points ? { points } : {}), ...(shapes ? { shapes } : {}) };
+    return { kind, x, y, ...(points ? { points } : {}), ...(shapes ? { shapes } : {}), ...(raw['bare'] ? { bare: true as const } : {}) };
   }
-  return null;
+  if (kind === 'lines') {
+    const { items, right } = raw;
+    if (!only(raw, ['kind', 'items', 'right'])) return null;
+    const xy = (v: unknown): v is XY => list(v, 2, 2, (n): n is number => isNum(n) && n >= 0 && n <= 10);
+    const item = (v: unknown): v is LineItem => {
+      if (!isRec(v) || !only(v, ['type', 'from', 'to']) || !oneOf(['point', 'segment', 'ray', 'line', 'curve'] as const)(v['type']) || !xy(v['from'])) return false;
+      if (v['type'] === 'point') return v['to'] === undefined;
+      const to = v['to'];
+      return xy(to) && (to[0] !== v['from'][0] || to[1] !== v['from'][1]);
+    };
+    if (!list(items, 1, 6, item) || (right !== undefined && (!xy(right) || items.length < 2 || !items[0]!.to || !items[1]!.to))) return null;
+    return { kind, items: [...items], ...(right !== undefined ? { right } : {}) };
+  }
+  return resolveEarly(raw);
 }
 
 /* ---------- layout ---------- */
@@ -138,6 +166,16 @@ const ellipse = (c: Pt, rx: number, ry: number, tone: Tone, fill?: Tone): Prim =
 const polar = (c: Pt, r: number, deg: number): Pt => P(c.x + r * Math.sin((deg * Math.PI) / 180), c.y - r * Math.cos((deg * Math.PI) / 180));
 
 function fraction(f: FractionFigure, box: Box): Prim[] {
+  if (f.more) {
+    // Equal-length bars stacked, first on top, as the books compare two fractions.
+    const all = [{ parts: f.parts, shaded: f.shaded }, ...f.more];
+    const h = Math.min(44, (box.h - 8) / (all.length * 1.4));
+    const top = (box.h - h * (1.4 * all.length - 0.4)) / 2;
+    return all.flatMap((m, r) => Array.from({ length: m.parts }, (_, i) => {
+      const s = (box.w - 32) / m.parts, l = 16 + i * s, y = top + r * 1.4 * h;
+      return poly([P(l, y), P(l + s, y), P(l + s, y + h), P(l, y + h)], 'ink', i < m.shaded ? 'mark' : undefined);
+    }));
+  }
   const n = (f.wholes ?? 0) + 1;
   const prims: Prim[] = [];
   const gap = 16;
@@ -181,9 +219,9 @@ function clock(f: ClockFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
     prims.push(text(P(at.x, at.y + 5), String(h), 'ink', Math.max(10, Math.min(16, r / 7)), true));
   }
   if (!f.blank) {
-    prims.push(line(c, polar(c, r * 0.48, f.hour * 30 + f.minute / 2), 'accent'));
-    prims.push(line(c, polar(c, r * 0.5, f.hour * 30 + f.minute / 2), 'accent'));
     prims.push(line(c, polar(c, r * 0.72, f.minute * 6), 'mark'));
+    // The shorter hour hand goes on top: at 12:00 the minute hand hid it and the clock showed one hand.
+    prims.push(line(c, polar(c, r * 0.5, f.hour * 30 + f.minute / 2), 'accent'));
   }
   prims.push({ t: 'dot', at: c, r: 3, tone: 'ink' });
   return prims;
@@ -331,23 +369,44 @@ function venn(f: VennFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   return prims;
 }
 
+/** About how wide a cell's text is, with a little room each side; vowel marks take none. */
+const cellWidth = (v: string | number | null, size: number) => (v === null ? 0 : String(v).replace(/\p{M}/gu, '').length * size * 0.52 + 8);
+/** «3 مثلثات» in a left-to-right drawing puts its number on the wrong side, unless it is isolated. */
+const DIGIT_LED_ARABIC = /^[0-9].*\p{Script=Arabic}/u;
+
 function table(f: TableFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   const cols = f.head.length;
   const rows = f.rows.length + 1;
-  const cw = Math.min(120, (box.w - 8) / cols);
   const rh = Math.min(30, (box.h - 8) / rows);
-  const w = cw * cols;
+  const all = [f.head, ...f.rows];
+  const equal = Math.min(120, (box.w - 8) / cols);
+  let size = Math.min(14, rh * 0.55);
+  // Equal columns while every cell fits. Otherwise each column takes its share by its longest cell, and the text shrinks
+  // only when even that is wider than the box: a long cell used to run over its neighbour and out of the drawing.
+  const need = f.head.map((_, j) => Math.max(...all.map(r => cellWidth(r[j] ?? null, size))));
+  let widths = need.map(() => equal);
+  if (need.some(n => n > equal)) {
+    const sum = need.reduce((a, b) => a + b, 0);
+    const total = Math.min(box.w - 8, Math.max(sum, equal * cols));
+    widths = need.map(n => (n * total) / sum);
+    if (total < sum) size *= total / sum;
+  }
+  const rtl = lang === 'ar' && !f.ltr;
+  const w = widths.reduce((a, b) => a + b, 0);
   const x0 = (box.w - w) / 2;
   const y0 = (box.h - rh * rows) / 2;
   const prims: Prim[] = [poly([P(x0, y0), P(x0 + w, y0), P(x0 + w, y0 + rh), P(x0, y0 + rh)], 'ink', 'muted')];
   for (let i = 0; i <= rows; i++) prims.push(line(P(x0, y0 + i * rh), P(x0 + w, y0 + i * rh)));
-  for (let j = 0; j <= cols; j++) prims.push(line(P(x0 + j * cw, y0), P(x0 + j * cw, y0 + rows * rh)));
-  [f.head, ...f.rows].forEach((cellsOfRow, i) => {
+  // Column 0 is the first read: on the right in Arabic.
+  const placed = rtl ? [...widths].reverse() : widths;
+  const edges = placed.reduce((xs, cw) => [...xs, xs[xs.length - 1]! + cw], [x0]);
+  for (const x of edges) prims.push(line(P(x, y0), P(x, y0 + rows * rh)));
+  all.forEach((cellsOfRow, i) => {
     cellsOfRow.forEach((v, j) => {
       if (v === null) return;
-      // Column 0 is the first read: on the right in Arabic.
-      const col = lang === 'ar' ? cols - 1 - j : j;
-      prims.push(text(P(x0 + (col + 0.5) * cw, y0 + (i + 0.5) * rh + 5), typeof v === 'number' ? String(v) : v, 'ink', Math.min(14, rh * 0.55), i === 0));
+      const col = rtl ? cols - 1 - j : j;
+      const s = String(v);
+      prims.push(text(P((edges[col]! + edges[col + 1]!) / 2, y0 + (i + 0.5) * rh + 5), DIGIT_LED_ARABIC.test(s) ? mathText(s, lang) : s, 'ink', size, i === 0));
     });
   });
   return prims;
@@ -366,11 +425,13 @@ function plane(f: PlaneFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   const prims: Prim[] = [];
   for (let x = x0; x <= x1; x++) prims.push(line(q([x, y0]), q([x, y1]), 'muted', true));
   for (let y = y0; y <= y1; y++) prims.push(line(q([x0, y]), q([x1, y]), 'muted', true));
+  if (!f.bare) {
   prims.push(line(q([x0, ay]), q([x1, ay])), line(q([ax, y0]), q([ax, y1])));
   const every = x1 - x0 > 12 || y1 - y0 > 12 ? 2 : 1;
   for (let x = x0; x <= x1; x++) if (x !== ax && x % every === 0) prims.push(text(P(q([x, ay]).x, q([x, ay]).y + 13), String(x), 'ink', 10));
   for (let y = y0; y <= y1; y++) if (y !== ay && y % every === 0) prims.push(text(P(q([ax, y]).x - 10, q([ax, y]).y + 4), String(y), 'ink', 10));
   prims.push(text(P(q([x1, ay]).x + 8, q([x1, ay]).y - 5), 'x'), text(P(q([ax, y1]).x + 9, q([ax, y1]).y), 'y'));
+  }
   for (const s of f.shapes ?? []) {
     const pts = s.points.map(q);
     const edges = pts.slice(1).map((p, i) => [pts[i]!, p] as const);
@@ -385,7 +446,53 @@ function plane(f: PlaneFigure, box: Box, lang: 'ar' | 'en'): Prim[] {
   return prims;
 }
 
+function lines(f: LinesFigure, box: Box): Prim[] {
+  const pad = 16;
+  const u = Math.min((box.w - 2 * pad) / 10, (box.h - 2 * pad) / 10);
+  const q = ([x, y]: XY) => P((box.w - 10 * u) / 2 + x * u, (box.h - 10 * u) / 2 + (10 - y) * u);
+  const unit = (a: Pt, b: Pt) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  };
+  const prims: Prim[] = [];
+  const arrow = (tip: Pt, from: Pt) => {
+    const d = unit(from, tip);
+    const back = P(tip.x - 11 * d.x, tip.y - 11 * d.y);
+    prims.push(line(tip, P(back.x - 5 * d.y, back.y + 5 * d.x), 'mark'), line(tip, P(back.x + 5 * d.y, back.y - 5 * d.x), 'mark'));
+  };
+  const dot = (at: Pt) => prims.push({ t: 'dot', at, r: 4, tone: 'mark' });
+  for (const it of f.items) {
+    const a = q(it.from);
+    if (!it.to) {
+      dot(a);
+      continue;
+    }
+    const b = q(it.to);
+    if (it.type === 'curve') {
+      const n = unit(a, b);
+      const k = Math.hypot(b.x - a.x, b.y - a.y) / 3;
+      prims.push({ t: 'path', d: `M ${a.x} ${a.y} C ${f1(a.x + k * n.x - k * n.y)} ${f1(a.y + k * n.y + k * n.x)} ${f1(b.x - k * n.x + k * n.y)} ${f1(b.y - k * n.y - k * n.x)} ${b.x} ${b.y}`, tone: 'mark' });
+      continue;
+    }
+    prims.push(line(a, b, 'mark'));
+    if (it.type === 'segment' || it.type === 'ray') dot(a);
+    if (it.type === 'segment') dot(b);
+    else arrow(b, a);
+    if (it.type === 'line') arrow(a, b);
+  }
+  if (f.right) {
+    const at = q(f.right);
+    const [i, j] = [f.items[0]!, f.items[1]!];
+    const d = unit(q(i.from), q(i.to!));
+    const e = unit(q(j.from), q(j.to!));
+    const s = 12;
+    prims.push(poly([P(at.x + s * d.x, at.y + s * d.y), P(at.x + s * (d.x + e.x), at.y + s * (d.y + e.y)), P(at.x + s * e.x, at.y + s * e.y)], 'ink', undefined, false));
+  }
+  return prims;
+}
+
 export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Drawing {
+  if (isEarlyFigure(f)) return { w: box.w, h: box.h, prims: layoutEarly(f, box, lang) };
   const prims =
     f.kind === 'fraction' ? fraction(f, box)
       : f.kind === 'clock' ? clock(f, box, lang)
@@ -394,7 +501,8 @@ export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Dr
             : f.kind === 'net' ? net(f, box)
               : f.kind === 'venn' ? venn(f, box, lang)
                 : f.kind === 'table' ? table(f, box, lang)
-                  : plane(f, box, lang);
+                  : f.kind === 'lines' ? lines(f, box)
+                    : plane(f, box, lang);
   return { w: box.w, h: box.h, prims };
 }
 
@@ -403,16 +511,20 @@ export function layoutPicture(f: PictureFigure, box: Box, lang: 'ar' | 'en'): Dr
 /** What the picture is, and the givens it prints; never a count, a time, a fraction or a shape's name (those are asked). */
 export function pictureAlt(f: PictureFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
+  if (isEarlyFigure(f)) return earlyAlt(f, lang);
   switch (f.kind) {
     case 'fraction': return ar ? `شكل مقسوم إلى أجزاء متساوية، وبعضها مظلل` : 'A shape cut into equal parts, some of them shaded';
     case 'clock': return f.blank ? (ar ? 'وجه ساعة بلا عقارب' : 'A clock face with no hands') : (ar ? 'ساعة بعقربين' : 'A clock with two hands');
     case 'money': return ar ? 'قطع وأوراق نقدية أردنية' : 'Jordanian coins and banknotes';
     case 'shapes': return ar ? 'أشكال هندسية مستوية' : 'Flat geometric shapes';
     case 'solids': return ar ? 'مجسمات' : 'Solid shapes';
+    // Never which of them is a ray or a line: that is what the lesson asks.
+    case 'lines': return ar ? 'رسم هندسي من نقاط وخطوط' : 'A drawing of points and lines';
     case 'net': return ar ? 'شبكة مجسم' : 'The net of a solid';
     case 'venn': return ar ? `شكل فن للمجموعتين ${f.names[0]} و${f.names[1]}` : `Venn diagram of ${f.names[0]} and ${f.names[1]}`;
     case 'table': return `${ar ? 'جدول' : 'Table'}: ${[f.head, ...f.rows].map(r => r.map(c => (c === null ? '…' : String(c))).join(' | ')).join(' ؛ ')}`;
     case 'plane': {
+      if (f.bare) return ar ? 'شكل على ورق مربعات' : 'A shape on squared paper';
       const pts = (f.points ?? []).map(p => p.label).filter(Boolean).join(ar ? '، ' : ', ');
       return (ar ? 'المستوى الإحداثي' : 'Coordinate plane') + (pts ? ` (${pts})` : '');
     }

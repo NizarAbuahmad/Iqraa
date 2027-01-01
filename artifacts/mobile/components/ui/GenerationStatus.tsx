@@ -13,7 +13,7 @@
  * happened so far and lets the teacher decide.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { countSeconds } from '@/services/i18n';
 import type { GenerationPhase } from '@/services/generationPhase';
@@ -142,10 +142,15 @@ export function GenerationStatus({
     );
   }
 
+  // A book file that would not download is fixed by reloading the page, not by generating again.
+  const reload = Platform.OS === 'web' && errorDetail === t('contentLoadFailed');
+  const action = reload ? () => window.location.reload() : onRetry;
+  const actionLabel = reload ? t('genReloadPage') : t('genRetry');
+
   // «No question bank» is the same answer every time — a retry button would
   // only invite the teacher to ask again.
   // Nor does a spent monthly allowance.
-  const retryable = onRetry && ![t('noQuestionBank'), t('aiQuotaSpent'), t('slidesBookOnlyQuota')].includes(errorDetail ?? '');
+  const retryable = action && ![t('noQuestionBank'), t('aiQuotaSpent'), t('slidesBookOnlyQuota')].includes(errorDetail ?? '');
 
   return (
     <View style={shell(colors.destructive, colors.destructive + '10')} accessibilityRole="alert">
@@ -164,16 +169,16 @@ export function GenerationStatus({
       </View>
       {retryable ? (
         <Pressable
-          onPress={onRetry}
+          onPress={action}
           style={({ pressed }) => [
             styles.retryBtn,
             { borderColor: colors.destructive, borderRadius: colors.radius, flexDirection: rowDir, opacity: pressed ? 0.8 : 1 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel={t('genRetry')}
+          accessibilityLabel={actionLabel}
         >
           <Ionicons name="refresh-outline" size={16} color={colors.destructive} />
-          <Text style={[styles.retryText, { color: colors.destructive }]}>{t('genRetry')}</Text>
+          <Text style={[styles.retryText, { color: colors.destructive }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
