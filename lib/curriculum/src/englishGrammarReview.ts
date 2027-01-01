@@ -22,6 +22,7 @@ import { NOT_COVERED_G6 } from './englishGrammarG6.ts';
 import { G6_ITEM_LESSONS } from './englishGrammarG6Items.ts';
 import { NOT_COVERED_G8 } from './englishGrammarG8.ts';
 import { G8_ITEM_LESSONS } from './englishGrammarG8Items.ts';
+import { G8S2_ITEM_LESSONS } from './englishGrammarG8S2Items.ts';
 import { G9_TABLES, NOT_COVERED_G9 } from './englishGrammarG9.ts';
 import { G9_ITEM_LESSONS } from './englishGrammarG9Items.ts';
 import { NOT_COVERED_G10 } from './englishGrammarG10.ts';
@@ -202,7 +203,7 @@ const KIND_AR = 'النوع: <b dir="ltr">form</b> = المموِّه غير س�
 function renderAuthoredUnit(u: GrammarUnit, idx: number): string {
   const lesson = hubLesson(u.lessonId)!;
   const sentences = unitSentences(u);
-  const statement = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].find(l => l.lessonId === u.lessonId)!.statement;
+  const statement = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G8S2_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].find(l => l.lessonId === u.lessonId)!.statement;
   const topics = [...new Set(sentences.map(s => s.patternId))];
   let n = 0;
   const rows = topics.map(topic => {
@@ -459,7 +460,7 @@ const GRADE_COPY: Record<number, GradeCopy> = {
   8: {
     title: 'مراجعة قواعد الصف الثامن',
     eyebrow: 'إقرأ · ركن اللغة الإنجليزية · الصف الثامن',
-    lead: (total, units) => `هذه مراجعة قواعد الصف الثامن، الفصل الأول: ${AR_DIGITS(units)} ${units > 10 ? 'درسًا' : 'دروس'} كُتبت جملها واحدةً واحدة، لكل جملة إجابتها الصحيحة وخيار مموِّه. الكتاب يعطي هدفًا لكل درس دون جمل نموذجية، فكل جملة هنا كتبناها نحن، وتُراجَع هنا قبل أي ظهور لها. أغلب الجمل يختبر الشكل (مطابقة الفعل للفاعل، did مع المصدر، much أو many)، وبعضها يختبر الاختيار بين صيغتين بكلمة في الجملة (المضارع البسيط والمستمر، الماضي البسيط، can أو can't)، فنوع المموِّه مطبوع لكل جملة: <b>form</b> غير سليم لغويًا، و <b>meaning</b> سليم لكن كلمة في الجملة نفسها تستبعده. لا صور في أي درس. <b>لن يرى الطلاب أي درس قبل أن توافقوا عليه</b>، ودرس الماضي البسيط (الأسئلة والنفي) لا مفردات له، فلا يظهر في الركن إلا بعد توقيعكم. هذه الورقة تعرض كل جملة يمكن أن تظهر للطالب، ${AR_DIGITS(total)} جملة.`,
+    lead: (total, units) => `هذه مراجعة قواعد الصف الثامن، الفصلان الأول والثاني: ${AR_DIGITS(units)} ${units > 10 ? 'درسًا' : 'دروس'} كُتبت جملها واحدةً واحدة، لكل جملة إجابتها الصحيحة وخيار مموِّه. الكتاب يعطي هدفًا لكل درس دون جمل نموذجية، فكل جملة هنا كتبناها نحن، وتُراجَع هنا قبل أي ظهور لها. أغلب الجمل يختبر الشكل (مطابقة الفعل للفاعل، did مع المصدر، much أو many، will مع المصدر، have أو has مع التصريف الثالث)، وبعضها يختبر الاختيار بين صيغتين بكلمة في الجملة (المضارع البسيط والمستمر، الماضي البسيط، can أو can't، mustn't أو don't have to، الماضي البسيط والمضارع التام)، فنوع المموِّه مطبوع لكل جملة: <b>form</b> غير سليم لغويًا، و <b>meaning</b> سليم لكن كلمة في الجملة نفسها تستبعده. لا صور في أي درس. <b>لن يرى الطلاب أي درس قبل أن توافقوا عليه</b>، ودرسا الماضي البسيط (الأسئلة والنفي) و should و shouldn't لا مفردات لهما، فلا يظهران في الركن إلا بعد توقيعكم. هذه الورقة تعرض كل جملة يمكن أن تظهر للطالب، ${AR_DIGITS(total)} جملة.`,
     acts: `
       <div class="act"><b>اختر الكلمة</b>جملة فيها فراغ، وخياران: الإجابة الصحيحة أمام المموِّه، مثل <span dir="ltr">walks / walk</span> أو <span dir="ltr">many / much</span>.</div>
       <div class="act"><b>رتّب الجملة</b>كلمات الجملة مبعثرة، ويرتّبها الطالب بالنقر. حتى ٩ كلمات.</div>
@@ -471,6 +472,7 @@ const GRADE_COPY: Record<number, GradeCopy> = {
       'في الجمل من نوع meaning: هل الكلمة المحدِّدة في الجملة تستبعد المموِّه فعلًا؟ وهل يمكن أن يقبل طالب جيد المموِّه؟',
       'هل أي مموِّه من نوع form مقبول أحيانًا في صفك؟',
       'في درس المضارع المستمر والماضي البسيط وجمل can و can\'t: هل الجمل واضحة دون سياق أوسع؟',
+      'في دروس الفصل الثاني (المقارنة، going to، will، must، should، المضارع التام): هل الجمل واضحة دون سياق أوسع؟',
       'في «الكلمات خارج قوائم المفردات»: وافقوا على الكلمات المناسبة للصف الثامن واشطبوا الباقي.',
       'هل طول الجمل مناسب لـ «رتّب الجملة»؟',
       'هل مموِّهات التهجئة (runing و studyed) سؤال عادل لطلاب الصف الثامن، أم تُترك التهجئة؟',

@@ -1,18 +1,20 @@
 /**
- * Grade 8 grammar for the English corner: the authored Semester 1 lessons (spec:
- * docs/superpowers/specs/2026-11-04-english-corner-grammar-g8-s1-design.md), each a unit of hand-written items from
- * `englishGrammarG8Items.ts`. Nothing is pictured. Every unit ships `reviewedBy: null`: offered to nobody until a teacher
+ * Grade 8 grammar for the English corner: the authored Semester 1 and Semester 2 lessons (specs:
+ * docs/superpowers/specs/2026-11-04-english-corner-grammar-g8-s1-design.md and
+ * docs/superpowers/specs/2027-01-01-english-corner-grammar-g8-s2-design.md), each a unit of hand-written items from
+ * `englishGrammarG8Items.ts` or `englishGrammarG8S2Items.ts`. Nothing is pictured. Every unit ships `reviewedBy: null`: offered to nobody until a teacher
  * signs the printed form (`docs/english-grammar-g8-review.html`). `NOT_COVERED_G8` is what the form says is left out.
  *
  * Imports only types from the engine, and the hub (which does not import the engine): `englishGrammar.ts` imports this file.
  */
 import type { GrammarUnit } from './englishGrammar.ts';
 import { G8_ITEM_LESSONS } from './englishGrammarG8Items.ts';
+import { G8S2_ITEM_LESSONS } from './englishGrammarG8S2Items.ts';
 import { hubLessonsForGrade } from './englishHub.ts';
 
 const HUB_ORDER = new Map(hubLessonsForGrade(8).map((l, i) => [l.id, i]));
 
-const UNITS_G8: GrammarUnit[] = G8_ITEM_LESSONS.map(l => ({ lessonId: l.lessonId, reviewedBy: null, patterns: [], slots: {}, items: l.items }) satisfies GrammarUnit);
+const UNITS_G8: GrammarUnit[] = [...G8_ITEM_LESSONS, ...G8S2_ITEM_LESSONS].map(l => ({ lessonId: l.lessonId, reviewedBy: null, patterns: [], slots: {}, items: l.items }) satisfies GrammarUnit);
 
 /** In the book's order, so the sheet reads unit by unit. */
 export const GRAMMAR_UNITS_G8: GrammarUnit[] = [...UNITS_G8].sort((a, b) => HUB_ORDER.get(a.lessonId)! - HUB_ORDER.get(b.lessonId)!);
@@ -23,6 +25,7 @@ const SHARED = [
 ];
 
 const L = (s: string) => `kbl-g8-eng-s1-nccd-${s}`;
+const L2 = (s: string) => `kbl-g8-eng-s2-nccd-${s}`;
 
 /** What a Grade 8 lesson does not cover, and why — printed on the teacher's form. One bullet per item, no `"`, `&`, `<` or `>`. */
 export const NOT_COVERED_G8: Record<string, string[]> = {
@@ -36,4 +39,6 @@ export const NOT_COVERED_G8: Record<string, string[]> = {
   [L('u4_l3')]: [...SHARED, 'البسيط مع كلمات العادة (every day، every morning، often، usually، rarely) والمستمر مع now أو Look! أو at the moment؛ وكلمتا this week و always غير مشمولتين لأنهما تقبلان الصيغتين. أفعال الحالة (like، know) لا تأتي بصيغة المستمر. في صفوف العادة تختار كلمة العادة المعنى المعتاد، والخيار المستمر هو المعنى المؤقت الذي تستبعده تلك الكلمة، وهو حكم يراجعه المعلم.'],
   [L('u5_l1')]: [...SHARED, 'الماضي البسيط: -ed للمنتظمة (وتهجئة studied و stopped) والصيغة الثانية للشاذة (went لا goed). وكلمات yesterday و last week و ago تستبعد المضارع في صفوف الزمن؛ والخيار الخاطئ فيها سليم لغويًا لكن الكلمة تستبعده.'],
   [L('u5_l4')]: [...SHARED, 'هذا الدرس بلا أنشطة كلمات أو قراءة لأنه بلا مفردات؛ لن يظهر للطلاب إلا بعد توقيعكم.', 'Did في السؤال والنفي يأخذ المصدر بلا -ed (Did you see لا Did you saw، didn\'t go لا didn\'t went)؛ والإجابات القصيرة (Yes, I did) غير مشمولة.'],
+  [L2('u6_l1')]: [...SHARED, 'الصفات القصيرة تأخذ er و est (colder و the tallest) والطويلة تأخذ more و most (more interesting)؛ الخيار الخاطئ في الأولى more أو most قبل الصفة القصيرة، وفي الثانية er أو est بعد الصفة الطويلة. لم نستخدم صفات تقبل الصيغتين مثل clever و quiet و simple و happy.', 'الصيغ الشاذة better و worse و best و worst مقابل gooder و goodest و worser و more better و most best و more worse و most worst. لم نستخدم farther ولا further، ولا more good أو more bad لأنهما تقبلان في بعض الجمل، ولا badder ولا baddest لأن العامية تستعملهما. في جمل المقارنة كلمة than وفي جمل التفضيل كلمة the.'],
+  [L2('u6_l4')]: [...SHARED, 'too much مع اسم غير معدود و too many مع جمع، والاسم يلي الكلمتين مباشرة؛ الخيار الخاطئ هو الأخرى. enough قبل الاسم (enough chairs لا chairs enough)، وبعد الصفة (tall enough لا enough tall)، و too قبل الصفة مقابل too much. لم نستخدم very ولا much too.', 'لم نستخدم أسماء مثل time و room و money و space و reason و courage لأن enough تأتي بعدها في تعبيرات ثابتة (time enough). والخيار الخاطئ chairs enough غير مستعمل في الإنجليزية المعاصرة، لكن صيغته القديمة النادرة موجودة، وهو حكم يراجعه المعلم.'],
 };
