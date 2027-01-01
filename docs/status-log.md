@@ -26,6 +26,63 @@ schema change and no «ما الجديد» entry: the only thing a user can see 
 **Not verified:** on its own, 20 passing runs cannot prove an intermittent failure is fixed. The case for the fix is that the
 order is now fixed by the query.
 
+## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
+
+Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
+
+- The presenter drew no reveal button on a question slide without choices, so the stored answer of every written book question,
+  in every book, could not be shown (`hasOwnRevealBlock`).
+- Charts, angles and shapes on book question slides never appeared: `visualForSlide` applied the model-slide list of figure
+  kinds to the book's own drawings.
+- Eight physics answers now come with a drawing, redrawn to scale by us (`lib/curriculum/src/bookAnswerDrawings.ts`, shown only
+  in the revealed answer). Not the book's image.
+
+Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
+tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
+(grade 1 fact triangles).
+
+
+## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
+
+**What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
+مرة أخرى» makes an ordinary game in the lobby (`POST /live-host/games/:id/replay`: no flag, no players copied, `team_count`
+null), and the host screen moves to its lobby, which draws the same team card as any lobby. So the teacher has the children
+rejoin the new code, deals teams, and plays: teams, the kick rebalance and the answered chips all apply unchanged. What is
+true is only that it starts with teams off.
+
+**What changed.** (1) The replay URL carries the finished game's team count (`&teams=N`, only when it had teams), and the
+host screen starts its stepper there (`teamPickFromParam` in `services/liveTeams.ts`, pure: a whole number 2 to 6, else 2).
+Nothing is dealt for the teacher, and the lobby card still clamps the stepper to what the joined children allow, so a count
+of 4 waits until there are enough. One tap saved. (2) `live.db.test.ts` gains a case: a replay starts with teams off, takes a
+deal of two teams of two, starts, and a kick that would strand a child moves them (one team of three is left). It fails if the
+expectation is flipped. Server unchanged; no schema change.
+
+**Verified.** `liveTeams.test.ts` (21): the param reading, including the first of a repeated param and every bad shape, and a
+source check that the replay URL carries the count and the screen reads it. `live.db.test.ts` (43, against a local
+Postgres 16, `REQUIRE_DB_TESTS=true`). Whole api-server suite 4,722 pass, 0 fail, 0 skipped; whole mobile suite 11,545 pass,
+0 fail, 10 skipped. `tsc` shows no error in the touched files (the `lib` packages are not built in this container).
+No «ما الجديد» entry: the change is one pre-set number in a stepper.
+
+**Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
+pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
+installed apps with the next production OTA; the API is untouched.
+
+## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
+
+The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under
+`public/lessons/grade-1/arabic/s2-u8_l3-star/`, opened from the lesson page and the Library (`services/lessonPages.ts`). The book's eight lines
+are kept word for word and read aloud, each word lighting up as it is said. After every line the page stops for the class (count the stars,
+guess, call «يا حنين», point, act the climb) and waits for a tap. The class then helps Sharif climb, and answers four questions
+from the book's exercises on pp. 83–84. The drawings are ours, not the book's. The lesson page's button now shows each page's own icon
+instead of a game controller on all of them.
+
+**Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
+expected words in every clip; it cannot judge vowel endings. The owner listened to the clips and approved them on 2027-01-01.
+
+**Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
+phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
+a screen reader, a Grade 1 child or teacher.
+
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
 The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools

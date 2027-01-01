@@ -556,6 +556,8 @@ export interface ActivitySlide {
   icon?: import('../deckIcons.ts').DeckIconName;
   /** The visual is the answer: the presenter draws it only after the reveal. */
   visualOnReveal?: boolean;
+  /** A drawing that answers the slide's question; the presenter shows it inside the revealed answer. */
+  answerFigure?: Figure;
   /** Media payload for type 'media' — projected image, video, audio, or a linked document. */
   /**
    * A picture that sits BESIDE this slide's text rather than replacing it.

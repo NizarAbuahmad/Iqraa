@@ -10,6 +10,7 @@
  */
 import { bookCitation, bookItemsForLesson, bookPrompt, displayMath } from '@workspace/curriculum/bookItems';
 import { loadBookLesson, type BookLesson, type BookQuestion, type BookVisual } from '@workspace/curriculum/book-lessons';
+import { BOOK_ANSWER_DRAWINGS } from '@workspace/curriculum/bookAnswerDrawings';
 import { resolveFigure, type Figure } from '@workspace/figure';
 
 import { EXTERNAL_NOTE } from '../externalNote.ts';
@@ -335,6 +336,11 @@ export function labelExternalSlides(slides: ActivitySlide[], ar: boolean): Activ
     i === 0 || s.fromBook || s.type === 'divider' ? s : { ...s, title: external(s.title, ar, true) });
 }
 
+const answerDrawing = (questionId: string): { answerFigure?: Figure } => {
+  const answerFigure = figureOf(BOOK_ANSWER_DRAWINGS[questionId]);
+  return answerFigure ? { answerFigure } : {};
+};
+
 export function bookDeck(deck: ClassroomActivity, pack: BookLesson | null, req: Pick<AIRequest, 'language'>): ClassroomActivity {
   const ar = isArabic(req);
   const slide = (s: Omit<ActivitySlide, 'slideNumber' | 'durationSeconds' | 'fromBook'>, visual?: BookVisual): ActivitySlide => {
@@ -350,6 +356,8 @@ export function bookDeck(deck: ClassroomActivity, pack: BookLesson | null, req: 
       content: citedQuestion(q, ar),
       answer: q.answer,
       ...(q.options ? { options: q.options, correctIndex: q.options.indexOf(q.answer) } : {}),
+      // A drawing that IS the answer comes up with it, never with the question.
+      ...answerDrawing(q.id),
     }, q.visual)),
   ];
   const labelled = labelExternalSlides(deck.slides, ar);

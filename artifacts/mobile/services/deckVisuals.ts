@@ -77,7 +77,7 @@ export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock
 
 // ─── Expression sampling ─────────────────────────────────────────────────────
 
-import { compileExpression, figureSvg, slideFigure, type CompiledExpression, type Figure } from '@workspace/figure';
+import { compileExpression, figureAsks, figureSvg, resolveFigure, slideFigure, type CompiledExpression, type Figure } from '@workspace/figure';
 export { compileExpression, type CompiledExpression };
 
 export type SampleOptions = {
@@ -517,6 +517,7 @@ export type VisualSource = {
   graphCommands?: string[] | undefined;
   visual?: VisualBlock | undefined;
   /** The visual is the answer: draw it only after the reveal. */
+  fromBook?: boolean | undefined;
   visualOnReveal?: boolean | undefined;
 };
 
@@ -550,7 +551,16 @@ export function visualForExport(
 export function visualForSlide(slide: VisualSource): VisualBlock | null {
   // A figure is re-gated here, with the role its slide plays: a saved or pooled deck is not trusted to hold one
   // the gate would still accept, and a layout function must never see data it was not built for.
-  if (slide.visual?.kind === 'figure') return usableSlideVisual(slide.visual, slide.type === 'question' || slide.type === 'challenge');
+  if (slide.visual?.kind === 'figure') {
+    const asks = slide.type === 'question' || slide.type === 'challenge';
+    // The book's own drawing may be of any kind the gate passes (a chart, angles, a shape). The narrower
+    // list is for drawings a model put on a slide. A teaching slide still draws nothing left to find.
+    if (slide.fromBook) {
+      const figure = resolveFigure(slide.visual.figure);
+      return figure && (asks || !figureAsks(figure)) ? { kind: 'figure', figure } : null;
+    }
+    return usableSlideVisual(slide.visual, asks);
+  }
   if (isRenderableVisual(slide.visual)) return slide.visual;
 
   const commands = slide.graphCommands ?? [];
