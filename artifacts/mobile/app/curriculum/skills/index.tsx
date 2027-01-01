@@ -19,6 +19,7 @@ import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { coverageLine } from '@/services/skillsGrades';
 import { skillsRoutinePath } from '@/services/skillsLinks';
 import { ACTION_LABEL, FAMILY_LABEL, GROUP_LABEL, SKILL_ICON, localDigits } from '@/services/skillsLabels';
 import { CornerFrame } from '@/components/corners/CornerFrame';
@@ -54,6 +55,9 @@ function RoutineCard({ routine }: { routine: SkillRoutine }) {
           {ar ? routine.titleAr : routine.titleEn}
         </Text>
         <Text style={[styles.meta, { color: colors.primary, textAlign: align, fontFamily: 'ReadexPro_500Medium' }]}>{meta}</Text>
+        <Text style={[styles.meta, { color: colors.foreground, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' }]}>
+          {coverageLine(routine.examples, lang as 'ar' | 'en')}
+        </Text>
         <Text style={[styles.purpose, { color: colors.mutedForeground, textAlign: align, fontFamily: 'Almarai_400Regular' }]}>
           {ar ? routine.purposeAr : routine.purposeEn}
         </Text>
@@ -77,6 +81,9 @@ export default function SkillsShelfScreen() {
           <Text style={[styles.meta, { color: colors.primary, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' }]}>{t('skillsStartHere')}</Text>
           <Text accessibilityRole="header" style={[styles.leadTitle, { color: colors.foreground, textAlign: align, fontFamily: 'ReadexPro_700Bold' }]}>
             {lang === 'ar' ? lead.titleAr : lead.titleEn}
+          </Text>
+          <Text style={[styles.meta, { color: colors.foreground, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' }]}>
+            {coverageLine(lead.examples, lang as 'ar' | 'en')}
           </Text>
           <ExampleActivity example={lead.examples[0]!} />
           <View style={{ alignItems: 'center' }}>

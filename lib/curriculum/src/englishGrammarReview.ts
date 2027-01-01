@@ -18,6 +18,8 @@ import { NOT_COVERED_G3 } from './englishGrammarG3.ts';
 import { G4_TABLES, NOT_COVERED_G4 } from './englishGrammarG4.ts';
 import { NOT_COVERED_G5 } from './englishGrammarG5.ts';
 import { G5_ITEM_LESSONS } from './englishGrammarG5Items.ts';
+import { NOT_COVERED_G6 } from './englishGrammarG6.ts';
+import { G6_ITEM_LESSONS } from './englishGrammarG6Items.ts';
 import { NOT_COVERED_G8 } from './englishGrammarG8.ts';
 import { G8_ITEM_LESSONS } from './englishGrammarG8Items.ts';
 import { G9_TABLES, NOT_COVERED_G9 } from './englishGrammarG9.ts';
@@ -45,7 +47,7 @@ const NOTES: Record<string, string> = {
 };
 
 /** Per grade: lesson id → why part of it is not covered (Grade 1 uses `NOTES` instead). */
-const NOT_COVERED: Record<number, Record<string, string[]>> = { 2: NOT_COVERED_G2, 3: NOT_COVERED_G3, 4: NOT_COVERED_G4, 5: NOT_COVERED_G5, 8: NOT_COVERED_G8, 9: NOT_COVERED_G9, 10: NOT_COVERED_G10 };
+const NOT_COVERED: Record<number, Record<string, string[]>> = { 2: NOT_COVERED_G2, 3: NOT_COVERED_G3, 4: NOT_COVERED_G4, 5: NOT_COVERED_G5, 6: NOT_COVERED_G6, 8: NOT_COVERED_G8, 9: NOT_COVERED_G9, 10: NOT_COVERED_G10 };
 
 /**
  * Wraps each run of English in `dir="ltr"`, so a phrase with punctuation does not scramble inside an Arabic line.
@@ -200,7 +202,7 @@ const KIND_AR = 'النوع: <b dir="ltr">form</b> = المموِّه غير س�
 function renderAuthoredUnit(u: GrammarUnit, idx: number): string {
   const lesson = hubLesson(u.lessonId)!;
   const sentences = unitSentences(u);
-  const statement = [...G5_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].find(l => l.lessonId === u.lessonId)!.statement;
+  const statement = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].find(l => l.lessonId === u.lessonId)!.statement;
   const topics = [...new Set(sentences.map(s => s.patternId))];
   let n = 0;
   const rows = topics.map(topic => {
@@ -418,6 +420,32 @@ const GRADE_COPY: Record<number, GradeCopy> = {
       'هل أي مموِّه مقبول أحيانًا في صفك؟',
       'في «الكلمات خارج قوائم المفردات»: وافقوا على الكلمات المناسبة للصف الخامس واشطبوا الباقي.',
       'هل جمل المضارع التام واضحة دون مقارنة بالماضي البسيط؟',
+      'هل طول الجمل مناسب لـ «رتّب الجملة»؟',
+    ],
+    // YESNO_CSS is what styles the false twin (`.yn`) and the not-covered list; without it the twin wraps one word per line.
+    extraCss: YESNO_CSS + `
+  .kind { font-family: var(--latin); font-size: .82rem; border-radius: 6px; padding: 1px 8px; border: 1px solid var(--rule); }
+  .kind-form { background: var(--wrong-bg); color: var(--wrong); }
+  .kind-meaning { background: var(--tint); color: var(--teal); }
+  .topic-row th { text-align: start; background: var(--tint); font-family: var(--latin); font-weight: 600; }
+  .lesson-id { font-family: var(--latin); font-size: .8rem; color: var(--muted); font-weight: 400; }` + PRINT_FIT_CSS,
+  },
+  6: {
+    title: 'مراجعة قواعد الصف السادس',
+    eyebrow: 'إقرأ · ركن اللغة الإنجليزية · الصف السادس',
+    lead: (total, units) => `هذه مراجعة قواعد الصف السادس، الفصلان الأول والثاني: ${AR_DIGITS(units)} ${units > 10 ? 'درسًا' : 'دروس'}، درس لكل وحدة من وحدات الكتاب، وفي كل درس نقطتا القواعد اللتان يذكرهما جدول المحتوى (Scope and sequence) لتلك الوحدة. كُتبت الجمل واحدةً واحدة، ولكل جملة إجابتها الصحيحة وخيار مموِّه. لم ننقل جمل تمارين الكتاب، فكل جملة هنا كتبناها نحن، وتُراجَع هنا قبل أي ظهور لها. أغلب الجمل يختبر الشكل (مطابقة الفعل للفاعل، المصدر بعد الفعل المساعد، ترتيب الكلمات)، وبعضها يختبر الاختيار بين صيغتين بكلمة في الجملة نفسها (المضارع البسيط والمستمر، علامات المستقبل، must و can't)، فنوع المموِّه مطبوع لكل جملة: <b>form</b> غير سليم لغويًا، و <b>meaning</b> سليم لكن كلمة في الجملة نفسها تستبعده. لا صور في أي درس. <b>لن يرى الطلاب أي درس قبل أن توافقوا عليه</b>، وتظهر الأنشطة داخل أول درس مفردات في الوحدة، فلا يُضاف درس جديد إلى فهرس الركن.`,
+    acts: `
+      <div class="act"><b>اختر الكلمة</b>جملة فيها فراغ، وخياران: الإجابة الصحيحة أمام المموِّه، مثل <span dir="ltr">plays / is playing</span> أو <span dir="ltr">since / for</span>.</div>
+      <div class="act"><b>رتّب الجملة</b>كلمات الجملة مبعثرة، ويرتّبها الطالب بالنقر. حتى ٩ كلمات.</div>
+      <div class="act"><b>صح أم خطأ</b>تُعرض الجملة نفسها، أو توأمها الخاطئ باستبدال الإجابة بالمموِّه. <b>هذا النشاط صامت:</b> لا يُسمَع فيه أي جملة، صحيحة أو خاطئة، حتى لا يسمع الطالب إنجليزية خاطئة ولا يدل الصمت على الجواب.</div>
+    `,
+    checks: [
+      'هل الجملة صحيحة لغويًا، وبالصيغة التي يدرّسها الكتاب؟',
+      'هل نقطتا القواعد في كل درس تطابقان ما يذكره الكتاب لوحدته في جدول المحتوى؟ (الجدول بالإنجليزية في أول الكتاب، وجداول القواعد في الصفحتين ٥٨ و٥٩ من كل فصل.)',
+      'في الجمل من نوع meaning: هل الكلمة المحدِّدة في الجملة تستبعد المموِّه فعلًا؟ وهل يمكن أن يقبل طالب جيد المموِّه؟',
+      'هل أي مموِّه من نوع form مقبول أحيانًا في صفك؟',
+      'في دروس المضارع البسيط والمستمر، والمضارع التام (already و just و yet و since و for)، وجمل المستقبل والشرط وجمل التخمين (must و can\'t): هل الجمل واضحة دون سياق أوسع؟',
+      'في «الكلمات خارج قوائم المفردات»: وافقوا على الكلمات المناسبة للصف السادس واشطبوا الباقي.',
       'هل طول الجمل مناسب لـ «رتّب الجملة»؟',
     ],
     // YESNO_CSS is what styles the false twin (`.yn`) and the not-covered list; without it the twin wraps one word per line.

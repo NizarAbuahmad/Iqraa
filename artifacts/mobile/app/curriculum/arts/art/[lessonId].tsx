@@ -13,6 +13,7 @@ import { useArtProgress } from '@/hooks/useArtProgress';
 import { getLessonById } from '@/services/knowledgeBase';
 import type { Stars } from '@/services/music/taps';
 import { CornerFrame } from '@/components/corners/CornerFrame';
+import { LessonAbout } from '@/components/corners/LessonAbout';
 import { ActionButton } from '@/components/music/ActionButton';
 import { ColourMixView } from '@/components/art/ColourMixView';
 import { PickFigureView } from '@/components/art/PickFigureView';
@@ -23,7 +24,7 @@ export default function ArtLessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const colors = useColors();
   const { t, lang } = useLanguage();
-  const { ready, record } = useArtProgress();
+  const { ready, record, progress } = useArtProgress();
   const activities = useMemo(() => activitiesForLesson(String(lessonId)), [lessonId]);
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(false);
@@ -52,6 +53,7 @@ export default function ArtLessonScreen() {
           </View>
         ) : (
           <>
+            <LessonAbout lessonId={String(lessonId)} defaultOpen={!activities.some(a => progress.stars[a.id] !== undefined)} />
             <Text style={{ color: colors.mutedForeground, textAlign: 'center', fontSize: TYPE.caption }}>{t('musicActivityN', index + 1, activities.length)}</Text>
             <View key={activity.id}>
               {activity.kind === 'pick-figure' ? <PickFigureView key={activity.id} activity={activity} onDone={onDone} /> : null}

@@ -16,6 +16,7 @@ import { arCountPhrase } from '@/services/arCount';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Chip, ListCard, useManagerText } from '@/components/school/ManagerPage';
 import { TeacherNotesPage } from '@/components/school/TeacherNotesPage';
+import { MyAppraisals } from '@/components/school/MyAppraisals';
 import { ICON } from '@/constants/icons';
 import { SPACE } from '@/constants/theme';
 
@@ -31,6 +32,7 @@ export default function ManagerNotesScreen() {
   const sorted = [...reviews].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <TeacherNotesPage title={ar ? 'ملاحظات المدير' : 'Manager notes'}>
+      <MyAppraisals enabled={inSchool} />
       {notInSchool ? <Text style={caption}>{ar ? 'أنت لست عضوًا في مدرسة.' : "You're not in a school."}</Text> : null}
       {!notInSchool && !!schoolError && !mySchool ? (
         <View style={{ gap: SPACE.sm, alignItems: 'flex-start' }}>

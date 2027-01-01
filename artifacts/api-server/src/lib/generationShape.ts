@@ -28,6 +28,7 @@
  */
 
 import { stemFrame } from "@workspace/math-practice";
+import { shapeReply } from "./replyShape.ts";
 import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
@@ -124,12 +125,20 @@ export function assertUsableGeneration(
   parsed: unknown,
   body?: Record<string, unknown>,
 ): string[] {
+  const absent = missingFields(kind, parsed);
+  if (absent.length > 0) throw new UnusableGenerationError(kind, absent);
+  const notes = shapeReply(kind, parsed) ? ["reshaped values of the wrong type"] : [];
+  // Shaping can empty what was only there in the wrong shape.
   const missing = missingFields(kind, parsed);
+  if (kind === "worksheet" || kind === "homework") {
+    const { sections } = parsed as { sections?: { questions?: unknown[] }[] };
+    if (!missing.includes("sections") && !sections?.some(s => s.questions?.length)) missing.push("sections");
+  }
   if (missing.length > 0) throw new UnusableGenerationError(kind, missing);
   if (kind === "prompt-slides") assertUsableDeck(parsed);
-  if (kind === "quiz") return normalizeQuiz(parsed, body?.questionTypes, quizWanted(body));
-  if (kind === "lesson-plan") return normalizePriorReview(parsed as Record<string, unknown>);
-  return [];
+  if (kind === "quiz") return [...notes, ...normalizeQuiz(parsed, body?.questionTypes, quizWanted(body))];
+  if (kind === "lesson-plan") return [...notes, ...normalizePriorReview(parsed as Record<string, unknown>)];
+  return notes;
 }
 
 /**
