@@ -8,6 +8,7 @@ import { TYPE } from '@/constants/theme';
 import type { Stars } from '@/services/music/taps';
 import { ChoiceFrame } from '@/components/arabic/ChoiceFrame';
 import { ListenButton } from './ListenButton';
+import { ISLAMIC_AUDIO_BASE_URL, ISLAMIC_AUDIO_REVIEWED, allClipsAudible } from '@/services/islamic/audioGate';
 
 /**
  * A sentence with one word missing. The whole sentence is neither shown nor spoken until the right word is picked,
@@ -17,6 +18,9 @@ export function ClozeView({ activity, onDone }: { activity: ClozeAsk; onDone: (s
   const { t } = useLanguage();
   const colors = useColors();
   const [solved, setSolved] = useState(false);
+  const choiceSlugs = activity.choices.map(islamicSlug);
+  // Speakers on some choices only would point at the answer: draw them on every choice or on none.
+  const choicesAudible = allClipsAudible(choiceSlugs, ISLAMIC_AUDIO_REVIEWED, ISLAMIC_AUDIO_BASE_URL);
   return (
     <ChoiceFrame
       prompt={t('islamicAskCloze')}
@@ -37,7 +41,7 @@ export function ClozeView({ activity, onDone }: { activity: ClozeAsk; onDone: (s
         onDone(stars);
       }}
       renderListen={slug => <ListenButton slug={slug} />}
-      choiceSlugs={activity.choices.map(islamicSlug)}
+      choiceSlugs={choicesAudible ? choiceSlugs : undefined}
     />
   );
 }
