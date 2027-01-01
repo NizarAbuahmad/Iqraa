@@ -256,4 +256,125 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
     ],
   },
+  {
+    lessonId: L('u8_l1'),
+    statement: "I can use will/won't to make predictions about the future.",
+    items: [
+      // will + the bare verb. The answer is will AND the verb (never the modal alone: swapping or dropping will can give another grammatical
+      // sentence); the twin keeps will and spoils the same verb: -s, -ing, -ed, an irregular past or a second to. Never would, going to,
+      // 'll or a present simple as the distractor, and never a past that is also another verb (saw, left, drove, fell). One
+      // first-conditional style row («If you practise, you will improve»; the if clause is the present simple, the answer is in the result clause).
+      ...items('will-form', 'form', [
+        ['Dark clouds mean it will rain soon.', 'will rain', 'will rains'],
+        ['Dad says our team will win the final.', 'will win', 'will wins'],
+        ['Mum says the bus will arrive soon.', 'will arrive', 'will to arrive'],
+        ['Next year, I will learn to swim.', 'will learn', 'will learned'],
+        ['Our school will open a new library.', 'will open', 'will opening'],
+        ['The shops will close at noon today.', 'will close', 'will closes'],
+        ['If you practise, you will improve.', 'will improve', 'will improving'],
+        ['Our class will bake cookies for the fair.', 'will bake', 'will baked'],
+        ['She will take the test next week.', 'will take', 'will took'],
+        ['Dad will drive us to Petra on Friday.', 'will drive', 'will to drive'],
+        ['My cousins will visit Aqaba in summer.', 'will visit', 'will visits'],
+        ['Dad thinks my sister will pass the test.', 'will pass', 'will passes'],
+        ['The girls will sing at the school party.', 'will sing', 'will sang'],
+        ['The weather will be sunny on Saturday.', 'will be', 'will being'],
+      ]),
+      // won't + the bare verb, in a prediction or after an if clause; the twin keeps won't and spoils the same verb.
+      ...items('wont', 'form', [
+        ["It won't be cold tonight.", "won't be", "won't being"],
+        ["If it rains, we won't play outside.", "won't play", "won't plays"],
+        ["I think Dad won't come home late.", "won't come", "won't came"],
+        ["The bus won't wait for us.", "won't wait", "won't waits"],
+        ["Dad won't cook dinner tonight.", "won't cook", "won't cooked"],
+        ["My brother won't forget his keys again.", "won't forget", "won't forgets"],
+        ["The museum won't open on Friday.", "won't open", "won't to open"],
+        ["She won't finish the book today.", "won't finish", "won't finishing"],
+        ["The snow won't last long in Amman.", "won't last", "won't lasts"],
+        ["The shop won't sell fresh bread today.", "won't sell", "won't sells"],
+        ["Our guests won't stay for dinner.", "won't stay", "won't stayed"],
+        ["I won't ride my bike in the rain.", "won't ride", "won't rode"],
+      ]),
+      // A question with will (yes/no or a wh-word). The answer is the verb after the subject, never Will or will: dropping or swapping the
+      // modal («Do you wear…?») gives a grammatical question. The twin keeps will and its word order and spoils the verb (never -ing:
+      // «Will you coming?» is said in some varieties).
+      ...items('will-questions', 'form', [
+        ['Will it snow in Amman tonight?', 'snow', 'snows'],
+        ['What will you do next year?', 'do', 'does'],
+        ['Where will the class meet tomorrow?', 'meet', 'meets'],
+        ['Will your sister join the swimming club?', 'join', 'joins'],
+        ['When will the bell ring?', 'ring', 'rings'],
+        ['Who will bring the drinks tomorrow?', 'bring', 'brings'],
+        ['Will you wear your new shoes tomorrow?', 'wear', 'wore'],
+        ['How will we travel to Aqaba?', 'travel', 'travels'],
+        ['Will the film start at nine?', 'start', 'starts'],
+        ['What will Mum make for lunch?', 'make', 'makes'],
+        ['Will they paint the fence on Sunday?', 'paint', 'painted'],
+        ['Which class will use the hall first?', 'use', 'uses'],
+        ['Will we see the castle from the bus?', 'see', 'sees'],
+        ['Why will the visitors leave at noon?', 'leave', 'leaves'],
+      ]),
+    ],
+  },
+  {
+    lessonId: L('u8_l3'),
+    statement: 'I can use adverbs to talk about the way we do things.',
+    items: [
+      // An -ly adverb of manner against its adjective. Not hardly, lately, nearly, friendly or early, and not an adjective that is also said as
+      // an adverb in some variety (drive slow, speak quiet, talk polite, do it quick). Most rows put the adverb BEFORE the verb («The boys
+      // noisily ran…»), where no adjective can stand; two put it after the verb and its object, with an adjective («patient», «graceful»)
+      // that is not said there. «careful», «neat» and «polite» are said as adverbs in some places, so they only ever stand before the verb. No state
+      // adjective (happy, angry, hungry) after the verb either: «left angry» is a grammatical depictive.
+      ...items('ly-forms', 'form', [
+        ['He politely thanked the bus driver.', 'politely', 'polite'],
+        ['She explains the rules patiently.', 'patiently', 'patient'],
+        ['The driver carefully crossed the bridge.', 'carefully', 'careful'],
+        ['The firefighter bravely climbed the tall ladder.', 'bravely', 'brave'],
+        ['Dad cleverly fixed the old radio.', 'cleverly', 'clever'],
+        ['Our neighbour generously shared his fruit with us.', 'generously', 'generous'],
+        ['The dancer moved her arms gracefully.', 'gracefully', 'graceful'],
+        ['The campers cheerfully sang by the fire.', 'cheerfully', 'cheerful'],
+        ['The kittens happily chased a ball.', 'happily', 'happy'],
+        ['The boys noisily ran down the stairs.', 'noisily', 'noisy'],
+        ['The puppy hungrily ate its dinner.', 'hungrily', 'hungry'],
+        ['My baby sister sleepily rubbed her eyes.', 'sleepily', 'sleepy'],
+        ['The students eagerly opened their books.', 'eagerly', 'eager'],
+        ['I neatly folded my clothes.', 'neatly', 'neat'],
+      ]),
+      // Six well/good, four fast/fastly, four early/earlily. No hard (its twin hardly is a real word). «well» is never after do/does/did
+      // (did well, did good are both said), never «healthy»; «early» and «fast» are adverbs here, after a verb.
+      ...items('irregular-adverbs', 'form', [
+        ['Her brother swims very well.', 'well', 'good'],
+        ['How well do you know this song?', 'well', 'good'],
+        ['Dad cooks as well as Mum.', 'well', 'good'],
+        ['Our teacher reads the poem well.', 'well', 'good'],
+        ['The twins play the drums well.', 'well', 'good'],
+        ['He knows his neighbours well.', 'well', 'good'],
+        ['The train goes very fast.', 'fast', 'fastly'],
+        ["Please don't drive so fast.", 'fast', 'fastly'],
+        ['My brother talks too fast.', 'fast', 'fastly'],
+        ['The horse ran fast across the field.', 'fast', 'fastly'],
+        ['We arrived early at the station.', 'early', 'earlily'],
+        ['Dad woke up early today.', 'early', 'earlily'],
+        ['The shop closes early on Fridays.', 'early', 'earlily'],
+        ['Mum finishes work early on Thursdays.', 'early', 'earlily'],
+      ]),
+      // The adjective, right after a/an (before its noun) or a be form; the twin is its -ly adverb. Never after look, feel, seem, smell,
+      // taste or sound, where the adverb is also said. What follows the adjective is never a participle or an adjective («a carefully chosen…»).
+      ...items('adjective-or-adverb', 'form', [
+        ['The exam was easy for everyone.', 'easy', 'easily'],
+        ['It was a quiet night in Aqaba.', 'quiet', 'quietly'],
+        ['The end of the story was sad.', 'sad', 'sadly'],
+        ['The sea was calm near Aqaba.', 'calm', 'calmly'],
+        ['The girl was nervous before the show.', 'nervous', 'nervously'],
+        ['She was proud of her new bike.', 'proud', 'proudly'],
+        ['My cat is lazy in summer.', 'lazy', 'lazily'],
+        ['Her bedroom is tidy today.', 'tidy', 'tidily'],
+        ['My uncle is an honest man.', 'honest', 'honestly'],
+        ['The road is safe at night.', 'safe', 'safely'],
+        ['The music in the hall was loud.', 'loud', 'loudly'],
+        ['She is a serious student.', 'serious', 'seriously'],
+      ]),
+    ],
+  },
 ];
