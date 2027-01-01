@@ -449,6 +449,8 @@ export const ar = {
   whatsNewArtMakeBody: 'أكمل صورة الانعكاس وتابع النمط: لعبتان جديدتان في رفّ «اصنع»، بلغز جديد في كل مرة، للصفوف الأول والثاني والثالث.',
   whatsNewArtMake45Title: 'لعبتان جديدتان في غرفة الفن للصفين الرابع والخامس',
   whatsNewArtMake45Body: 'يُفتح رفّ «اصنع» الآن للصفين الرابع والخامس: أكمِل تصميمًا دائريًا ليتكرّر الشكل العلوي في كل شريحة، ورتّب درجات اللون الواحد من الأفتح إلى الأغمق.',
+  whatsNewLibraryGamesTitle: 'الألعاب في المكتبة',
+  whatsNewLibraryGamesBody: 'ألعاب إقرأ صار لها بطاقة في المكتبة: ألعاب قصيرة في الرياضيات والعربية والعلوم وغيرها، تختار منها حسب المادة والصف.',
   whatsNewArtAboutTitle: 'بطاقة «عن الدرس» في غرفة الفن',
   whatsNewArtAboutBody: 'يبدأ كل درس في غرفة الفن الآن ببطاقة تبيّن موقعه في الكتاب (الصف والفصل والوحدة والدرس)، وملخّصه، وما يُطلب من الطالب تعلّمه من نتاجات الكتاب في الصفين الرابع والخامس.',
   whatsNewArtGrades45Title: 'غرفة الفن للصفين الرابع والخامس',
@@ -4411,6 +4413,9 @@ export const ar = {
 
   // Public games hub (/play) — free, no login. Acquisition funnel: every
   // game ends with a CTA to create a teacher account.
+  playEntryHint: 'حسب المادة والصف',
+  strategiesTileTitle: 'استراتيجيات التدريس',
+  strategiesEntryHint: 'دليل بأمثلة من المنهاج',
   playHubTitle: 'ألعاب إقرأ',
   playHubSubtitle: 'العب وتعلّم — مجانًا وبدون تسجيل',
   playFilterSubject: 'المادة',
