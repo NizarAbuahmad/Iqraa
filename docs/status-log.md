@@ -52,6 +52,22 @@ No «ما الجديد» entry: the change is one pre-set number in a stepper.
 pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
 installed apps with the next production OTA; the API is untouched.
 
+## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
+
+The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under
+`public/lessons/grade-1/arabic/s2-u8_l3-star/`, opened from the lesson page and the Library (`services/lessonPages.ts`). The book's eight lines
+are kept word for word and read aloud, each word lighting up as it is said. After every line the page stops for the class (count the stars,
+guess, call «يا حنين», point, act the climb) and waits for a tap. The class then helps Sharif climb, and answers four questions
+from the book's exercises on pp. 83–84. The drawings are ours, not the book's. The lesson page's button now shows each page's own icon
+instead of a game controller on all of them.
+
+**Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
+expected words in every clip; it cannot judge vowel endings. The owner listened to the clips and approved them on 2027-01-01.
+
+**Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
+phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
+a screen reader, a Grade 1 child or teacher.
+
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
 The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
