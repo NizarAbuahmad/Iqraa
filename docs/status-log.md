@@ -10,6 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A first PDF export on the web keeps its Arabic spacing — 2027-01-01
+
+The first PDF downloaded in a session could come out in Arial with wide gaps between Arabic words. The exporter lends the
+frame's fonts to the page before drawing, but it took the list while the font stylesheet was still loading, so the list
+was empty. It now waits for the stylesheet and for the faces the text needs (`services/pdfFonts.ts`, 3 s at most).
+
+**Checked:** two unit tests; in headless Chrome on a local build, the first export had the four faces at draw time and
+normal spacing. **Not checked:** iPhone Safari, Firefox, the live app, or a slide-deck export.
+
 ## Grade 10 physics figure notes are approved and reach the slides (PR 2) — 2027-01-01
 
 All 96 drafted notes are now `approved`, so a Grade 10 physics book figure on a slide carries its caption, and its
