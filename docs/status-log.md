@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2027-01-01)
+
+Two faults found crawling app.iqrra.com on 2026-12-17.
+
+- **A broken `/take/CODE` link in an English app said «هذا الرابط غير متاح.»** The take page stored `t(…)` output in
+  state, from a callback that had captured the first render's `t`, before the saved language loaded. It now stores
+  the message key and translates at render (`takeErrorLanguage.test.ts` reads the screen's source for this).
+- **Signed out, reloading or opening `/register`, `/forgot-password`, `/login-code` or `/verify-email` landed on
+  `/login`**, so a half-filled sign-up form was lost on a reload. The signed-out cold boot replaced every path. It now
+  leaves those four alone (`signedOutBootRedirect` in `services/routeGating.ts`, tested in `routeGating.test.ts`);
+  `/`, `/login` and `/onboarding` keep the old rule, so a new device still sees the intro once. (The comment on
+  `ENTRY_ROUTES` said a `/verify-email` reload no longer bounced; it did, until now.)
+
+**Checked:** typecheck; the full mobile suite; on a local web build in Chromium with a stub API: the three screens
+survive a reload, a new device at `/` still reaches `/onboarding`, and a dead take link with English saved reads
+"This link is not available." **Not checked:** on a phone, on production, or a reload of `/verify-email` in the browser.
+
 ## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
 
 Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
@@ -24,7 +41,6 @@ Reported from the physics vectors deck (page 10, «أمثل متجه السرع�
 Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
 tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
 (grade 1 fact triangles).
-
 
 ## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
 
