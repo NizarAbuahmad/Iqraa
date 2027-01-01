@@ -48,7 +48,7 @@ Lesson ids are `kbl-g8-eng-s2-nccd-<id>`. Each `statement` is the book's `object
 | Lesson | Book statement (`objectives[0]`) | Sub-topics (count: kind) | Example: correct / distractor |
 | --- | --- | --- | --- |
 | `u6_l1` | use comparative and superlative adjectives to talk about people and objects | `short-er-est` 14 form · `more-most` 14 form · `irregular` 12 form | «My bag is heavier than yours.» heavier / more heavy |
-| `u6_l4` | use too and (not) enough to talk about the quantity of something | `too-much-many` 14 form · `enough-noun` 14 form · `too-enough-adjective` 12 form | «We have enough chairs.» enough chairs / chairs enough |
+| `u6_l4` | use too and (not) enough to talk about the quantity of something | `too-much-many` 14 form · `enough-noun` 14 form · `too-enough-adjective` 12 form | «We have enough chairs.» enough chairs / enough of chairs |
 | `u7_l1` | use going to to talk about future intentions and plans | `be-going-to` 14 form · `going-to-verb` 12 form · `questions-negatives` 14 form | «We are going to visit Petra.» are going to / is going to |
 | `u7_l4` | use the Present Continuous to talk about future plans and arrangements | `form` 14 form · `questions-negatives` 12 form · `future-marker` 14 meaning | «I am meeting Dad tomorrow.» am meeting / met |
 | `u8_l1` | use will/won't to make predictions about the future | `will-form` 14 form · `wont` 12 form · `will-questions` 14 form | «It will rain tomorrow.» will rain / will rains |
