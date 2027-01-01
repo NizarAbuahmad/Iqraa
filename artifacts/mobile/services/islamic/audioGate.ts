@@ -100,3 +100,7 @@ export const islamicClipAudible = (slug: string, reviewed: ReadonlySet<string>, 
 
 export const islamicClipUrl = (slug: string, baseUrl: string): string =>
   `${baseUrl.replace(/\/+$/, '')}/${slug}.mp3`;
+
+/** True only when every slug is audible (and there is at least one): a row of speakers must not be partial, or the missing one points at the answer. */
+export const allClipsAudible = (slugs: readonly string[], reviewed: ReadonlySet<string>, baseUrl: string): boolean =>
+  slugs.length > 0 && slugs.every(s => islamicClipAudible(s, reviewed, baseUrl));
