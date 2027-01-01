@@ -15,7 +15,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 The Make shelf, which held Mirror and Pattern for Grades 1–3, now opens for Grades 4 and 5 with two endless toys.
 **Spin it** («أكمِل الدائرة», `/curriculum/arts/make/spin?grade=4|5`): a circle of 4 or 6 wedges, two rings each, the top
 wedge given and a few other cells given; the child paints the empty cells so every wedge repeats the top one, then Check.
-**Shade it** («رتّب الدرجات», `…/shade?grade=4|5`): one colour in 3 (Grade 4) or more (Grade 5) tones dealt out of order;
+**Shade it** («رتّب الدرجات», `…/shade?grade=4|5`): one colour in tones dealt out of order (3 swatches in Grade 4, all 5 tones in Grade 5);
 tap two swatches to swap, tap one again to let it go, until lightest-left to darkest-right. Both are seeded puzzles dealt
 fresh on open and on «New puzzle»; the answer is derived (`spinSolution`, `shadeSolution`), never stored. The shelf is
 `toysForGrade(grade)` (Grades 1–3: mirror, pattern; 4–5: spin, shade; nothing else); `MAKE_TOYS` gained `spin` and `shade`
@@ -24,21 +24,31 @@ no `app.json` version bump. Rulings from the plan: the wheel's cells are absolut
 areas), so each is a real 44+ px target with its own label; the solved mark reveals at 0.6.
 
 **Verified (browser, 2027-01-01, dev server, demo session, Playwright):** 390 light English, 390 dark Arabic and 1280 light
-Arabic, each 121 checks, **0 failures, 0 console errors** (363 checks in all). Per configuration: the hub shows exactly Mirror +
+Arabic, each 141 checks, **0 failures, 0 console errors** (423 checks in all; the whole driver re-run after both fixes below). Per configuration: the hub shows exactly Mirror +
 Pattern for Grades 1–3 and Spin + Shade for Grades 4–5 (Art has no Grade 6+ chip, so «never an unserved grade» is
 checked at the route); a toy opened with the wrong grade, or none, shows the not-found text; Spin solved by reading the page
 (the given wedge's two cells against the palette labels) for Grades 4 and 5, once with a wrong cell first («Not quite…», exactly
-one dashed cell, no «Well done!», then fixed and solved) and once clean; «New puzzle» deals a new board with empty cells;
+one dashed cell, no «Well done!», then fixed and solved) and once clean; «New puzzle» deals a board that differs from the solved one, has empty cells and no flagged cell (asserted);
 given cells are role image, not buttons, and every cell disabled after a solve; Shade solved by ordering each swatch's
-computed colour by luminance, once with a wrong Check first (wrong places dashed) and once clean, select / re-tap deselects;
+computed colour by luminance, once with a wrong Check first (wrong places dashed) and once clean, select / re-tap deselects, and after «New puzzle» no swatch is selected, dashed or flagged and the row is unsorted (asserted);
 every cell, swatch and palette button ≥ 44 × 44; no horizontal overflow and all targets inside the viewport at 320 px on all
-four pages; the shelf tally reads «Solved 4 · 2 on the first try» for each toy after returning (two of four solves had a wrong
-Check first). Screenshots looked at for both grades. **One defect found and fixed:** Spin's decorative spokes were drawn through the
-cells' centres; they now run between wedges (`0e0797c7`). Suites: root typecheck clean; `lib/curriculum` 1270 / 1270 pass and `verify` 0 errors; `artifacts/mobile` 11558 tests, 11548 pass, 0 fail (10 not run by the runner).
+four pages; the shelf tally text is asserted exactly: «Solved 4 · 2 on the first try» (Arabic «ما حللته: 4 · 2 من أول محاولة») for each of
+Spin and Shade after the run, which solved each toy four times, two of them with a wrong Check first. Screenshots looked at for both grades.
+**Two defects found by the browser run and fixed.** (1) In the first run Spin's decorative spokes were drawn through the cells'
+centres; they now run between wedges (`0e0797c7`). (2) Found in the whole-branch review after it: Shade it's dashed "wrong place"
+border sat on the swatch's own tone, so for the darkest tones (nearly the ink colour, contrast about 1.0–1.3:1) the dashes' gaps were
+not visible and a wrong dark swatch looked solid-bordered. The swatch is now a paper frame (it carries the border, the selected ring
+and the 44 pt target) with the tone inset inside it, as Spin and Pattern already draw theirs. Re-checked with a driver that puts the
+darkest swatch in a wrong place and asserts its border is dashed, flagged «needs fixing» and on a paper frame, with the tone inset;
+the screenshots of that Check for Grades 4 and 5 (390 light English, 390 dark Arabic) were read: the dashes are clear on the darkest
+swatch in light and in dark mode, and the selected ring is still visible. The hints now name their grade (Spin: Grade 4 lesson;
+Shade: Grade 5 lesson), as both toys open on both shelves. Suites: root typecheck clean; `lib/curriculum` 1270 / 1270 pass and `verify` 0 errors
+(run before the fix wave; no `lib/curriculum` change since); `artifacts/mobile` 11558 tests, 11548 pass, 0 fail, 10 skipped, 0 todo, 0 cancelled.
 
 **Not verified:** a real phone (touch, haptics, the small-screen feel beyond 320 px emulation); a screen reader (labels are
 read in a browser only, not spoken); a native Arabic read of the new strings («أكمِل الدائرة», «رتّب الدرجات», the hints and
-the «ما الجديد» text). These toys **practise the lesson's idea** (circular symmetry; colour value) and are **not book
+the «ما الجديد» text), and in particular two wordings for a native reader: Shade it's swatch label «اللون n من total» says «colour»
+though every swatch is the same colour, so «الدرجة» may read better; and the Arabic Spin prompt repeats «شريحة» («…لتتكرّر الشريحة العليا في كل شريحة»). These toys **practise the lesson's idea** (circular symmetry; colour value) and are **not book
 exercises**: nothing here claims to match a page of the NCCD art book.
 
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
