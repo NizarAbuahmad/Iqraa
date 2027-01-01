@@ -442,7 +442,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       const w = x.choose!.wrong;
       assert.ok(IRREG_PAST.has(w) ? IRREG_BASE[w] === v : inflections(v).has(w), `${x.text}: «${w}» is not a spoiled form of «${v}»`);
       assert.ok(!PAST_THAT_IS_ALSO_A_WORD.has(w), `${x.text}: «${w}» is also a verb`);
-      // no -ing twin in a question: «Will you coming?» is said in some varieties
+      // no -ing twin in a question: «Will you coming?» is not standard English, though it is heard
       assert.ok(![v + 'ing', v.replace(/e$/, '') + 'ing', v + v.slice(-1) + 'ing'].includes(w), `${x.text}: «${w}» is an -ing twin`);
     }
   });
@@ -547,6 +547,26 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
+  it('u8_l1 and u8_l3: no premodifier can move to another noun phrase, so Build has one order (same first and last word)', () => {
+    // «The tall firefighter bravely climbed the ladder», «My tidy cousin has a bedroom», «My English cousin reads very well» and «The fast river flows
+    // after rain» are also valid English with the same first and last word, and Build compares the exact string. A modifier is therefore only allowed
+    // in a row with one determiner-led noun phrase, «fast» ends its sentence, and a word that is both a language and an adjective is never used.
+    const DET = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
+    const MODS = new Set(['tall', 'short', 'old', 'new', 'young', 'big', 'small', 'little', 'heavy', 'hot', 'cold', 'wet', 'narrow', 'wide', 'fresh', 'baby', 'bus', 'swimming', 'red', 'blue', 'green', 'strong', 'dark']);
+    const LANGUAGES = new Set(['english', 'french', 'arabic']);
+    for (const id of ['u8_l1', 'u8_l3']) for (const x of sentencesOf(L(id))) {
+      const t = wordsOf(x.text);
+      const dets = t.filter(w => DET.has(w)).length;
+      assert.ok(!t.some(w => LANGUAGES.has(w)), `${x.text}: a language word can also be an adjective («My English cousin»)`);
+      const mod = t.find(w => MODS.has(w));
+      if (mod) assert.ok(dets <= 1, `${x.text}: «${mod}» can move to another noun phrase (${dets} determiner-led phrases)`);
+      // an attributive answer adjective (after a/an) is a premodifier too
+      if (x.patternId === 'adjective-or-adverb' && /\b(a|an) \w+$/.test(t.slice(0, t.indexOf(x.choose!.right) + 1).join(' '))) assert.ok(dets <= 1, `${x.text}: «${x.choose!.right}» can move to another noun phrase`);
+      // «fast» is a premodifier too («the fast river»), so it ends its sentence («well» stands in very / so / how / as frames, checked above)
+      if (x.patternId === 'irregular-adverbs' && x.choose!.right === 'fast') assert.equal(t[t.length - 1], 'fast', `${x.text}: «fast» must end the sentence`);
+    }
+  });
+
   it('u8_l3: the irregular adverbs are well/good (8) and fast/fastly (6), and no row tests early, hard, hardly or lately', () => {
     const r = rows('u8_l3', 'irregular-adverbs');
     const count = (p: string) => r.filter(x => pair(x) === p).length;
@@ -582,7 +602,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   it('u8_l3: in an adjective-or-adverb row only the end of the sentence, an adjective complement (about, of) or a listed noun follows the adjective, so the twin cannot parse', () => {
     // «was easily.», «proudly of», «nervously about» and «a quietly night» are not English; a time or place phrase next («was calmly near…», «was easily for
     // everyone», «is safely at home») can stand after a be + adverb, so none follows the adjective.
-    const NOUNS = new Set(['night', 'cat', 'bedroom', 'man', 'road', 'student']);
+    const NOUNS = new Set(['night', 'cat', 'man', 'road', 'student']);
     for (const x of rows('u8_l3', 'adjective-or-adverb')) {
       const t = wordsOf(x.text);
       const i = t.indexOf(x.choose!.right);

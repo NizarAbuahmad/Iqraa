@@ -674,35 +674,35 @@ Not reviewed yet — shown to nobody.
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
 | Dark clouds mean it will rain soon. | **will rain** / will rains | _Dark clouds mean it will rains soon._ |
-| Dad says our team will win the final. | **will win** / will wins | _Dad says our team will wins the final._ |
+| Dad says the team will win the final. | **will win** / will wins | _Dad says the team will wins the final._ |
 | Mum says the bus will arrive soon. | **will arrive** / will to arrive | _Mum says the bus will to arrive soon._ |
 | Next year, the twins will learn to swim. | **will learn** / will learned | _Next year, the twins will learned to swim._ |
-| Our school will open a new library. | **will open** / will opening | _Our school will opening a new library._ |
+| Our school will open a library. | **will open** / will opening | _Our school will opening a library._ |
 | The shops will close at noon today. | **will close** / will closes | _The shops will closes at noon today._ |
 | If you practise, you will improve. | **will improve** / will improving | _If you practise, you will improving._ |
-| The heavy snow will block the road. | **will block** / will blocked | _The heavy snow will blocked the road._ |
+| The snow will block the road. | **will block** / will blocked | _The snow will blocked the road._ |
 | She will take the test next week. | **will take** / will took | _She will took the test next week._ |
-| The hot sun will dry the wet clothes. | **will dry** / will to dry | _The hot sun will to dry the wet clothes._ |
-| My cousins will visit Aqaba in summer. | **will visit** / will visits | _My cousins will visits Aqaba in summer._ |
-| Mum thinks my sister will pass the test. | **will pass** / will passes | _Mum thinks my sister will passes the test._ |
-| The girls will sing at the school party. | **will sing** / will sang | _The girls will sang at the school party._ |
-| The weather will be sunny on Saturday. | **will be** / will being | _The weather will being sunny on Saturday._ |
+| The sun will dry the clothes. | **will dry** / will to dry | _The sun will to dry the clothes._ |
+| My cousins will visit Aqaba soon. | **will visit** / will visits | _My cousins will visits Aqaba soon._ |
+| Mum thinks she will pass the test. | **will pass** / will passes | _Mum thinks she will passes the test._ |
+| The girls will sing at the party. | **will sing** / will sang | _The girls will sang at the party._ |
+| It will be sunny on Saturday. | **will be** / will being | _It will being sunny on Saturday._ |
 | It won't be cold tonight. | **won't be** / won't being | _It won't being cold tonight._ |
 | If it rains, we won't play outside. | **won't play** / won't plays | _If it rains, we won't plays outside._ |
 | I think Dad won't come home late. | **won't come** / won't came | _I think Dad won't came home late._ |
-| The narrow bridge won't hold heavy trucks. | **won't hold** / won't holds | _The narrow bridge won't holds heavy trucks._ |
-| The seeds won't grow in dry sand. | **won't grow** / won't grew | _The seeds won't grew in dry sand._ |
+| The bridge won't hold trucks. | **won't hold** / won't holds | _The bridge won't holds trucks._ |
+| The seeds won't grow in winter. | **won't grow** / won't grew | _The seeds won't grew in winter._ |
 | My brother won't forget his keys again. | **won't forget** / won't forgets | _My brother won't forgets his keys again._ |
 | The museum won't open on Friday. | **won't open** / won't to open | _The museum won't to open on Friday._ |
 | She won't finish the book today. | **won't finish** / won't finishing | _She won't finishing the book today._ |
-| The snow won't last long in Amman. | **won't last** / won't lasts | _The snow won't lasts long in Amman._ |
-| The shop won't sell fresh bread today. | **won't sell** / won't sells | _The shop won't sells fresh bread today._ |
+| The snow won't last long. | **won't last** / won't lasts | _The snow won't lasts long._ |
+| The shop won't sell bread today. | **won't sell** / won't sells | _The shop won't sells bread today._ |
 | Our guests won't stay for dinner. | **won't stay** / won't stayed | _Our guests won't stayed for dinner._ |
 | The water won't freeze in Aqaba. | **won't freeze** / won't freezing | _The water won't freezing in Aqaba._ |
 | Will it snow in Amman tonight? | **snow** / to snow | _Will it to snow in Amman tonight?_ |
 | What will you do next year? | **do** / does | _What will you does next year?_ |
 | Where will the class meet tomorrow? | **meet** / met | _Where will the class met tomorrow?_ |
-| Will your sister join the swimming club? | **join** / joined | _Will your sister joined the swimming club?_ |
+| Will your sister join the club? | **join** / joined | _Will your sister joined the club?_ |
 | When will the bell ring? | **ring** / rings | _When will the bell rings?_ |
 | Who will bring the drinks tomorrow? | **bring** / to bring | _Who will to bring the drinks tomorrow?_ |
 | Will you wear your new shoes tomorrow? | **wear** / wore | _Will you wore your new shoes tomorrow?_ |
@@ -711,7 +711,7 @@ Not reviewed yet — shown to nobody.
 | What will Mum make for lunch? | **make** / made | _What will Mum made for lunch?_ |
 | Will they paint the fence on Sunday? | **paint** / to paint | _Will they to paint the fence on Sunday?_ |
 | Which class will use the hall first? | **use** / uses | _Which class will uses the hall first?_ |
-| Will we see the castle from the bus? | **see** / sees | _Will we sees the castle from the bus?_ |
+| Will we see the castle soon? | **see** / sees | _Will we sees the castle soon?_ |
 | Why will the visitors leave at noon? | **leave** / leaves | _Why will the visitors leaves at noon?_ |
 
 ## Semester 2 · Unit 8 — Smart future
@@ -723,7 +723,7 @@ Not reviewed yet — shown to nobody.
 | He politely thanked the bus driver. | **politely** / polite | _He polite thanked the bus driver._ |
 | She explains the rules patiently. | **patiently** / patient | _She explains the rules patient._ |
 | The driver carefully crossed the bridge. | **carefully** / careful | _The driver careful crossed the bridge._ |
-| The firefighter bravely climbed the tall ladder. | **bravely** / brave | _The firefighter brave climbed the tall ladder._ |
+| The firefighter bravely climbed the ladder. | **bravely** / brave | _The firefighter brave climbed the ladder._ |
 | Mum cleverly fixed the old radio. | **cleverly** / clever | _Mum clever fixed the old radio._ |
 | Our neighbour generously shared his fruit. | **generously** / generous | _Our neighbour generous shared his fruit._ |
 | The dancer moved her arms gracefully. | **gracefully** / graceful | _The dancer moved her arms graceful._ |
@@ -731,32 +731,32 @@ Not reviewed yet — shown to nobody.
 | The kittens happily chased a ball. | **happily** / happy | _The kittens happy chased a ball._ |
 | The boys noisily moved the chairs. | **noisily** / noisy | _The boys noisy moved the chairs._ |
 | The puppy hungrily ate its dinner. | **hungrily** / hungry | _The puppy hungry ate its dinner._ |
-| My baby sister sleepily rubbed her eyes. | **sleepily** / sleepy | _My baby sister sleepy rubbed her eyes._ |
+| The girl sleepily rubbed her eyes. | **sleepily** / sleepy | _The girl sleepy rubbed her eyes._ |
 | The students eagerly opened their books. | **eagerly** / eager | _The students eager opened their books._ |
 | I neatly folded my clothes. | **neatly** / neat | _I neat folded my clothes._ |
 | Her brother swims very well. | **well** / good | _Her brother swims very good._ |
 | How well do you know this song? | **well** / good | _How good do you know this song?_ |
 | Our neighbour cooks as well as Mum. | **well** / good | _Our neighbour cooks as good as Mum._ |
 | The twins sing so well together. | **well** / good | _The twins sing so good together._ |
-| How well can the boys play chess? | **well** / good | _How good can the boys play chess?_ |
+| How well can she play chess? | **well** / good | _How good can she play chess?_ |
 | My sister sews as well as my aunt. | **well** / good | _My sister sews as good as my aunt._ |
-| My cousin reads English very well. | **well** / good | _My cousin reads English very good._ |
+| My cousin paints very well. | **well** / good | _My cousin paints very good._ |
 | The students answered so well today. | **well** / good | _The students answered so good today._ |
 | The train goes very fast. | **fast** / fastly | _The train goes very fastly._ |
 | Please don't drive so fast. | **fast** / fastly | _Please don't drive so fastly._ |
 | My brother talks too fast. | **fast** / fastly | _My brother talks too fastly._ |
-| The horse ran fast across the field. | **fast** / fastly | _The horse ran fastly across the field._ |
+| Horses can run fast. | **fast** / fastly | _Horses can run fastly._ |
 | Why do you walk so fast? | **fast** / fastly | _Why do you walk so fastly?_ |
-| The river flows fast after rain. | **fast** / fastly | _The river flows fastly after rain._ |
+| The river flows fast. | **fast** / fastly | _The river flows fastly._ |
 | The final exam was easy. | **easy** / easily | _The final exam was easily._ |
 | It was a quiet night in Aqaba. | **quiet** / quietly | _It was a quietly night in Aqaba._ |
-| The end of the story was sad. | **sad** / sadly | _The end of the story was sadly._ |
+| The film was sad. | **sad** / sadly | _The film was sadly._ |
 | Last night the sea was calm. | **calm** / calmly | _Last night the sea was calmly._ |
-| The girl was nervous about the show. | **nervous** / nervously | _The girl was nervously about the show._ |
+| He was nervous about the show. | **nervous** / nervously | _He was nervously about the show._ |
 | She was proud of her new bike. | **proud** / proudly | _She was proudly of her new bike._ |
 | We have a lazy cat at home. | **lazy** / lazily | _We have a lazily cat at home._ |
-| My cousin has a tidy bedroom. | **tidy** / tidily | _My cousin has a tidily bedroom._ |
-| My uncle is an honest man. | **honest** / honestly | _My uncle is an honestly man._ |
+| Her bedroom is tidy. | **tidy** / tidily | _Her bedroom is tidily._ |
+| He is an honest man. | **honest** / honestly | _He is an honestly man._ |
 | This is a safe road at night. | **safe** / safely | _This is a safely road at night._ |
-| The music in the hall was loud. | **loud** / loudly | _The music in the hall was loudly._ |
+| The music was loud. | **loud** / loudly | _The music was loudly._ |
 | She is a serious student. | **serious** / seriously | _She is a seriously student._ |
