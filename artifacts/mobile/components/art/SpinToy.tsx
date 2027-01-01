@@ -73,7 +73,8 @@ export function SpinToy({ puzzle, onSolved, onNew }: { puzzle: SpinPuzzle; onSol
         <View style={{ width: geo.size, height: geo.size }}>
           <Svg width={geo.size} height={geo.size} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
             {Array.from({ length: puzzle.wedges }, (_, w) => {
-              const a = -Math.PI / 2 + (2 * Math.PI * (w + 0.5)) / puzzle.wedges - Math.PI / puzzle.wedges;
+              // The boundary between wedge w-1 and wedge w, not the line through a cell's centre.
+              const a = -Math.PI / 2 + (2 * Math.PI * (w - 0.5)) / puzzle.wedges;
               return <Line key={w} x1={half} y1={half} x2={half + half * Math.cos(a)} y2={half + half * Math.sin(a)} stroke={INK} strokeOpacity={0.25} strokeWidth={2} />;
             })}
           </Svg>
