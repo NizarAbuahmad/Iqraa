@@ -17,7 +17,7 @@ const CARD = read('components', 'ui', 'CurriculumMatchCard.tsx');
 const QUIZ = read('app', 'ai-tools', 'quiz.tsx');
 const WORKSHEET = read('app', 'ai-tools', 'worksheet.tsx');
 
-const KEYS = ['cmTitle', 'cmLesson', 'cmWide', 'cmNoLesson', 'cmBank', 'cmSample', 'cmTerms', 'cmTermsUsed', 'cmTermsNot', 'cmFooter', 'cmMore', 'cmLess'];
+const KEYS = ['cmTitle', 'cmLesson', 'cmWide', 'cmNoLesson', 'cmScope', 'cmSample', 'cmTerms', 'cmTermsUsed', 'cmTermsNot', 'cmFooter', 'cmMore', 'cmLess'];
 
 test('both screens mount the card right after the grounding notice', () => {
   for (const [name, src] of [['quiz', QUIZ], ['worksheet', WORKSHEET]] as const) {
@@ -39,6 +39,7 @@ test('each screen builds the match from its own result with the right adapter an
     assert.match(src, /outLang === 'ar' \? k\.ar : k\.en/);
     assert.match(src, /wideFrozen \? 'wide'/);
   }
+  for (const src of [QUIZ, WORKSHEET]) assert.match(src, /termsForOutput\(/);
   assert.match(QUIZ, /kinds=\{\['quiz'\]\}/);
   assert.match(WORKSHEET, /kinds=\{\['worksheet', 'homework'\]\}/);
 });
@@ -78,4 +79,17 @@ test('the offline line is decided like AiFallbackNotice does, inside the card', 
   const src = code(CARD);
   assert.match(src, /useLastGeneration\(\)/);
   assert.match(src, /resultFallbackNotice\(DEMO_MODE, last, kinds\)/);
+});
+
+test('the book/bank line is gone and the card uses the tested line order', () => {
+  const t = translations as Record<string, Record<string, unknown>>;
+  for (const lang of ['ar', 'en']) assert.equal(t[lang].cmBank, undefined, `${lang}.cmBank removed`);
+  assert.doesNotMatch(code(CARD), /cmBank|bankCount|fromBank/);
+  assert.match(code(CARD), /matchLineKeys\(/);
+});
+
+test('the card text uses the same font family convention as the grounding notice beside it', () => {
+  const src = code(CARD);
+  assert.match(src, /fontFamily: 'ReadexPro_600SemiBold'/);
+  assert.match(src, /fontFamily: 'Almarai_400Regular'/);
 });

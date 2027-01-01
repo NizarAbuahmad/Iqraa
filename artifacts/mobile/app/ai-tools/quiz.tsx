@@ -46,7 +46,7 @@ import { createVerificationTracker } from '@/services/verificationTracker';
 import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { CurriculumMatchCard } from '@/components/ui/CurriculumMatchCard';
-import { buildCurriculumMatch, quizMatchQuestions } from '@/services/curriculumMatch';
+import { buildCurriculumMatch, termsForOutput, quizMatchQuestions } from '@/services/curriculumMatch';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { EditableText } from '@/components/ui/Editable';
 import { DrawnFigure } from '@/components/ui/QuestionVisual';
@@ -826,7 +826,7 @@ export default function QuizScreen() {
             match={buildCurriculumMatch({
               questions: quizMatchQuestions(result),
               scope: wideFrozen ? 'wide' : generated?.lesson ? 'lesson' : 'none',
-              terms: generated?.lesson?.keyTerms.map(k => (outLang === 'ar' ? k.ar : k.en)) ?? [],
+              terms: termsForOutput(generated?.lesson?.keyTerms.map(k => (outLang === 'ar' ? k.ar : k.en)) ?? [], outLang),
             })}
             lessonLabel={groundedLesson}
             kinds={['quiz']}

@@ -3,8 +3,8 @@
  * The facts behind the «مطابقة المنهج» card on a generated quiz or worksheet
  * (docs/superpowers/specs/2027-01-01-curriculum-match-design.md).
  *
- * What it does: counts. How many questions came from the book or the bank, how many lessons a wide paper
- * spans, and how many of the lesson's key terms appear in the text.
+ * What it does: counts. How many lessons a wide paper spans and how many of the lesson's key terms appear in the
+ * text. (A book/bank count was removed on 2027-01-01: book questions carry no marker yet.)
  *
  * What it does not do: judge. It cannot tell whether a question's meaning matches the book, and it returns no score,
  * no percentage and no pass/fail: a "match" number on a maths paper (Latin symbols against Arabic terms) would call
@@ -17,8 +17,6 @@ import { bareWords } from '@workspace/curriculum/glossary';
 export type MatchQuestion = {
   text: string;
   options?: readonly string[];
-  /** A question a person wrote or checked (the bank or a book item). */
-  fromBank?: boolean;
   /** Set per question on a wide (unit/semester/book) paper. */
   lessonId?: string;
 };
@@ -29,7 +27,6 @@ export type MatchScope = 'lesson' | 'wide' | 'none';
 export type CurriculumMatch = {
   scope: MatchScope;
   total: number;
-  bankCount: number;
   /** Distinct per-question lesson ids (meaningful for `wide`). */
   lessonCount: number;
   /** How many distinct key terms the lesson has, or null when it has none (the card then shows no term line). */
@@ -77,7 +74,6 @@ export function buildCurriculumMatch(input: {
   return {
     scope,
     total: questions.length,
-    bankCount: questions.filter(x => x.fromBank).length,
     lessonCount: lessonIds.size,
     termsTotal: seen.size === 0 ? null : seen.size,
     touched,
@@ -88,14 +84,12 @@ export function buildCurriculumMatch(input: {
 type QuestionLike = {
   text: string;
   options?: readonly string[];
-  fromBank?: boolean;
   lessonId?: string;
 };
 
 const toMatch = (x: QuestionLike): MatchQuestion => ({
   text: x.text,
   options: x.options,
-  fromBank: x.fromBank,
   lessonId: x.lessonId,
 });
 
@@ -107,4 +101,27 @@ export function worksheetMatchQuestions(out: {
   sections: readonly { questions: readonly QuestionLike[] }[];
 }): MatchQuestion[] {
   return out.sections.flatMap(s => s.questions.map(toMatch));
+}
+
+/** Key terms to match for an output language: an English paper skips Arabic-script terms (they could never appear). */
+export function termsForOutput(terms: readonly string[], lang: 'ar' | 'en'): string[] {
+  return lang === 'en' ? terms.filter(t => !/[\u0600-\u06FF]/.test(t)) : [...terms];
+}
+
+export type MatchLineKey = 'lesson' | 'wide' | 'scope' | 'none' | 'sample' | 'terms';
+
+/**
+ * The card's lines in order: the scope line, the offline-sample line, then the terms line, so a sample warning is in
+ * the collapsed view whenever it applies. A wide paper whose questions carry no lesson ids (lessonCount 0) shows its
+ * scope label instead of "lessons: 0".
+ */
+export function matchLineKeys(match: CurriculumMatch, opts: { label: string | null; sample: boolean }): MatchLineKey[] {
+  const out: MatchLineKey[] = [];
+  if (match.scope === 'lesson' && opts.label) out.push('lesson');
+  else if (match.scope === 'wide' && match.lessonCount > 0) out.push('wide');
+  else if (match.scope === 'wide' && opts.label) out.push('scope');
+  else out.push('none');
+  if (opts.sample) out.push('sample');
+  if (match.termsTotal !== null) out.push('terms');
+  return out;
 }

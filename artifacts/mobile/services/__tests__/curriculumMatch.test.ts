@@ -1,7 +1,7 @@
 // artifacts/mobile/services/__tests__/curriculumMatch.test.ts
 //
 // The curriculum match card (docs/superpowers/specs/2027-01-01-curriculum-match-design.md) states FACTS about a
-// generated quiz or worksheet: which lesson it was made for, how many questions came from the book or the bank, and
+// generated quiz or worksheet: which lesson it was made for and
 // how many of the lesson's key terms the text touches. It never scores, and it never says "verified": nothing here
 // checks that a question's meaning matches the book. These tests pin the counting, the Arabic term matching (whole
 // terms only, harakat / «ال» / ة-ه tolerated), and that a lesson without terms gives null, never "0 of 0".
@@ -12,18 +12,20 @@ import {
   quizMatchQuestions,
   worksheetMatchQuestions,
   type MatchQuestion,
+  matchLineKeys,
+  termsForOutput,
 } from '../curriculumMatch.ts';
 
 const q = (text: string, extra: Partial<MatchQuestion> = {}): MatchQuestion => ({ text, ...extra });
 
-test('counts book/bank questions and the total', () => {
+test('counts the total and has no book/bank count', () => {
   const m = buildCurriculumMatch({
-    questions: [q('a', { fromBank: true }), q('b'), q('c', { fromBank: true }), q('d')],
+    questions: [q('a'), q('b'), q('c'), q('d')],
     scope: 'lesson',
     terms: [],
   });
   assert.equal(m.total, 4);
-  assert.equal(m.bankCount, 2);
+  assert.equal('bankCount' in m, false);
   assert.equal(m.scope, 'lesson');
 });
 
@@ -88,7 +90,6 @@ test('English terms match case-insensitively on whole words', () => {
 test('an empty result does not crash and touches nothing', () => {
   const m = buildCurriculumMatch({ questions: [], scope: 'none', terms: ['ذرة'] });
   assert.equal(m.total, 0);
-  assert.equal(m.bankCount, 0);
   assert.equal(m.scope, 'none');
   assert.deepEqual(m.touched, []);
 });
@@ -100,17 +101,16 @@ test('the output has no score-like field', () => {
 
 test('adapters flatten a quiz and a worksheet into match questions', () => {
   const quiz = quizMatchQuestions({
-    questions: [{ text: 'q1', options: ['a', 'b'], fromBank: true, lessonId: 'l1' }, { text: 'q2' }],
+    questions: [{ text: 'q1', options: ['a', 'b'], lessonId: 'l1' }, { text: 'q2' }],
   });
   assert.deepEqual(quiz, [
-    { text: 'q1', options: ['a', 'b'], fromBank: true, lessonId: 'l1' },
-    { text: 'q2', options: undefined, fromBank: undefined, lessonId: undefined },
+    { text: 'q1', options: ['a', 'b'], lessonId: 'l1' },
+    { text: 'q2', options: undefined, lessonId: undefined },
   ]);
   const ws = worksheetMatchQuestions({
-    sections: [{ questions: [{ text: 'w1' }, { text: 'w2', fromBank: true }] }, { questions: [{ text: 'w3' }] }],
+    sections: [{ questions: [{ text: 'w1' }, { text: 'w2' }] }, { questions: [{ text: 'w3' }] }],
   });
   assert.deepEqual(ws.map(x => x.text), ['w1', 'w2', 'w3']);
-  assert.equal(ws[1].fromBank, true);
 });
 
 test('a term whose words are split across two questions is untouched', () => {
@@ -173,4 +173,24 @@ test('lessonCount is 0 for a lesson scope with no per-question lessonId', () => 
   const m = buildCurriculumMatch({ questions: [q('a'), q('b')], scope: 'lesson', terms: [] });
   assert.equal(m.scope, 'lesson');
   assert.equal(m.lessonCount, 0);
+});
+
+const base = { scope: 'lesson', total: 3, lessonCount: 0, termsTotal: 2, touched: ['a'], untouched: ['b'] } as const;
+
+test('lines come in order: scope, offline sample, terms', () => {
+  assert.deepEqual(matchLineKeys(base, { label: 'L', sample: true }), ['lesson', 'sample', 'terms']);
+  assert.deepEqual(matchLineKeys(base, { label: 'L', sample: false }), ['lesson', 'terms']);
+  assert.deepEqual(matchLineKeys({ ...base, termsTotal: null }, { label: 'L', sample: true }), ['lesson', 'sample']);
+});
+
+test('a wide paper with no lesson ids shows its label, not "lessons: 0"', () => {
+  const wide = { ...base, scope: 'wide', termsTotal: null } as const;
+  assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 0 }, { label: 'الفصل الأول', sample: false }), ['scope']);
+  assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 4 }, { label: 'الفصل الأول', sample: false }), ['wide']);
+  assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 0 }, { label: null, sample: false }), ['none']);
+});
+
+test('an English paper skips Arabic-script key terms', () => {
+  assert.deepEqual(termsForOutput(['ذرة', 'atom', 'x'], 'en'), ['atom', 'x']);
+  assert.deepEqual(termsForOutput(['ذرة', 'atom'], 'ar'), ['ذرة', 'atom']);
 });

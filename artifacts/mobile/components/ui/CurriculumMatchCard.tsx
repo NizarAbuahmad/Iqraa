@@ -16,7 +16,7 @@ import { useSurface } from '@/components/ui/Surface';
 import { useLastGeneration } from '@/components/ui/AiSourceBadge';
 import { DEMO_MODE } from '@/services/ai/demoMode';
 import { type AiGenerationKind, resultFallbackNotice } from '@/services/ai/aiProvenance';
-import { type CurriculumMatch } from '@/services/curriculumMatch';
+import { type CurriculumMatch, matchLineKeys } from '@/services/curriculumMatch';
 import { readableOn } from '@/services/readableColor';
 import { useLanguage } from '@/context/LanguageContext';
 import { useColors } from '@/hooks/useColors';
@@ -42,15 +42,17 @@ export function CurriculumMatchCard({ match, lessonLabel, kinds }: Props) {
   const sample = DEMO_MODE || resultFallbackNotice(DEMO_MODE, last, kinds) !== null;
   const align = isRTL ? 'right' : 'left';
 
-  const lines: Line[] = [];
-  if (match.scope === 'lesson' && lessonLabel) lines.push({ key: 'lesson', text: t('cmLesson', lessonLabel) });
-  else if (match.scope === 'wide') lines.push({ key: 'wide', text: t('cmWide', match.lessonCount) });
-  else lines.push({ key: 'none', text: t('cmNoLesson'), warn: true });
-  if (match.total > 0) lines.push({ key: 'bank', text: t('cmBank', match.bankCount, match.total) });
-  if (sample) lines.push({ key: 'sample', text: t('cmSample'), warn: true });
-  if (match.termsTotal !== null) {
-    lines.push({ key: 'terms', text: t('cmTerms', match.touched.length, match.termsTotal) });
-  }
+  // Order and which lines apply are decided by the tested pure helper: scope, offline sample, terms.
+  const lines: Line[] = matchLineKeys(match, { label: lessonLabel, sample }).map((k): Line => {
+    switch (k) {
+      case 'lesson': return { key: k, text: t('cmLesson', lessonLabel ?? '') };
+      case 'wide': return { key: k, text: t('cmWide', match.lessonCount) };
+      case 'scope': return { key: k, text: t('cmScope', lessonLabel ?? '') };
+      case 'none': return { key: k, text: t('cmNoLesson'), warn: true };
+      case 'sample': return { key: k, text: t('cmSample'), warn: true };
+      case 'terms': return { key: k, text: t('cmTerms', match.touched.length, match.termsTotal ?? 0) };
+    }
+  });
 
   const shown = open ? lines : lines.slice(0, 2);
   const hasMore = lines.length > 2 || match.termsTotal !== null;
@@ -58,12 +60,12 @@ export function CurriculumMatchCard({ match, lessonLabel, kinds }: Props) {
   const linkColor = readableOn(colors.primary, colors.card);
 
   return (
-    <View style={[styles.wrap, surface, { backgroundColor: colors.card }]}>
-      <Text style={[styles.title, { color: colors.foreground, textAlign: align }]}>{t('cmTitle')}</Text>
+    <View style={[styles.wrap, surface]}>
+      <Text style={[styles.title, { fontFamily: 'ReadexPro_600SemiBold', color: colors.foreground, textAlign: align }]}>{t('cmTitle')}</Text>
       {shown.map(l => (
         <Text
           key={l.key}
-          style={[styles.line, { color: l.warn ? warnText : colors.foreground, textAlign: align }]}
+          style={[styles.line, { fontFamily: 'Almarai_400Regular', color: l.warn ? warnText : colors.foreground, textAlign: align }]}
         >
           {l.text}
         </Text>
@@ -71,18 +73,18 @@ export function CurriculumMatchCard({ match, lessonLabel, kinds }: Props) {
       {open && match.termsTotal !== null && (
         <View style={{ gap: SPACE.xxs }}>
           {match.touched.length > 0 && (
-            <Text style={[styles.detail, { color: colors.mutedForeground, textAlign: align }]}>
+            <Text style={[styles.detail, { fontFamily: 'Almarai_400Regular', color: colors.mutedForeground, textAlign: align }]}>
               {t('cmTermsUsed')}: {match.touched.join('، ')}
             </Text>
           )}
           {match.untouched.length > 0 && (
-            <Text style={[styles.detail, { color: colors.mutedForeground, textAlign: align }]}>
+            <Text style={[styles.detail, { fontFamily: 'Almarai_400Regular', color: colors.mutedForeground, textAlign: align }]}>
               {t('cmTermsNot')}: {match.untouched.join('، ')}
             </Text>
           )}
         </View>
       )}
-      <Text style={[styles.detail, { color: colors.mutedForeground, textAlign: align }]}>{t('cmFooter')}</Text>
+      <Text style={[styles.detail, { fontFamily: 'Almarai_400Regular', color: colors.mutedForeground, textAlign: align }]}>{t('cmFooter')}</Text>
       {hasMore && (
         <PressableScale
           onPress={() => setOpen(o => !o)}
@@ -91,7 +93,7 @@ export function CurriculumMatchCard({ match, lessonLabel, kinds }: Props) {
           aria-label={open ? t('cmLess') : t('cmMore')}
           style={[styles.toggle, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
-          <Text style={[styles.toggleText, { color: linkColor }]}>{open ? t('cmLess') : t('cmMore')}</Text>
+          <Text style={[styles.toggleText, { fontFamily: 'Almarai_400Regular', color: linkColor }]}>{open ? t('cmLess') : t('cmMore')}</Text>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={linkColor} />
         </PressableScale>
       )}
@@ -100,7 +102,7 @@ export function CurriculumMatchCard({ match, lessonLabel, kinds }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: SPACE.md, borderRadius: 12, gap: SPACE.xs, marginTop: SPACE.sm },
+  wrap: { padding: SPACE.md, gap: SPACE.xs, marginTop: SPACE.sm, marginBottom: SPACE.sm },
   title: { fontSize: TYPE.body, fontWeight: '700' },
   line: { fontSize: TYPE.caption, lineHeight: 20 },
   detail: { fontSize: TYPE.caption, lineHeight: 20 },

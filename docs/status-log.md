@@ -12,17 +12,20 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 ## Curriculum match card on quizzes and worksheets — 2027-01-01
 
-A teacher who generated a quiz or worksheet had no quick way to see whether it was made for the lesson they picked, or how much of it came from the book. Under the result of both screens there is now a «مطابقة المنهج» facts card: a pure counting module, the card component, both screens wired to it, and a «ما الجديد» entry (`curriculum-match-card`, teachers, route `/ai-tools/quiz`).
+A teacher who generated a quiz or worksheet had no quick way to see whether it was made for the lesson they picked. Under the result of both screens there is now a «مطابقة المنهج» facts card: a pure counting module, the card component, both screens wired to it, and a «ما الجديد» entry (`curriculum-match-card`, teachers, route `/ai-tools/quiz`).
 
-**What it checks (facts only):** which lesson (by lesson id, not title) the paper was made for; how many questions came from the book or the question bank; whether the paper is an offline sample; and how many of the lesson's key terms appear in it (a term matches inside one question only). It shows no score and never says «تم التحقق».
+**What it checks (facts only):** which lesson (by lesson id, not title) the paper was made for; whether the paper is an offline sample; and how many of the lesson's key terms appear in it (a term matches inside one question only). It shows no score and never says «تم التحقق».
 
 **What it does NOT check:** whether a question's meaning is right, whether an answer key is correct, or whether the wording matches the book. The card says so; the teacher still reads the questions.
 
 **Known limits:**
-- An attached «و» or «ب/ل» before a key term («والنواة») defeats the term match, so term counts can under-report but never over-report.
+- An attached «و» or «ب/ل» before a key term («والنواة») defeats the term match, so term counts usually under-report.
+- The book/bank line («من الكتاب أو بنك الأسئلة») was removed on 2027-01-01 before merge: no book question carries a marker (`bookFirst.ts` and the API's `fill()` leave `fromBank` unset), so it would have printed «0 من n» above questions that cite the book. A `fromBook` marker through the client and the API is a follow-up; it must not reuse `fromBank`, which drives the reviewed-bank badge.
+- A reopened paper saved without a lesson id is grounded by its title within the saved grade and subject.
+- A wide paper whose questions carry no lesson ids shows its scope label instead of a lesson count. An English paper skips Arabic-script key terms.
 - A reopened saved paper whose saved state has no topic shows no card (same as the grounding notice).
 - A reopened offline-sample paper opened in a live build shows no sample line (same limit as `AiFallbackNotice`).
-- Lesson plans, slides, homework and activities have no card yet.
+- Lesson plans, slides and activities have no card yet. Homework has one: the worksheet screen also serves homework and mounts the card for it.
 
 **Verified (commands actually run, in the `wt-match` worktree):**
 - `pnpm run typecheck` (root): exit 0.

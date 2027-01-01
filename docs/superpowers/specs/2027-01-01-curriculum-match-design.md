@@ -28,10 +28,11 @@ each shown only when it can be stated truthfully:
 | «أُعدّ لدرس: {lesson} ({grade}، {subject})» | the frozen generation scope's lesson id | a single lesson was picked |
 | «عدة دروس: {n}» | the per-question `lessonId`s of a wide (unit/semester/book) paper | a wide scope |
 | «لم يُربط بدرس محدد» | scope has no lesson | no lesson (warning tone) |
-| «من الكتاب أو بنك الأسئلة: {k} من {n}» | `fromBank` on questions | n ≥ 1 |
 | «نسخة تجريبية بلا ذكاء اصطناعي» | `aiProvenance` source = mock/none | offline output (warning tone) |
 | «مصطلحات الدرس المذكورة: {a} من {b}» | key terms of the KB lesson matched in the item's text | the lesson has ≥ 1 key term |
 | footer «فحص شكلي: لا يقيّم صحة المعنى، راجع الأسئلة قبل الاستخدام» | constant | always |
+
+The book/bank line («من الكتاب أو بنك الأسئلة: {k} من {n}») was removed on 2027-01-01 because book questions carry no marker. A `fromBook` marker through the client and the API is a follow-up; it must NOT reuse `fromBank`, which drives the reviewed-bank badge.
 
 English equivalents for every line (the UI has both languages). Copy rules: «طلبة» not «طلاب»; no «تم التحقق»; the
 Latin product name, where it appears, is "Iqrra".

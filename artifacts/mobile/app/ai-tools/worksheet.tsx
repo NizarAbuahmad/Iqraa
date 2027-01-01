@@ -53,7 +53,7 @@ import { captureGenerationScope, materialScope, reopenedGenerationScope, type Ge
 import { createVerificationTracker } from '@/services/verificationTracker';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { CurriculumMatchCard } from '@/components/ui/CurriculumMatchCard';
-import { buildCurriculumMatch, worksheetMatchQuestions } from '@/services/curriculumMatch';
+import { buildCurriculumMatch, termsForOutput, worksheetMatchQuestions } from '@/services/curriculumMatch';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { FigurePickerSheet } from '@/components/ui/FigurePickerSheet';
 import { SendWorksheetSheet } from '@/components/ui/SendWorksheetSheet';
@@ -1082,7 +1082,7 @@ export default function WorksheetScreen() {
             match={buildCurriculumMatch({
               questions: worksheetMatchQuestions(result),
               scope: wideFrozen ? 'wide' : generated?.lesson ? 'lesson' : 'none',
-              terms: generated?.lesson?.keyTerms.map(k => (outLang === 'ar' ? k.ar : k.en)) ?? [],
+              terms: termsForOutput(generated?.lesson?.keyTerms.map(k => (outLang === 'ar' ? k.ar : k.en)) ?? [], outLang),
             })}
             lessonLabel={groundedLesson}
             kinds={['worksheet', 'homework']}
