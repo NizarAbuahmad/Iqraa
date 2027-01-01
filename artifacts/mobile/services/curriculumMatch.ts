@@ -55,9 +55,9 @@ export function buildCurriculumMatch(input: {
 }): CurriculumMatch {
   const { questions, scope } = input;
 
-  const corpus = padded(
-    questions.flatMap(x => [x.text, ...(x.options ?? [])]).join(' \n '),
-  );
+  // Each question text and each option is normalised on its own, so a term can only match inside one chunk:
+  // words split across two questions (or a question and its option) never form a term.
+  const chunks = questions.flatMap(x => [x.text, ...(x.options ?? [])]).map(padded);
 
   const seen = new Set<string>();
   const touched: string[] = [];
@@ -68,7 +68,7 @@ export function buildCurriculumMatch(input: {
     const needle = padded(trimmed);
     if (needle.trim() === '' || seen.has(needle)) continue;
     seen.add(needle);
-    (corpus.includes(needle) ? touched : untouched).push(trimmed);
+    (chunks.some(c => c.includes(needle)) ? touched : untouched).push(trimmed);
   }
 
   const lessonIds = new Set<string>();

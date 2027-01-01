@@ -112,3 +112,65 @@ test('adapters flatten a quiz and a worksheet into match questions', () => {
   assert.deepEqual(ws.map(x => x.text), ['w1', 'w2', 'w3']);
   assert.equal(ws[1].fromBank, true);
 });
+
+test('a term whose words are split across two questions is untouched', () => {
+  const m = buildCurriculumMatch({
+    questions: [q('ما هو الجدول'), q('الدوري هو')],
+    scope: 'lesson',
+    terms: ['الجدول الدوري'],
+  });
+  assert.deepEqual(m.touched, []);
+  assert.deepEqual(m.untouched, ['الجدول الدوري']);
+});
+
+test('the same multi-word term inside ONE question is touched', () => {
+  const m = buildCurriculumMatch({
+    questions: [q('ما هو الجدول الدوري؟'), q('عرّف الذرة')],
+    scope: 'lesson',
+    terms: ['الجدول الدوري'],
+  });
+  assert.deepEqual(m.touched, ['الجدول الدوري']);
+});
+
+test('a term split between a question text and its first option is untouched', () => {
+  const m = buildCurriculumMatch({
+    questions: [q('ما هو الجدول', { options: ['الدوري', 'نواة'] })],
+    scope: 'lesson',
+    terms: ['الجدول الدوري'],
+  });
+  assert.deepEqual(m.touched, []);
+  assert.deepEqual(m.untouched, ['الجدول الدوري']);
+});
+
+test('a term followed by «،» or «.» still matches', () => {
+  const m = buildCurriculumMatch({
+    questions: [q('اذكر الذرة، ثم النواة.')],
+    scope: 'lesson',
+    terms: ['الذرة', 'النواة'],
+  });
+  assert.deepEqual(m.touched.sort(), ['الذرة', 'النواة'].sort());
+  assert.deepEqual(m.untouched, []);
+});
+
+test('ى and ي are the same letter for matching', () => {
+  const m = buildCurriculumMatch({
+    questions: [q('ما المعنى الحرفي؟')],
+    scope: 'lesson',
+    terms: ['معني'],
+  });
+  assert.deepEqual(m.touched, ['معني']);
+  assert.equal(m.termsTotal, 1);
+});
+
+test('a punctuation-only term gives termsTotal null', () => {
+  const m = buildCurriculumMatch({ questions: [q('سؤال')], scope: 'lesson', terms: ['؟', '.', '،'] });
+  assert.equal(m.termsTotal, null);
+  assert.deepEqual(m.touched, []);
+  assert.deepEqual(m.untouched, []);
+});
+
+test('lessonCount is 0 for a lesson scope with no per-question lessonId', () => {
+  const m = buildCurriculumMatch({ questions: [q('a'), q('b')], scope: 'lesson', terms: [] });
+  assert.equal(m.scope, 'lesson');
+  assert.equal(m.lessonCount, 0);
+});
