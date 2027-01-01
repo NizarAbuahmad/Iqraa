@@ -10,6 +10,29 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Curriculum match card on quizzes and worksheets — 2027-01-01
+
+A teacher who generated a quiz or worksheet had no quick way to see whether it was made for the lesson they picked, or how much of it came from the book. Under the result of both screens there is now a «مطابقة المنهج» facts card: a pure counting module, the card component, both screens wired to it, and a «ما الجديد» entry (`curriculum-match-card`, teachers, route `/ai-tools/quiz`).
+
+**What it checks (facts only):** which lesson (by lesson id, not title) the paper was made for; how many questions came from the book or the question bank; whether the paper is an offline sample; and how many of the lesson's key terms appear in it (a term matches inside one question only). It shows no score and never says «تم التحقق».
+
+**What it does NOT check:** whether a question's meaning is right, whether an answer key is correct, or whether the wording matches the book. The card says so; the teacher still reads the questions.
+
+**Known limits:**
+- An attached «و» or «ب/ل» before a key term («والنواة») defeats the term match, so term counts can under-report but never over-report.
+- A reopened saved paper whose saved state has no topic shows no card (same as the grounding notice).
+- A reopened offline-sample paper opened in a live build shows no sample line (same limit as `AiFallbackNotice`).
+- Lesson plans, slides, homework and activities have no card yet.
+
+**Verified (commands actually run, in the `wt-match` worktree):**
+- `pnpm run typecheck` (root): exit 0.
+- `node --test services/__tests__/whatsNew.test.ts` (artifacts/mobile): 37 tests, 37 pass.
+- `cd lib/curriculum && pnpm test`: exit 0, 1251 tests, 1251 pass, 0 fail.
+- `cd lib/curriculum && pnpm run verify`: exit 0, 200 files, 3369 lessons, 0 errors (2400 content gaps, as before).
+- `cd artifacts/mobile && pnpm test`: **exit 1**, 11575 tests, 11564 pass, 1 fail, 10 skipped. The one failure is `typeFloor.test.ts` «a style with a font size and a line height keeps the line height readable»: `components/ui/CurriculumMatchCard.tsx:106 fontSize 14 lineHeight 18 (needs ≥ 19)` — the card's `detail` style. It is the card's own, found by the gate and not fixed in this commit.
+
+**Not verified:** the card has not been seen in a browser or on a device, in RTL, in dark mode, or on phone vs desktop. The Arabic copy (card and «ما الجديد») is a draft for the owner to read. The api-server suite was not run (untouched).
+
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
 The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.

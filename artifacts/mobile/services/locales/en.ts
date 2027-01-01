@@ -413,6 +413,8 @@ export const en = {
   artBinDark: 'Dark',
   whatsNewArtMakeTitle: 'Make in the Art Room: mirrors and patterns',
   whatsNewArtMakeBody: 'Finish a mirror picture and continue a pattern: two new toys on the Make shelf, with a new puzzle every time, for Grades 1 to 3.',
+  whatsNewMatchTitle: 'A «Curriculum match» card on quizzes and worksheets',
+  whatsNewMatchBody: 'Under every quiz or worksheet there is now a card saying which lesson it was made for, how many questions came from the book or question bank, and how many of the lesson\'s key terms appear. It is a form check and does not judge whether the meaning is right, so read the questions before using them.',
   whatsNewArtAboutTitle: 'An «About this lesson» card in the Art Room',
   whatsNewArtAboutBody: 'Every Art Room lesson now opens with a card that shows where it sits in the book (grade, term, unit and lesson), its summary and, for Grades 4 and 5, what the book says the student should learn.',
   whatsNewArtGrades45Title: 'The Art Room now covers Grades 4 and 5',
