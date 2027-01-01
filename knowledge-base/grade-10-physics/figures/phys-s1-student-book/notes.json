@@ -115,11 +115,11 @@
       "status": "draft",
       "ar": {
         "caption": "المتجهات v1 وv2 وv3 وv4 مرسومة رأسًا بذيل، والمحصلة R من ذيل v1 إلى رأس v4: طريقة المضلّع لجمع المتجهات.",
-        "teacher": "[تحقّق] الحرف (أ) فوق الشكل من شكل مجاور، وهذا الشكل (8/ب): نص الصفحة يجعله حل الفرع أ، جمع المتجهات الأربعة، ويرسم الطرح v1 + v2 + 2v3 + (-v4) في الشكل (8/جـ)؛ قارن اتجاه v4 هنا باتجاهه في الشكل (8/أ) في الصفحة 22 قبل العرض. أشِر إلى أن R تمتد من ذيل أول سهم إلى رأس آخر سهم. «كيف نرسم السهم إذا طُلب طرح v4 لا جمعه؟»"
+        "teacher": "أشِر إلى أن R تمتد من ذيل أول سهم إلى رأس آخر سهم. «كيف نرسم السهم إذا طُلب طرح v4 لا جمعه؟»"
       },
       "en": {
         "caption": "Vectors v1, v2, v3 and v4 drawn head to tail, with the resultant R from the tail of v1 to the head of v4: the polygon method.",
-        "teacher": "[Check] The (a) label above belongs to a neighbouring figure; this is figure (8/b). The page text makes it the answer to part a, the sum of the four vectors, and draws the subtraction v1 + v2 + 2v3 + (-v4) in figure (8/c); compare the direction of v4 here with figure (8/a) on page 22 before showing it. Point out that R runs from the tail of the first arrow to the head of the last. “How do we draw the arrow if we must subtract v4 instead of adding it?”"
+        "teacher": "Point out that R runs from the tail of the first arrow to the head of the last. “How do we draw the arrow if we must subtract v4 instead of adding it?”"
       }
     },
     "p023-v2.png": {
@@ -313,11 +313,11 @@
       "status": "draft",
       "ar": {
         "caption": "منحنى التسارع مقابل القوة المحصلة خط مستقيم يمر بنقطة الأصل: عند ثبات الكتلة يتناسب التسارع طرديًا مع القوة المحصلة.",
-        "teacher": "[تحقّق] عنوان المحور الرأسي مقصوص من الشكل؛ نص الصفحة 72 يجعله التسارع بوحدة m/s²، فأخبر الطلبة بذلك أو أعِد قص الشكل قبل العرض. أشِر إلى مرور الخط بنقطة الأصل. «ماذا يحدث لتسارع الجسم إذا ضاعفنا القوة المحصلة مع ثبات كتلته؟»"
+        "teacher": "المحور الرأسي هو التسارع بوحدة m/s²، وعنوانه مقصوص من الصورة فاذكره للطلبة. أشِر إلى مرور الخط بنقطة الأصل. «ماذا يحدث لتسارع الجسم إذا ضاعفنا القوة المحصلة مع ثبات كتلته؟»"
       },
       "en": {
         "caption": "Acceleration against net force is a straight line through the origin: at constant mass, acceleration is directly proportional to net force.",
-        "teacher": "[Check] The vertical axis title is cut off the figure; the page 72 text gives it as acceleration in m/s², so tell the class or re-crop the figure before showing it. Point out that the line passes through the origin. “What happens to the body's acceleration if we double the net force while its mass stays the same?”"
+        "teacher": "The vertical axis is acceleration in m/s²; its title is cut off the picture, so tell the class. Point out that the line passes through the origin. “What happens to the body's acceleration if we double the net force while its mass stays the same?”"
       }
     },
     "p075-v2.png": {
