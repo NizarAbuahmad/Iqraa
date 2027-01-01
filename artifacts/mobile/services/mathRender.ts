@@ -88,6 +88,9 @@ function pushText(nodes: MathNode[], buf: string): void {
   if (buf) nodes.push({ kind: 'text', text: buf });
 }
 
+/** «10 m/s²» is a unit, not the fraction m over s². */
+const isSpeedUnit = (num: string, den: string) => num === 'm' && /^s[²³]?$/.test(den);
+
 /**
  * Parse one line. Returns a flat list of nodes; `frac` and `root` bodies are
  * parsed recursively so `√(x^2 + 1)` nests a superscript under the radical.
@@ -178,7 +181,7 @@ export function parseMathLine(line: string): MathNode[] {
         // A power written as Unicode («n²») belongs to the denominator, but only on a real base.
         while (core && k < s.length && SUPERSCRIPT.test(s[k]!)) k++;
         const den = s.slice(i + 1, k);
-        if (core && SIMPLE_TOKEN.test(core)) {
+        if (core && SIMPLE_TOKEN.test(core) && !isSpeedUnit(num, den)) {
           const before = buf.slice(0, buf.length - num.length);
           pushText(nodes, before); buf = '';
           nodes.push({
@@ -716,8 +719,10 @@ export function hasArabicLetter(line: string): boolean {
 // reader saw «ص 2 =س».
 const VAR_NEIGHBOUR = '\\u0621-\\u064A\\u0671-\\u06D3';
 const VAR_ATOM = `(?<![${VAR_NEIGHBOUR}])[سصعن](?![${VAR_NEIGHBOUR}])`;
+/** The «_» of a named quantity («g_Moon»), never a fill-in blank: it has a Latin letter before it and a name after. */
+const SUBSCRIPT_NAME = '(?<=[A-Za-z])_(?=[A-Za-z0-9])';
 const FOREIGN_RUN_RE = new RegExp(
-  `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})(?:(?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]|${VAR_ATOM})*(?:[${FOREIGN_END}]|${VAR_ATOM}))?`,
+  `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})(?:(?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]|${VAR_ATOM}|${SUBSCRIPT_NAME})*(?:[${FOREIGN_END}]|${VAR_ATOM}))?`,
   'gu',
 );
 

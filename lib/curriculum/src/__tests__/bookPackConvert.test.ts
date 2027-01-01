@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { convertQuestions, type SourceQuestion } from '../bookPackConvert.ts';
+import { convertQuestions, markAtoms, type SourceQuestion } from '../bookPackConvert.ts';
 
 const q = (over: Partial<SourceQuestion>): SourceQuestion => ({
   id: 'x', type: 'short_answer', stem: 'س', answer: 'ج', goals: [0], page: 3, part: 'check', ...over,
@@ -35,4 +35,27 @@ test('the same stem twice in a lesson is kept once', () => {
 test('source-only fields do not reach the pack', () => {
   const [kept] = convertQuestions([q({ book: 'exercise', note: 'x' } as never)]).questions;
   assert.deepEqual(Object.keys(kept!).sort(), ['answer', 'book', 'goals', 'id', 'page', 'part', 'stem', 'type']);
+});
+
+test('a stem that points at a figure, table or earlier item it does not carry is dropped', () => {
+  const stems = [
+    'أجد مركبتي القوة كما في الشكل (21).',
+    'ما العلاقة بينهما كما في النص المجاور؟',
+    'باستخدام الجدول (3) الذي يمثل طاقات الروابط؛ أحسب ΔH.',
+    'ما عدد الإلكترونات التي تشارك فيها كل من الذرات السابقة؟',
+  ];
+  assert.deepEqual(convertQuestions(stems.map((stem, i) => q({ id: `${i}`, stem }))).questions, []);
+  // Words that only look like a reference stay.
+  const kept = ['أصف الشكل الذي تتصخر فيه الرسوبيات.', 'ما ضرر السد على الأنظمة البيئية المجاورة؟', 'ما أنماط السلوك السابقة؟'];
+  assert.equal(convertQuestions(kept.map((stem, i) => q({ id: `${i}`, stem }))).questions.length, 3);
+});
+
+test('charges and atomic numbers are marked so an Arabic line cannot move them', () => {
+  assert.equal(markAtoms('أيون ₉F⁻ أم Na⁺؟'), 'أيون \u200E₉F⁻\u200E أم Na⁺\u200E؟');
+  // Inside a formula, and in a unit's exponent, nothing is added.
+  for (const s of ['H₂O و CO₂', '10⁻¹¹ m', 's⁻¹']) assert.equal(markAtoms(s), s);
+});
+
+test('a list of atoms keeps reading right to left', () => {
+  assert.equal(markAtoms('₁₁Na ، ₁₂Mg'), '\u200E₁₁Na ،\u200F \u200E₁₂Mg');
 });
