@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art Room: an «عن الدرس» card on every lesson, 2027-01-01
+
+A teacher opened an art-room activity and could not tell what it was about: the screen showed a short question and pictures,
+with no lesson explanation and no book reference. Each art lesson now opens with a collapsible card
+(`components/corners/LessonAbout.tsx`, shared by design, so the Music room can adopt it with one line): the book position
+(grade, term, unit, lesson), the book's own one-line summary and, for Grades 4–5, the book's learning outcomes («ماذا ستتعلّم»).
+All of it is read from the knowledge-base lesson record (`services/art/lessonAbout.ts`, pinned by `artLessonAbout.test.ts`);
+nothing is written by us. It opens for a lesson the child has not played and folds up for one with stars saved.
+
+**Limits.** The card says what the book says of the lesson; it does not claim an activity matches a particular book exercise
+(the book pages are not in the repo). The record's English summary is the Arabic text, so in English the summary and outcomes
+are Arabic, with a line saying so. Grades 1–3 records have a summary only (some are one short sentence) and no outcomes.
+The Music room does not have the card yet (another session's screen). Checked in a browser at 390 (light/English,
+dark/Arabic) and 1280 (light/Arabic): opens and folds, no overflow, no console errors. Not checked: a real phone, a screen reader.
+
 ## Names and emails out of web addresses, 2027-01-01
 
 Found while checking screen-recording privacy. The web recording masks what is on screen (`data-cs-mask`, and the project's
