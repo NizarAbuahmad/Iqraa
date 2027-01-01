@@ -139,4 +139,120 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
     ],
   },
+  {
+    lessonId: L('u7_l1'),
+    statement: 'I can use going to to talk about future intentions and plans.',
+    items: [
+      // am, is, are, isn't or aren't + going to + a verb, with the subject deciding the be. The distractor is the be that does not agree
+      // (the three tokens stay together). Always a verb after going to, never a place (going to school); never will and never gonna.
+      ...items('be-going-to', 'form', [
+        ['I am going to make a card for Mum.', 'am going to', 'is going to'],
+        ['She is going to paint her room blue.', 'is going to', 'are going to'],
+        ['We are going to watch a film tonight.', 'are going to', 'am going to'],
+        ["My brother isn't going to join the school choir.", "isn't going to", "aren't going to"],
+        ["The boys aren't going to swim today.", "aren't going to", "isn't going to"],
+        ['You are going to love this song.', 'are going to', 'am going to'],
+        ['It is going to be a long day.', 'is going to', 'are going to'],
+        ['Dad is going to fix the bike after lunch.', 'is going to', 'are going to'],
+        ['My cousins are going to stay with us.', 'are going to', 'am going to'],
+        ["The teacher isn't going to give us homework.", "isn't going to", "aren't going to"],
+        ['I am going to borrow a library book.', 'am going to', 'are going to'],
+        ['They are going to repair the old bridge.', 'are going to', 'am going to'],
+        ['Mum is going to bake bread this morning.', 'is going to', 'are going to'],
+        ["Our neighbours aren't going to sell their house.", "aren't going to", "isn't going to"],
+      ]),
+      // The answer is the bare verb right after going to; the distractor spoils that same verb: -s, -ing, -ed, an irregular past, or a
+      // second to. The verb is an action, and none of the -ing twins makes a noun («going to cooking class»).
+      ...items('going-to-verb', 'form', [
+        ['My aunt is going to knit a scarf.', 'knit', 'knits'],
+        ['They are going to climb that hill on Friday.', 'climb', 'to climb'],
+        ['He is going to wash the car after school.', 'wash', 'washed'],
+        ['We are going to sing a song for Mum.', 'sing', 'sang'],
+        ['I am going to write a long letter.', 'write', 'wrote'],
+        ['My uncle is going to tidy his shop.', 'tidy', 'tidies'],
+        ['The children are going to draw a map.', 'draw', 'drawing'],
+        ['Our teacher is going to read us a story.', 'read', 'reading'],
+        ['We are going to clean the classroom.', 'clean', 'cleaned'],
+        ['I am going to take a photo of Petra.', 'take', 'took'],
+        ['The girls are going to hang a poster.', 'hang', 'to hang'],
+        ['It is going to get cold tonight.', 'get', 'gets'],
+      ]),
+      // A yes/no question (Am, Is or Are first) or a negative (isn't, aren't, am not). The distractor is Do or Does (don't or doesn't) with
+      // going to, which English does not say, or a be that does not agree with the subject.
+      ...items('questions-negatives', 'form', [
+        ['Are you going to bring a gift?', 'Are', 'Do'],
+        ['Is she going to invite her friends?', 'Is', 'Are'],
+        ['Am I going to see you on Friday?', 'Am', 'Is'],
+        ['Are they going to cut the grass?', 'Are', 'Do'],
+        ['Is your brother going to help us?', 'Is', 'Does'],
+        ['Are we going to have a test today?', 'Are', 'Do'],
+        ['Is Dad going to ask the teacher?', 'Is', 'Does'],
+        ["My sister isn't going to lend me her pen.", "isn't", "doesn't"],
+        ["We aren't going to wait for him.", "aren't", "don't"],
+        ["He isn't going to eat his soup.", "isn't", "doesn't"],
+        ["The bank isn't going to open today.", "isn't", "doesn't"],
+        ['I am not going to tell anyone.', 'am not', "don't"],
+        ["They aren't going to leave early.", "aren't", "don't"],
+        ["It isn't going to snow in Aqaba.", "isn't", "doesn't"],
+      ]),
+    ],
+  },
+  {
+    lessonId: L('u7_l4'),
+    statement: 'I can use the Present Continuous to talk about future plans and arrangements.',
+    items: [
+      // am, is or are + an -ing verb + a future time. The distractor is the be that does not agree, or the right be with the bare verb
+      // (am bake). Never a bare present simple («I meet Dad tomorrow» is English for an arrangement), and never a missing be.
+      ...items('form', 'form', [
+        ['I am baking a cake for Dad tonight.', 'am baking', 'am bake'],
+        ['She is joining the chess club next week.', 'is joining', 'are joining'],
+        ['My friends are decorating the classroom tomorrow.', 'are decorating', 'am decorating'],
+        ["We are celebrating my aunt's birthday on Friday.", 'are celebrating', 'am celebrating'],
+        ['He is building a model plane this weekend.', 'is building', 'is build'],
+        ['They are collecting old books next month.', 'are collecting', 'are collect'],
+        ['The teacher is inviting our parents tomorrow.', 'is inviting', 'are inviting'],
+        ['We are practising the play this afternoon.', 'are practising', 'are practise'],
+        ['My uncle is repairing our car on Thursday.', 'is repairing', 'are repairing'],
+        ['I am returning the keys tomorrow.', 'am returning', 'am return'],
+        ['The twins are swimming at the club tonight.', 'are swimming', 'is swimming'],
+        ['We are sitting a maths test next Friday.', 'are sitting', 'are sit'],
+        ['Dad is watering the garden this evening.', 'is watering', 'are watering'],
+        ['My sister is learning to sail next summer.', 'is learning', 'is learn'],
+      ]),
+      // Am, Is or Are first, or isn't, aren't, am not, with an -ing verb and a future time. The distractor is Do or Does (don't or
+      // doesn't) with an -ing verb, or a be that does not agree with the subject.
+      ...items('questions-negatives', 'form', [
+        ['Are you reading to the children tonight?', 'Are', 'Do'],
+        ['Is she bringing her camera tomorrow?', 'Is', 'Does'],
+        ['Are they leaving early tomorrow?', 'Are', 'Do'],
+        ['Is your brother helping us tomorrow?', 'Is', 'Are'],
+        ['Am I meeting the headteacher next week?', 'Am', 'Is'],
+        ['Are we wearing sports clothes next week?', 'Are', 'Do'],
+        ["My parents aren't working on Friday.", "aren't", "don't"],
+        ["She isn't singing in the show tomorrow.", "isn't", "doesn't"],
+        ['I am not cooking dinner tonight.', 'am not', "don't"],
+        ["The shops aren't opening until next week.", "aren't", "don't"],
+        ["Dad isn't shopping this weekend.", "isn't", "doesn't"],
+        ["They aren't playing chess this afternoon.", "aren't", "don't"],
+      ]),
+      // tomorrow or next week, month, year, summer, Friday, weekend rules out a past simple or a present perfect of the same verb, so the
+      // Present Continuous is the only one that fits. Never «on Saturday» (a past sentence takes it too), never a present simple.
+      ...items('future-marker', 'meaning', [
+        ['The students are visiting the museum next week.', 'are visiting', 'visited'],
+        ['Dad is buying a new phone next month.', 'is buying', 'bought'],
+        ['We are seeing a play at school tomorrow.', 'are seeing', 'saw'],
+        ['I am painting the fence next weekend.', 'am painting', 'have painted'],
+        ['The teacher is giving us a quiz tomorrow.', 'is giving', 'gave'],
+        ['She is writing to her pen friend next week.', 'is writing', 'has written'],
+        ['We are making sandwiches for the trip tomorrow.', 'are making', 'made'],
+        ['My brother is running in a race next summer.', 'is running', 'ran'],
+        ['Mum is leaving for Irbid next year.', 'is leaving', 'left'],
+        ['Our guests are arriving next weekend.', 'are arriving', 'have arrived'],
+        ['The girls are playing the final next Friday.', 'are playing', 'played'],
+        ['We are singing at the school concert next month.', 'are singing', 'have sung'],
+        ['Our neighbour is washing his car tomorrow.', 'is washing', 'washed'],
+        ['I am eating with my grandparents tomorrow.', 'am eating', 'have eaten'],
+      ]),
+    ],
+  },
 ];

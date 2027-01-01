@@ -21,7 +21,7 @@ const L = (s: string) => `kbl-g8-eng-s2-nccd-${s}`;
 
 /** Every lesson of the plan, in hub order. BUILT is the prefix written so far. */
 const ALL = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3', 'u9_l1', 'u9_l4', 'u10_l1', 'u10_l3'];
-const BUILT = ['u6_l1', 'u6_l4'];
+const BUILT = ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4'];
 
 /** topic: [size, kind] — the kind is pinned per sub-topic, so a meaning item cannot appear outside the topics meant for it. */
 const SIZES: Record<string, Record<string, [number, 'form' | 'meaning']>> = {
@@ -44,6 +44,23 @@ const pair = (x: { choose: { right: string; wrong: string } | null }) => `${x.ch
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 /** The words of a true sentence, lower-cased and without end punctuation. */
 const wordsOf = (text: string) => text.split(/\s+/).map(w => w.replace(/[.,?!]+$/, '').toLowerCase());
+
+/** Irregular past forms the guards treat as «spoiled» after to / will / should (never read, put, cut, hit: the same as the base). */
+const IRREG_PAST = new Set(['went', 'saw', 'ate', 'took', 'met', 'came', 'ran', 'swam', 'bought', 'did', 'had', 'made', 'sat', 'got', 'gave', 'wrote', 'drove', 'rode', 'sang', 'began', 'flew', 'spoke', 'left', 'won', 'lost', 'knew', 'broke', 'chose', 'wore', 'grew', 'threw', 'drew', 'fell']);
+/** The base verb of each irregular past, so a guard can check the twin spoils the SAME verb. */
+const IRREG_BASE: Record<string, string> = { went: 'go', saw: 'see', ate: 'eat', took: 'take', met: 'meet', came: 'come', ran: 'run', swam: 'swim', bought: 'buy', did: 'do', had: 'have', made: 'make', sat: 'sit', got: 'get', gave: 'give', wrote: 'write', drove: 'drive', rode: 'ride', sang: 'sing', began: 'begin', flew: 'fly', spoke: 'speak', left: 'leave', won: 'win', lost: 'lose', knew: 'know', broke: 'break', chose: 'choose', wore: 'wear', grew: 'grow', threw: 'throw', drew: 'draw', fell: 'fall' };
+/** A verb form that cannot follow «to», «will» or «should»: -s, -ing, -ed, an irregular past, or «to» + verb. */
+const spoiled = (w: string) => /^(to \w+|\w+s|\w+ing|\w+ed)$/.test(w) || IRREG_PAST.has(w);
+
+/** Which subject a be form belongs to: «am» (I only), «is / isn't» (one person or thing), «are / aren't» (we, they, you, a plural, «X and Y»). */
+const beNumber = (be: string): 'I' | 'sg' | 'pl' => (/^am\b/i.test(be) ? 'I' : /^(is|isn't)\b/i.test(be) ? 'sg' : 'pl');
+const subjectNumber = (subject: string): 'I' | 'sg' | 'pl' => {
+  const s = subject.trim().toLowerCase();
+  if (s === 'i') return 'I';
+  return /^(we|they|you)$|\band\b|s$/.test(s) ? 'pl' : 'sg';
+};
+/** A be form agrees with its subject (the tests' subjects never end in «s» unless they are plural). */
+const agrees = (subject: string, be: string) => beNumber(be) === subjectNumber(subject);
 
 describe('Grade 8 Semester 2 authored lessons', () => {
   it('are the hub lessons in order, unsigned and offered to nobody', () => {
@@ -234,6 +251,129 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       assert.ok(BE.has(t[t.indexOf('too') - 1] ?? ''), `${x.text}: «too adjective» follows a form of be`);
     }
     for (const x of sentencesOf(L('u6_l4'))) assert.ok(!/\b(very|much too)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+  });
+
+  /** The subject of a question («Are you going to…» → «you») or a negative («My brother isn't going to…» → «My brother»), up to `stop`. */
+  const subjectOf = (text: string, stop: string) => {
+    const q = new RegExp(`^(?:Am|Is|Are) (.+?) ${stop}`).exec(text);
+    if (q) return q[1]!;
+    return new RegExp(`^(.+?) (?:isn't|aren't|am not) ${stop}`).exec(text)?.[1] ?? null;
+  };
+  /** A question or negative row: the answer is the be form that agrees with the subject; the twin is a be form that does not, or a do form. */
+  const checkBeOrDo = (u: string, topic: string, stop: string) => {
+    for (const x of rows(u, topic)) {
+      const subject = subjectOf(x.text, stop);
+      assert.ok(subject, `${x.text}: no subject found`);
+      const { right, wrong } = x.choose!;
+      const question = /^(Am|Is|Are)\b/.test(x.text);
+      assert.ok(question ? /^(Am|Is|Are)$/.test(right) : /^(isn't|aren't|am not)$/.test(right), `${x.text}: the answer is a be form`);
+      assert.ok(agrees(subject!, right), `${x.text}: «${right}» must agree with «${subject}»`);
+      if (/^(Do|Does|don't|doesn't)$/.test(wrong)) assert.equal(/^[A-Z]/.test(wrong), question, `${x.text}: «${wrong}» is a do form in the answer's place`);
+      else assert.ok(question ? /^(Am|Is|Are)$/.test(wrong) && !agrees(subject!, wrong) : /^(isn't|aren't)$/.test(wrong) && !agrees(subject!, wrong), `${x.text}: «${wrong}» is neither a do form nor a be that disagrees`);
+    }
+  };
+
+  // ── u7_l1: going to ─────────────────────────────────────────────────────────────────────────────────
+  it('u7_l1: every sentence has «going to» and none has will, would or gonna', () => {
+    for (const x of sentencesOf(L('u7_l1'))) {
+      assert.ok(/\bgoing to\b/.test(x.text), x.text);
+      assert.ok(!/\b(will|won't|would|gonna)\b|'ll/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+    }
+  });
+
+  it('u7_l1: a be-going-to answer is a be form with «going to» that agrees with the subject, set against the wrong be', () => {
+    const BE = /^(am|is|are|isn't|aren't) going to$/;
+    for (const x of rows('u7_l1', 'be-going-to')) {
+      assert.ok(BE.test(x.choose!.right) && BE.test(x.choose!.wrong), `${x.text}: ${pair(x)}`);
+      const subject = /^(.+?) (am|is|are|isn't|aren't) going to\b/.exec(x.text)?.[1];
+      assert.ok(subject, x.text);
+      assert.ok(agrees(subject!, x.choose!.right), `${x.text}: «${x.choose!.right}» must agree with «${subject}»`);
+      assert.ok(!agrees(subject!, x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» must not agree with «${subject}»`);
+    }
+  });
+
+  it('u7_l1: the going-to-verb answer is the verb right after «going to», spoiled in the twin, and never a place or a noun', () => {
+    for (const x of rows('u7_l1', 'going-to-verb')) {
+      const m = /\bgoing to (\w+)/.exec(x.text);
+      assert.equal(m?.[1], x.choose!.right, x.text);
+      assert.ok(!/^(school|bed|work|town|class|the|a|an|my|his|her|our|their|your|it|him|them|me|us)$/.test(x.choose!.right), x.text);
+      assert.ok(spoiled(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not a spoiled verb`);
+      // the spoiled form is the same verb: «buys», «to buy», «bought» all start from «buy» (an irregular past is the one exception)
+      const v = x.choose!.right;
+      const w = x.choose!.wrong;
+      assert.ok(IRREG_PAST.has(w) ? IRREG_BASE[w] === v : w.replace(/^to /, '').startsWith(v.slice(0, Math.max(2, v.length - 1))), `${x.text}: «${w}» is not a form of «${v}»`);
+    }
+  });
+
+  it('u7_l1: a question or a negative keeps «going to», and its answer is the be form that agrees with the subject', () => {
+    for (const x of rows('u7_l1', 'questions-negatives')) {
+      assert.ok(/^(Am|Is|Are)\b|\b(isn't|aren't|am not)\b/.test(x.text), `${x.text}: a question or a negative with be`);
+      assert.ok(/\bgoing to\b/.test(x.claim!.falseText), `${x.text}: the twin keeps «going to»`);
+    }
+    checkBeOrDo('u7_l1', 'questions-negatives', 'going to\\b');
+  });
+
+  // ── u7_l4: Present Continuous for future plans ──────────────────────────────────────────────────────
+  const FUTURE = /\b(tomorrow|tonight|next (week|month|year|summer|Friday|weekend|Saturday|Sunday)|this (weekend|evening|afternoon)|on (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\b/i;
+
+  it('u7_l4: every sentence has a future time and an -ing verb, and never «going to»', () => {
+    for (const x of sentencesOf(L('u7_l4'))) {
+      assert.ok(FUTURE.test(x.text), `${x.text}: a future time`);
+      assert.ok(/\b\w+ing\b/.test(x.text), `${x.text}: an -ing verb`);
+      assert.ok(!/\bgoing to\b|\bwill\b|\bwon't\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
+    }
+  });
+
+  it('u7_l4: the form twin is a wrong be or be + a bare verb of the same verb, never a bare present simple or a missing be', () => {
+    for (const x of rows('u7_l4', 'form')) {
+      assert.ok(/^(am|is|are) \w+ing$/.test(x.choose!.right), `${x.text}: ${pair(x)}`);
+      assert.ok(/^(\w+ing|(am|is|are) \w+)$/.test(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» could be a grammatical present simple`);
+      const [rb, rv] = x.choose!.right.split(' ') as [string, string];
+      const [wb, wv] = x.choose!.wrong.split(' ') as [string, string | undefined];
+      assert.ok(wv, `${x.text}: «${x.choose!.wrong}» must keep a be (a missing be can read as dialect or a caption)`);
+      const subject = /^(.+?) (am|is|are) \w+ing\b/.exec(x.text)?.[1];
+      assert.ok(subject && agrees(subject, rb), `${x.text}: «${rb}» must agree with «${subject}»`);
+      if (wv === rv) assert.ok(!agrees(subject!, wb!), `${x.text}: «${wb}» must not agree with «${subject}»`);
+      else {
+        // be + the bare verb: the same be, and a verb that is the -ing word without its ending (bake / baking, swim / swimming)
+        assert.equal(wb, rb, x.text);
+        assert.ok(!/ing$/.test(wv!), `${x.text}: «${wv}» is the bare verb`);
+        const stem = rv.slice(0, -3);
+        assert.ok(wv!.startsWith(stem) || stem.startsWith(wv!), `${x.text}: «${wv}» is not the bare form of «${rv}»`);
+      }
+    }
+  });
+
+  it('u7_l4: a question or a negative is set against a be that disagrees or a do form with an -ing verb', () => {
+    for (const x of rows('u7_l4', 'questions-negatives')) {
+      assert.ok(/^(Am|Is|Are)\b|\b(isn't|aren't|am not)\b/.test(x.text), `${x.text}: a question or a negative with be`);
+    }
+    checkBeOrDo('u7_l4', 'questions-negatives', '\\w+ing\\b');
+  });
+
+  it('u7_l4: a future-marker sentence has tomorrow or next …, answers am/is/are + -ing against that verb\'s past simple or present perfect, never «on Saturday»', () => {
+    const marker = /\b(tomorrow|next (week|month|year|summer|Friday|weekend))\b/i;
+    const past = /^(\w+ed|went|saw|ate|took|met|came|ran|swam|bought|did|had|made|sat|got|gave|wrote|drove|rode|sang|began|flew|spoke|left|won|lost|knew|broke|chose|wore|grew|threw|drew|fell|(have|has) \w+)$/;
+    // the verbs used: [past simple, participle]
+    const FORMS: Record<string, [string, string]> = {
+      visiting: ['visited', 'visited'], buying: ['bought', 'bought'], seeing: ['saw', 'seen'], painting: ['painted', 'painted'],
+      giving: ['gave', 'given'], writing: ['wrote', 'written'], making: ['made', 'made'], running: ['ran', 'run'], leaving: ['left', 'left'],
+      arriving: ['arrived', 'arrived'], playing: ['played', 'played'], singing: ['sang', 'sung'], washing: ['washed', 'washed'], eating: ['ate', 'eaten'],
+    };
+    for (const x of rows('u7_l4', 'future-marker')) {
+      assert.ok(marker.test(x.text), x.text);
+      assert.ok(!/\bon (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/i.test(x.text), `${x.text}: «on <weekday>» is not a marker`);
+      assert.ok(/^(am|is|are) \w+ing$/.test(x.choose!.right), `${x.text}: ${pair(x)}`);
+      assert.ok(past.test(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not a past simple or present perfect`);
+      // the distractor is the same verb's past simple, or have/has + its participle, with have/has agreeing with the subject
+      const [rb, rv] = x.choose!.right.split(' ') as [string, string];
+      const f = FORMS[rv];
+      assert.ok(f, `${x.text}: «${rv}» is not in the verb table`);
+      const subject = /^(.+?) (am|is|are) \w+ing\b/.exec(x.text)?.[1];
+      assert.ok(subject && agrees(subject, rb), `${x.text}: «${rb}» must agree with «${subject}»`);
+      const have = subjectNumber(subject!) === 'sg' ? 'has' : 'have';
+      assert.ok([f![0], `${have} ${f![1]}`].includes(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not «${f![0]}» or «${have} ${f![1]}»`);
+    }
   });
 
   // ── the audio list and the registry ─────────────────────────────────────────────────────────────────
