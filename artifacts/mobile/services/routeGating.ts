@@ -52,7 +52,8 @@ import type { GuardianUserLike } from './guardianApproval.ts';
 // `/m` is a teacher's material opened from its share link (app/m/[code].tsx): no account needed.
 // `/manager-guide` is sent to a principal before their school starts, so it is opened cold like `/legal`:
 // it calls no API and holds nothing private (pure content from services/managerGuide.ts).
-const PUBLIC_ROUTES = ['/take', '/legal', '/play', '/curriculum/english', '/suggest-feature', '/live', '/guardian', '/m', '/manager-guide'];
+// `/books` is the Grade 1 reading books: static files that need no account, with progress on the device.
+const PUBLIC_ROUTES = ['/take', '/legal', '/play', '/curriculum/english', '/suggest-feature', '/live', '/guardian', '/m', '/manager-guide', '/books'];
 
 export function isPublicRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

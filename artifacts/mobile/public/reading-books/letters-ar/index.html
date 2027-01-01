@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كتاب الحروف للصف الأول</title>
+<meta name="claude:search" content="A page-turning picture book for first graders that teaches the 28 Arabic letters, one two-page spread per letter, with letter forms, vowel marks, two example words with pictures, and a read-aloud button. Opens from a closed cover and flips like a real Arabic book, right to left. Also called an alphabet flip book or Arabic letters storybook.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Lalezar&display=swap">
+<style>
+/* Layout idea: a closed teal book on a desk; leaves hinge at the spine and turn left to right like an Arabic book. */
+:root{
+  --desk:#0d5c57; --desk2:#083f3c; --paper:#fffdf6; --ink:#21303a; --soft:#6b7b84; --gold:#f3b63f;
+  --display:'Lalezar','Cairo',sans-serif; --body:'Cairo',system-ui,sans-serif;
+  --W:400px; --H:540px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{color-scheme:light;background:radial-gradient(ellipse at 50% 40%,var(--desk) 0%,var(--desk2) 100%);font-family:var(--body);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 8px 0}
+#view{position:relative;direction:ltr}
+#book{position:absolute;left:0;top:0;width:calc(var(--W)*2);height:var(--H);transform-origin:0 0;perspective:2600px;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1)}
+.leaf{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform-origin:100% 50%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,.05,.25,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:transparent}
+.back{transform:rotateY(180deg)}
+.lp{border-radius:14px 4px 4px 14px;box-shadow:inset -18px 0 22px -14px rgba(0,0,0,.28)}
+.rp{border-radius:4px 14px 14px 4px;box-shadow:inset 18px 0 22px -14px rgba(0,0,0,.28)}
+.page{width:100%;height:100%;background:var(--paper);direction:rtl;padding:26px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* cover */
+.cover{background:linear-gradient(160deg,#128a82,#0b4f4b);color:#fff;justify-content:space-between;padding:34px 28px;position:relative}
+.cover .wm{background:#fff;border-radius:16px;padding:12px 18px;line-height:0;z-index:1}
+.cover .ct{font-family:var(--display);font-size:64px;line-height:1.3;z-index:1}
+.cover .cs{font-weight:700;font-size:17px;opacity:.92;z-index:1}
+.cover .hint{font-size:14px;opacity:.75;z-index:1}
+.cover .bits span{position:absolute;font-family:var(--display);opacity:.2;color:#fff}
+
+/* welcome + chart */
+.welcome h1,.chart h2{font-family:var(--display);font-weight:400;font-size:42px;color:#0d5c57;line-height:1.4}
+.welcome ol{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:8px;text-align:right;width:100%}
+.welcome li{display:flex;gap:12px;align-items:center;font-size:18px;font-weight:700;line-height:1.7;background:#eef7f5;border-radius:14px;padding:10px 14px}
+.welcome li b{flex:none;width:34px;height:34px;border-radius:50%;background:#0d5c57;color:#fff;display:grid;place-items:center;font-size:17px}
+.welcome .foot{margin-top:auto;font-size:14px;color:var(--soft)}
+.chart{gap:6px}
+.chart h2{font-size:34px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;flex:1;min-height:0}
+.grid button{border-radius:12px;font-family:var(--display);font-size:38px;line-height:1;color:#fff;display:grid;place-items:center;}
+.grid button:hover{filter:brightness(1.12)}
+
+/* letter spreads */
+.hero{background:color-mix(in srgb,var(--c) 13%,var(--paper));justify-content:flex-start}
+.hero .no{font-size:14px;font-weight:700;color:var(--soft)}
+.hero .nm{font-size:34px;font-weight:900;color:var(--c);line-height:1.5;display:flex;align-items:center;gap:10px}
+.say{width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;font-size:20px;display:inline-grid;place-items:center;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.say:active{filter:brightness(.88);box-shadow:none}
+.hero .big{font-family:var(--display);font-size:220px;line-height:1.3;color:var(--c);margin:0;height:290px;display:grid;place-items:center;overflow:hidden;width:100%}
+.hero .big.tall{font-size:160px}
+.marks{display:flex;gap:12px;margin-top:auto}
+.marks .mk{background:#fff;border:3px solid var(--c);border-radius:16px;min-width:96px;padding:2px 10px 6px;font-size:46px;font-weight:700;line-height:1.5;color:var(--ink)}
+.marks small{display:block;font-size:13px;font-weight:700;color:var(--soft);line-height:1.2;margin-top:-6px}
+.words h3{font-size:18px;font-weight:900;color:var(--soft)}
+.wc{width:100%;flex:none;height:150px;border-radius:20px;background:color-mix(in srgb,var(--c) 10%,#fff);border:3px solid color-mix(in srgb,var(--c) 35%,#fff);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:10px}
+.wc .em{font-size:78px;line-height:1;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+.wc .wd{font-size:46px;font-weight:900;line-height:1.5;flex:1}
+.wc .wd .f{color:var(--c)}
+.forms{display:flex;gap:8px;width:100%;margin-top:auto}
+.forms div{flex:1;background:#fff;border:2px solid #e3e8ea;border-radius:12px;padding:2px 0 4px}
+.forms b{display:block;font-family:var(--display);font-weight:400;font-size:44px;line-height:1.6;color:var(--c)}
+.forms small{font-size:12px;font-weight:700;color:var(--soft)}
+
+
+/* interactive extras */
+.hero .big{position:relative}
+.hero .big .gl{color:color-mix(in srgb,var(--c) 20%,#fff);-webkit-text-stroke:3px color-mix(in srgb,var(--c) 55%,#fff);pointer-events:none}
+.trace{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:1}
+.tbtn{position:absolute;left:2px;bottom:2px;z-index:2;background:#fff;border:2px solid var(--c);color:var(--c);border-radius:999px;padding:1px 12px 3px;font:900 14px/1.6 var(--body)}
+.quiz{justify-content:flex-start;background:color-mix(in srgb,var(--c) 9%,var(--paper))}
+.quiz .no{font-size:14px;font-weight:700;color:var(--soft)}
+.quiz .qlet{font-family:var(--display);font-size:120px;line-height:1.25;color:var(--c);height:150px;display:grid;place-items:center}
+.quiz .qp{font-size:20px;font-weight:700;line-height:1.7}
+.quiz .qp b{color:var(--c);font-weight:900}
+.qopts{display:flex;gap:10px;width:100%;margin-top:6px}
+.qbtn{flex:1;height:132px;border-radius:20px;background:#fff;border:3px solid color-mix(in srgb,var(--c) 40%,#fff);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.qbtn:not(:disabled):hover{filter:brightness(.97);border-color:var(--c)}
+.qbtn .qe{font-size:62px;line-height:1;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+.qbtn.ok{border-color:#2e9e5b;background:#e6f7ec;box-shadow:0 0 0 4px #b9e8c9}
+.qbtn.no{border-color:#d9a0a0;background:#f3eaea;opacity:.5;animation:shake .35s}
+.qbtn:disabled:not(.ok):not(.no){opacity:.45}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.qfb{margin-top:auto;min-height:56px;font-size:22px;font-weight:900;color:var(--c);line-height:1.6}
+.qfb .st{display:inline-block;font-size:34px;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.2) rotate(-40deg)}70%{transform:scale(1.35) rotate(10deg)}100%{transform:scale(1)}}
+.stars h2,.stk h2{font-family:var(--display);font-weight:400;font-size:42px;color:#b4690e;line-height:1.4}
+.stars,.stk{background:linear-gradient(170deg,#fffaf0,#fff0c8)}
+.stars .cnt{font-size:22px;font-weight:900;color:#0d5c57}
+.starsgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%;margin-top:6px}
+.sc{height:58px;border-radius:12px;background:#fff;border:2px solid #eadfc0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.sc i{font-style:normal;font-size:18px;opacity:.5}.sc b{font-family:var(--display);font-weight:400;font-size:26px;color:#9aa8ad}
+.sc.on{background:#fff3c4;border-color:#f3b63f}.sc.on i{opacity:1}.sc.on b{color:#b4690e}
+.stkrs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:8px}
+.sk{border-radius:18px;background:#fff;border:3px dashed #cfc6a8;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;filter:grayscale(1);opacity:.5}
+.sk span{font-size:56px;line-height:1.1}.sk b{font-size:16px;font-weight:900}.sk small{font-size:13px;font-weight:700;color:var(--soft)}
+.sk.on{filter:none;opacity:1;border:3px solid #f3b63f;background:#fff8dc}
+.stk p{margin-top:auto;font-size:16px;font-weight:700;color:var(--soft);line-height:1.7}
+.end button.go.alt{background:#fff;color:#0d5c57;border:3px solid #0d5c57}
+.end{overflow:auto}
+/* end */
+.end{justify-content:center;gap:14px;background:linear-gradient(170deg,#fff6dc,#ffe9a8)}
+.end .trophy{font-size:110px;line-height:1.1}
+.end h2{font-family:var(--display);font-weight:400;font-size:56px;color:#b4690e;line-height:1.3}
+.end p{font-size:20px;font-weight:700;line-height:1.8}
+.end button.go{background:#0d5c57;color:#fff;font-weight:900;font-size:19px;border-radius:14px;padding:10px 26px;margin-top:8px}
+.next{justify-content:center;gap:12px}
+.next .card{width:100%;border:3px dashed #9fb5b3;border-radius:22px;padding:34px 18px;background:#f4f8f7}
+.next .big2{font-family:var(--display);font-size:120px;line-height:1.2;color:#0d5c57}
+.next h3{font-size:26px;font-weight:900}
+.next p{color:var(--soft);font-weight:700;margin-top:6px}
+
+/* bar */
+#bar{flex:none;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px 14px;direction:rtl;color:#fff}
+#bar button{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 22px;font-weight:900;font-size:17px;min-width:96px}
+#bar button:disabled{opacity:.3;cursor:default}
+#bar button:not(:disabled):hover{background:rgba(255,255,255,.26)}
+#lbl{min-width:120px;text-align:center;font-weight:700;font-size:16px;opacity:.9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1d2b2a;color:#fff;padding:10px 18px;border-radius:999px;font:600 15px Cairo,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:99}#toast.on{opacity:1;transform:translateX(-50%)}</style>
+</head>
+<body>
+<div id="stage"><div id="view"><div id="book"></div></div></div>
+<div id="bar">
+  <button id="prev" type="button">السابق</button>
+  <div id="lbl" aria-live="polite"></div>
+  <button id="next" type="button">التالي</button>
+</div>
+<script>
+const LETTERS=[
+['أ','أَلِف',1,[['أَرْنَبٌ','🐰'],['أَسَدٌ','🦁']]],
+['ب','بَاء',0,[['بَطَّةٌ','🦆'],['بَيْتٌ','🏠']]],
+['ت','تَاء',0,[['تُفَّاحَةٌ','🍎'],['تِمْسَاحٌ','🐊']]],
+['ث','ثَاء',0,[['ثَعْلَبٌ','🦊'],['ثَلْجٌ','❄️']]],
+['ج','جِيم',0,[['جَمَلٌ','🐪'],['جَزَرٌ','🥕']]],
+['ح','حَاء',0,[['حِصَانٌ','🐴'],['حَلِيبٌ','🥛']]],
+['خ','خَاء',0,[['خَرُوفٌ','🐑'],['خُبْزٌ','🍞']]],
+['د','دَال',1,[['دُبٌّ','🐻'],['دَجَاجَةٌ','🐔']]],
+['ذ','ذَال',1,[['ذُرَةٌ','🌽'],['ذِئْبٌ','🐺']]],
+['ر','رَاء',1,[['رَجُلٌ','👨'],['رَسْمٌ','🎨']]],
+['ز','زَاي',1,[['زَرَافَةٌ','🦒'],['زَهْرَةٌ','🌸']]],
+['س','سِين',0,[['سَمَكَةٌ','🐟'],['سَاعَةٌ','⏰']]],
+['ش','شِين',0,[['شَمْسٌ','☀️'],['شَجَرَةٌ','🌳']]],
+['ص','صَاد',0,[['صَقْرٌ','🦅'],['صَابُونٌ','🧼']]],
+['ض','ضَاد',0,[['ضِفْدَعٌ','🐸'],['ضَبٌّ','🦎']]],
+['ط','طَاء',0,[['طَائِرَةٌ','✈️'],['طَاوُوسٌ','🦚']]],
+['ظ','ظَاء',0,[['ظَرْفٌ','✉️'],['ظَبْيٌ','🦌']]],
+['ع','عَيْن',0,[['عُصْفُورٌ','🐦'],['عِنَبٌ','🍇']]],
+['غ','غَيْن',0,[['غَيْمَةٌ','☁️'],['غَابَةٌ','🌲']]],
+['ف','فَاء',0,[['فِيلٌ','🐘'],['فَرَاشَةٌ','🦋']]],
+['ق','قَاف',0,[['قِطَّةٌ','🐱'],['قَلَمٌ','✏️']]],
+['ك','كَاف',0,[['كِتَابٌ','📖'],['كُرَةٌ','⚽']]],
+['ل','لَام',0,[['لَيْمُونٌ','🍋'],['لُعْبَةٌ','🧸']]],
+['م','مِيم',0,[['مَوْزَةٌ','🍌'],['مِفْتَاحٌ','🔑']]],
+['ن','نُون',0,[['نَحْلَةٌ','🐝'],['نَجْمَةٌ','⭐']]],
+['ه','هَاء',0,[['هَاتِفٌ','📱'],['هِلَالٌ','🌙']]],
+['و','وَاو',1,[['وَرْدَةٌ','🌹'],['وَلَدٌ','👦']]],
+['ي','يَاء',0,[['يَدٌ','✋'],['يَمَامَةٌ','🕊️']]]
+];
+const COLORS=['#E4572E','#D98E04','#1E8E80','#3A78A8','#8E5BB5','#D6457E','#4F8F2A'];
+const col=j=>COLORS[j%COLORS.length];
+const ZWJ='\u200D';
+const hl=w=>{const m=w.match(/^(.[\u064B-\u0652\u0670]*)([\s\S]*)$/u);return `<span class="f">${m[1]}</span>${m[2]}`};
+
+/* pages, in reading order: P0 cover, P1 welcome, P2 chart, then two per letter, then the end pair */
+const P=[];
+P[0]=()=>`<div class="page cover lp"><div class="bits">${'أبتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').map((c,i)=>`<span style="font-size:${60+(i*37)%70}px;left:${(i*53)%88}%;top:${(i*31)%92}%;transform:rotate(${(i*47)%60-30}deg)">${c}</span>`).join('')}</div><div class="wm"><svg xmlns="http://www.w3.org/2000/svg" width="150" height="66.92" viewBox="96 4 130 58" role="img" aria-label="إقرأ"><g transform="translate(176 8)"><rect width="48" height="48" rx="13" fill="#00A99D"/><path d="M34 12C21 12 13.500 19.500 13.500 29c0 4.500 2.500 7 6 7C30 36 35 26 34 12Z" fill="#FFFFFF"/><path d="M18 33C22 26 27 20 31 16" stroke="#00A99D" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="33" cy="35.5" r="2.2" fill="#FFFFFF"/></g><path d="M101.95 21.57H107.47V50H101.95ZM99.23 14.17H101.17L101.21 13.94Q100.29 12.92 100.29 11.5Q100.29 9.57 101.7 8.3Q103.1 7.04 105.31 7.04Q106.64 7.04 107.88 7.59Q109.12 8.14 110.04 9.11L107.84 12.19Q106.73 11.08 105.31 11.08Q104.52 11.08 104.04 11.45Q103.56 11.82 103.56 12.33Q103.56 13.84 106.73 13.84H110.14V17.89H99.23ZM107.93 54.14H109.77Q113.95 54.14 115.91 52.44Q117.86 50.74 117.82 46.78Q117.82 45.72 117.68 44.55Q117.54 43.38 117.31 42.04L116.35 35.92L121.36 35.14L122.05 39.42Q122.23 40.43 122.35 41.35Q122.46 42.27 122.56 43.1H126.79V48.62L125.41 50H122.56Q121.77 55.11 118.53 58.07Q115.29 61.04 109.81 61.04H107.93ZM125.41 44.48 126.79 43.1H135.71Q137.28 43.1 138.59 42.92Q139.9 42.73 140.8 42.27Q141.69 41.81 142.2 41.03Q142.7 40.25 142.7 39.05V36.94H142.43Q141.09 40.57 136.31 40.57Q132.58 40.57 130.49 38.61Q128.4 36.66 128.4 33.21Q128.4 30.82 129.11 28.77Q129.82 26.72 131.09 25.23Q132.35 23.73 134.08 22.88Q135.8 22.03 137.83 22.03Q142.34 22.03 144.84 25.8Q147.35 29.58 147.35 36.29Q147.35 40.48 146.61 43.15Q145.88 45.81 144.43 47.33Q142.98 48.85 140.8 49.42Q138.61 50 135.71 50H125.41ZM137.74 34.59Q139.48 34.59 140.68 34.43Q141.88 34.27 142.61 33.9Q142.34 31.65 140.84 30.29Q139.35 28.93 137.23 28.93Q135.44 28.93 134.22 29.88Q133 30.82 133 32.29Q133 33.53 134.01 34.06Q135.02 34.59 136.77 34.59ZM141 18.35Q139.81 18.35 139.05 17.62Q138.29 16.88 138.29 15.27Q138.29 13.66 139.05 12.92Q139.81 12.19 141 12.19H141.92Q143.12 12.19 143.88 12.92Q144.64 13.66 144.64 15.27Q144.64 16.88 143.88 17.62Q143.12 18.35 141.92 18.35ZM133.73 18.35Q132.54 18.35 131.78 17.62Q131.02 16.88 131.02 15.27Q131.02 13.66 131.78 12.92Q132.54 12.19 133.73 12.19H134.65Q135.85 12.19 136.61 12.92Q137.37 13.66 137.37 15.27Q137.37 16.88 136.61 17.62Q135.85 18.35 134.65 18.35ZM151.72 15.96H157.24V50H151.72Z" fill="#0B2A33"/></svg></div><div class="ct">أَتَعَلَّمُ<br>الحُرُوفَ</div><div class="cs">الصف الأول · كتاب الحروف الهجائية</div><div class="hint">اضغط على الكتاب لتقلب الصفحة</div></div>`;
+P[1]=()=>`<div class="page welcome rp"><h1>مَرْحَبًا بِكَ!</h1><ol><li><b>1</b>نَقْلِبُ الصَّفْحَةَ بِالضَّغْطِ عَلَيْهَا أَوْ بِزِرِّ التَّالِي.</li><li><b>2</b>نَضْغَطُ عَلَى <span class="say" style="--c:#0d5c57;width:32px;height:32px;font-size:16px">🔊</span> لِنَسْمَعَ اسْمَ الحَرْفِ.</li><li><b>3</b>نَضْغَطُ عَلَى حَرْفٍ فِي الجَدْوَلِ لِنَذْهَبَ إِلَيْهِ.</li><li><b>4</b>نَكْتُبُ الحَرْفَ بِإِصْبَعِنَا، وَنَجْمَعُ النُّجُومَ فِي الِاخْتِبَارِ.</li></ol><div class="foot">28 حَرْفًا · 56 كَلِمَةً</div></div>`;
+P[2]=()=>`<div class="page chart lp"><h2>جَدْوَلُ الحُرُوفِ</h2><div class="grid">${LETTERS.map((l,j)=>`<button type="button" data-go="${j+2}" style="background:${col(j)}" aria-label="${l[1]}">${l[0]}</button>`).join('')}</div></div>`;
+const pos=(l,j)=>{const c=l[0];return l[2]?[['منفصلة',c],['آخر الكلمة',ZWJ+c]]:[['منفصلة',c],['أول الكلمة',c+ZWJ],['وسط الكلمة',ZWJ+c+ZWJ],['آخر الكلمة',ZWJ+c]]};
+const marks=l=>{const c=l[0]==='أ'?['أَ','أُ','إِ']:[l[0]+'\u064E',l[0]+'\u064F',l[0]+'\u0650'];return [['فَتْحَة',c[0]],['ضَمَّة',c[1]],['كَسْرَة',c[2]]]};
+const hero=j=>{const l=LETTERS[j];return `<div class="page hero rp" style="--c:${col(j)}"><div class="no">الحرف ${j+1} من 28</div><div class="nm">${l[1]}<button class="say" type="button" data-say="${l[1]}" data-clip="${j}" aria-label="استمع">🔊</button></div><div class="big${'أطظكلةذ'.includes(l[0])?' tall':''}"><span class="gl">${l[0]}</span><canvas class="trace" width="704" height="580" aria-label="اكتب الحرف بإصبعك"></canvas><button class="tbtn" type="button" aria-label="مسح">مَسْحٌ ✖</button></div><div class="marks">${marks(l).map(m=>`<div class="mk"><span>${m[1]}</span><small>${m[0]}</small></div>`).join('')}</div></div>`};
+const words=j=>{const l=LETTERS[j];return `<div class="page words lp" style="--c:${col(j)}"><h3>نَقْرَأُ وَنَتَعَلَّمُ</h3>${l[3].map(w=>`<div class="wc"><div class="em">${w[1]}</div><div class="wd">${hl(w[0])}</div></div>`).join('')}<div class="forms">${pos(l,j).map(f=>`<div><b>${f[1]}</b><small>${f[0]}</small></div>`).join('')}</div></div>`};
+LETTERS.forEach((l,j)=>{P[2*j+3]=()=>hero(j);P[2*j+4]=()=>words(j)});
+
+/* ---- interactive extras: stars state, quiz pages (P59..P86), stars page P87, stickers page P88 ---- */
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const SK='iqrra-g1-ar-stars';
+let stars={};
+try{const v=JSON.parse(localStorage.getItem(SK)||'{}');if(v&&typeof v==='object')stars=v}catch(e){}
+const saveStars=()=>{try{localStorage.setItem(SK,JSON.stringify(stars))}catch(e){}};
+const quizOpts=j=>{
+  const l=LETTERS[j],ok=l[3][j%2],used=new Set([ok[1]]),out=[{w:ok[0],e:ok[1],ok:1}];
+  for(let k=1;out.length<3&&k<200;k++){
+    const i=(j*7+k*5)%28;if(i===j)continue;
+    const w=LETTERS[i][3][(i+j+k)%2];
+    if(used.has(w[1]))continue;used.add(w[1]);out.push({w:w[0],e:w[1],ok:0});
+  }
+  const r=j%3;return out.slice(r).concat(out.slice(0,r));
+};
+const quiz=j=>{const l=LETTERS[j];return `<div class="page quiz ${j%2?'lp':'rp'}" style="--c:${col(j)}" data-j="${j}"><div class="no">سُؤَالٌ ${AR(j+1)} مِنْ ٢٨</div><div class="qlet">${l[0]}</div><div class="qp">أَيُّ صُورَةٍ تَبْدَأُ بِحَرْفِ <b>${l[1]}</b>؟</div><div class="qopts">${quizOpts(j).map(o=>`<button class="qbtn" type="button" data-ok="${o.ok}" data-w="${o.w}"><span class="qe">${o.e}</span></button>`).join('')}</div><div class="qfb" aria-live="polite"></div></div>`};
+for(let j=0;j<28;j++)P[59+j]=()=>quiz(j);
+P[87]=()=>`<div class="page stars rp"><h2>نُجُومِي</h2><div class="cnt"></div><div class="starsgrid"></div></div>`;
+const STK=[[7,'🥉','نَجْمَةُ البِدَايَةِ'],[14,'🥈','نَجْمَةُ النِّصْفِ'],[21,'🥇','نَجْمَةٌ لَامِعَةٌ'],[28,'🏆','بَطَلُ الحُرُوفِ']];
+P[88]=()=>`<div class="page stk lp"><h2>مُلْصَقَاتِي</h2><div class="stkrs">${STK.map(t=>`<div class="sk" data-n="${t[0]}"><span>${t[1]}</span><b>${t[2]}</b><small>${AR(t[0])} نَجْمَةً</small></div>`).join('')}</div><p>نُجِيبُ عَنْ أَسْئِلَةِ الِاخْتِبَارِ لِنَفْتَحَ المُلْصَقَاتِ.</p></div>`;
+P[89]=()=>`<div class="page end rp"><div class="trophy">🏆</div><h2>أَحْسَنْتَ!</h2><p>تَعَلَّمْتَ الحُرُوفَ الهِجَائِيَّةَ كُلَّهَا.</p><button class="go alt" type="button" data-go="30">نَخْتَبِرُ أَنْفُسَنَا</button><button class="go alt" type="button" data-go="44">نُجُومِي ⭐</button><button class="go" type="button" data-go="0">نَبْدَأُ مِنْ جَدِيدٍ</button></div>`;
+P[90]=()=>`<div class="page next lp"><div class="card"><div class="big2">١ ٢ ٣</div><h3>الكِتَابُ القَادِمُ: الأَعْدَادُ</h3><p>الصف الأول · الرياضيات · قريبًا</p></div></div>`;
+
+const N=46, MAXS=45;
+const book=document.getElementById('book'), view=document.getElementById('view');
+const leaves=[];
+for(let i=0;i<N;i++){
+  const el=document.createElement('div');el.className='leaf';
+  el.innerHTML=`<div class="face front">${P[2*i]()}</div>`+(P[2*i+1]?`<div class="face back">${P[2*i+1]()}</div>`:'');
+  book.appendChild(el);leaves.push(el);
+}
+let s=0,half='L',narrow=false,scale=1,busy=false;
+try{const v=JSON.parse(localStorage.getItem('iqrra-g1-ar')||'{}');if(v.s>=0&&v.s<=MAXS){s=v.s;half=v.half==='R'&&s>0?'R':'L'}}catch(e){}
+
+function labelText(){
+  if(s===0)return 'الغلاف';
+  if(s===1)return 'مرحبًا';
+  if(s>=2&&s<=29)return `الحرف ${s-1} من 28`;
+  if(s>=30&&s<=43)return 'الاختبار';
+  if(s===44)return 'نجومي';
+  return 'النهاية';
+}
+function render(){
+  leaves.forEach((el,i)=>{const f=i<s;const z=(f?i:N-i)*0.7;el.style.transform=`translateZ(${z}px) rotateY(${f?180:0}deg)`;el.style.pointerEvents=(i===s-1||i===s)?'auto':'none';});
+  const tx=narrow?((half==='R'&&s>0)?-400:0):(s===0?200:0);
+  book.style.transform=`scale(${scale}) translateX(${tx}px)`;
+  document.getElementById('lbl').textContent=labelText();
+  document.getElementById('prev').disabled=s===0;
+  document.getElementById('next').disabled=(s===MAXS&&(!narrow||half==='L'));
+  try{localStorage.setItem('iqrra-g1-ar',JSON.stringify({s,half}))}catch(e){}
+}
+function fit(){
+  narrow=innerWidth<760;
+  const bar=document.getElementById('bar').offsetHeight||60;
+  const availH=innerHeight-bar-24;
+  const wPages=narrow?1:2;
+  scale=Math.min((innerWidth-16)/(400*wPages),availH/540,1.6);
+  view.style.width=(400*wPages*scale)+'px';
+  view.style.height=(540*scale)+'px';
+  view.style.overflow=narrow?'hidden':'visible';
+  if(narrow&&s===0)half='L';
+  render();
+}
+/* narrow reading order is right page then left page, so forward from R goes to L */
+function nextN(){
+  if(narrow){
+    if(s===0){s=1;half='R';render();return}
+    if(half==='R'){half='L';render();return}
+    if(s>=MAXS)return;
+    s++;half='R';render();return;
+  }
+  if(s<MAXS){s++;render()}
+}
+function prevN(){
+  if(narrow){
+    if(s===0)return;
+    if(half==='L'){half='R';render();return}
+    s--;half='L';if(s===0)half='L';render();return;
+  }
+  if(s>0){s--;render()}
+}
+async function goTo(t){
+  if(busy)return;busy=true;
+  const wasNarrow=narrow;
+  while(s!==t){
+    if(s<t)s++;else s--;
+    half=s===0?'L':'R';
+    render();
+    await new Promise(r=>setTimeout(r,t-s>3||s-t>3?90:160));
+  }
+  busy=false;
+}
+
+function updateStars(){
+  const n=Object.keys(stars).length;
+  document.querySelectorAll('.starsgrid').forEach(g=>{g.innerHTML=LETTERS.map((l,j)=>`<button type="button" class="sc${stars[j]?' on':''}" data-go="${30+(j>>1)}" aria-label="${l[1]}"><i>${stars[j]?'⭐':'☆'}</i><b>${l[0]}</b></button>`).join('')});
+  document.querySelectorAll('.stars .cnt').forEach(c=>c.textContent=`${AR(n)} مِنْ ٢٨`);
+  document.querySelectorAll('.sk').forEach(k=>k.classList.toggle('on',n>=+k.dataset.n));
+  document.querySelectorAll('.quiz').forEach(q=>{
+    const j=+q.dataset.j;if(!stars[j]||q.dataset.done)return;
+    q.dataset.done=1;const b=[...q.querySelectorAll('.qbtn')].find(x=>x.dataset.ok==='1');
+    if(b){b.classList.add('ok');q.querySelectorAll('.qbtn').forEach(x=>{if(x!==b)x.disabled=true});q.querySelector('.qfb').innerHTML=`<span class="st">⭐</span> ${b.dataset.w}`}
+  });
+}
+function answer(b){
+  const q=b.closest('.quiz');if(!q||q.dataset.done)return;
+  const fb=q.querySelector('.qfb'),j=+q.dataset.j;
+  if(b.dataset.ok==='1'){
+    q.dataset.done=1;b.classList.add('ok');
+    q.querySelectorAll('.qbtn').forEach(x=>{if(x!==b)x.disabled=true});
+    fb.innerHTML=`<span class="st">⭐</span> أَحْسَنْتَ! ${b.dataset.w}`;
+    stars[j]=1;saveStars();
+    const n=Object.keys(stars).length;updateStars();
+    if(STK.some(t=>t[0]===n))toast('🎉 مُلْصَقٌ جَدِيدٌ فِي صَفْحَةِ مُلْصَقَاتِي!');
+  }else{
+    b.classList.remove('no');void b.offsetWidth;b.classList.add('no');b.disabled=true;
+    fb.textContent='حَاوِلْ مَرَّةً أُخْرَى 💪';
+  }
+}
+function initTrace(c){
+  const g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';g.lineWidth=26;g.strokeStyle=g.fillStyle='#263b47';
+  let on=false,last=null;
+  const pt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/(r.width||1),(e.clientY-r.top)*c.height/(r.height||1)]};
+  c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();on=true;try{c.setPointerCapture(e.pointerId)}catch(_){}
+    last=pt(e);g.beginPath();g.arc(last[0],last[1],g.lineWidth/2,0,6.3);g.fill()});
+  c.addEventListener('pointermove',e=>{if(!on)return;e.stopPropagation();e.preventDefault();
+    const p=pt(e);g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p});
+  const end=e=>{e.stopPropagation();on=false;last=null};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  c.addEventListener('click',e=>e.stopPropagation());
+  const clr=c.parentNode.querySelector('.tbtn');
+  if(clr)clr.addEventListener('click',e=>{e.stopPropagation();g.clearRect(0,0,c.width,c.height)});
+}
+document.querySelectorAll('canvas.trace').forEach(initTrace);
+updateStars();
+document.getElementById('next').onclick=nextN;
+document.getElementById('prev').onclick=prevN;
+const toastEl=document.getElementById('toast');
+function toast(m){if(!toastEl)return;toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),2600)}
+let aud=null;
+function say(t,clip){
+  try{speechSynthesis.cancel()}catch(e){}
+  if(clip!==undefined&&clip!==''){
+    try{if(aud)aud.pause();aud=new Audio('audio/letters/L'+String(clip).padStart(2,'0')+'.mp3');aud.play().catch(()=>toast('تعذّر تشغيل الصوت'));return}catch(e){}
+  }
+  try{
+    const syn=window.speechSynthesis;
+    const v=syn.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));
+    if(!v){toast('لا يوجد تسجيل صوتي لهذه الكلمة بعد');return}
+    const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.75;u.voice=v;
+    setTimeout(()=>{syn.resume();syn.speak(u)},80);
+  }catch(e){toast('تعذّر تشغيل الصوت')}
+}
+view.addEventListener('click',e=>{
+  const sb=e.target.closest('[data-say]');if(sb){say(sb.dataset.say,sb.dataset.clip);return}
+  const qb=e.target.closest('.qbtn');if(qb){answer(qb);return}
+  const gb=e.target.closest('[data-go]');if(gb){goTo(+gb.dataset.go);return}
+  if(e.target.closest('.trace,.tbtn'))return;
+  if(narrow)return;
+  const face=e.target.closest('.face');if(!face)return;
+  if(face.classList.contains('front'))nextN();else prevN();
+});
+let sx=null;
+view.addEventListener('pointerdown',e=>{sx=e.target.closest('button')?null:e.clientX});
+addEventListener('pointerup',e=>{
+  if(sx===null)return;const dx=e.clientX-sx;sx=null;
+  if(Math.abs(dx)>60){dx>0?nextN():prevN()}
+});
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='PageDown')nextN();
+  else if(e.key==='ArrowRight'||e.key==='PageUp')prevN();
+});
+addEventListener('resize',fit);
+fit();
+</script>
+<div id="toast" role="status"></div></body>
+</html>

@@ -263,6 +263,9 @@ export const ar = {
   // The resources tab: everything supplementary a teacher can use or hand
   // out, in one place. The book QR codes above are one shelf of it.
   resourcesTitle: 'المكتبة',
+  booksTitle: 'كتبي',
+  booksTileDesc: 'كتب تفاعلية للصف الأول تُقلَّب صفحاتها',
+  booksOpen: 'افتح الكتب',
   labTitle: 'المختبر',
   labEntryTitle: 'المختبر',
   labEntryHint: 'قوانين ونماذج تفاعلية للحصة',

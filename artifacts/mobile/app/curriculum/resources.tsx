@@ -732,6 +732,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       key: 'islamic', icon: 'book-outline' as const, title: t('islamicTitle'), desc: t('islamicEntryHint'), ...cornerTile('islamic'),
       go: () => router.push('/curriculum/islamic' as never),
     },
+    // The Grade 1 reading books (public/reading-books/), shown inside the app by /books.
+    ...(isStudent && grade === 'grade-1'
+      ? [{
+          key: 'books', icon: 'book' as const, title: t('booksTitle'), desc: t('booksTileDesc'), ...BRAND_TILE,
+          go: () => router.push('/books' as never),
+        }]
+      : []),
     // A grade's own game pages (public/lessons/), also opened from their lessons.
     ...Object.entries(LESSON_GAME_PAGES)
       .filter(([, page]) => page.gradeId === grade)
