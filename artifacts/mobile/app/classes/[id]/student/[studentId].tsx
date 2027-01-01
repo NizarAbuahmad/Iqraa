@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { setHandoff } from '@/services/handoff';
 import { getStudentRecord, RosterError, updateStudent } from '@/services/roster';
 import { classQueryKey } from '@/services/rosterQueryKeys';
 import { trackEvent } from '@/services/analytics';
@@ -187,7 +188,7 @@ export default function StudentRecordScreen() {
           <View style={[styles.actions, { flexDirection: row }]}>
             <Pill
               label={t('studentRecordParent')}
-              onPress={() => go('parent', { pathname: '/ai-tools/parent-message', params: { studentId: data.student.id, studentName: data.student.displayName } })}
+              onPress={() => { setHandoff(`student-name:${data.student.id}`, data.student.displayName); go('parent', { pathname: '/ai-tools/parent-message', params: { studentId: data.student.id } }); }}
             />
           </View>
 

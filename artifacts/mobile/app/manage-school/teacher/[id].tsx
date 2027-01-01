@@ -9,6 +9,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
+import { useAuth } from '@/context/AuthContext';
 import { getTeacherOverview, listSchoolReviews, openPublished, type PublishedItem, type ReviewStatus, type ReviewSummary, type TeacherOverview } from '@/services/school';
 import { reviewKindLabel, reviewKindOfPublished, reviewListMayBeIncomplete, reviewStatusLabel } from '@/services/schoolReviewView';
 import { SCHOOL_PERIODS, periodLabel } from '@/services/schoolFollowUp';
@@ -17,6 +18,7 @@ import { gradeLabel, subjectLabel } from '@/services/classSubjects';
 import { dateLocale } from '@/services/dateLabels';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Chip, CountsBlock, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
+import { AppraisalSection } from '@/components/school/AppraisalSection';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { ICON } from '@/constants/icons';
 import { SPACE } from '@/constants/theme';
@@ -32,6 +34,7 @@ export default function SchoolTeacherScreen() {
 
 function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string }) {
   const colors = useColors();
+  const { user } = useAuth();
   const { ar, lang, isRTL, row, body, caption, heading } = useManagerText();
   const [periodIdx, setPeriodIdx] = useState(0);
   const [data, setData] = useState<TeacherOverview | null>(null);
@@ -191,6 +194,8 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
         )}
         {mayBeIncomplete && <Text style={caption}>{ar ? 'قد لا تظهر كل المراجعات القديمة.' : 'Older reviews may not all be shown.'}</Text>}
       </View>
+      {/* A manager has no appraisal of themselves: the server answers 404 (list) and 403 (create). */}
+      {teacherId.toLowerCase() !== (user?.id ?? '').toLowerCase() ? <AppraisalSection schoolId={schoolId} teacherId={teacherId} /> : null}
     </>
   );
 }

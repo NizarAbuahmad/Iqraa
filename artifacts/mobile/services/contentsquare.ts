@@ -37,7 +37,7 @@
  * Pure logic is separated from the DOM calls so `node --test` can cover it
  * without a browser (no `react-native` import here either).
  */
-import { shouldTrackScreen } from './screenTracking.ts';
+import { analyticsPath, shouldTrackScreen } from './screenTracking.ts';
 
 /** A tag id is a short alphanumeric string (e.g. 13 hex characters); anything else (unset, empty, a typo) disables it. */
 export function parseContentsquareTagId(raw: string | undefined | null): string | null {
@@ -89,9 +89,12 @@ export function installContentsquare(
   doc.body.setAttribute(MASK_ATTRIBUTE, '');
 
   win._uxa = [];
-  // Path only: Contentsquare erases everything after '#', and a query string
-  // could carry a code, so neither is sent.
-  win._uxa.push(['setPath', pathname]);
+  // Contentsquare erases everything after '#' but collects the query string by
+  // default, and `data-cs-mask` does not touch addresses: replace it, and the
+  // join code in the path. The app keeps names and emails out of addresses
+  // anyway (`services/handoff.ts`); this is the second layer.
+  win._uxa.push(['setPath', analyticsPath(pathname)]);
+  win._uxa.push(['setQuery', '?hidden']);
 
   const script = doc.createElement('script');
   script.async = true;
@@ -132,7 +135,7 @@ export function contentsquareTrackPageview(path: string): void {
   try {
     const b = browser();
     if (b?.win._uxa && b.win.CS_CONF !== undefined && shouldTrackScreen(path)) {
-      b.win._uxa.push(['trackPageview', path]);
+      b.win._uxa.push(['trackPageview', analyticsPath(path)]);
     }
   } catch {
     // Analytics must never break the feature it's watching.

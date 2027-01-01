@@ -10,6 +10,120 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Names and emails out of web addresses, 2027-01-01
+
+Found while checking screen-recording privacy. The web recording masks what is on screen (`data-cs-mask`, and the project's
+«Full masking»), but not the page address, and Contentsquare collects the query string by default (its «Events and
+Properties» reference, read through a web search; `docs.contentsquare.com` is not reachable from the cloud session). The app
+put a student's name in the address of the parent-message and claim-code screens (`?studentName=`), and an email in the
+verify-email one (`?email=`). Exam and live-game join codes are in the path (`/take/CODE`, `/live/CODE`).
+
+Now: names and emails travel through `services/handoff.ts` (memory, plus `sessionStorage` on web), never route params
+(`privateUrls.test.ts` scans `app/` and `components/` for the old forms); the join code is replaced before Contentsquare
+or PostHog get the path (`analyticsPath`); and the tag is told `setQuery '?hidden'` before it loads.
+
+**Not verified:** that `setQuery` does what the search result says (no docs page was read, no recording was seen); that any
+past recording holds a name or email (look in Contentsquare and delete those sessions if so); page titles and what replay
+itself stores as the page address; Android replay. `/live?code=` and `/join` style codes still show in the address bar.
+
+## A first PDF export on the web keeps its Arabic spacing — 2027-01-01
+
+The first PDF downloaded in a session could come out in Arial with wide gaps between Arabic words. The exporter lends the
+frame's fonts to the page before drawing, but it took the list while the font stylesheet was still loading, so the list
+was empty. It now waits for the stylesheet and for the faces the text needs (`services/pdfFonts.ts`, 3 s at most).
+
+**Checked:** two unit tests; in headless Chrome on a local build, the first export had the four faces at draw time and
+normal spacing. **Not checked:** iPhone Safari, Firefox, the live app, or a slide-deck export.
+
+## Grade 10 physics figure notes are approved and reach the slides (PR 2) — 2027-01-01
+
+All 96 drafted notes are now `approved`, so a Grade 10 physics book figure on a slide carries its caption, and its
+teacher note sits in the speaker notes. «ما الجديد» entry `physics-figure-notes`.
+
+**Who approved, and what that means.** The owner asked for every note to be marked good, without going through the
+cards and without a saved verdict on the review page. `reviewedBy` records the owner. **No physics teacher has read
+these texts**: a model drafted them from the images, other model passes checked them, and only the three once-marked
+drafts were compared with their book pages. A wrong note is fixed by setting its status to `needs-fix`, which takes it
+off every slide.
+
+**Verified.** Root typecheck passes; mobile suite run with one test updated (`figureNoteDecks` assumed a draft still
+existed; it now also checks that approved text reaches a deck). Two figure slides of lesson u1_l1 were looked at in the
+HTML/PDF export, Arabic.
+
+**Not verified.** PowerPoint, the presenter, English slides and the other lessons were not looked at.
+
+## Three physics figure drafts no longer carry a «[تحقّق]» marker — 2027-01-01
+
+The three marked drafts (S1 `p022.png`, S1 `p072-v2.png`, S2 `p076.png`) were compared with their book pages, and the
+teacher notes, Arabic and English, were rewritten. All three stay `draft`, so nothing a user sees changes and there is no
+«ما الجديد» entry.
+
+- p.22: v4 points the same way in panels 8/أ and 8/ب, and the example uses 8/ب for the sum. The draft was right.
+- p.72: the vertical axis is the acceleration in m/s². The crop still cuts that title, and the note says so.
+- p.76: the page does not label the funnels. The note no longer asks the reader to settle which is which, and the caption
+  already names neither.
+
+The review page for all 96 drafts now exists, as a private Artifact; no verdict has been saved on it yet.
+
+## A school manager appraises a teacher — 2027-01-01
+
+Workshop item 16. A school manager can write an internal appraisal of a teacher on six criteria; the
+appraised teacher sees it, read-only, once it is final. Spec:
+`docs/superpowers/specs/2026-12-29-teacher-appraisal-design.md`.
+
+**Built.**
+- Two tables, `teacher_appraisals` and `teacher_appraisal_ratings`, in migration `0039_gifted_shocker.sql`
+  (additive; `rlsCoverage.test.ts` classifies both).
+- Six routes in `artifacts/api-server/src/routes/school.ts` (`lib/teacherAppraisals.ts`): create a draft, read
+  one, save a draft, finalise, list a teacher's appraisals (manager), list my own (teacher). `/school/appraisals/mine`
+  is declared before `/school/appraisals/:id`. The criteria live in `artifacts/api-server/src/lib/appraisalCriteria.ts`
+  and a mobile test pins the app's copy equal to it.
+- The manager's side: an appraisal section on the teacher's page (`components/school/AppraisalSection.tsx`) and the
+  form (`app/manage-school/appraisal/[id].tsx`, `RatingPicker.tsx`) with a confirmation before freezing and an
+  activity strip shown as context.
+- The teacher's side: «تقييم المدير لي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
+- A «ما الجديد» entry (`teacher-appraisal`, teachers, opens `/manager-notes`) and an «تقييم المعلم» section in the
+  manager's guide (`services/managerGuide.ts`, with four new `GUIDE_LABELS`).
+  `managerGuide.test.ts` now expects the five topics, and the guide's body no longer repeats the
+  «no ranking» sentence (the intro keeps it; the test forbids the word outside it).
+
+**Access rules.** A stranger (another school, not a manager) gets 404. 403 only when a manager appraises
+themselves, or edits/finalises an appraisal about themselves. A draft is invisible to the teacher (404, and a
+replacement that is still a draft is never named). A final appraisal is frozen: it cannot be saved or finalised
+again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school
+(the join and leave screens and the manager's guide now say so). A manager sees a replacement that is still a draft as
+«بدأت كتابة تقييم بديل» (`supersededByStatus`); a teacher is never given a draft's id or status.
+
+**Verified** (from the worktree, 2026-12-30):
+- Root `pnpm run typecheck`: exit 0.
+- `artifacts/api-server`: `pnpm build` exit 0; `pnpm test` with a local throwaway Postgres available, exit 0,
+  4712 tests, 4712 pass, 0 fail, 0 skipped. That includes `teacherAppraisals.db.test.ts` (20 of 20 pass when run
+  alone) and `appraisalCriteria.test.ts`.
+- `artifacts/mobile`: `pnpm test` exit 0, 11502 tests, 11492 pass, 0 fail, 10 skipped (skips not from this change).
+  `whatsNew.test.ts` and `managerGuide.test.ts` pass (43 of 43 together).
+- `lib/curriculum`: `pnpm test` 1197 of 1197, and `pnpm run verify` exit 0 (0 errors).
+- Not run: `artifacts/math-verifier` (unaffected), the `lib/db` RLS suite (`RLS_TEST_DATABASE_URL` not set).
+
+**Not verified.** Nothing was viewed in a browser or on a device. Not checked: RTL, dark mode, phone against
+desktop layout of the form and the rating targets; Android keyboard behaviour of the two text boxes; whether a
+screen reader announces `aria-checked` on a `radio`. The screens are covered by source-reading tests and the
+typechecker only.
+
+**Known limits.**
+- The six criteria and the 1-4 scale wording are a draft awaiting the owner's approval.
+- A teacher sees only FINAL appraisals about themselves.
+- No push notification when an appraisal is finalised, no unread count, no export, print or school-wide report.
+- A finalised appraisal cannot be edited; a correction draft cannot be discarded once started.
+- A former teacher's appraisals stay with the school and the API can read them (by id), but the app has no screen that
+  lists former teachers, so a manager cannot reach them in the app yet (follow-up: a school-level list). Rows of a
+  deleted account show a blank name.
+- Two managers editing one draft: the last save wins, and a finalise can freeze the other manager's changes.
+- `criteriaVersion` is stored but not yet used to choose labels; a later wording change needs versioned labels before it ships.
+- `constants/legal.ts` and the delete-account text do not mention appraisals (an owner question).
+- The activity strip is context only: it feeds no rating, but a manager may still let it colour one.
+- A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
+- The «ما الجديد» entry is dated 2027-01-01; re-date it (and this section) if the merge is on another day.
+
 ## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
 
 A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
@@ -25,6 +139,7 @@ fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of i
 **Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
 page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
 curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+
 ## A third Grade 1 game: the hungry crocodile — 2026-12-31
 
 A game for «مقارنة الأعداد» (Grade 1 maths, `u2_l4`, student book pp. 54-55): pick `<`, `=` or `>` between two numbers

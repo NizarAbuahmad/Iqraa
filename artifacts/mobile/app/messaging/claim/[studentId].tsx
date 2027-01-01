@@ -17,6 +17,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RosterError, generateClaimCode, getClaimCode, reissueLoginCode, unlinkAccount } from '@/services/roster';
+import { getHandoff } from '@/services/handoff';
 import { formatLoginCode } from '@/services/loginCode';
 import { getTeacherContacts, startThread, type ChatRole } from '@/services/messaging';
 import { apiErrorMessage } from '@/services/apiErrorKey';
@@ -48,7 +49,8 @@ function claimCodeQueryKey(studentId: string) {
 }
 
 export default function ClaimCodeScreen() {
-  const { studentId, studentName } = useLocalSearchParams<{ studentId: string; studentName?: string }>();
+  const { studentId } = useLocalSearchParams<{ studentId: string }>();
+  const studentName = getHandoff(`student-name:${studentId}`);
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();

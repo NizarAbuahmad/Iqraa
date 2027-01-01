@@ -82,8 +82,8 @@ describe('installContentsquare', () => {
     assert.equal(appended.length, 1);
     assert.equal(appended[0].async, true);
     assert.equal(appended[0].src, 'https://t.contentsquare.net/uxa/68a876b193165.js');
-    // Pathname only: no query string, no fragment.
-    assert.deepEqual(win._uxa, [['setPath', '/workspace']]);
+    // No query string and no fragment.
+    assert.deepEqual(win._uxa, [['setPath', '/workspace'], ['setQuery', '?hidden']]);
   });
 
   it('is idempotent: a second call adds no second script', () => {

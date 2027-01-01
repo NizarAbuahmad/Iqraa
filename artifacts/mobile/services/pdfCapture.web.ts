@@ -13,6 +13,8 @@
  * this is not a jsPDF text API job (jsPDF does no Arabic shaping).
  */
 
+import { splitIsolates } from './pdfBidi.ts';
+import { loadedFaces } from './pdfFonts.ts';
 import { planPageSlices } from './pdfPagination.ts';
 import { isIOSWeb, saveBlob } from './webSave.ts';
 
@@ -67,6 +69,26 @@ function measureBreaks(doc: Document): { breakpoints: number[]; forced: number[]
     return out;
   });
   return { breakpoints, forced };
+}
+
+/** Gives every left-to-right isolate its own `dir="ltr"` span, which html2canvas does read (`pdfBidi.ts`). */
+function markLtrRuns(doc: Document) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  for (const node of nodes) {
+    const parts = splitIsolates(node.data);
+    // An SVG drawing's labels cannot hold an HTML span.
+    if (!parts.some(p => p.ltr) || node.parentElement?.closest('svg')) continue;
+    node.replaceWith(...parts.map(part => {
+      if (!part.ltr) return doc.createTextNode(part.text);
+      const span = doc.createElement('span');
+      span.dir = 'ltr';
+      span.style.unicodeBidi = 'isolate';
+      span.textContent = part.text;
+      return span;
+    }));
+  }
 }
 
 type Html2Canvas = typeof import('html2canvas').default;
@@ -140,26 +162,20 @@ export async function capturePdf(iframe: HTMLIFrameElement, filename: string): P
     ol > li { counter-increment: pdfn; }
     ol > li::before { content: counter(pdfn) '. '; }`;
   doc.head.appendChild(style);
+  markLtrRuns(doc);
 
   // html2canvas paints text with canvas `ctx.font`, which resolves against the
   // fonts of the page that owns the canvas — this one, not the iframe. The
   // iframe's Almarai/Cairo are invisible here, so the PDF came out in system
   // Arial. Lend the iframe's loaded faces to this page for the capture.
-  // A face still mid-download would be left out and text measured in it would
-  // be painted in Arial, with the spacing of the real font.
+  const faces = await loadedFaces(doc, 3000);
   // (FontFaceSet is Set-like; the project's DOM lib typings omit its members.)
-  const fontSet = (d: Document) => d.fonts as unknown as Set<FontFace>;
-  const all = Array.from(fontSet(doc));
-  await Promise.race([
-    Promise.allSettled(all.filter(f => f.status === 'loading').map(f => f.loaded)),
-    new Promise(resolve => setTimeout(resolve, 3000)),
-  ]);
-  const faces = all.filter(f => f.status === 'loaded');
-  faces.forEach(f => fontSet(document).add(f));
+  const here = document.fonts as unknown as Set<FontFace>;
+  faces.forEach(f => here.add(f));
   try {
     const pdf = await buildPdf(iframe, html2canvas, jsPDF);
     await saveBlob(pdf.output('blob'), pdfFilename(filename));
   } finally {
-    faces.forEach(f => fontSet(document).delete(f));
+    faces.forEach(f => here.delete(f));
   }
 }
