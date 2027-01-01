@@ -1762,5 +1762,41 @@
   "rawSpeechSeconds": 1.32,
   "bytes": 8037,
   "sha256": "5a0b1f2a12c6e674dae52b4dbe41ea2aa4daea92608952c612a5288f38ef30e5"
+ },
+ "i42f64295": {
+  "slug": "i42f64295",
+  "text": "الصَّلَواتُ الْخَمْس",
+  "kind": "word",
+  "voiceId": "AaPQgKx5hTECmrEMhiZn",
+  "modelId": "eleven_v3",
+  "processVersion": 1,
+  "speechSeconds": 1.83,
+  "rawSpeechSeconds": 1.96,
+  "bytes": 10077,
+  "sha256": "73d9fc5fedbee3e807671d60b18adf26fcbd5ad892c1f1c382e3ff925aa81258"
+ },
+ "ic54cb7f2": {
+  "slug": "ic54cb7f2",
+  "text": "الأُخْتِ",
+  "kind": "word",
+  "voiceId": "AaPQgKx5hTECmrEMhiZn",
+  "modelId": "eleven_v3",
+  "processVersion": 1,
+  "speechSeconds": 1.07,
+  "rawSpeechSeconds": 1.08,
+  "bytes": 6837,
+  "sha256": "c1f946ed04207c8b3fcfd643933137c3b39794cedcb9ad1be5f552ed3f6a030d"
+ },
+ "ica457124": {
+  "slug": "ica457124",
+  "text": "الصِّفاتِ",
+  "kind": "word",
+  "voiceId": "AaPQgKx5hTECmrEMhiZn",
+  "modelId": "eleven_v3",
+  "processVersion": 1,
+  "speechSeconds": 1.25,
+  "rawSpeechSeconds": 1.28,
+  "bytes": 7437,
+  "sha256": "9bcc0c71220ec4cbde445387a71154b02010be764ec47ed6ce6d660cda11a0d7"
  }
 }
