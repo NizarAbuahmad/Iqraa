@@ -12,11 +12,27 @@ test('a store with no tally is zeros, so nothing earned before the toys is lost'
 test('a malformed tally entry is dropped to zero, the others are kept', () => {
   const raw = JSON.stringify({ stars: {}, made: { mirror: { solved: 4, firstTry: 3 }, pattern: { solved: 2, firstTry: 5 } } });
   const p = parseArtProgress(raw);
-  assert.deepEqual((p as { made: unknown }).made, { mirror: { solved: 4, firstTry: 3 }, pattern: { solved: 0, firstTry: 0 } });
+  assert.deepEqual((p as { made: unknown }).made, {
+    mirror: { solved: 4, firstTry: 3 },
+    pattern: { solved: 0, firstTry: 0 },
+    spin: { solved: 0, firstTry: 0 },
+    shade: { solved: 0, firstTry: 0 },
+  });
   for (const bad of [{ solved: -1, firstTry: 0 }, { solved: 1.5, firstTry: 0 }, { solved: '2', firstTry: 0 }, { solved: 1 }, 7, null]) {
     const q = parseArtProgress(JSON.stringify({ stars: {}, made: { mirror: bad } }));
     assert.deepEqual((q as { made: { mirror: unknown } }).made.mirror, { solved: 0, firstTry: 0 });
   }
+});
+
+test('a store written before the Grade 4-5 toys loads with them at zero and keeps the old tallies', () => {
+  const raw = JSON.stringify({ stars: { a: 2 }, made: { mirror: { solved: 4, firstTry: 3 }, pattern: { solved: 2, firstTry: 1 } } });
+  const p = parseArtProgress(raw) as { made: unknown };
+  assert.deepEqual(p.made, {
+    mirror: { solved: 4, firstTry: 3 },
+    pattern: { solved: 2, firstTry: 1 },
+    spin: { solved: 0, firstTry: 0 },
+    shade: { solved: 0, firstTry: 0 },
+  });
 });
 
 test('a made field that is not an object is ignored, and a broken store is still unreadable', () => {

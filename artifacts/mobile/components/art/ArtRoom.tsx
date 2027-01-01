@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { ART_LESSONS, isMakeGrade, type ArtLesson } from '@workspace/curriculum/art';
+import { ART_LESSONS, toysForGrade, type ArtLesson } from '@workspace/curriculum/art';
 import { getVisibleGrades } from '@workspace/curriculum';
 import { useAuth } from '@/context/AuthContext';
 import { useColors } from '@/hooks/useColors';
@@ -103,7 +103,7 @@ export function ArtRoom({ switcher }: { switcher: React.ReactNode }) {
           return <LessonRow key={lesson.lessonId} lesson={lesson} earned={earned} possible={possible} />;
         })}
       </CornerGrid>
-      {isMakeGrade(gradeNumber(gradeId)) ? <MakeShelf gradeNumber={gradeNumber(gradeId)} made={ready ? progress.made : emptyMade()} /> : null}
+      {toysForGrade(gradeNumber(gradeId)).length > 0 ? <MakeShelf gradeNumber={gradeNumber(gradeId)} made={ready ? progress.made : emptyMade()} /> : null}
     </CornerFrame>
   );
 }
