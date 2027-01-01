@@ -58,6 +58,19 @@ export function teamSizesOf(players: readonly { teamIndex?: number | null }[], c
   return sizes;
 }
 
+/**
+ * The team count a replay lobby's stepper starts at: the finished game's, carried
+ * in the route as `teams`. A whole number 2 to 6 (the first of a repeated param),
+ * else 2. The lobby card still clamps it to what the players who have joined allow,
+ * so a count of 4 waits until there are children enough.
+ */
+export function teamPickFromParam(raw: unknown): number {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof v !== 'string' || !/^[0-9]+$/.test(v)) return MIN_TEAMS;
+  const n = Number(v);
+  return n >= MIN_TEAMS && n <= MAX_TEAMS ? n : MIN_TEAMS;
+}
+
 export interface TeamAnswered {
   index: number;
   answered: number;
