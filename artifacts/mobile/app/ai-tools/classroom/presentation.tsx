@@ -59,12 +59,14 @@ import { playGameCue, type GameCue } from '@/services/gameSounds';
 import { MathText } from '@/components/classroom/MathText';
 import { VerifiedBadge } from '@/components/classroom/VerifiedBadge';
 import { FigureView } from '@/components/ui/FigureView';
+import { resolveFigure } from '@workspace/figure';
 import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
 import { creditSegments, type PhotoCredit } from '@/services/photoCredit';
 import { splitFigureCaption } from '@/services/figureCaption';
 import { pacedBeats, pacedNext, revealThreshold } from '@/services/pacedReveal';
+import { hasOwnRevealBlock } from '@/services/slideAnswer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { goBack } from '@/services/navigation';
 import { confirm } from '@/services/confirm';
@@ -1828,6 +1830,8 @@ export default function PresentationScreen() {
   // The slide's own reading direction, for every block that shows its
   // content — the body, the options, and the hint and answer beneath them.
   const slideRTL = slideIsRTL(slide, isRTL);
+  // Re-gated: a saved deck is not trusted to hold a drawable figure.
+  const answerFigure = resolveFigure(slide?.answerFigure);
   const slideInk = ink[slideIndex] ?? [];
   const setSlideInk = (next: Stroke[]) => {
     if (firstInk(penReported.current, next.length > 0)) {
@@ -2129,8 +2133,8 @@ export default function PresentationScreen() {
             </View>
           )}
 
-          {/* Answer (question slides reveal through their option grid instead) */}
-          {slide.answer && slide.type !== 'question' && (
+          {/* Answer (a question with choices reveals through its option grid instead) */}
+          {slide.answer && hasOwnRevealBlock(slide) && (
             <View style={styles.revealSection}>
               <Pressable
                 onPress={() => { setAnswerVisible(v => !v); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); }}
@@ -2144,6 +2148,7 @@ export default function PresentationScreen() {
               {/* Same split as the hint: chrome above, the slide's text here. */}
               {answerVisible && (
                 <View style={[styles.revealContent, { borderColor: TIMER_GREEN + '40', backgroundColor: TIMER_GREEN + '10' }]}>
+                  {answerFigure && <FigureView figure={answerFigure} lang={slideRTL ? 'ar' : 'en'} />}
                   {workingSteps(slide.answer) ? (
                     <WorkingAnswer answer={slide.answer} isRTL={slideRTL} />
                   ) : hasRenderableMath(slide.answer) && answerLines(slide.answer).length > 1 ? (

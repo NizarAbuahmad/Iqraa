@@ -3718,6 +3718,8 @@ export const en = {
   whatsNewPriorReviewBody: 'Tick "Include a review of prior curriculum knowledge" on a lesson plan and the review is now steps you can teach: for each concept a check question, a re-teach with an example for those who need it, and a confirming question. It now works for every book that prints "What I learned before": Grade 10 chemistry, maths for grades 4 to 9, science for grades 7 and 8, and more.',
   whatsNewSchoolReviewTitle: 'Send your work to the school manager',
   whatsNewSchoolReviewBody: 'If you are in a school on Iqrra, tap «Send to the manager» on any material, exam or plan so the manager can review it, leave notes and approve it. The school keeps a copy, and the notes are under My school.',
+  whatsNewSlideAnswersTitle: 'Show the answer on written questions',
+  whatsNewSlideAnswersBody: 'Book questions without choices now have a “show answer” button while you present. Some physics vector questions also show the drawing with the answer, and charts and angles that were missing from maths slides now appear.',
   whatsNewPhysicsFiguresTitle: 'Physics book figures now come with an explanation',
   whatsNewPhysicsFiguresBody: 'On Grade 10 physics slides, a picture from the student book now says what it shows, with a question for you to ask in the speaker notes. The texts were drafted by AI, so check them against the picture before class.',
   whatsNewAppraisalTitle: 'Appraisals from your school manager',

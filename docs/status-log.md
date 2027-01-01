@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
+
+Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
+
+- The presenter drew no reveal button on a question slide without choices, so the stored answer of every written book question,
+  in every book, could not be shown (`hasOwnRevealBlock`).
+- Charts, angles and shapes on book question slides never appeared: `visualForSlide` applied the model-slide list of figure
+  kinds to the book's own drawings.
+- Eight physics answers now come with a drawing, redrawn to scale by us (`lib/curriculum/src/bookAnswerDrawings.ts`, shown only
+  in the revealed answer). Not the book's image.
+
+Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
+tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
+(grade 1 fact triangles).
+
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
 The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.
