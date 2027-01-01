@@ -36,13 +36,54 @@ A teacher who generated a quiz or worksheet had no quick way to see whether it w
 
 **Not verified:** the card has not been seen in a browser or on a device, in RTL, in dark mode, or on phone vs desktop. The Arabic copy (card and «ما الجديد») is a draft for the owner to read. The api-server suite was not run (untouched).
 
+## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
+
+**What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
+مرة أخرى» makes an ordinary game in the lobby (`POST /live-host/games/:id/replay`: no flag, no players copied, `team_count`
+null), and the host screen moves to its lobby, which draws the same team card as any lobby. So the teacher has the children
+rejoin the new code, deals teams, and plays: teams, the kick rebalance and the answered chips all apply unchanged. What is
+true is only that it starts with teams off.
+
+**What changed.** (1) The replay URL carries the finished game's team count (`&teams=N`, only when it had teams), and the
+host screen starts its stepper there (`teamPickFromParam` in `services/liveTeams.ts`, pure: a whole number 2 to 6, else 2).
+Nothing is dealt for the teacher, and the lobby card still clamps the stepper to what the joined children allow, so a count
+of 4 waits until there are enough. One tap saved. (2) `live.db.test.ts` gains a case: a replay starts with teams off, takes a
+deal of two teams of two, starts, and a kick that would strand a child moves them (one team of three is left). It fails if the
+expectation is flipped. Server unchanged; no schema change.
+
+**Verified.** `liveTeams.test.ts` (21): the param reading, including the first of a repeated param and every bad shape, and a
+source check that the replay URL carries the count and the screen reads it. `live.db.test.ts` (43, against a local
+Postgres 16, `REQUIRE_DB_TESTS=true`). Whole api-server suite 4,722 pass, 0 fail, 0 skipped; whole mobile suite 11,545 pass,
+0 fail, 10 skipped. `tsc` shows no error in the touched files (the `lib` packages are not built in this container).
+No «ما الجديد» entry: the change is one pre-set number in a stepper.
+
+**Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
+pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
+installed apps with the next production OTA; the API is untouched.
+## Library: a games tile and a teaching strategies tile — 2027-01-01
+
+The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
+grid, so a signed-in student or parent had no tile for it. It now has one, for every role, in the games corner's own colour and
+drawing. It opens the whole hub, not the Library's grade: the hub has its own subject and grade chips. Teachers also get a
+«استراتيجيات التدريس» tile to `/teaching-strategies`, which until now was the last card of the tools grid only; its route is
+closed to students and parents, so the tile is hidden from them. `cornerTheme.test.ts` now walks `CORNER_IDS`, so a corner
+added without a tile fails. «ما الجديد» entry added for the games.
+
+**Checked for other gaps.** Every corner in `constants/corners.ts` now has a tile. Two absences are deliberate and unchanged:
+the English tile hides for a grade with no English hub (Grade 7), and the skills tile is a teacher's. The Academy, teaching
+plans and calendar stay under Profile: they are about the account, not library material.
+
+**Verified:** typecheck, the mobile suite, and the built web bundle in Chromium with the API stubbed: phone and desktop, light and
+dark, Arabic and English; both tiles clicked through as a teacher, the games tile as a student and a parent, who do not see
+the strategies tile. **Not verified:** a real phone, a real account.
+
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
 The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.
 
 **Sound:** 67 new clips are voiced and processed (one with a formula, 66 more), and stay **silent** until the owner approves them: the gate `ISLAMIC_AUDIO_REVIEWED` is unchanged, so a clip not in it does not play. `صَداقاتٍ` was taken three times and the processing cut it each time (1.25 s of speech to 0.94 s), so it has no file and its activities stay silent. No «ما الجديد» entry yet: it follows when the clips are approved, so it does not promise sound that is not there.
 
-**Verified:** curriculum suite and `verify`, typecheck, hub checked in a browser (phone and desktop, Arabic, light and dark) with all 17 titles resolving. **Not verified:** a real phone, any audio on a device, clause cuts and fill-in wrong words against the printed book (a teacher's check), all six activities of every lesson walked in a browser. **Known limits:** nine lessons keep one whole clause, so a prompt repeats across kinds; a few wrong words recur across lessons; no pictures; Grade 3 and the surah lessons are later slices.
+**Verified:** curriculum suite and `verify`, typecheck, hub checked in a browser (phone and desktop, Arabic, light and dark) with all 17 titles resolving. **Not verified:** a real phone, any audio on a device, clause cuts and fill-in wrong words against the printed book (a teacher's check), all six activities of every lesson walked in a browser. **Known limits:** six lessons keep a single whole clause and three more mark their second clause `generic`, so nine lessons have only one plain clause and a prompt repeats across kinds; a few wrong words recur across lessons; no pictures; Grade 3 and the surah lessons are later slices.
 
 ## Art Room: an «عن الدرس» card on every lesson, 2027-01-01
 

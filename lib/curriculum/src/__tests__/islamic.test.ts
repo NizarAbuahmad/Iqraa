@@ -211,10 +211,8 @@ test('grades never mix: a Grade 2 activity offers only Grade 2 text, and the rev
   for (const a of ISLAMIC_ACTIVITIES) {
     if (a.kind === 'order') continue;
     const own = a.id.startsWith('g2-') ? g2Text : g1Text;
-    const other = a.id.startsWith('g2-') ? g1Text : g2Text;
     for (const c of a.choices) {
       assert.ok(own.has(c), `${a.id}: «${c}» is not text of its own grade`);
-      assert.ok(!other.has(c) || own.has(c), a.id);
     }
   }
 });

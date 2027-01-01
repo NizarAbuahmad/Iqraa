@@ -73,6 +73,7 @@ import { palette, scheme } from '@/constants/colors';
 import { LESSON_GAME_PAGES } from '@/services/lessonPages';
 import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { CORNERS, type CornerId, type MotifId } from '@/constants/corners';
+import { CONCEPTS } from '@/constants/icons';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { RESOURCE_KIND_ICON as KIND_ICON, RESOURCE_KIND_LABEL as KIND_LABEL } from '@/constants/resourceKind';
 import { SHELF_COLOR, SHELF_ICON } from '@/constants/shelfLook';
@@ -712,6 +713,12 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           go: () => router.push('/curriculum/quran' as never),
         }]
       : []),
+    // The games hub, whole: it has its own subject and grade chips. For a student this is the way in —
+    // the tools grid that also opens it is a teacher's.
+    {
+      key: 'play', icon: 'game-controller-outline', title: t('playHubTitle'), desc: t('playEntryHint'), ...cornerTile('play'),
+      go: () => router.push('/play' as never),
+    },
     // «ركن المهارات»: routines a teacher runs in class, so the tile is a teacher's.
     // The route itself is open to every role by the /curriculum prefix (nothing in it is private).
     ...(isTeacher
@@ -732,6 +739,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       key: 'islamic', icon: 'book-outline' as const, title: t('islamicTitle'), desc: t('islamicEntryHint'), ...cornerTile('islamic'),
       go: () => router.push('/curriculum/islamic' as never),
     },
+    // The teaching strategies guide is written for teachers, and its route is closed to everyone else.
+    ...(isTeacher
+      ? [{
+          key: 'strategies', icon: CONCEPTS['teaching-strategies'].icon, title: t('strategiesTileTitle'), desc: t('strategiesEntryHint'), ...BRAND_TILE,
+          go: () => router.push('/teaching-strategies' as never),
+        }]
+      : []),
     // A grade's own game pages (public/lessons/), also opened from their lessons.
     ...Object.entries(LESSON_GAME_PAGES)
       .filter(([, page]) => page.gradeId === grade)
