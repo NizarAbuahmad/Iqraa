@@ -12,14 +12,14 @@ the sentence-level vocabulary check, Grade 7, Grade 9's remaining lessons.
 
 Grade 8 Semester 1 has ten grammar lessons (400 items, PR #1416); Semester 2 has none. Each Semester 2 lesson's `objectives[0]` in
 `lib/curriculum/src/data/iqra_curriculum_g8_eng_sem2.json` is an «I can» statement that names the grammar point, so a teacher can
-check it against the printed book page (read on 2027-01-01). Ten of Semester 2's 37 lessons are grammar; the others are
+check it against the printed book page (read on 2027-01-01). Ten of Semester 2's 35 lessons are grammar; the others are
 vocabulary, reading, listening, speaking and writing lessons, which this work does not touch. The data, engine and teacher form are
 the ones Grade 8 Semester 1 already uses, so no new infrastructure is needed.
 
 ## Decisions taken (and why)
 
-1. **Semester 2 of Grade 8, ten lessons** (chosen in conversation, 2027-01-01, from the gaps list: Grade 8 Semester 2 has 48 hub
-   lessons without grammar, Grade 9 has 20). Grade 1 Semester 1 Unit 0 and Grade 2 Semester 1 Unit 3 were looked at first and
+1. **Semester 2 of Grade 8, ten lessons** (chosen in conversation, 2027-01-01, from the gaps list: Grade 8 has 48 hub
+   lessons without grammar, 25 of them in Semester 1 and Semester 2's non-grammar lessons, and Grade 9 has 20). Grade 1 Semester 1 Unit 0 and Grade 2 Semester 1 Unit 3 were looked at first and
    left out on purpose (the book has no grammar line for the first, and a test pins it; the second has no pictures and its
    exclusion is already listed on the Grade 2 form).
 2. **Hand-written items, 40 a lesson, 400 in all**: whole sentences of nine words or fewer, a correct answer and a distractor, no
@@ -121,10 +121,10 @@ No engine, app, server or schema change. Progress stays on the device, keyed by 
 - **Data (`englishGrammarG8S2Items.test.ts`, new):** ten lessons and 400 items with every sub-topic size and kind pinned (40
   `meaning`, 360 `form`); each statement equals `objectives[0]` of its lesson id in the Semester 2 JSON; every sentence nine words or
   fewer, digit-free, unique, the answer once as whole words, a differing twin that is never another true sentence; no capitalised
-  name outside a whitelist; no sentence equal to one in the other grades' authored lessons; the refinements above as guard tests
-  (`would`-style bans do not apply here; the ones that do: `more badly`-style traps in `u8_l3`, `hardly`, `mustnt-vs-dont-have-to`
-  pairs, `future-marker` markers and distractor forms, `already-just-yet` pairs, `too much`/`too many` against the noun, `will`/`won't`
-  kept in the `will` distractors).
+  name outside a whitelist; no sentence equal to one in the other grades' authored lessons; the rules above as guard tests
+  (no `hardly`, the `mustnt-vs-dont-have-to` pairs and `so` clause, the `future-marker` markers and distractor forms, the
+  `already-just-yet` pairs, `too much`/`too many` against the noun, `will`/`won't` kept in the `will` distractors, the
+  `perfect-vs-past-simple` markers).
 - **Units and hub (existing files updated):** `englishGrammarG8.test.ts` now expects twenty units in hub order, all unsigned, none
   offered; `englishHub.test.ts` pins `GRAMMAR_ONLY_LESSONS` with one more id and Grade 8 at 59 lessons; the existing Grade 8 test that
   compares the hub with the lessons that reach `MIN_HUB_WORDS` words adds the grammar-only lesson; the Grade 8 form tests in
@@ -148,7 +148,7 @@ appears with only Choose, Build and True or false; no horizontal scroll.
 ## Known limits
 
 - The 400 sentences are ours; a teacher checks each correct answer and distractor on the printed form and may change some.
-- Grade 8 Semester 2 has 27 other lessons (vocabulary, reading, speaking, listening, writing) that get no grammar activity here.
+- Grade 8 Semester 2 has 25 other lessons (vocabulary, reading, speaking, listening, writing) that get no grammar activity here.
 - The vocabulary check is a printed list, not a test; no audio is recorded; True or false is silent by design.
 - A grammar-only lesson that appears only after a signature is behaviour tested but not yet seen on a device.
 
