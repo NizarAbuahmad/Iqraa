@@ -59,6 +59,8 @@ import {
   recordUsage,
 } from "../lib/aiBudget.ts";
 import { writeTeacherMark } from "../lib/teacherEntry.ts";
+import { announceResultOpened, resultOpenToFamily } from "../lib/familyPushEvents.ts";
+import { pushWithin } from "../lib/pushWithin.ts";
 import { extractJSON } from "../lib/generationShape.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 
@@ -230,12 +232,16 @@ router.post("/attempts/:id/submit", async (req: AuthenticatedRequest, res) => {
       return;
     }
 
+    const wasOpen = await resultOpenToFamily(owned.attempt.id);
     const graded = await gradeSubmission(owned.attempt);
     if (!graded.ok) {
       res.status(409).json({ error: graded.error });
       return;
     }
     const { machineGrades, recomputed } = graded;
+    // Results already released: a paper this hand-in makes final is news to
+    // its family (the release announced only the papers final back then).
+    await pushWithin("late result", () => announceResultOpened(owned.evaluation, owned.attempt.studentId, wasOpen));
 
     res.json({
       attempt: recomputed.attempt,
@@ -295,6 +301,7 @@ router.put("/attempts/:id/grades/:questionId", async (req: AuthenticatedRequest,
       : deriveVerdict(awardedMarks, maxMarks);
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 2000) : "";
 
+    const wasOpen = await resultOpenToFamily(owned.attempt.id);
     const { grade } = await writeTeacherMark({
       attemptId: owned.attempt.id,
       questionId,
@@ -306,6 +313,8 @@ router.put("/attempts/:id/grades/:questionId", async (req: AuthenticatedRequest,
     });
 
     const recomputed = await recomputeResult(owned.attempt);
+    // The mark that finishes a handed-in paper after the release: tell the family.
+    await pushWithin("late result", () => announceResultOpened(owned.evaluation, owned.attempt.studentId, wasOpen));
     res.json({
       grade,
       attempt: recomputed.attempt,

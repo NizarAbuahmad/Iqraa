@@ -407,7 +407,10 @@ sweep in your staged files.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
-  that decides what a paper may draw. Only the API's evaluation generator uses
+  that decides what a paper may draw. Lessons the text layer could not serve (special equations, the
+  circle equation, trigonometry, unit 4, probability) come from `scripts/read_book_items.py`: typed from the exercise books'
+  page images, answers calculated, all `computed`, figure questions left out unless
+  words fix the figure completely (circle lessons; lesson 2.3, angles in a circle, redraws each figure as a to-scale `circle` drawing whose printed measures the gate checks). Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
   `BOOK_ITEMS_LIVE=true` (read per request; off unless set, and `deploy.yml` sets
   it on production since 2026-12-26 — `generationParams.bookItems` says which state a paper was made in). The mobile
@@ -771,7 +774,7 @@ sweep in your staged files.
   someone else's. `services/classScanSave.ts` is the worked example.
 - **A corner's colour lives in one table (since 2026-10-21).** `constants/corners.ts`
   holds each corner's tokens; `CornerThemeProvider` (mounted only by the
-  `_layout.tsx` of a corner directory — all eight: math, lab, quran, english, play, skills, arts, arabic) puts them in context and `useColors()`
+  `_layout.tsx` of a corner directory — all nine: math, lab, quran, english, play, skills, arts, arabic, islamic) puts them in context and `useColors()`
   spreads them over the palette, so a shared button or chip inside a corner is
   that corner's colour with no edit. Corner code must take
   colours from `useColors()`, never from the global `palette`, whether read at
@@ -782,7 +785,7 @@ sweep in your staged files.
   `backgroundColor` style, which leaves the variant's label on it (navy on every
   game accent in dark mode); `gameAccents.test.ts` fails the style form.
   `cornerTheme.test.ts` fails any file in a wired corner (or
-  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music,art,arabic}`) that imports `palette`, and any
+  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music,art,arabic,islamic}`) that imports `palette`, and any
   `_layout.tsx` outside a corner directory that mounts `CornerThemeProvider`.
   The library (`/curriculum/resources`) is deliberately **not** a corner — its
   tiles borrow each corner's colour, its own chrome is brand teal.

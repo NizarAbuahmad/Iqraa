@@ -69,7 +69,7 @@ describe("useBookQuestions", () => {
     for (const [b, on] of [
       [body, false],
       [{ ...body, language: "english" }, true],
-      [{ lessonId: "kbl-math-s1-nccd-u4_l2", language: "arabic" }, true],
+      [{ lessonId: "kbl-g5-math-s1-nccd-u2_l3", language: "arabic" }, true],
       [{ language: "arabic" }, true],
       [{ ...body, remedial: [{}] }, true],
     ] as const) {

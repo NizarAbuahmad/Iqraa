@@ -8,7 +8,7 @@
  * The labels are written into the text itself, so every surface that prints the
  * text (screen, PDF, Word, plain text, PPTX) carries them with no work of its own.
  */
-import { bookCitation, bookItemsForLesson, displayMath } from '@workspace/curriculum/bookItems';
+import { bookCitation, bookItemsForLesson, bookPrompt, displayMath } from '@workspace/curriculum/bookItems';
 import { loadBookLesson, type BookLesson, type BookQuestion, type BookVisual } from '@workspace/curriculum/book-lessons';
 import { resolveFigure, type Figure } from '@workspace/figure';
 
@@ -24,6 +24,9 @@ export { EXTERNAL_NOTE };
 const EXTERNAL_SHORT = { ar: 'مصدر خارجي', en: 'external resource' };
 
 const arDigits = (n: number) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
+
+/** The caption under a plan's n-th book drawing, and how its text points at it: one string so the two cannot drift. */
+export const drawingLabel = (index: number, ar: boolean) => (ar ? `الرسم ${arDigits(index + 1)}` : `Drawing ${index + 1}`);
 export const citePage = (page: number, ar: boolean, book?: 'exercise') =>
   book
     ? (ar ? `كتاب التمارين ص ${arDigits(page)}` : `Exercise book p. ${page}`)
@@ -80,7 +83,7 @@ export async function bookLessonFor(lessonId: string | null | undefined): Promis
       ...(i.kind === 'unit-test-mcq'
         ? { type: 'multiple_choice' as const, options: i.options!.map(displayMath) }
         : { type: 'short_answer' as const }),
-      stem: displayMath(`${i.instruction}\n${i.stem}`),
+      stem: displayMath(bookPrompt(i)),
       // Never `printedAnswer`: that is the PDF text layer, which flattens exponents and fractions.
       answer: displayMath(i.computedAnswer),
       cite: { ar: bookCitation(i, 'ar'), en: bookCitation(i, 'en') },
@@ -276,7 +279,7 @@ export function bookLessonPlan(out: LessonPlanOutput, pack: BookLesson | null, r
   const drawingOf = (visual: BookVisual | undefined) => {
     const figure = figureOf(visual);
     const at = figure ? shown.indexOf(JSON.stringify(figure)) : -1;
-    return at < 0 ? '' : ar ? ` — الرسم ${arDigits(at + 1)}` : ` — drawing ${at + 1}`;
+    return at < 0 ? '' : ` — ${drawingLabel(at, ar)}`;
   };
   const questions = (part: BookQuestion['part']) =>
     byGoal(pack.questions.filter(q => q.part === part)).slice(0, PLAN_QUESTIONS).map(q => `• ${citedQuestion(q, ar)}${drawingOf(q.visual)}`).join('\n');

@@ -967,7 +967,11 @@ export default function SlidesScreen() {
       // Reached only by a cancel today: every other failure inside is handled
       // where it happens, because a partial deck still has value.
       if (isAbortError(e)) setCancelled(true);
-      else setError(aiErrorText(e, t));
+      else {
+        // The screen says only «could not finish»; the console keeps why.
+        console.error('[slides] could not build the deck', e);
+        setError(aiErrorText(e, t));
+      }
       // The draft was a promise of the full deck, and the status box now
       // says that promise was not kept («لم يُنشأ أي محتوى»). Leaving the
       // draft under that message would contradict it — but the deck the

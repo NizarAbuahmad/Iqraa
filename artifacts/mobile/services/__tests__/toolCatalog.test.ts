@@ -39,7 +39,7 @@ import {
 
 const OFFERED_TOOLS = [
   'slides', 'lesson-plan', 'teaching-methods',                              // before
-  'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games', 'quick-check', 'exit-ticket', // during
+  'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games', 'quick-check', 'exit-ticket', 'vocab-sheet', // during
   'quiz', 'evaluations', 'parent-msg', 'teaching-strategies',             // after
 ];
 

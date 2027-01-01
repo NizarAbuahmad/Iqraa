@@ -1,3 +1,4 @@
+import { circleAlt } from './circle.ts';
 import { isPictureFigure, pictureAlt } from './pictures.ts';
 import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
@@ -121,7 +122,7 @@ function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
   return ar ? `مجموعات من ${shape}، وقد يُشطب بعضها` : `Groups of ${shape}, some of which may be crossed out`;
 }
 
-const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' } } as const;
+const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' }, cloud: { ar: 'غيمة', en: 'cloud' } } as const;
 /**
  * A chart's alt names what it is, the categories, and the scale or key — the numbers the chart itself prints — and NEVER a
  * value or a count: for «how many?» that is the answer. So the categories are listed without how many there are, a bar's
@@ -244,6 +245,7 @@ function factTriangleAnswerAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, la
 export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSide = 'question'): string {
   if (side === 'answer' && figure.kind === 'hundred-chart' && figure.hidden.length > 0) return hundredChartAnswerAlt(figure, lang);
   if (side === 'answer' && figure.kind === 'fact-triangle') return factTriangleAnswerAlt(figure, lang);
+  if (figure.kind === 'circle') return circleAlt(figure, lang);
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'triangles') return trianglesAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);

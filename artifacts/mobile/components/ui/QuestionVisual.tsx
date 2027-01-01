@@ -4,6 +4,9 @@
  * teacher's screen reads the stored body directly.
  */
 import React from 'react';
+import { Text, View } from 'react-native';
+import { useColors } from '@/hooks/useColors';
+import { drawingLabel } from '@/services/ai/bookFirst';
 import { hasAnswerView, resolveFigure, type Figure, type FigureSide } from '@workspace/figure';
 import { FigureView } from './FigureView';
 
@@ -30,4 +33,19 @@ export function DrawnFigure({ figure, lang, side = 'question' }: { figure: unkno
 export function KeyFigure({ figure, lang }: { figure: unknown; lang: 'ar' | 'en' }) {
   const gated = resolveFigure(figure);
   return gated && hasAnswerView(gated) ? <FigureView figure={gated} lang={lang} side="answer" /> : null;
+}
+
+/** A lesson plan’s or activity’s book drawings, each under the number the text calls it by. */
+export function BookDrawings({ figures, lang }: { figures: unknown[] | undefined; lang: 'ar' | 'en' }) {
+  const colors = useColors();
+  return (
+    <>
+      {figures?.map((figure, i) => (
+        <View key={i}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: 'center' }}>{drawingLabel(i, lang === 'ar')}</Text>
+          <DrawnFigure figure={figure} lang={lang} />
+        </View>
+      ))}
+    </>
+  );
 }

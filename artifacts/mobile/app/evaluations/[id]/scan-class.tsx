@@ -113,7 +113,7 @@ export default function ScanClassScreen() {
           setLoadError(t('scanNoClass'));
           return;
         }
-        if (data.evaluation.status !== 'published') {
+        if (data.evaluation.status === 'draft') {
           setLoadError(t('scanNotPublished'));
           return;
         }

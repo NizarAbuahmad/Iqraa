@@ -28,11 +28,12 @@ export const users = pgTable("users", {
   preferredLanguage: text("preferred_language").notNull().default("en"),
   role: text("role").notNull().default("teacher"),
   /**
-   * A key (not a URL) in the `iqraa-public` R2 bucket's `avatars/` prefix —
-   * null means show initials. Stored as a key rather than the resolved URL so
-   * `DELETE /auth/users/avatar` has something to hand `deletePublicObject`
-   * without parsing one back out of a URL; the public, non-expiring URL is
-   * computed from it at serialization time via `lib/r2.ts`'s `publicUrl`.
+   * A key (not a URL) of the profile photo — null means show initials. Since
+   * 2026-12-27 a key under `user-avatars/` in the private `iqraa-media` bucket,
+   * served by a signed, expiring URL; older photos are under `avatars/` in
+   * `iqraa-public`, served by a public URL. Stored as a key so the API can sign
+   * or compose the URL at serialization time and delete the object from the
+   * right bucket (`api-server/src/lib/avatarStorage.ts`).
    */
   avatarKey: text("avatar_key"),
   emailVerified: boolean("email_verified").notNull().default(false),
