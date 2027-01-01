@@ -1,9 +1,9 @@
 /**
- * The Islamic education corner's front door: Grade 1, sentences from the book. Lessons are listed in book order,
+ * The Islamic education corner's front door: Grades 1–2, sentences from the book. Lessons are listed in book order,
  * grouped by semester and unit. Student-reachable with no gating change: `/curriculum` is already on the
  * non-teacher allowlist and matches by prefix. The lesson screen (`/curriculum/islamic/<lessonId>`) is a separate file.
  */
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,10 @@ import * as Haptics from 'expo-haptics';
 import { ISLAMIC_LESSONS } from '@workspace/curriculum/islamic';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
+import { SegmentedControl } from '@/components/generator/SegmentedControl';
+import { ISLAMIC_GRADE_OPTIONS, gradeIdOf, type IslamicGradeChoice } from '@/services/islamic/grade';
+import { loadIslamicGrade, saveIslamicGrade } from '@/services/islamicProgressStorage';
 import { useIslamicProgress } from '@/hooks/useIslamicProgress';
 import { getLessonById } from '@/services/knowledgeBase';
 import { lessonStars } from '@/services/islamic/progress';
@@ -23,7 +27,9 @@ import { TYPE } from '@/constants/theme';
 
 type Lesson = (typeof ISLAMIC_LESSONS)[number];
 
-const GROUPS = [...new Map(ISLAMIC_LESSONS.map(l => [`${l.semester}-${l.unit}`, { semester: l.semester, unit: l.unit }])).values()];
+const groupsOf = (gradeId: Lesson['gradeId']) => [
+  ...new Map(ISLAMIC_LESSONS.filter(l => l.gradeId === gradeId).map(l => [`${l.semester}-${l.unit}`, { semester: l.semester, unit: l.unit }])).values(),
+];
 
 function LessonRow({ lesson, earned, possible }: { lesson: Lesson; earned: number; possible: number }) {
   const colors = useColors();
@@ -60,6 +66,16 @@ export default function IslamicCornerScreen() {
   const { progress, ready, reload } = useIslamicProgress();
   // Coming back from a lesson re-reads the store, or the hub would keep showing the stars it had on first mount.
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const { user } = useAuth();
+  const accountId = user?.id ?? 'device';
+  const [grade, setGrade] = useState<IslamicGradeChoice>(1);
+  useEffect(() => {
+    let alive = true;
+    void loadIslamicGrade(accountId).then(g => { if (alive) setGrade(g); });
+    return () => { alive = false; };
+  }, [accountId]);
+  const gradeId = gradeIdOf(grade);
+  const groups = useMemo(() => groupsOf(gradeId), [gradeId]);
 
   return (
     <CornerFrame title={t('islamicTitle')} subtitle={t('islamicIntro')}>
@@ -68,7 +84,20 @@ export default function IslamicCornerScreen() {
           {t('islamicSilentNote')}
         </Text>
       )}
-      {GROUPS.map(g => (
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <SegmentedControl
+          label={t('islamicGradeLabel')}
+          options={[t('islamicGrade1'), t('islamicGrade2')]}
+          index={ISLAMIC_GRADE_OPTIONS.indexOf(grade)}
+          onChange={i => {
+            const next = ISLAMIC_GRADE_OPTIONS[i] ?? 1;
+            setGrade(next);
+            void saveIslamicGrade(accountId, next);
+          }}
+          accent={colors.primary}
+        />
+      </View>
+      {groups.map(g => (
         <View key={`${g.semester}-${g.unit}`}>
           <Text
             accessibilityRole="header"
@@ -77,7 +106,7 @@ export default function IslamicCornerScreen() {
             {t('islamicSemesterUnitN', g.semester, g.unit)}
           </Text>
           <CornerGrid>
-            {ISLAMIC_LESSONS.filter(l => l.semester === g.semester && l.unit === g.unit).map(lesson => {
+            {ISLAMIC_LESSONS.filter(l => l.gradeId === gradeId && l.semester === g.semester && l.unit === g.unit).map(lesson => {
               const { earned, possible } = ready ? lessonStars(progress, lesson.activityIds) : { earned: 0, possible: lesson.activityIds.length * 3 };
               return <LessonRow key={lesson.lessonId} lesson={lesson} earned={earned} possible={possible} />;
             })}

@@ -28,6 +28,29 @@ textbook's, and the words and wording are unchecked.
 - To fix with the review: the letters book ends by calling the numbers book «قريبًا»; the library page's title and the drawn
   wordmark read «اقرأ»; the books load their fonts from Google Fonts.
 
+## Islamic education corner, slice 2: Grade 2 — 2027-01-01
+
+The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.
+
+**Sound:** 67 new clips are voiced and processed (one with a formula, 66 more), and stay **silent** until the owner approves them: the gate `ISLAMIC_AUDIO_REVIEWED` is unchanged, so a clip not in it does not play. `صَداقاتٍ` was taken three times and the processing cut it each time (1.25 s of speech to 0.94 s), so it has no file and its activities stay silent. No «ما الجديد» entry yet: it follows when the clips are approved, so it does not promise sound that is not there.
+
+**Verified:** curriculum suite and `verify`, typecheck, hub checked in a browser (phone and desktop, Arabic, light and dark) with all 17 titles resolving. **Not verified:** a real phone, any audio on a device, clause cuts and fill-in wrong words against the printed book (a teacher's check), all six activities of every lesson walked in a browser. **Known limits:** nine lessons keep one whole clause, so a prompt repeats across kinds; a few wrong words recur across lessons; no pictures; Grade 3 and the surah lessons are later slices.
+
+## Art Room: an «عن الدرس» card on every lesson, 2027-01-01
+
+A teacher opened an art-room activity and could not tell what it was about: the screen showed a short question and pictures,
+with no lesson explanation and no book reference. Each art lesson now opens with a collapsible card
+(`components/corners/LessonAbout.tsx`, shared by design, so the Music room can adopt it with one line): the book position
+(grade, term, unit, lesson), the book's own one-line summary and, for Grades 4–5, the book's learning outcomes («ماذا ستتعلّم»).
+All of it is read from the knowledge-base lesson record (`services/art/lessonAbout.ts`, pinned by `artLessonAbout.test.ts`);
+nothing is written by us. It opens for a lesson the child has not played and folds up for one with stars saved.
+
+**Limits.** The card says what the book says of the lesson; it does not claim an activity matches a particular book exercise
+(the book pages are not in the repo). The record's English summary is the Arabic text, so in English the summary and outcomes
+are Arabic, with a line saying so. Grades 1–3 records have a summary only (some are one short sentence) and no outcomes.
+The Music room does not have the card yet (another session's screen). Checked in a browser at 390 (light/English,
+dark/Arabic) and 1280 (light/Arabic): opens and folds, no overflow, no console errors. Not checked: a real phone, a screen reader.
+
 ## Grade 6 grammar (both semesters) in the English corner — built, shown to nobody yet, 2026-12-29
 
 The eight Grade 6 units now have grammar activities: Choose the word, Build the sentence and True or false. **One grammar

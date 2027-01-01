@@ -82,3 +82,14 @@ test('the hub lists lessons by semester and unit and shows the silent note while
   assert.match(src, /islamicSemesterUnitN/);
   assert.match(src, /ISLAMIC_AUDIO_REVIEWED\.size === 0/);
 });
+
+test('the hub switches grade with the shared SegmentedControl, remembers it, and lists only that grade', () => {
+  const src = read('app', 'curriculum', 'islamic', 'index.tsx');
+  assert.match(src, /<SegmentedControl\b/);
+  assert.match(src, /islamicGrade1/);
+  assert.match(src, /islamicGrade2/);
+  assert.match(src, /loadIslamicGrade/);
+  assert.match(src, /saveIslamicGrade/);
+  assert.match(src, /gradeIdOf\(/);
+  assert.match(src, /l\.gradeId === /);
+});
