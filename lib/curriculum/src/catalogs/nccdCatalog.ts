@@ -43,7 +43,12 @@ import {
   type CurriculumIdScope,
 } from '../curriculumIds.ts';
 
-export type NccdVocab = { ar: string; en: string };
+export type NccdVocab = {
+  ar: string;
+  en: string;
+  /** The book's own definition sentence, when it prints one. Never invented. */
+  definition_ar?: string;
+};
 
 export type NccdLesson = {
   id: string;
@@ -62,6 +67,16 @@ export type NccdLesson = {
    * book's outcomes list. Absent where the book prints none.
    */
   self_assessment_ar?: string[];
+  /**
+   * Statements transcribed from the book's rule boxes («أَتَعَلَّمُ»). Optional:
+   * most NCCD books were ingested outcomes-and-vocabulary only.
+   */
+  rules_ar?: string[];
+  /**
+   * Stand-alone problems from the book, each «problem الجواب: answer» — the
+   * shape `splitExample` keeps the answer behind a reveal for.
+   */
+  examples_ar?: string[];
 };
 
 export type NccdUnit = {
@@ -118,6 +133,8 @@ export type NccdKbLesson = {
   selfAssessmentAr?: string[];
   /** `NccdUnit.self_assessment_ar` of the lesson's unit, when printed per unit. */
   unitSelfAssessmentAr?: string[];
+  rulesAr?: string[];
+  examplesAr?: string[];
 };
 
 /** Shape compatible with Unit / Lesson in curriculumData.ts */
@@ -247,11 +264,13 @@ export function makeNccdCatalog(opts: {
           summaryEn: lesson.main_idea_ar || `Lesson “${lesson.title_en}” from unit “${u.title_en}”.`,
           keyConceptsAr: vocab.map(v => v.ar),
           keyConceptsEn: vocab.map(v => v.en),
-          keyTerms: vocab.map(v => ({ ar: v.ar, en: v.en, definitionAr: '', definitionEn: '' })),
+          keyTerms: vocab.map(v => ({ ar: v.ar, en: v.en, definitionAr: v.definition_ar ?? '', definitionEn: '' })),
           objectives: [...objectives],
           periods: lesson.periods ?? null,
           ...(lesson.self_assessment_ar?.length ? { selfAssessmentAr: [...lesson.self_assessment_ar] } : {}),
           ...(u.self_assessment_ar?.length ? { unitSelfAssessmentAr: [...u.self_assessment_ar] } : {}),
+          ...(lesson.rules_ar?.length ? { rulesAr: [...lesson.rules_ar] } : {}),
+          ...(lesson.examples_ar?.length ? { examplesAr: [...lesson.examples_ar] } : {}),
         });
       }
     }
