@@ -56,6 +56,8 @@ const TOP: Record<string, UsageArea> = {
   'iqra': 'chat',
   'play': 'play',
   'live': 'play',
+  // The Grade 1 reading books (app/books), opened from the Library.
+  'books': 'curriculum',
   'classes': 'classes',
   // The Classes tab (app/(tabs)/my-classes.tsx) is the same list as /classes, inside the bar.
   'my-classes': 'classes',

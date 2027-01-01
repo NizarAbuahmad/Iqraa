@@ -109,6 +109,18 @@
   X-Frame-Options: SAMEORIGIN
   Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
 
+# The Grade 1 reading books: static pages in public/reading-books/, framed by app/books.tsx.
+#
+# Each book keeps its code in one inline <script>. Rather than allow every inline
+# script on the app's own origin (where the session tokens are), each one is named
+# by its hash. Edit a book's script and its hash changes: readingBooks.test.ts
+# fails until the list here matches.
+/reading-books/*
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: script-src 'self' 'sha256-kjDS3wKWGqh5xsIMhLaaHgKu8Twjj/rsabQX//2I7g8=' 'sha256-YAoeip2pMPGDlN+ERqGtaOXfFfAgRWOMPP4Ga5zhpzY=' 'sha256-oBtmkU0H1RhJCc1sNSrwI5Xzy2zkjxqJenqUM3O4drw=' 'sha256-WfPO0u8Zy26yz9vxKLikaWNejo0JIwXBdX/2IVaYOa0=' 'sha256-FJiNcyJEsVxk67sJ8LjBRmeDY0ZcXjbBWULV4NtKfeY=' 'sha256-cDePtd+4P7OLFjH8l1ni1MoiOulfbIFbSE3dkGNNGlo=' 'sha256-0c74vsC3T9dbRm9b53y5VX597L7nvSjxUOjnG2qMFx0='; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
 # Cache the content-hashed assets forever.
 #
 # Cloudflare Pages defaults everything it serves to

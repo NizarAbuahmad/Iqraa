@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 1 reading books inside the app — draft, content not reviewed, 2027-01-02
+
+Six static right-to-left page-turn books in `artifacts/mobile/public/reading-books/`, opened by `app/books.tsx` (iframe on web,
+`react-native-webview` on Android) from a «كتبي» tile that a Grade 1 student sees in the Library. `/books` is public, like
+`/play`. Stars and stickers stay in `localStorage` (`iqrra-g1-*`): per device, not synced. `_headers` allows each book's inline
+script by hash (`readingBooks.test.ts` keeps them in step). The one change to the books is the logo on the letters cover.
+
+**Do not merge until the content has been reviewed against the NCCD books.** The letter order is alphabetical, not the
+textbook's, and the words and wording are unchecked.
+
+- **Android is not tested.** An app built before `react-native-webview` was added opens the books in the in-app browser; the
+  web view needs a new build. Either way the books load from `app.iqrra.com`, so they work only once the web is deployed.
+- **The student tile was not seen with a signed-in student.** The screen, the six books and back-from-a-book were checked on
+  the web build without an account.
+- **No «ما الجديد» entry**: it comes with the approval of the content.
+- To fix with the review: the letters book ends by calling the numbers book «قريبًا»; the library page's title and the drawn
+  wordmark read «اقرأ»; the books load their fonts from Google Fonts.
+
 ## Grade 6 grammar (both semesters) in the English corner — built, shown to nobody yet, 2026-12-29
 
 The eight Grade 6 units now have grammar activities: Choose the word, Build the sentence and True or false. **One grammar
