@@ -80,7 +80,8 @@ test('the hub lists lessons by semester and unit and shows the silent note while
   const src = read('app', 'curriculum', 'islamic', 'index.tsx');
   assert.match(src, /ISLAMIC_LESSONS/);
   assert.match(src, /islamicSemesterUnitN/);
-  assert.match(src, /ISLAMIC_AUDIO_REVIEWED\.size === 0/);
+  assert.match(src, /gradeHasAudibleClip\(gradeId, ISLAMIC_AUDIO_REVIEWED/);
+  assert.match(src, /gradeReady && gradeSilent/);
 });
 
 test('the hub switches grade with the shared SegmentedControl, remembers it, and lists only that grade', () => {
@@ -89,7 +90,17 @@ test('the hub switches grade with the shared SegmentedControl, remembers it, and
   assert.match(src, /islamicGrade1/);
   assert.match(src, /islamicGrade2/);
   assert.match(src, /loadIslamicGrade/);
-  assert.match(src, /saveIslamicGrade/);
+  assert.match(src, /saveIslamicGrade\(accountId, next\)/);
+  assert.match(src, /const next = ISLAMIC_GRADE_OPTIONS\[i\] \?\? 1/);
+  assert.match(src, /userPicked\.current = true;\s*setGrade\(next\)/);
+  assert.match(src, /if \(!userPicked\.current\) setGrade\(g\)/);
+  assert.match(src, /gradeReady && groups\.map/);
   assert.match(src, /gradeIdOf\(/);
   assert.match(src, /l\.gradeId === /);
+});
+
+test('the cloze view draws listen buttons on the choices only when every choice is audible', () => {
+  const src = read('components', 'islamic', 'ClozeView.tsx');
+  assert.match(src, /allClipsAudible\(choiceSlugs, ISLAMIC_AUDIO_REVIEWED, ISLAMIC_AUDIO_BASE_URL\)/);
+  assert.match(src, /choiceSlugs=\{choicesAudible \? choiceSlugs : undefined\}/);
 });
