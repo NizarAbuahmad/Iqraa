@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 10 physics figure notes are approved and reach the slides (PR 2) — 2027-01-01
+
+All 96 drafted notes are now `approved`, so a Grade 10 physics book figure on a slide carries its caption, and its
+teacher note sits in the speaker notes. «ما الجديد» entry `physics-figure-notes`.
+
+**Who approved, and what that means.** The owner asked for every note to be marked good, without going through the
+cards and without a saved verdict on the review page. `reviewedBy` records the owner. **No physics teacher has read
+these texts**: a model drafted them from the images, other model passes checked them, and only the three once-marked
+drafts were compared with their book pages. A wrong note is fixed by setting its status to `needs-fix`, which takes it
+off every slide.
+
+**Verified.** Root typecheck passes; mobile suite run with one test updated (`figureNoteDecks` assumed a draft still
+existed; it now also checks that approved text reaches a deck). Two figure slides of lesson u1_l1 were looked at in the
+HTML/PDF export, Arabic.
+
+**Not verified.** PowerPoint, the presenter, English slides and the other lessons were not looked at.
+
 ## Three physics figure drafts no longer carry a «[تحقّق]» marker — 2027-01-01
 
 The three marked drafts (S1 `p022.png`, S1 `p072-v2.png`, S2 `p076.png`) were compared with their book pages, and the
