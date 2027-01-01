@@ -22,9 +22,9 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { SPACE, TYPE } from '@/constants/theme';
 import { ICON } from '@/constants/icons';
 
-const SEES_AR = 'سيرى مدير المدرسة: عدد ما تنشره من امتحانات وواجبات، والمواد التي وصلت لطلابك، وما ترسله له للمراجعة.';
+const SEES_AR = 'سيرى مدير المدرسة: عدد ما تنشره من امتحانات وواجبات، والمواد التي وصلت لطلابك، وما ترسله له للمراجعة. ويستطيع أن يكتب لك تقييمًا داخليًا تحتفظ به المدرسة، ولا تراه أنت إلا بعد اعتماده.';
 const NOT_AR = 'لن يرى: أسماء طلابك أو علاماتهم، ولا مسوداتك.';
-const SEES_EN = 'Your school manager will see: how many exams and homework you publish, the materials that reached your students, and what you send for review.';
+const SEES_EN = 'Your school manager will see: how many exams and homework you publish, the materials that reached your students, and what you send for review. They can also write an internal appraisal of you, which the school keeps; you see it only once it is finalised.';
 const NOT_EN = "They won't see: your students' names or marks, or your drafts.";
 
 export default function MySchoolScreen() {
@@ -122,8 +122,8 @@ export default function MySchoolScreen() {
           <>
             <Text style={caption}>
               {ar
-                ? 'ستبقى المراجعات التي أُرسلت سابقًا لدى المدرسة. هل تريد المغادرة؟'
-                : 'Reviews already sent stay with the school. Leave?'}
+                ? 'ستبقى المراجعات التي أُرسلت سابقًا والتقييمات التي كتبها المدير عنك لدى المدرسة. هل تريد المغادرة؟'
+                : 'Reviews already sent and appraisals the manager wrote about you stay with the school. Leave?'}
             </Text>
             {button(
               ar ? 'نعم، غادر المدرسة' : 'Yes, leave the school',
