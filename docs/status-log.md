@@ -10,6 +10,37 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art Room: Make toys for Grades 4–5, 2027-01-01
+
+The Make shelf, which held Mirror and Pattern for Grades 1–3, now opens for Grades 4 and 5 with two endless toys.
+**Spin it** («أكمِل الدائرة», `/curriculum/arts/make/spin?grade=4|5`): a circle of 4 or 6 wedges, two rings each, the top
+wedge given and a few other cells given; the child paints the empty cells so every wedge repeats the top one, then Check.
+**Shade it** («رتّب الدرجات», `…/shade?grade=4|5`): one colour in 3 (Grade 4) or more (Grade 5) tones dealt out of order;
+tap two swatches to swap, tap one again to let it go, until lightest-left to darkest-right. Both are seeded puzzles dealt
+fresh on open and on «New puzzle»; the answer is derived (`spinSolution`, `shadeSolution`), never stored. The shelf is
+`toysForGrade(grade)` (Grades 1–3: mirror, pattern; 4–5: spin, shade; nothing else); `MAKE_TOYS` gained `spin` and `shade`
+**appended** (persisted tally keys). Each solve is recorded once in the device tally. No schema, API or native change, so
+no `app.json` version bump. Rulings from the plan: the wheel's cells are absolutely **positioned buttons** (not SVG hit
+areas), so each is a real 44+ px target with its own label; the solved mark reveals at 0.6.
+
+**Verified (browser, 2027-01-01, dev server, demo session, Playwright):** 390 light English, 390 dark Arabic and 1280 light
+Arabic, each 121 checks, **0 failures, 0 console errors** (363 checks in all). Per configuration: the hub shows exactly Mirror +
+Pattern for Grades 1–3 and Spin + Shade for Grades 4–5 (Art has no Grade 6+ chip, so «never an unserved grade» is
+checked at the route); a toy opened with the wrong grade, or none, shows the not-found text; Spin solved by reading the page
+(the given wedge's two cells against the palette labels) for Grades 4 and 5, once with a wrong cell first («Not quite…», exactly
+one dashed cell, no «Well done!», then fixed and solved) and once clean; «New puzzle» deals a new board with empty cells;
+given cells are role image, not buttons, and every cell disabled after a solve; Shade solved by ordering each swatch's
+computed colour by luminance, once with a wrong Check first (wrong places dashed) and once clean, select / re-tap deselects;
+every cell, swatch and palette button ≥ 44 × 44; no horizontal overflow and all targets inside the viewport at 320 px on all
+four pages; the shelf tally reads «Solved 4 · 2 on the first try» for each toy after returning (two of four solves had a wrong
+Check first). Screenshots looked at for both grades. **One defect found and fixed:** Spin's decorative spokes were drawn through the
+cells' centres; they now run between wedges (`0e0797c7`). Suites: root typecheck clean; `lib/curriculum` 1270 / 1270 pass and `verify` 0 errors; `artifacts/mobile` 11558 tests, 11548 pass, 0 fail (10 not run by the runner).
+
+**Not verified:** a real phone (touch, haptics, the small-screen feel beyond 320 px emulation); a screen reader (labels are
+read in a browser only, not spoken); a native Arabic read of the new strings («أكمِل الدائرة», «رتّب الدرجات», the hints and
+the «ما الجديد» text). These toys **practise the lesson's idea** (circular symmetry; colour value) and are **not book
+exercises**: nothing here claims to match a page of the NCCD art book.
+
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
 The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.
