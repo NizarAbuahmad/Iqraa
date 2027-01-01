@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arts',
   },
   {
+    id: 'slide-written-answers',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSlideAnswersTitle',
+    bodyKey: 'whatsNewSlideAnswersBody',
+    route: '/ai-tools/slides',
+  },
+  {
     id: 'library-games-tile',
     // The day it merges: re-date it if the merge is another day.
     date: '2027-01-01',
@@ -56,6 +65,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewLibraryGamesTitle',
     bodyKey: 'whatsNewLibraryGamesBody',
     route: '/play',
+  },
+  {
+    id: 'story-star-from-sky',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewStarTitle',
+    bodyKey: 'whatsNewStarBody',
+    route: '/curriculum/resources',
   },
   {
     id: 'art-lesson-about',

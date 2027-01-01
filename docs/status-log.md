@@ -51,6 +51,38 @@ the «ما الجديد» text), and in particular two wordings for a native rea
 though every swatch is the same colour, so «الدرجة» may read better; and the Arabic Spin prompt repeats «شريحة» («…لتتكرّر الشريحة العليا في كل شريحة»). These toys **practise the lesson's idea** (circular symmetry; colour value) and are **not book
 exercises**: nothing here claims to match a page of the NCCD art book.
 
+## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2027-01-01)
+
+Two faults found crawling app.iqrra.com on 2026-12-17.
+
+- **A broken `/take/CODE` link in an English app said «هذا الرابط غير متاح.»** The take page stored `t(…)` output in
+  state, from a callback that had captured the first render's `t`, before the saved language loaded. It now stores
+  the message key and translates at render (`takeErrorLanguage.test.ts` reads the screen's source for this).
+- **Signed out, reloading or opening `/register`, `/forgot-password`, `/login-code` or `/verify-email` landed on
+  `/login`**, so a half-filled sign-up form was lost on a reload. The signed-out cold boot replaced every path. It now
+  leaves those four alone (`signedOutBootRedirect` in `services/routeGating.ts`, tested in `routeGating.test.ts`);
+  `/`, `/login` and `/onboarding` keep the old rule, so a new device still sees the intro once. (The comment on
+  `ENTRY_ROUTES` said a `/verify-email` reload no longer bounced; it did, until now.)
+
+**Checked:** typecheck; the full mobile suite; on a local web build in Chromium with a stub API: the three screens
+survive a reload, a new device at `/` still reaches `/onboarding`, and a dead take link with English saved reads
+"This link is not available." **Not checked:** on a phone, on production, or a reload of `/verify-email` in the browser.
+
+## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
+
+Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
+
+- The presenter drew no reveal button on a question slide without choices, so the stored answer of every written book question,
+  in every book, could not be shown (`hasOwnRevealBlock`).
+- Charts, angles and shapes on book question slides never appeared: `visualForSlide` applied the model-slide list of figure
+  kinds to the book's own drawings.
+- Eight physics answers now come with a drawing, redrawn to scale by us (`lib/curriculum/src/bookAnswerDrawings.ts`, shown only
+  in the revealed answer). Not the book's image.
+
+Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
+tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
+(grade 1 fact triangles).
+
 ## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
 
 **What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
@@ -75,6 +107,23 @@ No «ما الجديد» entry: the change is one pre-set number in a stepper.
 **Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
 pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
 installed apps with the next production OTA; the API is untouched.
+
+## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
+
+The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under
+`public/lessons/grade-1/arabic/s2-u8_l3-star/`, opened from the lesson page and the Library (`services/lessonPages.ts`). The book's eight lines
+are kept word for word and read aloud, each word lighting up as it is said. After every line the page stops for the class (count the stars,
+guess, call «يا حنين», point, act the climb) and waits for a tap. The class then helps Sharif climb, and answers four questions
+from the book's exercises on pp. 83–84. The drawings are ours, not the book's. The lesson page's button now shows each page's own icon
+instead of a game controller on all of them.
+
+**Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
+expected words in every clip; it cannot judge vowel endings. The owner listened to the clips and approved them on 2027-01-01.
+
+**Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
+phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
+a screen reader, a Grade 1 child or teacher.
+
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
 The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
