@@ -39,11 +39,15 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
     `perfect-vs-past-simple` 12 (meaning).
   - Sentences are nine words or fewer (Build takes them whole), no real or book-character name, no digit, nothing religious,
     political or sensitive. A distractor is `form` (ungrammatical in standard English) or `meaning` (grammatical, excluded by a word
-    in the sentence itself). Each sentence was scanned against Grades 5, 6, 8, 9 and 10 (test: word-set overlap under 0.75; the
-    closest pair left is about 0.56). Each lesson's `statement` is the book's own «I can» line, read back by a test.
+    in the sentence itself). Every sentence of all ten lessons is checked against the authored sentences of Grades 5, 6, 8, 9 and 10, and
+    against the other 399 (test: word-set overlap under 0.75). **Measured after the final-review fixes:** the closest sentence of
+    another grade is 0.67 («She is the tallest girl in class.» against a Grade 10 row) and the closest pair inside the 400 is 0.50
+    («She is going to paint her room blue.» against «Is she going to invite her friends?»). The first version of the guard covered
+    only `u9_l1`, `u9_l4`, `u10_l1` and `u10_l3`, and three `u6_l1` rows were at 0.75 to 0.88 (the entry said «about 0.56» for all);
+    they were rewritten. Each lesson's `statement` is the book's own «I can» line, read back by a test.
 - **`u9_l4` is a grammar-only hub lesson.** The book's Unit 9 lesson 4 is a `should` lesson with only three words (`feel sick`, `go to
   the dentist`, `hurt`), so it joins `GRAMMAR_ONLY_LESSONS` in `englishHub.ts` (`kbl-g8-eng-s2-nccd-u9_l4`). **Grade 8 is now 59 hub
-  lessons, 24 of them grammar-only**, and the lesson appears in the index only once it is signed (unsigned it is «Lesson not found»
+  lessons, 2 of them grammar-only** (`u5_l4` of Semester 1 and this one; 24 across all grades), and the lesson appears in the index only once it is signed (unsigned it is «Lesson not found»
   by URL). Its page shows exactly Choose, Build and True or false under «القواعد» and no word card. **Side effect on three other
   grades:** those three words are now hub vocabulary, so «dentist» left the «الكلمات خارج قوائم المفردات» line of the **Grade 5, 9 and
   10 teacher forms** (`docs/english-grammar-g5|g9|g10-review.html`, one word each; the repo's committed-equals-render tests require
@@ -55,28 +59,34 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
   number matches the book page; in `meaning` rows, that the deciding word really rules the twin out and a good student could not
   accept it; that no `form` twin is acceptable in the class (the form lists the dialect-attested ones below); and, in the «words
   outside the word lists» line, which words suit Grade 8.
-- **Refinements of the spec and rulings taken during the build** (the plan's tables were not edited; this is the record; the data
-  file's sub-topic comments and the printed notes say what decides each answer):
+- **Refinements of the spec and rulings taken during the build** (the plan's tables were edited where a ruling changed them, in commits
+  `dbe64cc42` and `119016e74`; this is the record; the data file's sub-topic comments and the printed notes say what decides each
+  answer):
   - **`enough-noun` uses «enough of + noun» as the distractor** (`enough of chairs`), not `chairs enough`: noun + `enough` is archaic
     but grammatical, and the spec's rule is never a distractor real English accepts. If a teacher disputes «enough of chairs», it is
     one sub-topic of 14 rows.
-  - **Irregular adverbs are `well`/`good` 8 and `fast`/`fastly` 6**, not the plan's 6/4/4. The `early`/`earlily` rows were dropped
+  - **Irregular adverbs are `well`/`good` 8 and `fast`/`fastly` 6**, (the plan first said 6/4/4 with `early`/`hard` rows; it now says 8/6). The `early`/`earlily` rows were dropped
     because `earlily` is a listed word meaning «early». The `well` rows use only frames where `good` cannot stand in careful English
-    (`very well`, `how well`, `as well as`, an object before `well`), never after `do`/`did`/`be`.
+    (`very well`, `so well`, `how well`, `as well as`), never after `do`/`did`/`be`.
   - **The `-ly` adverbs stand before the verb in 12 of 14 rows** (the plan said after the verb): after the verb many adjectives are
     said as flat adverbs in some varieties («drive careful») and state adjectives are grammatical depictives («left angry»); only
     `patiently` and `gracefully` sit after the verb and its object.
   - **One valid Build order per row.** Build compares the exact word order, so a row that could be built in a second grammatical order
-    would mark a correct build wrong (the comparison, `isSentenceBuilt`, is exact-string). Every row of `u8_l1`, `u8_l3`, `u9_l1`, `u9_l4`,
-    `u10_l1` and `u10_l3` was checked for this and a test guards it: no movable adverb or time phrase, no premodifier that can move
-    to another noun phrase, no noun + noun compound that can swap, no `so` + adjective reason, no participle followed by a determiner.
-    The rule was found in the reviews of Units 8, 9 and 10 and applied from Unit 8 on: **Units 6 and 7 were not re-scanned for it.**
+    would mark a correct build wrong (the comparison, `isSentenceBuilt`, is exact-string). Every row of **all ten lessons** was checked for this and a test
+    guards it: no movable adverb or time phrase, no premodifier that can move to another noun phrase, no noun + noun compound that
+    can swap, no `so` + adjective reason or result, no participle followed by a determiner. The rule was found in the reviews of
+    Units 8, 9 and 10 and applied from Unit 8 on; **Units 6 and 7 were written before it and re-scanned at the final whole-branch
+    review, which found 17 rows with a second valid order** (two adjectives and `one`, a noun subject before `adjective enough`,
+    `better`/`worse` beside a time or place phrase, `too much` after a verb of doing, `am not going to`, an -ing verb with a place
+    phrase or with `you` and another noun phrase) and one more in `u10_l3` (a result clause ending `so` + adjective). All were
+    rewritten, and `englishGrammarG8S2Items.test.ts` now carries a guard for each shape, with the old rows listed so the guard is
+    proved against them. The guard for Units 6 and 7 is a list of shapes, not a parser: a shape nobody has thought of is not caught.
   - **The answer is always the verb, never the modal** (`will-questions`, `should-questions`, the `must` rows): the twin keeps the
     modal and its word order and spoils the verb.
   - **Dialect-attested twins are marked as the teacher's call in the printed notes**: `good` for `well`, `fastly` for `fast`
     (listed as non-standard), agreement errors (`My aunt don't have to`, `The twins has to`), the wrong be (`I is going`,
-    `The boys isn't going`), irregular participle errors (`has gave`, `have did`), and the `already`/`yet`/`just` twins
-    (`has rung yet`, `has yet started`, `hasn't arrived just`).
+    `The boys isn't going`, `She are joining`, `The twins is swimming`; the notes of `u7_l1` and `u7_l4` say so since the final review), irregular participle errors (`has gave`, `have did`), and the `already`/`yet`/`just` twins
+    (`has rung yet`, `We've yet landed`, `hasn't cooled just`).
   - **`u7_l4` `future-marker`** puts the marker after the verb phrase and never after an event noun («a quiz tomorrow» lets the
     marker attach to the noun and makes the past twin natural); `on Saturday` is not a marker. **`u9_l1` meaning rows** name their
     deciding phrase in a table and avoid `be` + a gradable adjective («The oven is hot» excuses either modal). **`u10_l1`**: no
@@ -88,12 +98,12 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
     question must start with `Should`, 5 rows need rewriting and the test's 9/5 pin with them.
   - **Three existing tests were edited** (not in the spec's file list): `englishGrammarG8.test.ts` now lists both semesters' ids,
     `englishGrammarG8Items.test.ts` counts from `G8S2_ITEM_LESSONS` (derived from the data, so they stay right as lessons are added),
-    and `englishHub.test.ts` lists `u9_l4` among the grammar-only lessons (24 in Grade 8).
+    and `englishHub.test.ts` lists `u9_l4` among the grammar-only lessons (24 across all grades, 2 in Grade 8).
 - **Tests:** `englishGrammarG8S2Items.test.ts` (10 lessons, 400 items, every sub-topic's size and kind, 40 `meaning`, 360 `form`, 20
   Grade 8 grammar units, statements read back from the book JSON, nine-word cap, uniqueness, near-copy scan against the other grades,
   no name and no digit, a twin that is never another true sentence, and a guard for each claim the printed notes make: agreement,
-  exact inflections of the answer, the allowed markers and reasons, the Build-order rules, the committed form and sheet equal to the
-  generator) and, in the app, `englishGrammarG8S2ItemGames.test.ts` (Choose, Build and True or false on all ten, Yes or No on none,
+  exact inflections of the answer, the allowed markers and reasons, the Build-order rules for all ten lessons, the printed notes
+  checked against the rows, the committed form and sheet equal to the generator) and, in the app, `englishGrammarG8S2ItemGames.test.ts` (Choose, Build and True or false on all ten, Yes or No on none,
   no twin voiced).
 - **Verified (2027-01-01, at `3fc60727`, the merge of `origin/main` into this branch, clean tree):** root `pnpm run typecheck`
   **exit 0** (api-server, mobile, scripts); `@workspace/curriculum` `test` **1326 tests, 1326 passing, 0 failing, 0 skipped** with
@@ -115,18 +125,41 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
   sentences or for the three `u9_l4` words (`english-audio` needs the OpenAI and R2 keys and was not run; the word audio plan
   gains those three words); **no sign-off exists**; the match of each lesson id to the printed book page; the `e2e/` smoke test
   was not run (nothing it drives changed); and the CI result on the PR for the final head was not looked at by this task.
+- **Final whole-branch review and its fix wave (2027-01-01, after `02149db7f`).** Six findings, all fixed. (1) 17 rows of Units 6
+  and 7 had a second valid Build order (listed above; e.g. «The blue bag is cheaper than the red one.» also builds as «The red bag is
+  cheaper than the blue one.»), plus three rows with `too much` after a verb of doing and «She isn't singing in the show tomorrow.»:
+  rewritten with the sub-topic, size, answer and a form twin that is ungrammatical kept (e.g. «Tea is cheaper than juice.»,
+  «It is warm enough to swim.», «The twins are swimming tonight.», «Are you reading aloud tomorrow?»). (2) `u10_l3` `result-now` had
+  four result clauses ending `so` + adjective («…, it is quiet.», «…, we are happy.»: `so` can move onto the adjective) and one
+  ending «he is back»: they now end on a verb («so we can rest», «so we are staying», «so we miss them», «so we are searching now»,
+  «so he is training»). (3) the near-copy scan now covers all ten lessons and the 400 among themselves (measured above). (4) the
+  printed form: `u7_l4` no longer names `next year` or `next Friday`, `u6_l4` says which be forms occur, `u7_l1` and `u7_l4` say the
+  wrong-be twins are a teacher's call, the Grade 8 lead says the two lessons without word activities have fewer than four words.
+  (5) this entry's own errors (24 grammar-only lessons are the total over all grades, the plan was edited, a frame that no row has,
+  twins that do not exist). (6) a model name in the plan file, and `hard` in the spec's rule 8.
+  **Verified after the fixes:** `@workspace/curriculum` `test` **1328 tests, 1328 passing, 0 failing**; `tsc --noEmit -p .` exit 0;
+  its `verify` **200 files, 3369 lessons, 0 errors**; the new mobile test **5 of 5**; the **full mobile suite 11576 tests, 11566
+  passing, 10 skipped, 0 failing**; `pnpm run grammar-sheet` changed only the two Grade 8 files (`english-grammar-g8-review.html`,
+  `english-grammar-g8-sheet.md`). **Proved against the old rows:** each of the Build-shape guards, the `u10_l3` result-clause guard
+  and the near-copy guard fails when one of the old rows it replaced is put back (eight mutations, file restored from a copy); the
+  test also lists the old rows and asserts each is caught. **Not re-run in this wave:** root `pnpm run typecheck`, api-server
+  `build` and `test` (nothing outside `lib/curriculum`, its generated docs and a mobile test's inputs changed). **Not verified:**
+  the new rows by a teacher, as above; no audio.
 - **Known limits:** every row is ours and unsigned; the **25 other Semester 2 lessons get no grammar activity**; **no audio** yet
   (above); True or false is silent by design and
   a wrong True or false answer shows the answer, not the corrected sentence; Build accepts only the authored word order (for the
   `already`/`yet` rows and `just` rows this means the usual «has already rung», «hasn't yet cooled» would be marked wrong; the tests
-  keep those rows to one valid order instead); **the «one valid Build order» rule was not re-scanned over Units 6 and 7, Semester 1
-  or the other grades**. Two findings about Semester 1 are pre-existing and untouched: `u2_l3` has a «so + adjective» second Build order, and the
+  keep those rows to one valid order instead); **the «one valid Build order» rule was checked over all ten Semester 2 lessons but
+  not over Semester 1 or the other grades**. Two findings about Semester 1 are pre-existing and untouched: `u2_l3` has a «so + adjective» second Build order, and the
   `u5_l4` note says «no Word List» although the lesson has two words. **The shared legend on every printed form still mentions
   pictures** (✅/❌, 👦 He, «صورتان من الشيء = جمع») although no Grade 8 lesson has any; it sits in the common template for every grade,
   and fixing it would change the other grades' generated forms, so it was left (the Grade 8 lead says there are no pictures).
-  Deferred review minors (none changes a verdict): `u6_l4`'s note says the adjective directly follows `be` for the `too` rows (it is
-  `too` that does); `beautifulest`, `boringer`, `popularest` are invented forms (a dictionary check is advised); a few subjects repeat
-  (`Our neighbour(s)`, `baby`, `Dad`), some short rows are near-copies under the 0.75 line, and the test helper `subjectNumber` reads
+  The `u6_l4` note used to say the adjective directly follows `be` in the `too` rows (it is `too` that does, and no row used
+  `are` or `were`); it now says which be forms occur. The Grade 8 lead said the Past Simple and `should` lessons had «no words»:
+  they have two (`dress`, `go bald`) and three (`feel sick`, `go to the dentist`, `hurt`), so it now says fewer than four (the
+  Semester 1 `u5_l4` note still says «بلا مفردات», a pre-existing line, untouched). Deferred review minors (none changes a
+  verdict): `beautifulest`, `boringer`, `popularest` are invented forms (a dictionary check is advised); a few subjects repeat
+  (`Our neighbour(s)`, `baby`, `Dad`), some short rows are near-copies under the 0.75 line (measured above), and the test helper `subjectNumber` reads
   any trailing `s` as plural (`class`, `bus`); on the printed form a final full stop or the hyphen of `-s` may be pulled into the
   right-to-left run (cosmetic, generator); `It's just stopped.` has no antecedent out of context.
 - **Where a teacher will push back** (rows the tests cannot judge; the builders flagged them, ordered by risk):
@@ -135,7 +168,7 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
      disputed: «The dog bites, so people mustn't tease it.»
   2. **`u8_l3` `well`/`good` (8 rows) and `fastly` (6 rows):** informal varieties say «swims very good»; `fastly` is a listed
      non-standard word. The printed note says so and leaves the call to the teacher.
-  3. **`u10_l3` `already-just-yet` twins** (`has rung yet`, `has yet started`) and irregular-participle twins (`has gave`), see above.
+  3. **`u10_l3` `already-just-yet` twins** (`has rung yet`, `We've yet landed`) and irregular-participle twins (`has gave`), see above.
   4. **The agreement and wrong-be twins** of `u7_l1`, `u7_l4`, `u9_l1` (`isn't going`, `The twins has to`), heard in some dialects.
   5. **`u10_l3` `perfect-vs-past-simple`:** «They sold their car two years ago.», «We travelled by train last year.»: the `have
      sold … two years ago` twin is not standard English, but it is a `meaning` judgment, not a `form` one.

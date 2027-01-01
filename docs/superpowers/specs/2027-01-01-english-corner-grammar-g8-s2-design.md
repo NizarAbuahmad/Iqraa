@@ -93,8 +93,9 @@ Rules for every item (Grade 8 Semester 1's and Grade 6's, plus what Grade 6's re
    `will` contrast. `u8_l1`: the distractor keeps `will`/`won't` and spoils the verb (`will rains`, `will to rain`, `won't
    rains`); never a present simple result. `u9_l4`: `should` + the bare verb; the distractor is `to`, `-s`, `-ing` or `-ed` after
    it; never `must`/`have to`.
-8. `u8_l3`: `-ly` forms and the irregular adverbs `well`, `fast`, `hard`; the distractor is the adjective where an adverb is needed
-   (`carefully` / `careful`), `goodly`, `fastly`; never `hardly` (a real word, with another meaning).
+8. `u8_l3`: `-ly` forms and the irregular adverbs `well`, `fast`; the distractor is the adjective where an adverb is needed
+   (`carefully` / `careful`), `good` for `well`, `fastly` for `fast` (both a teacher's call on the printed form); `hard` is not
+   tested, because its twin `hardly` is a real word with another meaning.
 9. A question item whose distractor is a grammatical question in another word order is not written; the twin must be ungrammatical.
 10. No sentence equals (ignoring case and punctuation) one in the Grade 5, 6, 8 (Semester 1), 9 or 10 authored lessons or another
     Grade 8 Semester 2 sentence; a twin is never another true sentence of its lesson.
