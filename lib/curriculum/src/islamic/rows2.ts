@@ -1,6 +1,7 @@
 // The 17 non-surah Grade 2 lessons, in book order. Hand-cut from each lesson's printed main idea: no word is added or
 // changed (a clause may drop a leading word at a cut, never reword). Surah lessons belong to the Quran corner.
-// A lesson whose sentence has no comma or «؛» (nine of the 17) keeps it whole as its one clause.
+// A lesson whose sentence has no comma or «؛» (six of the 17) keeps it whole as its one clause; three more mark their
+// second clause `generic`, so nine lessons have only one plain clause.
 import { rowFor } from './rows.ts';
 import type { IslamicRow } from './types.ts';
 
