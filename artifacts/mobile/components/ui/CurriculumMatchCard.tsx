@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   wrap: { padding: SPACE.md, borderRadius: 12, gap: SPACE.xs, marginTop: SPACE.sm },
   title: { fontSize: TYPE.body, fontWeight: '700' },
   line: { fontSize: TYPE.caption, lineHeight: 20 },
-  detail: { fontSize: TYPE.caption, lineHeight: 18 },
+  detail: { fontSize: TYPE.caption, lineHeight: 20 },
   toggle: { minHeight: 44, alignItems: 'center', gap: SPACE.xs + 2 },
   toggleText: { fontSize: TYPE.caption, fontWeight: '600' },
 });

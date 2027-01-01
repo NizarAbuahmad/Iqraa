@@ -29,7 +29,7 @@ A teacher who generated a quiz or worksheet had no quick way to see whether it w
 - `node --test services/__tests__/whatsNew.test.ts` (artifacts/mobile): 37 tests, 37 pass.
 - `cd lib/curriculum && pnpm test`: exit 0, 1251 tests, 1251 pass, 0 fail.
 - `cd lib/curriculum && pnpm run verify`: exit 0, 200 files, 3369 lessons, 0 errors (2400 content gaps, as before).
-- `cd artifacts/mobile && pnpm test`: **exit 1**, 11575 tests, 11564 pass, 1 fail, 10 skipped. The one failure is `typeFloor.test.ts` «a style with a font size and a line height keeps the line height readable»: `components/ui/CurriculumMatchCard.tsx:106 fontSize 14 lineHeight 18 (needs ≥ 19)` — the card's `detail` style. It is the card's own, found by the gate and not fixed in this commit.
+- `cd artifacts/mobile && pnpm test`: **exit 1**, 11575 tests, 11564 pass, 1 fail, 10 skipped. The one failure is `typeFloor.test.ts` «a style with a font size and a line height keeps the line height readable»: `components/ui/CurriculumMatchCard.tsx:106 fontSize 14 lineHeight 18 (needs ≥ 19)` — the card's `detail` style. It was the card's own, found by this full run and fixed in the next commit: the `detail` style is now fontSize 14 (`TYPE.caption`), lineHeight 20.
 
 **Not verified:** the card has not been seen in a browser or on a device, in RTL, in dark mode, or on phone vs desktop. The Arabic copy (card and «ما الجديد») is a draft for the owner to read. The api-server suite was not run (untouched).
 
