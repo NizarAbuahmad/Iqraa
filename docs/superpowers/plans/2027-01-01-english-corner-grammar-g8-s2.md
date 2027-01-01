@@ -62,7 +62,7 @@ Each lesson's `statement` is `objectives[0]` of its lesson in `lib/curriculum/sr
 
 The spec's table names the traps; planning the rows showed a few more, so the contract below is slightly tighter than the spec in these places. Each is listed in the final report to the user.
 
-1. **`u8_l3` `irregular-adverbs`** tests `well` / `good`, `fast` / `fastly` and `early` / `earlily` (6 + 4 + 4). `hard` is not tested: its only distractor is `hardly`, a real word the spec bans (`hardly` appears nowhere in the lesson).
+1. **`u8_l3` `irregular-adverbs`** tests `well` / `good` and `fast` / `fastly` (8 + 6). `early` / `earlily` was dropped in the build: `earlily` is a listed word meaning «early». `hard` is not tested: its only distractor is `hardly`, a real word the spec bans (`hardly` appears nowhere in the lesson).
 2. **`u9_l4` and `u8_l1`: the answer is never the modal.** Replacing `Should` (or `will`) by `Do` (or nothing) turns a true question into another grammatical one («Should I take…?» → «Do I take…?»). So the answer is the verb after the modal (`take` against `takes`) or `will`/`won't` + verb (`will rain` against `will rains`), and the twin always keeps the modal.
 3. **`u10_l3` `already-just-yet`:** allowed pairs are exactly already/yet, just/yet and yet/just (spec rule 5). An `already` or `just` answer sits in a positive statement (no `?`, no negation) so that «Have you already…?» never appears; a `yet` answer is the last word of a negative sentence or a question, so that «hasn't just arrived» (grammatical) is never the twin.
 4. **`u10_l1` `irregular-participles`** uses only the pairs in the guard's map (seen/saw, been/was, eaten/ate, gone/went, done/did, written/wrote, taken/took, ridden/rode, flown/flew, driven/drove, known/knew, given/gave, spoken/spoke, broken/broke, chosen/chose, worn/wore, grown/grew, thrown/threw, drawn/drew, fallen/fell); `got`, `forgot`, `drank`, `sang`, `swam`, `began` are out because the wrong form is attested in some varieties. `ever` and `never` are never swapped (spec rule 5).
@@ -119,7 +119,7 @@ Sub-topics, sizes and kinds (each lesson sums to 40; 400 in all; 40 `meaning`, 3
 | Sub-topic | What decides the answer, allowed distractors | Example rows |
 | --- | --- | --- |
 | `ly-forms` 14 form | A `-ly` adverb after an action verb; distractor the adjective. Never `hardly`, `lately`, `nearly`, `friendly`, `early`. | `He drives carefully.` / carefully / careful · `She speaks quietly in class.` / quietly / quiet |
-| `irregular-adverbs` 14 form | Refinement 1: `well` / `good` (6), `fast` / `fastly` (4), `early` / `earlily` (4). | `She sings well.` / well / good · `He woke up early.` / early / earlily |
+| `irregular-adverbs` 14 form | Refinement 1: `well` / `good` (8), `fast` / `fastly` (6); `early` / `earlily` is not used (`earlily` is a listed word). | `She sings well.` / well / good · `He runs fast.` / fast / fastly |
 | `adjective-or-adverb` 12 form | Refinement 7: the adjective before a noun or after be; distractor the `-ly` adverb. | `She is a careful driver.` / careful / carefully · `The test was easy.` / easy / easily |
 
 **`u9_l1` (Unit 9) — must, mustn't, have to, don't have to**
@@ -688,12 +688,11 @@ git commit -m "English corner: Grade 8 Semester 2 grammar, Unit 7 (hidden until 
     }
   });
 
-  it('u8_l3: the irregular adverbs are well/good (6), fast/fastly (4) and early/earlily (4)', () => {
+  it('u8_l3: the irregular adverbs are well/good (8) and fast/fastly (6)', () => {
     const r = rows('u8_l3', 'irregular-adverbs');
     const count = (p: string) => r.filter(x => pair(x) === p).length;
-    assert.equal(count('well|good'), 6);
-    assert.equal(count('fast|fastly'), 4);
-    assert.equal(count('early|earlily'), 4);
+    assert.equal(count('well|good'), 8);
+    assert.equal(count('fast|fastly'), 6);
   });
 
   it('u8_l3: an adjective-or-adverb answer is the adjective, right after «a/an» or a be form, with the adverb as the twin', () => {
