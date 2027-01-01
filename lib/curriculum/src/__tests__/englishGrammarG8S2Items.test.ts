@@ -1067,6 +1067,15 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.deepEqual([...kinds].sort(), ['ago', 'last friday', 'last month', 'last night', 'last summer', 'last week', 'last year', 'yesterday'], 'every marker of the note occurs');
   });
 
+  it('u10_l1: what follows the participle is a plural or uncountable noun without a determiner, or one of the reviewed words the printed note names (place name, adverb, preposition, pronoun, gerund), or nothing', () => {
+    const NAMED = new Set(['petra', 'abroad', 'to', 'in', 'off', 'on', 'me', 'sailing', '']); // the note's list, word for word
+    const UNCOUNTABLE = new Set(['mansaf', 'falafel', 'yoga']);
+    for (const x of sentencesOf(L('u10_l1'))) {
+      const next = afterParticiple(x.text)!.toLowerCase();
+      assert.ok(NAMED.has(next) || UNCOUNTABLE.has(next) || /s$/.test(next), `${x.text}: «${next}» is not named by the note`);
+    }
+  });
+
   it('u10_l1 and u10_l3: Build, determiners only: two determiner-led noun phrases are allowed only when the sentence ends in determiner + noun (the participle, already, just and yet shapes are pinned by their own tests)', () => {
     const DETS = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
     for (const x of u10Rows()) {
@@ -1093,11 +1102,11 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u10_l3: the lesson note names only what the rows have (already right after the participle, just after a contraction, yet last; has rung yet, We\'ve yet landed, hasn\'t dried just; no already or just with a past simple)', () => {
+  it('u10_l3: the lesson note names only what the rows have (already right after the participle, just after a contraction, yet last; has rung yet, We\'ve yet landed, hasn\'t cooled just; no already or just with a past simple)', () => {
     const all = sentencesOf(L('u10_l3'));
     assert.ok(all.some(x => x.patternId === 'already-just-yet' && /\bhas rung already\.$/.test(x.text) && /\bhas rung yet\.$/.test(x.claim!.falseText)), 'has rung already / yet');
     assert.ok(all.some(x => x.text === "We've just landed." && x.claim!.falseText === "We've yet landed."), "We've yet landed");
-    assert.ok(all.some(x => x.text === "The paint hasn't dried yet." && x.claim!.falseText === "The paint hasn't dried just."), "hasn't dried just");
+    assert.ok(all.some(x => x.text === "The pizza hasn't cooled yet." && x.claim!.falseText === "The pizza hasn't cooled just."), "hasn't cooled just");
     for (const x of rows('u10_l3', 'perfect-vs-past-simple')) assert.ok(!/\b(already|just)\b/i.test(x.text), x.text);
   });
 

@@ -878,13 +878,13 @@ Not reviewed yet — shown to nobody.
 | We have seen falcons. | **seen** / saw | _We have saw falcons._ |
 | My parents have been to the zoo. | **been** / was | _My parents have was to the zoo._ |
 | My brother has eaten falafel. | **eaten** / ate | _My brother has ate falafel._ |
-| Her cousins have gone sailing in Aqaba. | **gone** / went | _Her cousins have went sailing in Aqaba._ |
+| The students have gone sailing in Aqaba. | **gone** / went | _The students have went sailing in Aqaba._ |
 | My friends have done yoga. | **done** / did | _My friends have did yoga._ |
 | Our librarian has written poems. | **written** / wrote | _Our librarian has wrote poems._ |
 | The twins have taken photos. | **taken** / took | _The twins have took photos._ |
 | Our neighbours have flown in a helicopter. | **flown** / flew | _Our neighbours have flew in a helicopter._ |
 | The farmer has driven tractors. | **driven** / drove | _The farmer has drove tractors._ |
-| He has given me a gift. | **given** / gave | _He has gave me a gift._ |
+| He has given me flowers. | **given** / gave | _He has gave me flowers._ |
 | The pupils have chosen books. | **chosen** / chose | _The pupils have chose books._ |
 | My sisters have drawn maps. | **drawn** / drew | _My sisters have drew maps._ |
 | The goalkeeper has thrown balls. | **thrown** / threw | _The goalkeeper has threw balls._ |
@@ -912,26 +912,26 @@ Not reviewed yet — shown to nobody.
 | The ferry has sailed already. | **already** / yet | _The ferry has sailed yet._ |
 | My aunt has phoned already. | **already** / yet | _My aunt has phoned yet._ |
 | The sun has risen already. | **already** / yet | _The sun has risen yet._ |
-| The baby has woken already. | **already** / yet | _The baby has woken yet._ |
+| The postman has come already. | **already** / yet | _The postman has come yet._ |
 | It's just stopped. | **just** / yet | _It's yet stopped._ |
 | We've just landed. | **just** / yet | _We've yet landed._ |
 | She's just started. | **just** / yet | _She's yet started._ |
 | They've just arrived. | **just** / yet | _They've yet arrived._ |
 | He's just returned. | **just** / yet | _He's yet returned._ |
 | The kettle hasn't boiled yet. | **yet** / just | _The kettle hasn't boiled just._ |
-| The paint hasn't dried yet. | **yet** / just | _The paint hasn't dried just._ |
+| The pizza hasn't cooled yet. | **yet** / just | _The pizza hasn't cooled just._ |
 | Has the shop opened yet? | **yet** / just | _Has the shop opened just?_ |
 | Has the doctor called yet? | **yet** / just | _Has the doctor called just?_ |
 | The snow has melted, so we can go out. | **has** / have | _The snow have melted, so we can go out._ |
 | The milk has spoiled, so we are buying more. | **has** / have | _The milk have spoiled, so we are buying more._ |
-| My cousin has recovered, so he is back. | **has** / have | _My cousin have recovered, so he is back._ |
-| The sun has set, so it is getting dark. | **has** / have | _The sun have set, so it is getting dark._ |
+| The player has recovered, so he is back. | **has** / have | _The player have recovered, so he is back._ |
+| The lesson has ended, so we are leaving. | **has** / have | _The lesson have ended, so we are leaving._ |
 | You have passed, so you can relax. | **have** / has | _You has passed, so you can relax._ |
 | The workers have finished, so we can cross. | **have** / has | _The workers has finished, so we can cross._ |
 | Our guests have departed, so it is quiet. | **have** / has | _Our guests has departed, so it is quiet._ |
 | Granny has cooked dinner, so we can eat now. | **cooked** / cook | _Granny has cook dinner, so we can eat now._ |
 | They have packed, so they can leave. | **packed** / pack | _They have pack, so they can leave._ |
-| The baby has yawned, so she is sleepy. | **yawned** / yawn | _The baby has yawn, so she is sleepy._ |
+| The waiter has apologised, so we are happy. | **apologised** / apologise | _The waiter has apologise, so we are happy._ |
 | The neighbours have moved, so we are sad. | **moved** / move | _The neighbours have move, so we are sad._ |
 | My sister has applied, so she is waiting. | **applied** / apply | _My sister has apply, so she is waiting._ |
 | The bird has flown, so it is free now. | **flown** / flew | _The bird has flew, so it is free now._ |

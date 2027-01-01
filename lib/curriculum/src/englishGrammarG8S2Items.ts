@@ -519,8 +519,8 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // have or has + the participle. Eight rows set have against has (four each, the subject a pronoun, a family word, a singular noun or a plural; never a
       // collective noun, where both are heard); six keep the agreement and set a regular participle against its base verb (collected / collect). The base verb
       // is never the participle (no put, cut, read) and never doubles its consonant. Every participle is regular here: the irregular ones have their own sub-topic.
-      // The participle is never followed by a, an, the or a possessive and one noun (has a knitted scarf reads as an adjective and gives a second Build order):
-      // the object is a bare plural or uncountable noun, a prepositional phrase, a proper name or nothing.
+      // The participle is never followed by a, an, the, a possessive or a demonstrative (has a knitted scarf reads as an adjective and gives a second Build order):
+      // what follows it is a bare plural or uncountable noun, a preposition, a pronoun, a gerund, an adverb, a place name or nothing.
       ...items('have-has-participle', 'form', [
         ['I have climbed mountains.', 'have', 'has'],
         ['My cousin has visited Petra.', 'has', 'have'],
@@ -544,13 +544,13 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['We have seen falcons.', 'seen', 'saw'],
         ['My parents have been to the zoo.', 'been', 'was'],
         ['My brother has eaten falafel.', 'eaten', 'ate'],
-        ['Her cousins have gone sailing in Aqaba.', 'gone', 'went'],
+        ['The students have gone sailing in Aqaba.', 'gone', 'went'],
         ['My friends have done yoga.', 'done', 'did'],
         ['Our librarian has written poems.', 'written', 'wrote'],
         ['The twins have taken photos.', 'taken', 'took'],
         ['Our neighbours have flown in a helicopter.', 'flown', 'flew'],
         ['The farmer has driven tractors.', 'driven', 'drove'],
-        ['He has given me a gift.', 'given', 'gave'],
+        ['He has given me flowers.', 'given', 'gave'],
         ['The pupils have chosen books.', 'chosen', 'chose'],
         ['My sisters have drawn maps.', 'drawn', 'drew'],
         ['The goalkeeper has thrown balls.', 'thrown', 'threw'],
@@ -590,14 +590,14 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['The ferry has sailed already.', 'already', 'yet'],
         ['My aunt has phoned already.', 'already', 'yet'],
         ['The sun has risen already.', 'already', 'yet'],
-        ['The baby has woken already.', 'already', 'yet'],
+        ['The postman has come already.', 'already', 'yet'],
         ["It's just stopped.", 'just', 'yet'],
         ["We've just landed.", 'just', 'yet'],
         ["She's just started.", 'just', 'yet'],
         ["They've just arrived.", 'just', 'yet'],
         ["He's just returned.", 'just', 'yet'],
         ["The kettle hasn't boiled yet.", 'yet', 'just'],
-        ["The paint hasn't dried yet.", 'yet', 'just'],
+        ["The pizza hasn't cooled yet.", 'yet', 'just'],
         ['Has the shop opened yet?', 'yet', 'just'],
         ['Has the doctor called yet?', 'yet', 'just'],
       ]),
@@ -609,14 +609,14 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ...items('result-now', 'form', [
         ['The snow has melted, so we can go out.', 'has', 'have'],
         ['The milk has spoiled, so we are buying more.', 'has', 'have'],
-        ['My cousin has recovered, so he is back.', 'has', 'have'],
-        ['The sun has set, so it is getting dark.', 'has', 'have'],
+        ['The player has recovered, so he is back.', 'has', 'have'],
+        ['The lesson has ended, so we are leaving.', 'has', 'have'],
         ['You have passed, so you can relax.', 'have', 'has'],
         ['The workers have finished, so we can cross.', 'have', 'has'],
         ['Our guests have departed, so it is quiet.', 'have', 'has'],
         ['Granny has cooked dinner, so we can eat now.', 'cooked', 'cook'],
         ['They have packed, so they can leave.', 'packed', 'pack'],
-        ['The baby has yawned, so she is sleepy.', 'yawned', 'yawn'],
+        ['The waiter has apologised, so we are happy.', 'apologised', 'apologise'],
         ['The neighbours have moved, so we are sad.', 'moved', 'move'],
         ['My sister has applied, so she is waiting.', 'applied', 'apply'],
         ['The bird has flown, so it is free now.', 'flown', 'flew'],
