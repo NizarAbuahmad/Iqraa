@@ -9,6 +9,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { islamicProgressKey, parseProgress, type IslamicProgress } from './islamic/progress.ts';
+import { islamicGradeKey, parseGrade, type IslamicGradeChoice } from './islamic/grade.ts';
 
 export type LoadedIslamicProgress = { progress: IslamicProgress; writable: boolean };
 
@@ -39,5 +40,22 @@ export async function saveIslamicProgress(accountId: string, progress: IslamicPr
     await AsyncStorage.setItem(islamicProgressKey(accountId), JSON.stringify(progress));
   } catch {
     // Best-effort: the worst a failed write does is lose a star on this device.
+  }
+}
+
+/** The grade the hub last showed; Grade 1 when nothing (or nothing readable) is stored. */
+export async function loadIslamicGrade(accountId: string): Promise<IslamicGradeChoice> {
+  try {
+    return parseGrade(await AsyncStorage.getItem(islamicGradeKey(accountId)));
+  } catch {
+    return 1;
+  }
+}
+
+export async function saveIslamicGrade(accountId: string, grade: IslamicGradeChoice): Promise<void> {
+  try {
+    await AsyncStorage.setItem(islamicGradeKey(accountId), String(grade));
+  } catch {
+    // A grade that cannot be remembered just opens on Grade 1 next time.
   }
 }
