@@ -683,7 +683,7 @@ Not reviewed yet — shown to nobody.
 | The snow will block the road. | **will block** / will blocked | _The snow will blocked the road._ |
 | She will take the test next week. | **will take** / will took | _She will took the test next week._ |
 | The sun will dry the clothes. | **will dry** / will to dry | _The sun will to dry the clothes._ |
-| My cousins will visit Aqaba soon. | **will visit** / will visits | _My cousins will visits Aqaba soon._ |
+| My cousins will visit us soon. | **will visit** / will visits | _My cousins will visits us soon._ |
 | Mum thinks she will pass the test. | **will pass** / will passes | _Mum thinks she will passes the test._ |
 | The girls will sing at the party. | **will sing** / will sang | _The girls will sang at the party._ |
 | It will be sunny on Saturday. | **will be** / will being | _It will being sunny on Saturday._ |
@@ -692,17 +692,17 @@ Not reviewed yet — shown to nobody.
 | I think Dad won't come home late. | **won't come** / won't came | _I think Dad won't came home late._ |
 | The bridge won't hold trucks. | **won't hold** / won't holds | _The bridge won't holds trucks._ |
 | The seeds won't grow in winter. | **won't grow** / won't grew | _The seeds won't grew in winter._ |
-| My brother won't forget his keys again. | **won't forget** / won't forgets | _My brother won't forgets his keys again._ |
+| My brother won't forget his keys. | **won't forget** / won't forgets | _My brother won't forgets his keys._ |
 | The museum won't open on Friday. | **won't open** / won't to open | _The museum won't to open on Friday._ |
 | She won't finish the book today. | **won't finish** / won't finishing | _She won't finishing the book today._ |
 | The snow won't last long. | **won't last** / won't lasts | _The snow won't lasts long._ |
-| The shop won't sell bread today. | **won't sell** / won't sells | _The shop won't sells bread today._ |
+| The heater won't work today. | **won't work** / won't works | _The heater won't works today._ |
 | Our guests won't stay for dinner. | **won't stay** / won't stayed | _Our guests won't stayed for dinner._ |
 | The water won't freeze in Aqaba. | **won't freeze** / won't freezing | _The water won't freezing in Aqaba._ |
 | Will it snow in Amman tonight? | **snow** / to snow | _Will it to snow in Amman tonight?_ |
 | What will you do next year? | **do** / does | _What will you does next year?_ |
 | Where will the class meet tomorrow? | **meet** / met | _Where will the class met tomorrow?_ |
-| Will your sister join the club? | **join** / joined | _Will your sister joined the club?_ |
+| Will your sister join us? | **join** / joined | _Will your sister joined us?_ |
 | When will the bell ring? | **ring** / rings | _When will the bell rings?_ |
 | Who will bring the drinks tomorrow? | **bring** / to bring | _Who will to bring the drinks tomorrow?_ |
 | Will you wear your new shoes tomorrow? | **wear** / wore | _Will you wore your new shoes tomorrow?_ |
@@ -710,7 +710,7 @@ Not reviewed yet — shown to nobody.
 | Will the film start at nine? | **start** / started | _Will the film started at nine?_ |
 | What will Mum make for lunch? | **make** / made | _What will Mum made for lunch?_ |
 | Will they paint the fence on Sunday? | **paint** / to paint | _Will they to paint the fence on Sunday?_ |
-| Which class will use the hall first? | **use** / uses | _Which class will uses the hall first?_ |
+| Which class will use the hall? | **use** / uses | _Which class will uses the hall?_ |
 | Will we see the castle soon? | **see** / sees | _Will we sees the castle soon?_ |
 | Why will the visitors leave at noon? | **leave** / leaves | _Why will the visitors leaves at noon?_ |
 
@@ -749,7 +749,7 @@ Not reviewed yet — shown to nobody.
 | Why do you walk so fast? | **fast** / fastly | _Why do you walk so fastly?_ |
 | The river flows fast. | **fast** / fastly | _The river flows fastly._ |
 | The final exam was easy. | **easy** / easily | _The final exam was easily._ |
-| It was a quiet night in Aqaba. | **quiet** / quietly | _It was a quietly night in Aqaba._ |
+| It was a quiet night. | **quiet** / quietly | _It was a quietly night._ |
 | The film was sad. | **sad** / sadly | _The film was sadly._ |
 | Last night the sea was calm. | **calm** / calmly | _Last night the sea was calmly._ |
 | He was nervous about the show. | **nervous** / nervously | _He was nervously about the show._ |

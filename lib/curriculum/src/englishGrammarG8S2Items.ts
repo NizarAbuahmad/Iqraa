@@ -276,7 +276,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['The snow will block the road.', 'will block', 'will blocked'],
         ['She will take the test next week.', 'will take', 'will took'],
         ['The sun will dry the clothes.', 'will dry', 'will to dry'],
-        ['My cousins will visit Aqaba soon.', 'will visit', 'will visits'],
+        ['My cousins will visit us soon.', 'will visit', 'will visits'],
         ['Mum thinks she will pass the test.', 'will pass', 'will passes'],
         ['The girls will sing at the party.', 'will sing', 'will sang'],
         ['It will be sunny on Saturday.', 'will be', 'will being'],
@@ -288,11 +288,11 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["I think Dad won't come home late.", "won't come", "won't came"],
         ["The bridge won't hold trucks.", "won't hold", "won't holds"],
         ["The seeds won't grow in winter.", "won't grow", "won't grew"],
-        ["My brother won't forget his keys again.", "won't forget", "won't forgets"],
+        ["My brother won't forget his keys.", "won't forget", "won't forgets"],
         ["The museum won't open on Friday.", "won't open", "won't to open"],
         ["She won't finish the book today.", "won't finish", "won't finishing"],
         ["The snow won't last long.", "won't last", "won't lasts"],
-        ["The shop won't sell bread today.", "won't sell", "won't sells"],
+        ["The heater won't work today.", "won't work", "won't works"],
         ["Our guests won't stay for dinner.", "won't stay", "won't stayed"],
         ["The water won't freeze in Aqaba.", "won't freeze", "won't freezing"],
       ]),
@@ -303,7 +303,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Will it snow in Amman tonight?', 'snow', 'to snow'],
         ['What will you do next year?', 'do', 'does'],
         ['Where will the class meet tomorrow?', 'meet', 'met'],
-        ['Will your sister join the club?', 'join', 'joined'],
+        ['Will your sister join us?', 'join', 'joined'],
         ['When will the bell ring?', 'ring', 'rings'],
         ['Who will bring the drinks tomorrow?', 'bring', 'to bring'],
         ['Will you wear your new shoes tomorrow?', 'wear', 'wore'],
@@ -311,7 +311,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Will the film start at nine?', 'start', 'started'],
         ['What will Mum make for lunch?', 'make', 'made'],
         ['Will they paint the fence on Sunday?', 'paint', 'to paint'],
-        ['Which class will use the hall first?', 'use', 'uses'],
+        ['Which class will use the hall?', 'use', 'uses'],
         ['Will we see the castle soon?', 'see', 'sees'],
         ['Why will the visitors leave at noon?', 'leave', 'leaves'],
       ]),
@@ -331,6 +331,9 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // u8_l3: a premodifier (adjective, possessive, noun modifier, and «fast» or «well» used as one) must not be able to move to another noun
       // phrase («The tall firefighter bravely climbed the ladder», «My tidy cousin has a bedroom», «The fast river flows after rain»), so a row
       // with a modifier has one determiner-led noun phrase at most, and «fast» ends its sentence.
+      // Three more ways to get a second order are also out: a place or day name used without a preposition or beside an adjective («My Aqaba
+      // cousins will visit soon», «a night in quiet Aqaba»), two noun phrases with different determiners around the verb («Will the sister
+      // join your club?»), and a bare mass noun after the verb that can turn into a noun modifier of the subject («The bread shop won't sell today»).
       ...items('ly-forms', 'form', [
         ['He politely thanked the bus driver.', 'politely', 'polite'],
         ['She explains the rules patiently.', 'patiently', 'patient'],
@@ -372,7 +375,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // of time or place («was calmly near…», «was easily for everyone», «is safely at home») can stand after be + adverb, so none follows.
       ...items('adjective-or-adverb', 'form', [
         ['The final exam was easy.', 'easy', 'easily'],
-        ['It was a quiet night in Aqaba.', 'quiet', 'quietly'],
+        ['It was a quiet night.', 'quiet', 'quietly'],
         ['The film was sad.', 'sad', 'sadly'],
         ['Last night the sea was calm.', 'calm', 'calmly'],
         ['He was nervous about the show.', 'nervous', 'nervously'],

@@ -547,13 +547,18 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u8_l1 and u8_l3: no premodifier can move to another noun phrase, so Build has one order (same first and last word)', () => {
+  it('u8_l1 and u8_l3: no listed premodifier, place or day name, unlike-determiner pair, trailing adverb after two noun phrases or bare mass noun gives a second Build order (same first and last word)', () => {
     // «The tall firefighter bravely climbed the ladder», «My tidy cousin has a bedroom», «My English cousin reads very well» and «The fast river flows
     // after rain» are also valid English with the same first and last word, and Build compares the exact string. A modifier is therefore only allowed
     // in a row with one determiner-led noun phrase, «fast» ends its sentence, and a word that is both a language and an adjective is never used.
     const DET = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
     const MODS = new Set(['tall', 'short', 'old', 'new', 'young', 'big', 'small', 'little', 'heavy', 'hot', 'cold', 'wet', 'narrow', 'wide', 'fresh', 'baby', 'bus', 'swimming', 'red', 'blue', 'green', 'strong', 'dark']);
     const LANGUAGES = new Set(['english', 'french', 'arabic']);
+    const DET_MORE = new Set(['which', 'this', 'that', 'these', 'those', 'some', 'every', 'each']);
+    const TRAIL = new Set(['again', 'first', 'soon', 'today', 'tomorrow', 'tonight', 'now', 'later', 'together', 'too', 'yet', 'there', 'here', 'outside', 'home']);
+    const PROPER = new Set(['aqaba', 'amman', 'petra', 'irbid', 'jordan', 'saturday', 'sunday', 'monday', 'friday', 'thursday']);
+    const PREPS = new Set(['in', 'to', 'at', 'on', 'from', 'near', 'of', 'for']);
+    const BARE_MASS = new Set(['bread', 'cake', 'rice', 'milk', 'fruit', 'juice', 'homework', 'sugar', 'salt', 'soup', 'traffic', 'sand', 'food', 'meat', 'tea', 'coffee', 'music', 'paper']);
     for (const id of ['u8_l1', 'u8_l3']) for (const x of sentencesOf(L(id))) {
       const t = wordsOf(x.text);
       const dets = t.filter(w => DET.has(w)).length;
@@ -564,6 +569,23 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       if (x.patternId === 'adjective-or-adverb' && /\b(a|an) \w+$/.test(t.slice(0, t.indexOf(x.choose!.right) + 1).join(' '))) assert.ok(dets <= 1, `${x.text}: «${x.choose!.right}» can move to another noun phrase`);
       // «fast» is a premodifier too («the fast river»), so it ends its sentence («well» stands in very / so / how / as frames, checked above)
       if (x.patternId === 'irregular-adverbs' && x.choose!.right === 'fast') assert.equal(t[t.length - 1], 'fast', `${x.text}: «fast» must end the sentence`);
+      // A place or day name beside an adjective or without a preposition can become a modifier («My Aqaba cousins will visit soon», «a night in quiet
+      // Aqaba»): it follows a preposition and the row has no attributive adjective or listed modifier.
+      t.forEach((w, n) => {
+        if (n === 0 || !PROPER.has(w)) return;
+        assert.ok(PREPS.has(t[n - 1]!), `${x.text}: «${w}» after «${t[n - 1]}» without a preposition can become a modifier`);
+        assert.ok(!mod && !/\b(a|an) \w+ (night|day|morning)\b|\b(a|an) \w+$/.test(t.slice(0, n).join(' ')), `${x.text}: «${w}» in a row with an adjective («a night in quiet Aqaba»)`);
+      });
+      // Two noun phrases with different determiners around the verb swap («Will the sister join your club?»): only a row that starts with its determiner is exempt (the swap changes the first word).
+      const distinct = new Set(t.filter(w => DET.has(w)));
+      if (!DET.has(t[0]!)) assert.ok(distinct.size <= 1, `${x.text}: two different determiners (${[...distinct].join(', ')}) can swap`);
+      // Two determiner-led noun phrases with a trailing adverb keep the same first and last word when their nouns swap («My brother won't forget his keys again», «Which class will use the hall first?»)
+      const detCount = t.filter(w => DET.has(w) || DET_MORE.has(w)).length;
+      if (detCount >= 2) assert.ok(!TRAIL.has(t[t.length - 1]!), `${x.text}: two noun phrases and a trailing «${t[t.length - 1]}» let the nouns swap with the same first and last word`);
+      // A bare mass noun after the verb can turn into a noun modifier of the subject («The bread shop won't sell today»)
+      t.forEach((w, n) => {
+        if (n > 0 && BARE_MASS.has(w)) assert.ok(DET.has(t[n - 1]!) || PREPS.has(t[n - 1]!) || MODS.has(t[n - 1]!), `${x.text}: bare «${w}» can become a noun modifier`);
+      });
     }
   });
 
