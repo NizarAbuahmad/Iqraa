@@ -153,7 +153,7 @@ describe('labSlidesFor / deckableLabItems', () => {
 
 describe('GUARD: every shipped law, through the deck’s real formula helpers', () => {
   it('has teeth: the raw forms really are misdrawn', () => {
-    assert.equal(hasRenderableMath('m/s²'), true, 'a slash unit parses as a stacked fraction');
+    assert.equal(hasRenderableMath('J/s'), true, 'a slash unit parses as a stacked fraction');
     assert.notEqual(isolateForeignRuns('N = n × Nₐ'), `${LRI}N = n × Nₐ${PDI}`, 'ₐ is stranded outside the isolate');
   });
 
