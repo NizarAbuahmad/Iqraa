@@ -413,6 +413,8 @@ export const en = {
   artBinDark: 'Dark',
   whatsNewArtMakeTitle: 'Make in the Art Room: mirrors and patterns',
   whatsNewArtMakeBody: 'Finish a mirror picture and continue a pattern: two new toys on the Make shelf, with a new puzzle every time, for Grades 1 to 3.',
+  whatsNewLibraryGamesTitle: 'Games in the Library',
+  whatsNewLibraryGamesBody: 'Iqrra Games now has its own card in the Library: short games in maths, Arabic, science and more, which you can pick by subject and grade.',
   whatsNewArtAboutTitle: 'An «About this lesson» card in the Art Room',
   whatsNewArtAboutBody: 'Every Art Room lesson now opens with a card that shows where it sits in the book (grade, term, unit and lesson), its summary and, for Grades 4 and 5, what the book says the student should learn.',
   whatsNewArtGrades45Title: 'The Art Room now covers Grades 4 and 5',
@@ -4242,6 +4244,9 @@ export const en = {
 
   // Public games hub (/play) — free, no login. Acquisition funnel: every
   // game ends with a CTA to create a teacher account.
+  playEntryHint: 'By subject and grade',
+  strategiesTileTitle: 'Teaching strategies',
+  strategiesEntryHint: 'A guide with examples',
   playHubTitle: 'Iqrra Games',
   playHubSubtitle: 'Play and learn — free, no account needed',
   playFilterSubject: 'Subject',

@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/slides',
   },
   {
+    id: 'library-games-tile',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher', 'student', 'parent'],
+    titleKey: 'whatsNewLibraryGamesTitle',
+    bodyKey: 'whatsNewLibraryGamesBody',
+    route: '/play',
+  },
+  {
     id: 'art-lesson-about',
     // The day it merges: re-date it if the merge is another day.
     date: '2027-01-01',
