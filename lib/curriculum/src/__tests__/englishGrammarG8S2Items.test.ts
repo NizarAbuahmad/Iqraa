@@ -423,35 +423,56 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  /** Forms that are also another real verb after a modal («will saw the wood», «will left», «will drove», «will fell a tree»): never a twin. */
-  const AMBIGUOUS_PAST = new Set(['saw', 'left', 'drove', 'fell']);
+  /**
+   * Irregular past forms that are also a base verb or a noun of their own («will saw the wood», «will left», «will drove», «will fell a tree»,
+   * «will found a company», «will lay bricks»): never used as a twin. A hand list of the pasts in this file's IRREG_PAST and the common ones
+   * beside it, not every English word; a new irregular twin is checked by eye on the printed form.
+   */
+  const PAST_THAT_IS_ALSO_A_WORD = new Set(['saw', 'left', 'drove', 'fell', 'found', 'wound', 'bound', 'lay', 'rose', 'bore', 'shed', 'rang', 'sat', 'spoke']);
 
   it('u8_l1: the twin spoils the SAME verb, exactly, and never with a past that is another real verb', () => {
     for (const x of [...rows('u8_l1', 'will-form'), ...rows('u8_l1', 'wont')]) {
       const rv = x.choose!.right.split(' ')[1]!;
       const wv = x.choose!.wrong.slice(x.choose!.right.split(' ')[0]!.length + 1);
       assert.ok(IRREG_PAST.has(wv) ? IRREG_BASE[wv] === rv : inflections(rv).has(wv), `${x.text}: «${wv}» is not a spoiled form of «${rv}»`);
-      assert.ok(!AMBIGUOUS_PAST.has(wv), `${x.text}: «${wv}» is also a verb`);
+      assert.ok(!PAST_THAT_IS_ALSO_A_WORD.has(wv), `${x.text}: «${wv}» is also a verb`);
     }
     for (const x of rows('u8_l1', 'will-questions')) {
       const v = x.choose!.right;
       const w = x.choose!.wrong;
       assert.ok(IRREG_PAST.has(w) ? IRREG_BASE[w] === v : inflections(v).has(w), `${x.text}: «${w}» is not a spoiled form of «${v}»`);
-      assert.ok(!AMBIGUOUS_PAST.has(w), `${x.text}: «${w}» is also a verb`);
+      assert.ok(!PAST_THAT_IS_ALSO_A_WORD.has(w), `${x.text}: «${w}» is also a verb`);
       // no -ing twin in a question: «Will you coming?» is said in some varieties
-      assert.ok(!/ing$/.test(w), `${x.text}: «${w}» is an -ing twin`);
-      assert.ok(/^(Will|(What|Where|When|Who|How|Which|Why)\b.*\bwill)\b/.test(x.text), `${x.text}: a question with will`);
+      assert.ok(![v + 'ing', v.replace(/e$/, '') + 'ing', v + v.slice(-1) + 'ing'].includes(w), `${x.text}: «${w}» is an -ing twin`);
     }
   });
 
-  it('u8_l1: a will-question has its verb right after the subject, so the twin is the same question with the verb spoiled', () => {
+  it('u8_l1: a will-question is will + subject + verb (yes/no) or wh + will + subject + verb, and the twin only spoils that verb', () => {
+    const SUBJ = '(?:(?:the|your|my|our) \\w+|\\w+)';
     for (const x of rows('u8_l1', 'will-questions')) {
-      const t = x.text.replace(/\?$/, '').split(' ');
-      const w = t.indexOf('will') >= 0 ? t.indexOf('will') : 0;
-      // the verb is the answer, it comes after the modal, and the twin is the text with that one word replaced
-      assert.ok(t.indexOf(x.choose!.right) > w, `${x.text}: the verb comes after will`);
-      assert.equal(x.claim!.falseText, x.text.replace(x.choose!.right, x.choose!.wrong), x.text);
+      const v = x.choose!.right;
+      const shapes = [
+        new RegExp(`^Will ${SUBJ} ${v}\\b`), // Will it rain…?  Will your sister join…?
+        new RegExp(`^(What|Where|When|How|Why) will ${SUBJ} ${v}\\b`), // What will you do…?  When will the bell ring?
+        new RegExp(`^Who will ${v}\\b`), // Who will bring…?
+        new RegExp(`^Which \\w+ will ${v}\\b`), // Which class will use…?
+      ];
+      assert.ok(shapes.some(r => r.test(x.text)), `${x.text}: «${v}» is not the verb right after will + subject`);
+      assert.equal(x.claim!.falseText, x.text.replace(v, x.choose!.wrong), x.text);
     }
+  });
+
+  it('u8_l1: the question twins are varied: -s, a past (-ed or irregular) and to + verb all occur, never only -s', () => {
+    const w = rows('u8_l1', 'will-questions').map(x => x.choose!.wrong);
+    assert.ok(w.filter(y => /^\w+s$/.test(y) && !IRREG_PAST.has(y)).length <= 6, 'at most six -s twins');
+    assert.ok(w.filter(y => /^to \w+$/.test(y)).length >= 2, 'to + verb twins');
+    assert.ok(w.filter(y => /^\w+ed$/.test(y)).length >= 2, '-ed twins');
+    assert.ok(w.filter(y => IRREG_PAST.has(y)).length >= 2, 'irregular past twins');
+  });
+
+  it('u8_l1: «Dad» appears in at most two statement rows', () => {
+    const n = [...rows('u8_l1', 'will-form'), ...rows('u8_l1', 'wont')].filter(x => /\bDad\b/.test(x.text)).length;
+    assert.ok(n <= 2, `Dad is in ${n} statement rows`);
   });
 
   it('u8_l1: the lesson note names only spoilings the rows have (will rains, will to arrive, won\'t being), and there is a row with an if clause', () => {
@@ -480,45 +501,71 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u8_l3: an ly-forms adjective never doubles as an adverb in some variety, except careful, neat and polite, which only stand before the verb', () => {
-    // «drive slow», «speak quiet», «talk polite»-type flat adverbs are said in some varieties; a twin that is said is not a distractor
-    /** The adverbs safe to place after the verb: their adjective is not said there in any variety. */
-    const AFTER_VERB = new Set(['patiently', 'gracefully']);
+  /** The pinned adverb + verb of each ly-forms row that puts the adverb BEFORE its verb. */
+  const PRE_VERB: Record<string, string> = {
+    politely: 'thanked', carefully: 'crossed', bravely: 'climbed', cleverly: 'fixed', generously: 'shared', cheerfully: 'sang',
+    happily: 'chased', noisily: 'moved', hungrily: 'ate', sleepily: 'rubbed', eagerly: 'opened', neatly: 'folded',
+  };
+  /** The only two ly-forms rows with the adverb AFTER the verb and its object, because their adjective is not standard English there. */
+  const POST_VERB = new Set(['patiently', 'gracefully']);
+
+  it('u8_l3: an ly-forms adjective is never a standard-English adverb, and the adverb stands right before its pinned verb or is one of the two declared post-verb rows', () => {
+    // «drive slow», «speak quiet», «write neat»: a flat adverb said in casual speech is not a standard-English twin to exclude
     const FLAT = new Set(['slow', 'quick', 'loud', 'quiet', 'soft', 'tight', 'close', 'clear', 'cheap', 'safe', 'easy', 'right', 'wrong', 'deep', 'fair', 'fine', 'direct', 'wide', 'high', 'low', 'late', 'straight', 'sharp', 'bright', 'free', 'thin', 'hard', 'fast', 'early', 'bad', 'real', 'good', 'gentle', 'calm', 'kind', 'sure']);
-    /** Said as adverbs in some places («write neat», «drive careful», «talk polite»): only ever placed before the verb, where no adjective can stand. */
+    /** Flat adverbs in casual speech, so only ever placed before the verb: word 2 or 3 of the sentence. */
     const BEFORE_VERB = new Set(['careful', 'neat', 'polite']);
+    const seen = new Set<string>();
     for (const x of rows('u8_l3', 'ly-forms')) {
+      const adv = x.choose!.right;
       const adj = x.choose!.wrong;
-      assert.ok(!FLAT.has(adj), `${x.text}: «${adj}» is a flat adverb in some variety`);
-      if (BEFORE_VERB.has(adj)) {
-        const i = wordsOf(x.text).indexOf(x.choose!.right);
-        assert.ok(i === 1 || i === 2, `${x.text}: «${adj}» is risky after the verb, so the adverb stands before it (word 2 or 3)`);
+      const t = wordsOf(x.text);
+      const i = t.indexOf(adv);
+      assert.ok(i >= 1, x.text);
+      seen.add(adv);
+      assert.ok(!FLAT.has(adj), `${x.text}: «${adj}» is said as an adverb in casual speech`);
+      if (BEFORE_VERB.has(adj)) assert.ok(i === 1 || i === 2, `${x.text}: «${adj}» is risky after the verb, so the adverb is word 2 or 3`);
+      if (adv in PRE_VERB) assert.equal(t[i + 1], PRE_VERB[adv], `${x.text}: «${adv}» must be right before «${PRE_VERB[adv]}»`);
+      else {
+        assert.ok(POST_VERB.has(adv), `${x.text}: «${adv}» is after the verb and is not one of the declared post-verb adverbs`);
+        assert.equal(i, t.length - 1, `${x.text}: a post-verb adverb ends the sentence`);
       }
-      // after the verb, the adverb is only ever one whose adjective cannot stand there in any variety («explain it patient», «move her arms graceful»)
+    }
+    assert.deepEqual([...seen].sort(), [...Object.keys(PRE_VERB), ...POST_VERB].sort(), 'exactly the 12 pre-verb and 2 post-verb adverbs');
+  });
+
+  it('u8_l3: Build has one order: after a pre-verb adverb the sentence is verb + object and nothing movable (no preposition), so no other order has the same first and last word', () => {
+    const PREP = new Set(['in', 'at', 'on', 'by', 'with', 'for', 'to', 'from', 'into', 'near', 'down', 'across', 'before', 'after', 'under', 'over', 'during', 'through', 'around', 'behind', 'between', 'inside', 'outside', 'up', 'off', 'of', 'about', 'together', 'today', 'tonight', 'tomorrow', 'now', 'soon']);
+    for (const x of rows('u8_l3', 'ly-forms')) {
       const t = wordsOf(x.text);
       const i = t.indexOf(x.choose!.right);
-      assert.ok(i >= 1, x.text);
-      if (i === t.length - 1) assert.ok(AFTER_VERB.has(x.choose!.right), `${x.text}: «${x.choose!.right}» last in the sentence needs a twin that no variety says`);
+      if (x.choose!.right in PRE_VERB) for (const w of t.slice(i + 2)) assert.ok(!PREP.has(w), `${x.text}: «${w}» after the verb can move, so the adverb has a second valid order`);
+    }
+    for (const x of rows('u8_l3', 'adjective-or-adverb')) {
+      const t = wordsOf(x.text);
+      // nothing after the adjective's own complement can be moved to the front: the last words are the adjective's noun, its complement or the end
+      assert.ok(!/^(today|tonight|tomorrow|now|soon|yesterday)$/.test(t[t.length - 1]!), `${x.text}: a final time word can move to the front`);
     }
   });
 
-  it('u8_l3: the irregular adverbs are well/good (6), fast/fastly (4) and early/earlily (4)', () => {
+  it('u8_l3: the irregular adverbs are well/good (8) and fast/fastly (6), and no row tests early, hard, hardly or lately', () => {
     const r = rows('u8_l3', 'irregular-adverbs');
     const count = (p: string) => r.filter(x => pair(x) === p).length;
-    assert.equal(count('well|good'), 6);
-    assert.equal(count('fast|fastly'), 4);
-    assert.equal(count('early|earlily'), 4);
+    assert.equal(count('well|good'), 8);
+    assert.equal(count('fast|fastly'), 6);
     assert.equal(r.length, 14);
+    for (const x of r) assert.ok(!/\b(early|earlily|hard|hardly|lately)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
   });
 
-  it('u8_l3: in an irregular row the answer is the adverb: well never after do/does/did/done, early never after a/the/be, fast never before a noun', () => {
+  it('u8_l3: in an irregular row the answer is the adverb: «well» only in a robust frame (very / so / how / as well as) and never after do/does/did/be, «fast» never before a noun', () => {
     for (const x of rows('u8_l3', 'irregular-adverbs')) {
       const t = wordsOf(x.text);
       const a = x.choose!.right;
       const i = t.indexOf(a);
       assert.ok(i >= 1, x.text);
-      if (a === 'well') assert.ok(!/^(do|does|did|done|am|is|are|was|were|get|gets)$/.test(t[i - 1]!), `${x.text}: «well» after «${t[i - 1]}» can mean healthy or can be done`);
-      if (a === 'early') assert.ok(!/^(a|an|the|is|are|was|were|am|very)$/.test(t[i - 1]!) || t[i - 1] === 'very', `${x.text}: «early» could be the adjective`);
+      if (a === 'well') {
+        assert.ok(/^(very|so|how|as)$/.test(t[i - 1]!), `${x.text}: «well» after «${t[i - 1]}» is not one of the robust frames (very well, so well, how well, as well as)`);
+        assert.ok(!/\b(do|does|did|done|am|is|are|was|were|get|gets)\s+(very |so )?well\b/.test(x.text.toLowerCase()), `${x.text}: «well» can mean healthy or can be done`);
+      }
       if (a === 'fast') assert.ok(i === t.length - 1 || !/^(food|car|train|bus|lane|track|boat|horse|runner|driver)$/.test(t[i + 1]!), `${x.text}: «fast» before a noun is the adjective`);
     }
   });
@@ -526,17 +573,24 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   it('u8_l3: an adjective-or-adverb answer is the adjective, right after «a/an» or a be form, with the adverb as the twin', () => {
     for (const x of rows('u8_l3', 'adjective-or-adverb')) {
       const adj = x.choose!.right;
-      assert.ok(!/ly$/.test(adj) || adj === 'early', `${x.text}: the answer is the adjective`);
+      assert.ok(!/ly$/.test(adj), `${x.text}: the answer is the adjective`);
       assert.ok(adjectiveOf(x.choose!.wrong).includes(adj), `${x.text}: «${x.choose!.wrong}» is not the adverb of «${adj}»`);
       assert.ok(new RegExp(`\\b(a|an|is|are|was|were|am) (not )?${adj}\\b`).test(x.text), `${x.text}: the adjective follows a/an or a be form`);
     }
   });
 
-  it('u8_l3: in an adjective-or-adverb row nothing after the adjective lets the adverb stand (no participle or adjective next)', () => {
+  it('u8_l3: in an adjective-or-adverb row only the end of the sentence, an adjective complement (about, of) or a listed noun follows the adjective, so the twin cannot parse', () => {
+    // «was easily.», «proudly of», «nervously about» and «a quietly night» are not English; a time or place phrase next («was calmly near…», «was easily for
+    // everyone», «is safely at home») can stand after a be + adverb, so none follows the adjective.
+    const NOUNS = new Set(['night', 'cat', 'bedroom', 'man', 'road', 'student']);
     for (const x of rows('u8_l3', 'adjective-or-adverb')) {
       const t = wordsOf(x.text);
-      const next = t[t.indexOf(x.choose!.right) + 1];
-      assert.ok(!next || !/(ed|ing|ful|ous|ive|able|ible)$/.test(next), `${x.text}: «${next}» after the adjective could follow an adverb («a carefully chosen»)`);
+      const i = t.indexOf(x.choose!.right);
+      const next = t[i + 1];
+      const before = t[i - 1];
+      if (next === undefined) continue; // the end of the sentence
+      if (next === 'about' || next === 'of') continue; // the adjective's own complement: «nervous about», «proud of»
+      assert.ok(/^(a|an)$/.test(before!) && NOUNS.has(next), `${x.text}: «${next}» after the adjective is not the end, about/of or a listed noun`);
     }
   });
 
