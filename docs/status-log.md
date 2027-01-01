@@ -20,7 +20,7 @@ from the book's exercises on pp. 83–84. The drawings are ours, not the book's.
 instead of a game controller on all of them.
 
 **Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
-expected words in every clip; it cannot judge vowel endings. **The clips need the owner's ear before this merges.**
+expected words in every clip; it cannot judge vowel endings. The owner listened to the clips and approved them on 2027-01-01.
 
 **Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
 phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
