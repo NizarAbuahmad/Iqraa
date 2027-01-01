@@ -9,6 +9,10 @@ const cut = (shape: 'square' | 'rectangle', how: { cols?: number; rows?: number;
   ({ kind: 'cut', shape, ...how, shaded });
 const square = (how?: Parameters<typeof cut>[1], shaded?: number[]) => cut('square', how, shaded);
 const rectangle = (how?: Parameters<typeof cut>[1], shaded?: number[]) => cut('rectangle', how, shaded);
+/** For a question that names the colour: `n` of them, the one at `red` red and the others `rest`. */
+const redOne = (icon: string, n: number, red: number, rest: 'green' | 'none', other = icon): BookVisual => ({
+  kind: 'objects', ltr: true, items: Array.from({ length: n }, (_, i) => (i === red ? { icon, color: 'red' } : { icon: other, color: rest })),
+});
 /** A set as the page lays it out, left to right; the members at `marked` are the coloured ones. */
 const set = (icon: string, n: number, marked: number[] = []): BookVisual => ({
   kind: 'objects', ltr: true, items: Array.from({ length: n }, (_, i) => ({ icon, ...(marked.includes(i) ? { marked: true } : {}) })),
@@ -239,9 +243,9 @@ const lessons: BookLesson[] = [
         term: 'الْكَسْرُ كَجُزْءٍ مِنْ مَجْموعَةٍ',
         text: 'يُمْكِنُني التَّعْبيرُ عَنْ جُزْءٍ واحِدٍ مِنْ مَجْموعَةٍ بِاسْتِعْمالِ الْكُسورِ. 1/4 الْمَجْموعَةِ لَوْنُها أَحْمَرُ.',
         page: 56,
-        visual: set('▲', 4, [0]),
+        visual: redOne('▲', 4, 0, 'none', '△'),
       },
-      { term: 'نِصْفُ الْمَجْموعَةِ', text: '1/2 الْمَجْموعَةِ لَوْنُها أَحْمَرُ.', page: 56, visual: set('■', 2, [0]) },
+      { term: 'نِصْفُ الْمَجْموعَةِ', text: '1/2 الْمَجْموعَةِ لَوْنُها أَحْمَرُ.', page: 56, visual: redOne('■', 2, 0, 'none', '□') },
     ],
     examples: [
       {
@@ -271,8 +275,8 @@ const lessons: BookLesson[] = [
       writeColored('g1-u9l4-e25-8', 'مَراوِحَ', '🪭', 4, 3, 25, 'practice', true),
       colorOne('g1-u9l4-s61-18', 'السَّهْمَيْنِ الْعَريضَيْنِ', 2, '▶', 61, 'practice'),
       colorOne('g1-u9l4-s61-19', 'الْمُعَيَّناتِ', 4, '◇', 61, 'practice'),
-      item('g1-u9l4-s56-talk', 'short_answer', 'ماذا يَعْني أَنَّ 1 مِنْ 4 بالوناتٍ لَوْنُهُ أَحْمَرُ؟', 'أَنَّ 1/4 الْبالوناتِ لَوْنُهُ أَحْمَرُ.', set('🎈', 4, [0]), 56, 'check'),
-      item('g1-u9l4-s57-home', 'short_answer', 'مَعي 4 مُكَعَّباتٍ: 3 خَضْراءُ، وَواحِدٌ أَحْمَرُ. أَكْتُبُ الْكَسْرَ الَّذي يُعَبِّرُ عَنِ الْمُكَعَّبِ الْأَحْمَرِ.', '1/4', set('■', 4, [3]), 57, 'home'),
+      item('g1-u9l4-s56-talk', 'short_answer', 'ماذا يَعْني أَنَّ 1 مِنْ 4 بالوناتٍ لَوْنُهُ أَحْمَرُ؟', 'أَنَّ 1/4 الْبالوناتِ لَوْنُهُ أَحْمَرُ.', redOne('🎈', 4, 0, 'none'), 56, 'check'),
+      item('g1-u9l4-s57-home', 'short_answer', 'مَعي 4 مُكَعَّباتٍ: 3 خَضْراءُ، وَواحِدٌ أَحْمَرُ. أَكْتُبُ الْكَسْرَ الَّذي يُعَبِّرُ عَنِ الْمُكَعَّبِ الْأَحْمَرِ.', '1/4', redOne('■', 4, 3, 'green'), 57, 'home'),
     ],
     activities: [
       {

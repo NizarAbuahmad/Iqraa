@@ -26,6 +26,7 @@ export function DrawingView({ figure, lang, side = 'question' }: { figure: Angle
     muted: colors.mutedForeground,
     accent: readableOn('#DC2626', colors.card, 4.5),
     mark: readableOn('#2563EB', colors.card, 4.5),
+    green: readableOn('#15803D', colors.card, 4.5),
   }), [colors.foreground, colors.mutedForeground, colors.card]);
 
   return (

@@ -42,11 +42,27 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'teacher-appraisal',
     // The day it merges: re-date it if the merge is another day.
-    date: '2026-12-30',
+    date: '2027-01-01',
     roles: ['teacher'],
     titleKey: 'whatsNewAppraisalTitle',
     bodyKey: 'whatsNewAppraisalBody',
     route: '/manager-notes',
+  },
+  {
+    id: 'grade1-compare-game',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-31',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewCompareTitle',
+    bodyKey: 'whatsNewCompareBody',
+  },
+  {
+    id: 'grade1-tens-ones-game',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2026-12-30',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewTensTitle',
+    bodyKey: 'whatsNewTensBody',
   },
   {
     id: 'grade1-make-ten-game',
