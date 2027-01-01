@@ -14,6 +14,7 @@ import {
   maxTeamsFor,
   playerTeam,
   teamAnsweredOf,
+  teamPickFromParam,
   teamSizesOf,
   teamsReadyFor,
 } from '../liveTeams.ts';
@@ -114,6 +115,22 @@ describe('teamAnsweredOf (the host\'s per-team "who has answered" row)', () => {
   });
 });
 
+describe('teamPickFromParam (the replay lobby\'s stepper starts at the old game\'s team count)', () => {
+  it('takes a whole number from 2 to 6, as the route param arrives (a string)', () => {
+    for (let n = MIN_TEAMS; n <= MAX_TEAMS; n++) assert.equal(teamPickFromParam(String(n)), n);
+  });
+
+  it('takes the first of a repeated param', () => {
+    assert.equal(teamPickFromParam(['4', '2']), 4);
+  });
+
+  it('falls back to 2 for anything else: missing, empty, out of range, not a whole number', () => {
+    for (const bad of [undefined, null, '', '0', '1', '7', '-3', '2.5', '3x', 'abc', ' ', [], 4, {}]) {
+      assert.equal(teamPickFromParam(bad), MIN_TEAMS, JSON.stringify(bad));
+    }
+  });
+});
+
 // Layout facts found in a real browser run (2026-12-18) that no pure function can see, pinned by reading the
 // screen's source, as `paperOrder.test.ts` does for the quiz picker.
 describe('the host screen\'s team layout', () => {
@@ -134,6 +151,12 @@ describe('the host screen\'s team layout', () => {
     const drawn = (src: string) => (src.match(/t\('liveTeamsNotReady'\)/g) ?? []).length;
     assert.equal(drawn(src), 1, 'the host screen\'s footer owns the hint, beside the disabled Start button');
     assert.equal(drawn(card), 0, 'the teams card must not draw it again');
+  });
+
+  it('sends the replay to its lobby with the old game\'s team count, and reads it back for the stepper', () => {
+    assert.ok(src.includes('&teams=${game.teamCount}'), 'the replay must build a teams param from the finished game\'s count');
+    assert.match(src, /live-host\?id=\$\{encodeURIComponent\(nextId\)\}\$\{teamsParam\}/, 'and put it on the replay URL');
+    assert.match(src, /teamPickFromParam\(/, 'the screen must read the count through teamPickFromParam');
   });
 
   it('keeps teams four to six with the podium, ahead of the debrief card', () => {
