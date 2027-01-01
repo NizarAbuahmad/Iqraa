@@ -519,56 +519,59 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // have or has + the participle. Eight rows set have against has (four each, the subject a pronoun, a family word, a singular noun or a plural; never a
       // collective noun, where both are heard); six keep the agreement and set a regular participle against its base verb (collected / collect). The base verb
       // is never the participle (no put, cut, read) and never doubles its consonant. Every participle is regular here: the irregular ones have their own sub-topic.
+      // The participle is never followed by a, an, the or a possessive and one noun (has a knitted scarf reads as an adjective and gives a second Build order):
+      // the object is a bare plural or uncountable noun, a prepositional phrase, a proper name or nothing.
       ...items('have-has-participle', 'form', [
-        ['I have climbed a mountain.', 'have', 'has'],
+        ['I have climbed mountains.', 'have', 'has'],
         ['My cousin has visited Petra.', 'has', 'have'],
-        ['The children have planted a tree.', 'have', 'has'],
+        ['The children have planted trees.', 'have', 'has'],
         ['Our teacher has lived abroad.', 'has', 'have'],
         ['Tourists have tasted olives.', 'have', 'has'],
-        ['My grandmother has knitted a scarf.', 'has', 'have'],
-        ['They have explored a cave.', 'have', 'has'],
-        ['The baker has adopted a puppy.', 'has', 'have'],
+        ['My grandmother has knitted scarves.', 'has', 'have'],
+        ['They have explored caves.', 'have', 'has'],
+        ['The nurse has helped patients.', 'has', 'have'],
         ['She has collected stamps.', 'collected', 'collect'],
-        ['Mum has invited her friends.', 'invited', 'invite'],
-        ['You have carried a lamb.', 'carried', 'carry'],
-        ['The twins have borrowed a torch.', 'borrowed', 'borrow'],
-        ['My uncle has repaired the roof.', 'repaired', 'repair'],
+        ['Mum has invited guests.', 'invited', 'invite'],
+        ['You have carried buckets.', 'carried', 'carry'],
+        ['The boys have borrowed tools.', 'borrowed', 'borrow'],
+        ['My uncle has mended nets.', 'mended', 'mend'],
         ['We have tried mansaf.', 'tried', 'try'],
       ]),
-      // An irregular participle against its own past simple («have saw»), only the pairs of the guard's map, each verb once. Never got, forgot, drank, sang,
-      // swam, began (the second form is heard for the third), and never spoken or broken (spoke and broke were once participles). A collective subject is never used.
+      // An irregular participle against its own past simple («have saw»), only the pairs of the guard's map, each verb once, each an experience. Never got, forgot,
+      // drank, sang, swam, began (the second form is heard for the third), and never spoken or broken (spoke and broke were once participles). No collective
+      // subject, and the participle is never followed by a, an, the or a possessive (see above).
       ...items('irregular-participles', 'form', [
-        ['We have seen a falcon.', 'seen', 'saw'],
+        ['We have seen falcons.', 'seen', 'saw'],
         ['My parents have been to the zoo.', 'been', 'was'],
         ['My brother has eaten falafel.', 'eaten', 'ate'],
-        ['She has gone to the market.', 'gone', 'went'],
-        ['My friends have done a handstand.', 'done', 'did'],
-        ['Our librarian has written a book.', 'written', 'wrote'],
-        ['They have taken a photo.', 'taken', 'took'],
+        ['Her cousins have gone sailing in Aqaba.', 'gone', 'went'],
+        ['My friends have done yoga.', 'done', 'did'],
+        ['Our librarian has written poems.', 'written', 'wrote'],
+        ['The twins have taken photos.', 'taken', 'took'],
         ['Our neighbours have flown in a helicopter.', 'flown', 'flew'],
-        ['The farmer has driven a tractor.', 'driven', 'drove'],
+        ['The farmer has driven tractors.', 'driven', 'drove'],
         ['He has given me a gift.', 'given', 'gave'],
-        ['Our cousins have chosen a name.', 'chosen', 'chose'],
-        ['The pupils have drawn a map.', 'drawn', 'drew'],
-        ['The goalkeeper has thrown a ball.', 'thrown', 'threw'],
-        ['The actor has worn a crown.', 'worn', 'wore'],
+        ['The pupils have chosen books.', 'chosen', 'chose'],
+        ['My sisters have drawn maps.', 'drawn', 'drew'],
+        ['The goalkeeper has thrown balls.', 'thrown', 'threw'],
+        ['The actor has worn costumes.', 'worn', 'wore'],
       ]),
       // ever in a question (Have/Has + subject + ever + participle: the only place it has) and never in a statement, always after a contracted auxiliary
       // (I've never, She's never) because «have never» can also be written «never have». The twin keeps ever or never and spoils the agreement (three
-      // questions), a regular participle (four questions and statements) or an irregular one (two questions). Never ever for never or never for ever:
-      // «Have you never …?» is English too.
+      // questions), a regular participle (two questions and five statements) or an irregular one (two questions). Never ever for never or never for ever:
+      // «Have you never …?» is English too. The participle is never followed by a, an, the or a possessive.
       ...items('ever-never-form', 'form', [
-        ['Has she ever ridden a camel?', 'Has', 'Have'],
+        ['Has she ever ridden horses?', 'Has', 'Have'],
         ['Have the girls ever camped in the desert?', 'Have', 'Has'],
         ['Has it ever snowed in Irbid?', 'Has', 'Have'],
-        ['Have they ever baked a cake?', 'baked', 'bake'],
+        ['Have they ever baked cakes?', 'baked', 'bake'],
         ['Has he ever fallen off a ladder?', 'fallen', 'fell'],
         ['Have you ever grown tomatoes?', 'grown', 'grew'],
-        ['Have you ever milked a cow?', 'milked', 'milk'],
-        ["I've never painted a portrait.", 'painted', 'paint'],
-        ["We've never rowed a boat.", 'rowed', 'row'],
-        ["They've never watched a film.", 'watched', 'watch'],
-        ["She's never whistled a tune.", 'whistled', 'whistle'],
+        ['Have you ever picked grapes?', 'picked', 'pick'],
+        ["I've never painted portraits.", 'painted', 'paint'],
+        ["We've never rowed boats.", 'rowed', 'row'],
+        ["They've never watched films.", 'watched', 'watch'],
+        ["She's never whistled tunes.", 'whistled', 'whistle'],
         ["He's never skated on ice.", 'skated', 'skate'],
       ]),
     ],
@@ -577,44 +580,47 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     lessonId: L('u10_l3'),
     statement: 'I can use the Present Perfect to talk about past events that are important now.',
     items: [
-      // already, just and yet, only as already/yet (5), just/yet (5) and yet/just (4), each in the one place that gives the sentence one Build order. already
-      // ends a positive statement («has rung already»); just stands right before the participle and the participle ends the sentence, so just has no object to
-      // move onto; yet ends a negative or a question. The twin puts yet in a positive statement (already ends it, just precedes the participle) or just at the end
-      // of a negative or a question. Never hasn't … already or Have you already …? (both are English) and never already or just with a past simple.
+      // already, just and yet, only as already/yet (5), just/yet (5) and yet/just (4). already comes right after the participle and ends the sentence, with no object
+      // between them (a noun there, «has my clothes folded already», gives a second Build order); just stands after a contracted auxiliary (We've just landed) and
+      // the participle ends the sentence, so just has one place («just has landed» and «has just landed» are both English, and so is «has landed just in time»);
+      // yet ends a negative or a question. The twin puts yet in a positive statement or just at the end of a negative or a question. Never hasn't … already or
+      // Have you already …? (both are English) and never already or just with a past simple.
       ...items('already-just-yet', 'form', [
         ['The bell has rung already.', 'already', 'yet'],
-        ['I have folded my clothes already.', 'already', 'yet'],
-        ['We have watered the plants already.', 'already', 'yet'],
-        ['She has packed her bag already.', 'already', 'yet'],
+        ['The ferry has sailed already.', 'already', 'yet'],
         ['My aunt has phoned already.', 'already', 'yet'],
-        ['The concert has just started.', 'just', 'yet'],
-        ['Our guests have just come.', 'just', 'yet'],
-        ['The rain has just stopped.', 'just', 'yet'],
-        ['The shop has just closed.', 'just', 'yet'],
-        ['The plane has just landed.', 'just', 'yet'],
-        ["The letter hasn't arrived yet.", 'yet', 'just'],
-        ['Have you fed the cat yet?', 'yet', 'just'],
-        ["I haven't asked my teacher yet.", 'yet', 'just'],
-        ['Has she marked the tests yet?', 'yet', 'just'],
+        ['The sun has risen already.', 'already', 'yet'],
+        ['The baby has woken already.', 'already', 'yet'],
+        ["It's just stopped.", 'just', 'yet'],
+        ["We've just landed.", 'just', 'yet'],
+        ["She's just started.", 'just', 'yet'],
+        ["They've just arrived.", 'just', 'yet'],
+        ["He's just returned.", 'just', 'yet'],
+        ["The kettle hasn't boiled yet.", 'yet', 'just'],
+        ["The paint hasn't dried yet.", 'yet', 'just'],
+        ['Has the shop opened yet?', 'yet', 'just'],
+        ['Has the doctor called yet?', 'yet', 'just'],
       ]),
       // A present perfect, a comma, then so or but and the result now. Seven rows set have against has, five spoil a regular participle (cooked / cook), two an
-      // irregular one (flown / flew). Each sentence has one have or has and at most one determiner-led noun phrase before its last words, so no noun swaps;
-      // now, where it occurs, ends the sentence. No time word and no already, just, yet, ever or never.
+      // irregular one (flown / flew). Each sentence has one have or has, the first clause ends in the participle or a bare noun (the comma fixes its last word, and
+      // a, an, the or a possessive never follows the participle: «her hurt foot» would give a second Build order), and it has at most one determiner-led noun
+      // phrase; now, where it occurs, ends the sentence. The base verb of a spoiled participle is never a noun that could stand alone after have (no work, paint).
+      // No time word and no already, just, yet, ever or never.
       ...items('result-now', 'form', [
-        ["I have lost my wallet, so I can't pay.", 'have', 'has'],
-        ['She has hurt her foot, so she is resting.', 'has', 'have'],
-        ['We have missed the bus, so we are walking.', 'have', 'has'],
-        ['Grandpa has finished his tea, so he is leaving.', 'has', 'have'],
-        ['The kids have eaten, but they want more.', 'have', 'has'],
         ['The snow has melted, so we can go out.', 'has', 'have'],
-        ['You have passed the exam, so you can relax.', 'have', 'has'],
+        ['The milk has spoiled, so we are buying more.', 'has', 'have'],
+        ['My cousin has recovered, so he is back.', 'has', 'have'],
+        ['The sun has set, so it is getting dark.', 'has', 'have'],
+        ['You have passed, so you can relax.', 'have', 'has'],
+        ['The workers have finished, so we can cross.', 'have', 'has'],
+        ['Our guests have departed, so it is quiet.', 'have', 'has'],
         ['Granny has cooked dinner, so we can eat now.', 'cooked', 'cook'],
-        ['They have painted the fence, so it looks new.', 'painted', 'paint'],
-        ['Dad has fixed the bike, so it works again.', 'fixed', 'fix'],
-        ['He has locked the door, but nobody is inside.', 'locked', 'lock'],
-        ['The postman has called, but nobody is home.', 'called', 'call'],
+        ['They have packed, so they can leave.', 'packed', 'pack'],
+        ['The baby has yawned, so she is sleepy.', 'yawned', 'yawn'],
+        ['The neighbours have moved, so we are sad.', 'moved', 'move'],
+        ['My sister has applied, so she is waiting.', 'applied', 'apply'],
         ['The bird has flown, so it is free now.', 'flown', 'flew'],
-        ['Someone has taken my seat, so I am standing.', 'taken', 'took'],
+        ['The kids have eaten, but they want sweets.', 'eaten', 'ate'],
       ]),
       // A finished-past marker ends the sentence, after a concrete object or the verb and never after an event noun (a «concert yesterday» reads as a noun phrase,
       // and then the present perfect is natural): yesterday, last night, last week, last month, last year, last summer, last Friday, or a number + days, weeks or

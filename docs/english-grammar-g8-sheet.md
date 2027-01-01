@@ -861,45 +861,45 @@ Not reviewed yet — shown to nobody.
 
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
-| I have climbed a mountain. | **have** / has | _I has climbed a mountain._ |
+| I have climbed mountains. | **have** / has | _I has climbed mountains._ |
 | My cousin has visited Petra. | **has** / have | _My cousin have visited Petra._ |
-| The children have planted a tree. | **have** / has | _The children has planted a tree._ |
+| The children have planted trees. | **have** / has | _The children has planted trees._ |
 | Our teacher has lived abroad. | **has** / have | _Our teacher have lived abroad._ |
 | Tourists have tasted olives. | **have** / has | _Tourists has tasted olives._ |
-| My grandmother has knitted a scarf. | **has** / have | _My grandmother have knitted a scarf._ |
-| They have explored a cave. | **have** / has | _They has explored a cave._ |
-| The baker has adopted a puppy. | **has** / have | _The baker have adopted a puppy._ |
+| My grandmother has knitted scarves. | **has** / have | _My grandmother have knitted scarves._ |
+| They have explored caves. | **have** / has | _They has explored caves._ |
+| The nurse has helped patients. | **has** / have | _The nurse have helped patients._ |
 | She has collected stamps. | **collected** / collect | _She has collect stamps._ |
-| Mum has invited her friends. | **invited** / invite | _Mum has invite her friends._ |
-| You have carried a lamb. | **carried** / carry | _You have carry a lamb._ |
-| The twins have borrowed a torch. | **borrowed** / borrow | _The twins have borrow a torch._ |
-| My uncle has repaired the roof. | **repaired** / repair | _My uncle has repair the roof._ |
+| Mum has invited guests. | **invited** / invite | _Mum has invite guests._ |
+| You have carried buckets. | **carried** / carry | _You have carry buckets._ |
+| The boys have borrowed tools. | **borrowed** / borrow | _The boys have borrow tools._ |
+| My uncle has mended nets. | **mended** / mend | _My uncle has mend nets._ |
 | We have tried mansaf. | **tried** / try | _We have try mansaf._ |
-| We have seen a falcon. | **seen** / saw | _We have saw a falcon._ |
+| We have seen falcons. | **seen** / saw | _We have saw falcons._ |
 | My parents have been to the zoo. | **been** / was | _My parents have was to the zoo._ |
 | My brother has eaten falafel. | **eaten** / ate | _My brother has ate falafel._ |
-| She has gone to the market. | **gone** / went | _She has went to the market._ |
-| My friends have done a handstand. | **done** / did | _My friends have did a handstand._ |
-| Our librarian has written a book. | **written** / wrote | _Our librarian has wrote a book._ |
-| They have taken a photo. | **taken** / took | _They have took a photo._ |
+| Her cousins have gone sailing in Aqaba. | **gone** / went | _Her cousins have went sailing in Aqaba._ |
+| My friends have done yoga. | **done** / did | _My friends have did yoga._ |
+| Our librarian has written poems. | **written** / wrote | _Our librarian has wrote poems._ |
+| The twins have taken photos. | **taken** / took | _The twins have took photos._ |
 | Our neighbours have flown in a helicopter. | **flown** / flew | _Our neighbours have flew in a helicopter._ |
-| The farmer has driven a tractor. | **driven** / drove | _The farmer has drove a tractor._ |
+| The farmer has driven tractors. | **driven** / drove | _The farmer has drove tractors._ |
 | He has given me a gift. | **given** / gave | _He has gave me a gift._ |
-| Our cousins have chosen a name. | **chosen** / chose | _Our cousins have chose a name._ |
-| The pupils have drawn a map. | **drawn** / drew | _The pupils have drew a map._ |
-| The goalkeeper has thrown a ball. | **thrown** / threw | _The goalkeeper has threw a ball._ |
-| The actor has worn a crown. | **worn** / wore | _The actor has wore a crown._ |
-| Has she ever ridden a camel? | **Has** / Have | _Have she ever ridden a camel?_ |
+| The pupils have chosen books. | **chosen** / chose | _The pupils have chose books._ |
+| My sisters have drawn maps. | **drawn** / drew | _My sisters have drew maps._ |
+| The goalkeeper has thrown balls. | **thrown** / threw | _The goalkeeper has threw balls._ |
+| The actor has worn costumes. | **worn** / wore | _The actor has wore costumes._ |
+| Has she ever ridden horses? | **Has** / Have | _Have she ever ridden horses?_ |
 | Have the girls ever camped in the desert? | **Have** / Has | _Has the girls ever camped in the desert?_ |
 | Has it ever snowed in Irbid? | **Has** / Have | _Have it ever snowed in Irbid?_ |
-| Have they ever baked a cake? | **baked** / bake | _Have they ever bake a cake?_ |
+| Have they ever baked cakes? | **baked** / bake | _Have they ever bake cakes?_ |
 | Has he ever fallen off a ladder? | **fallen** / fell | _Has he ever fell off a ladder?_ |
 | Have you ever grown tomatoes? | **grown** / grew | _Have you ever grew tomatoes?_ |
-| Have you ever milked a cow? | **milked** / milk | _Have you ever milk a cow?_ |
-| I've never painted a portrait. | **painted** / paint | _I've never paint a portrait._ |
-| We've never rowed a boat. | **rowed** / row | _We've never row a boat._ |
-| They've never watched a film. | **watched** / watch | _They've never watch a film._ |
-| She's never whistled a tune. | **whistled** / whistle | _She's never whistle a tune._ |
+| Have you ever picked grapes? | **picked** / pick | _Have you ever pick grapes?_ |
+| I've never painted portraits. | **painted** / paint | _I've never paint portraits._ |
+| We've never rowed boats. | **rowed** / row | _We've never row boats._ |
+| They've never watched films. | **watched** / watch | _They've never watch films._ |
+| She's never whistled tunes. | **whistled** / whistle | _She's never whistle tunes._ |
 | He's never skated on ice. | **skated** / skate | _He's never skate on ice._ |
 
 ## Semester 2 · Unit 10 — Our planet, our hands
@@ -909,33 +909,33 @@ Not reviewed yet — shown to nobody.
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
 | The bell has rung already. | **already** / yet | _The bell has rung yet._ |
-| I have folded my clothes already. | **already** / yet | _I have folded my clothes yet._ |
-| We have watered the plants already. | **already** / yet | _We have watered the plants yet._ |
-| She has packed her bag already. | **already** / yet | _She has packed her bag yet._ |
+| The ferry has sailed already. | **already** / yet | _The ferry has sailed yet._ |
 | My aunt has phoned already. | **already** / yet | _My aunt has phoned yet._ |
-| The concert has just started. | **just** / yet | _The concert has yet started._ |
-| Our guests have just come. | **just** / yet | _Our guests have yet come._ |
-| The rain has just stopped. | **just** / yet | _The rain has yet stopped._ |
-| The shop has just closed. | **just** / yet | _The shop has yet closed._ |
-| The plane has just landed. | **just** / yet | _The plane has yet landed._ |
-| The letter hasn't arrived yet. | **yet** / just | _The letter hasn't arrived just._ |
-| Have you fed the cat yet? | **yet** / just | _Have you fed the cat just?_ |
-| I haven't asked my teacher yet. | **yet** / just | _I haven't asked my teacher just._ |
-| Has she marked the tests yet? | **yet** / just | _Has she marked the tests just?_ |
-| I have lost my wallet, so I can't pay. | **have** / has | _I has lost my wallet, so I can't pay._ |
-| She has hurt her foot, so she is resting. | **has** / have | _She have hurt her foot, so she is resting._ |
-| We have missed the bus, so we are walking. | **have** / has | _We has missed the bus, so we are walking._ |
-| Grandpa has finished his tea, so he is leaving. | **has** / have | _Grandpa have finished his tea, so he is leaving._ |
-| The kids have eaten, but they want more. | **have** / has | _The kids has eaten, but they want more._ |
+| The sun has risen already. | **already** / yet | _The sun has risen yet._ |
+| The baby has woken already. | **already** / yet | _The baby has woken yet._ |
+| It's just stopped. | **just** / yet | _It's yet stopped._ |
+| We've just landed. | **just** / yet | _We've yet landed._ |
+| She's just started. | **just** / yet | _She's yet started._ |
+| They've just arrived. | **just** / yet | _They've yet arrived._ |
+| He's just returned. | **just** / yet | _He's yet returned._ |
+| The kettle hasn't boiled yet. | **yet** / just | _The kettle hasn't boiled just._ |
+| The paint hasn't dried yet. | **yet** / just | _The paint hasn't dried just._ |
+| Has the shop opened yet? | **yet** / just | _Has the shop opened just?_ |
+| Has the doctor called yet? | **yet** / just | _Has the doctor called just?_ |
 | The snow has melted, so we can go out. | **has** / have | _The snow have melted, so we can go out._ |
-| You have passed the exam, so you can relax. | **have** / has | _You has passed the exam, so you can relax._ |
+| The milk has spoiled, so we are buying more. | **has** / have | _The milk have spoiled, so we are buying more._ |
+| My cousin has recovered, so he is back. | **has** / have | _My cousin have recovered, so he is back._ |
+| The sun has set, so it is getting dark. | **has** / have | _The sun have set, so it is getting dark._ |
+| You have passed, so you can relax. | **have** / has | _You has passed, so you can relax._ |
+| The workers have finished, so we can cross. | **have** / has | _The workers has finished, so we can cross._ |
+| Our guests have departed, so it is quiet. | **have** / has | _Our guests has departed, so it is quiet._ |
 | Granny has cooked dinner, so we can eat now. | **cooked** / cook | _Granny has cook dinner, so we can eat now._ |
-| They have painted the fence, so it looks new. | **painted** / paint | _They have paint the fence, so it looks new._ |
-| Dad has fixed the bike, so it works again. | **fixed** / fix | _Dad has fix the bike, so it works again._ |
-| He has locked the door, but nobody is inside. | **locked** / lock | _He has lock the door, but nobody is inside._ |
-| The postman has called, but nobody is home. | **called** / call | _The postman has call, but nobody is home._ |
+| They have packed, so they can leave. | **packed** / pack | _They have pack, so they can leave._ |
+| The baby has yawned, so she is sleepy. | **yawned** / yawn | _The baby has yawn, so she is sleepy._ |
+| The neighbours have moved, so we are sad. | **moved** / move | _The neighbours have move, so we are sad._ |
+| My sister has applied, so she is waiting. | **applied** / apply | _My sister has apply, so she is waiting._ |
 | The bird has flown, so it is free now. | **flown** / flew | _The bird has flew, so it is free now._ |
-| Someone has taken my seat, so I am standing. | **taken** / took | _Someone has took my seat, so I am standing._ |
+| The kids have eaten, but they want sweets. | **eaten** / ate | _The kids have ate, but they want sweets._ |
 | I left my umbrella yesterday. | **left** / have left | _I have left my umbrella yesterday._ |
 | She drew a picture last night. | **drew** / has drawn | _She has drawn a picture last night._ |
 | We bought a kite last week. | **bought** / have bought | _We have bought a kite last week._ |

@@ -862,6 +862,18 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   const auxAgrees = (subject: string, aux: string) => (/^has$/i.test(aux) ? subjectNumber(subject) === 'sg' : subjectNumber(subject) !== 'sg');
   const U10 = ['u10_l1', 'u10_l3'];
   const u10Rows = () => U10.flatMap(u => sentencesOf(L(u)));
+  /** The word right after a row's participle («' '» if the participle ends the clause or the sentence). Every u10 have/has row is one of these shapes. */
+  const DETLIKE = /^(a|an|the|my|your|his|her|our|their|its|this|that|these|those|some|any|one)$/;
+  const afterParticiple = (text: string): string | null => {
+    const m =
+      /^(?:Have|Has) .+? ever (\w+)(,?) ?(\S*)/.exec(text) ?? // Has she ever ridden horses?
+      /^\w+'(?:ve|s) never (\w+)(,?) ?(\S*)/.exec(text) ?? // I've never painted portraits.
+      /^\S+'(?:ve|s) just (\w+)(,?) ?(\S*)/.exec(text) ?? // We've just landed.
+      /^.+? (?:have|has|hasn't|haven't) (\w+)(,?) ?(\S*)/.exec(text) ?? // My cousin has visited Petra. / The kettle hasn't boiled yet.
+      /^(?:Have|Has) (?:\w+|(?:the|my|your|our|their) \w+) (\w+) ?(\S*)$/.exec(text); // Have you eaten yet? Has the shop opened yet? (the subject is one word or determiner + noun)
+    if (!m) return null;
+    return m.length === 4 ? (m[2] ? '' : m[3]!.replace(/[.?!]+$/, '')) : m[2]!.replace(/[.?!]+$/, '');
+  };
 
   it('u10_l1: no sentence or twin has got, forgot, drank, sang, swam, began, spoke or broke (their second form is heard or was once used as a participle)', () => {
     for (const x of sentencesOf(L('u10_l1'))) assert.ok(!/\b(got|gotten|forgot|forgotten|drank|drunk|sang|sung|swam|swum|began|begun|spoke|spoken|broke|broken)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
@@ -941,40 +953,68 @@ describe('Grade 8 Semester 2 authored lessons', () => {
 
   it('u10_l1: the lesson note names only what the rows have (have seen, has invite, I have saw; I\'ve never; no spoke or broke; no collective subject)', () => {
     const all = sentencesOf(L('u10_l1'));
-    assert.ok(all.some(x => x.text === 'We have seen a falcon.' && x.claim!.falseText === 'We have saw a falcon.'), 'have seen / have saw');
+    assert.ok(all.some(x => x.text === 'We have seen falcons.' && x.claim!.falseText === 'We have saw falcons.'), 'have seen / have saw');
     assert.ok(all.some(x => /\bhas invited\b/.test(x.text) && /\bhas invite\b/.test(x.claim!.falseText)), 'has invite');
     assert.ok(all.some(x => /^I've never\b/.test(x.text)) && all.some(x => /^She's never\b/.test(x.text)), "I've never and She's never");
   });
 
-  it('u10_l3: already, just and yet only as already/yet (5), just/yet (5) and yet/just (4); already is the last word, just stands right before the last word, yet is last in a negative or a question', () => {
+  it('u10_l3: already, just and yet only as already/yet (5), just/yet (5) and yet/just (4); already is right after the participle and ends the sentence, just follows a contracted auxiliary and the participle ends it, yet ends a negative or a question', () => {
     const OK = new Set(['already|yet', 'just|yet', 'yet|just']);
     const r = rows('u10_l3', 'already-just-yet');
     const count = (p: string) => r.filter(x => pair(x) === p).length;
     assert.equal(count('already|yet'), 5);
     assert.equal(count('just|yet'), 5);
     assert.equal(count('yet|just'), 4);
+    const verbs = new Set<string>();
     for (const x of r) {
       assert.ok(OK.has(pair(x)), `${x.text}: ${pair(x)}`);
-      assert.ok(/\b(have|has|haven't|hasn't)\b|'ve\b/i.test(x.text), `${x.text}: a present perfect`);
+      assert.ok(/\b(have|has|haven't|hasn't)\b|'(ve|s)\b/i.test(x.text), `${x.text}: a present perfect`);
       assert.ok(!/\b(hasn't|haven't)\b[^.?!]*\balready\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
       const t = wordsOf(x.text);
+      let participle: string;
       if (x.choose!.right === 'yet') {
         assert.ok(/n't|\?$/.test(x.text), `${x.text}: yet sits in a negative or a question`);
-        assert.equal(t[t.length - 1], 'yet', `${x.text}: yet is the last word`);
         assert.ok(!/\b(already|just)\b/.test(x.text), x.text);
+        // the participle is the word right before yet: no object phrase between them (an object can also be read as «have + noun + participle»)
+        const m = /^(?:.+? (?:hasn't|haven't) (\w+)|(?:Have|Has) (?:\w+|(?:the|my|your|our|their) \w+) (\w+)) yet[.?]$/.exec(x.text);
+        assert.ok(m, `${x.text}: «subject hasn't/haven't participle yet.» or «Have/Has subject participle yet?», nothing between the participle and yet`);
+        participle = (m![1] ?? m![2])!;
       } else {
         assert.ok(!/\?$|n't|\bnot\b|\bnever\b/i.test(x.text), `${x.text}: already and just sit in a positive statement`);
-        if (x.choose!.right === 'already') assert.equal(t[t.length - 1], 'already', `${x.text}: already is the last word (so it has one place)`);
-        else {
-          // just right before the participle, and nothing after it: «has just started» has no object for just to move onto
-          assert.equal(t[t.length - 2], 'just', `${x.text}: just stands right before the last word`);
-          assert.ok(/^(has|have)$/.test(t[t.length - 3]!), `${x.text}: have/has, just, participle`);
-          assert.ok(!/^(a|an|the|my|your|his|her|our|their)$/.test(t[t.length - 1]!), x.text);
+        if (x.choose!.right === 'already') {
+          // Subject + have/has + participle + already. and nothing else: no object noun phrase between the participle and already («has my clothes folded already»)
+          const m = /^(.+?) (has|have) (\w+) already\.$/.exec(x.text);
+          assert.ok(m, `${x.text}: «subject has/have participle already.», with no object between the participle and already`);
+          assert.ok(!/\b(has|have|the|a|an|my|your|his|her|our|their|its)\b/.test(m![3]!), x.text);
+          participle = m![3]!;
+        } else {
+          // just follows a contracted auxiliary (We've just landed) and the participle ends the sentence: «has just landed» / «just has landed» would be two orders,
+          // and an object after the participle lets just move onto it («has landed just in Amman»)
+          assert.equal(t.length, 3, `${x.text}: pronoun 've/'s + just + participle and nothing else`);
+          assert.ok(/^(i|we|you|they|he|she|it)'(ve|s)$/.test(t[0]!), `${x.text}: a contracted auxiliary before just`);
+          assert.equal(t[1], 'just', x.text);
+          participle = t[2]!;
         }
       }
+      assert.ok(/^[a-z]+$/.test(participle) && !DETLIKE.test(participle) && !/^(has|have|just|already|yet)$/.test(participle), `${x.text}: «${participle}» is a participle`);
+      assert.ok(!verbs.has(participle), `${x.text}: «${participle}» is used by two rows`);
+      verbs.add(participle);
     }
     assert.equal(r.filter(x => x.choose!.right === 'yet' && /\?$/.test(x.text)).length, 2);
     assert.equal(r.filter(x => x.choose!.right === 'yet' && !/\?$/.test(x.text)).length, 2);
+  });
+
+  it("u10_l1 and u10_l3: a participle is never followed by a, an, the, a possessive or a demonstrative (a knitted scarf, her hurt foot read as adjective + noun and give a second Build order; Have you the fed cat also reads as have + noun)", () => {
+    for (const x of u10Rows()) {
+      if (x.patternId === 'perfect-vs-past-simple') continue; // past simple: «left my umbrella» has no participle
+      const next = afterParticiple(x.text);
+      assert.notEqual(next, null, `${x.text}: no participle found`);
+      assert.ok(!DETLIKE.test(next!.toLowerCase()), `${x.text}: «${next}» follows the participle directly`);
+    }
+    // the guard is not vacuous: the old rows it replaced are caught
+    for (const old of ['My grandmother has knitted a scarf.', 'The twins have borrowed a torch.', 'The actor has worn a crown.', 'She has hurt her foot, so she is resting.']) {
+      assert.ok(DETLIKE.test(afterParticiple(old)!.toLowerCase()), old);
+    }
   });
 
   it('u10_l3: a result-now sentence is a present perfect, then a comma and so or but with the result; the twin is the wrong have/has (7) or a spoiled participle (7); now, where it occurs, ends the sentence', () => {
@@ -1000,7 +1040,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.equal(r.filter(x => !AUX.test(x.choose!.right) && regularOf(x.choose!.right, x.choose!.wrong)).length, 5);
     assert.equal(r.filter(x => !AUX.test(x.choose!.right) && PART_TO_PAST[x.choose!.right] === x.choose!.wrong).length, 2);
     assert.equal(r.filter(x => /\bnow\b/.test(x.text)).length, 2);
-    assert.ok(r.some(x => x.text === 'She has hurt her foot, so she is resting.'), 'the note example is a row');
+    assert.ok(r.some(x => x.text === 'The snow has melted, so we can go out.'), 'the note example is a row');
   });
 
   it('u10_l3: a perfect-vs-past-simple sentence ends with a finished-past marker, has the past simple right after a pronoun subject, and is set against have/has + the same participle', () => {
@@ -1027,7 +1067,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.deepEqual([...kinds].sort(), ['ago', 'last friday', 'last month', 'last night', 'last summer', 'last week', 'last year', 'yesterday'], 'every marker of the note occurs');
   });
 
-  it('u10_l1 and u10_l3: Build has one order: a noun phrase pair cannot swap (one determiner, or the sentence ends in determiner + noun), and a free adverb keeps its place', () => {
+  it('u10_l1 and u10_l3: Build, determiners only: two determiner-led noun phrases are allowed only when the sentence ends in determiner + noun (the participle, already, just and yet shapes are pinned by their own tests)', () => {
     const DETS = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
     for (const x of u10Rows()) {
       const t = wordsOf(x.text);
@@ -1053,11 +1093,11 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u10_l3: the lesson note names only what the rows have (already last, just before the participle, yet last; has rung yet, has yet started, hasn\'t arrived just; no already or just with a past simple)', () => {
+  it('u10_l3: the lesson note names only what the rows have (already right after the participle, just after a contraction, yet last; has rung yet, We\'ve yet landed, hasn\'t dried just; no already or just with a past simple)', () => {
     const all = sentencesOf(L('u10_l3'));
     assert.ok(all.some(x => x.patternId === 'already-just-yet' && /\bhas rung already\.$/.test(x.text) && /\bhas rung yet\.$/.test(x.claim!.falseText)), 'has rung already / yet');
-    assert.ok(all.some(x => x.text === 'The concert has just started.' && x.claim!.falseText === 'The concert has yet started.'), 'has yet started');
-    assert.ok(all.some(x => x.text === "The letter hasn't arrived yet." && x.claim!.falseText === "The letter hasn't arrived just."), "hasn't arrived just");
+    assert.ok(all.some(x => x.text === "We've just landed." && x.claim!.falseText === "We've yet landed."), "We've yet landed");
+    assert.ok(all.some(x => x.text === "The paint hasn't dried yet." && x.claim!.falseText === "The paint hasn't dried just."), "hasn't dried just");
     for (const x of rows('u10_l3', 'perfect-vs-past-simple')) assert.ok(!/\b(already|just)\b/i.test(x.text), x.text);
   });
 
