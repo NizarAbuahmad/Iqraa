@@ -74,10 +74,13 @@ export function ShadeToy({ puzzle, onSolved, onNew }: { puzzle: ShadePuzzle; onS
                 aria-selected={sel === i}
                 aria-disabled={solved}
                 style={{
-                  width: sw, height: 96, borderRadius: RADIUS.sm, backgroundColor: toneHex(puzzle.colour, tone),
+                  width: sw, height: 96, borderRadius: RADIUS.sm, backgroundColor: PAPER, padding: SPACE.xs,
                   borderWidth: sel === i ? 4 : isWrong ? 3 : 2, borderStyle: isWrong && sel !== i ? 'dashed' : 'solid', borderColor: sel === i ? colors.primary : INK,
                 }}
-              />
+              >
+                {/* The tone is an inset fill on a paper frame, so a dashed border's gaps show paper, not a tone nearly as dark as the ink. */}
+                <View testID="shade-fill" style={{ flex: 1, borderRadius: RADIUS.xs, backgroundColor: toneHex(puzzle.colour, tone) }} />
+              </Pressable>
             );
           })}
         </View>
