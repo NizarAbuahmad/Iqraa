@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
+
+Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
+
+- The presenter drew no reveal button on a question slide without choices, so the stored answer of every written book question,
+  in every book, could not be shown (`hasOwnRevealBlock`).
+- Charts, angles and shapes on book question slides never appeared: `visualForSlide` applied the model-slide list of figure
+  kinds to the book's own drawings.
+- Eight physics answers now come with a drawing, redrawn to scale by us (`lib/curriculum/src/bookAnswerDrawings.ts`, shown only
+  in the revealed answer). Not the book's image.
+
+Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
+tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
+(grade 1 fact triangles).
+
+
 ## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
 
 **What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
