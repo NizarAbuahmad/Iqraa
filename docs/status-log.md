@@ -33,6 +33,7 @@ A teacher who generated a quiz or worksheet had no quick way to see whether it w
 - `cd lib/curriculum && pnpm test`: exit 0, 1251 tests, 1251 pass, 0 fail.
 - `cd lib/curriculum && pnpm run verify`: exit 0, 200 files, 3369 lessons, 0 errors (2400 content gaps, as before).
 - `cd artifacts/mobile && pnpm test`: **exit 1**, 11575 tests, 11564 pass, 1 fail, 10 skipped. The one failure is `typeFloor.test.ts` «a style with a font size and a line height keeps the line height readable»: `components/ui/CurriculumMatchCard.tsx:106 fontSize 14 lineHeight 18 (needs ≥ 19)` — the card's `detail` style. It was the card's own, found by this full run and fixed in the next commit: the `detail` style is now fontSize 14 (`TYPE.caption`), lineHeight 20.
+- After the book/bank line was removed and `origin/main` merged (final run, full `cd artifacts/mobile && pnpm test`): 11587 tests, 1871 suites, 11577 pass, 0 fail, 0 cancelled, 10 skipped. Root `pnpm run typecheck` exit 0 after the merge. Targeted files after the merge: curriculumMatch 21, curriculumMatchScreens 8, whatsNew 37, typeFloor 3, i18nTerminology 15, designScale 4, generatorScreens 111, iconSystem 32, i18n 16, all 0 fail.
 
 **Not verified:** the card has not been seen in a browser or on a device, in RTL, in dark mode, or on phone vs desktop. The Arabic copy (card and «ما الجديد») is a draft for the owner to read. The api-server suite was not run (untouched).
 

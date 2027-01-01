@@ -11,6 +11,7 @@ import {
   buildCurriculumMatch,
   quizMatchQuestions,
   worksheetMatchQuestions,
+  type CurriculumMatch,
   type MatchQuestion,
   matchLineKeys,
   termsForOutput,
@@ -175,7 +176,7 @@ test('lessonCount is 0 for a lesson scope with no per-question lessonId', () => 
   assert.equal(m.lessonCount, 0);
 });
 
-const base = { scope: 'lesson', total: 3, lessonCount: 0, termsTotal: 2, touched: ['a'], untouched: ['b'] } as const;
+const base: CurriculumMatch = { scope: 'lesson', total: 3, lessonCount: 0, termsTotal: 2, touched: ['a'], untouched: ['b'] };
 
 test('lines come in order: scope, offline sample, terms', () => {
   assert.deepEqual(matchLineKeys(base, { label: 'L', sample: true }), ['lesson', 'sample', 'terms']);
@@ -184,7 +185,7 @@ test('lines come in order: scope, offline sample, terms', () => {
 });
 
 test('a wide paper with no lesson ids shows its label, not "lessons: 0"', () => {
-  const wide = { ...base, scope: 'wide', termsTotal: null } as const;
+  const wide: CurriculumMatch = { ...base, scope: 'wide', termsTotal: null };
   assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 0 }, { label: 'الفصل الأول', sample: false }), ['scope']);
   assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 4 }, { label: 'الفصل الأول', sample: false }), ['wide']);
   assert.deepEqual(matchLineKeys({ ...wide, lessonCount: 0 }, { label: null, sample: false }), ['none']);
