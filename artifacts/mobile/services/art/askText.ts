@@ -4,7 +4,7 @@
  */
 import type { Ask, ColourName, SortRule } from '@workspace/curriculum/art';
 
-export type AskText = { key: string; colour?: ColourName };
+export type AskText = { key: string; colour?: ColourName; n?: number };
 
 export function askText(ask: Ask): AskText {
   switch (ask.type) {
@@ -19,6 +19,20 @@ export function askText(ask: Ask): AskText {
     case 'tone': return { key: ask.which === 'darkest' ? 'artAskDarkest' : 'artAskLightest' };
     case 'gradation': return { key: 'artAskGradation' };
     case 'odd': return { key: 'artAskOdd' };
+    case 'radial': return { key: ask.value ? 'artAskRadial' : 'artAskNotRadial' };
+    case 'radial-count': return { key: 'artAskRadialCount', n: ask.n };
+    case 'depth': return { key: 'artAskDepth' };
+    case 'receding': return { key: 'artAskReceding' };
+    case 'monochrome': return { key: ask.value ? 'artAskMono' : 'artAskNotMono' };
+    case 'shadow-side': return { key: 'artAskShadowSide' };
+    case 'shadow-length': return { key: ask.which === 'longest' ? 'artAskShadowLong' : 'artAskShadowShort' };
+    case 'dominant': return { key: ask.value ? 'artAskDominant' : 'artAskNoDominant' };
+    case 'hatch': return { key: ask.directions === 'one' ? 'artAskHatchOne' : 'artAskHatchTwo' };
+    case 'hatch-dark': return { key: ask.which === 'darkest' ? 'artAskHatchDarkest' : 'artAskHatchLightest' };
+    case 'space': return { key: ask.which === 'positive' ? 'artAskSpacePositive' : 'artAskSpaceNegative' };
+    case 'complementary': return { key: ask.value ? 'artAskComplementary' : 'artAskNotComplementary' };
+    case 'complement-of': return { key: 'artAskComplementOf', colour: ask.colour };
+    case 'proportion': return { key: 'artAskProportion' };
   }
 }
 
@@ -29,4 +43,5 @@ export const colourKey = (c: ColourName): string => `artColour${c.charAt(0).toUp
 export const BIN_KEYS: Record<SortRule['type'], readonly [string, string]> = {
   temperature: ['artBinWarm', 'artBinCool'],
   'primary-secondary': ['artBinPrimary', 'artBinSecondary'],
+  value: ['artBinLight', 'artBinDark'],
 };

@@ -20,6 +20,7 @@ import {
   nextPeriodLesson,
   schoolsOf,
   timetableSetupStep,
+  setupNudgeKeys,
   visibleWeekdays,
 } from '../scheduleCalendar.ts';
 
@@ -357,11 +358,13 @@ describe('timetableSetupStep', () => {
     );
   });
 
-  it('still asks for a plan when the only plan on the class is for another subject', () => {
+  // The class has plans, just none for this period's subject. "No plan" would
+  // read as the app ignoring the teacher's plan; say whose plan is missing.
+  it('says the plans are for another subject when the period names one they do not cover', () => {
     const plans = [emptyPlanOn('c1', 'mathematics')];
     assert.deepEqual(
       timetableSetupStep(SLOTS, { ...next, subjectId: 'arabic', lessonId: null }, plans),
-      { step: 'plan', classGroupId: 'c1', subjectId: 'arabic' },
+      { step: 'otherSubject', classGroupId: 'c1', subjectId: 'arabic' },
     );
   });
 
@@ -376,10 +379,10 @@ describe('timetableSetupStep', () => {
   it('reads a plan with no subject of its own as its class\'s primary subject', () => {
     const classes = [{ id: 'c1', subjectId: 'mathematics' }];
     const plans = [emptyPlanOn('c1')];
-    // the plan is the class's maths plan, so an Arabic period still has none…
+    // the plan is the class's maths plan, so an Arabic period has none of its own…
     assert.deepEqual(
       timetableSetupStep(SLOTS, { ...next, subjectId: 'arabic', lessonId: null }, plans, classes),
-      { step: 'plan', classGroupId: 'c1', subjectId: 'arabic' },
+      { step: 'otherSubject', classGroupId: 'c1', subjectId: 'arabic' },
     );
     // …and a maths period has an empty one.
     assert.deepEqual(
@@ -394,5 +397,27 @@ describe('timetableSetupStep', () => {
 
   it('asks for nothing when classes are timetabled but none meets within a week', () => {
     assert.equal(timetableSetupStep(SLOTS, null), null);
+  });
+});
+
+describe('setupNudgeKeys', () => {
+  it('gives every step its own sentence, and the plan steps one button', () => {
+    const steps = ['timetable', 'plan', 'schedule', 'otherSubject'] as const;
+    const texts = steps.map(s => setupNudgeKeys(s).text);
+    assert.equal(new Set(texts).size, steps.length);
+    assert.equal(setupNudgeKeys('otherSubject').cta, setupNudgeKeys('plan').cta);
+    assert.equal(setupNudgeKeys('schedule').cta, 'homeSetupScheduleCta');
+  });
+
+  it('names strings the dictionary has, in both languages', async () => {
+    const { ar } = await import('../locales/ar.ts');
+    const { en } = await import('../locales/en.ts');
+    for (const s of ['timetable', 'plan', 'schedule', 'otherSubject'] as const) {
+      const { text, cta } = setupNudgeKeys(s);
+      for (const dict of [ar, en] as Record<string, unknown>[]) {
+        assert.ok(text in dict, `${text} missing`);
+        assert.ok(cta in dict, `${cta} missing`);
+      }
+    }
   });
 });

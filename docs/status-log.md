@@ -10,6 +10,700 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art Room: an «عن الدرس» card on every lesson, 2027-01-01
+
+A teacher opened an art-room activity and could not tell what it was about: the screen showed a short question and pictures,
+with no lesson explanation and no book reference. Each art lesson now opens with a collapsible card
+(`components/corners/LessonAbout.tsx`, shared by design, so the Music room can adopt it with one line): the book position
+(grade, term, unit, lesson), the book's own one-line summary and, for Grades 4–5, the book's learning outcomes («ماذا ستتعلّم»).
+All of it is read from the knowledge-base lesson record (`services/art/lessonAbout.ts`, pinned by `artLessonAbout.test.ts`);
+nothing is written by us. It opens for a lesson the child has not played and folds up for one with stars saved.
+
+**Limits.** The card says what the book says of the lesson; it does not claim an activity matches a particular book exercise
+(the book pages are not in the repo). The record's English summary is the Arabic text, so in English the summary and outcomes
+are Arabic, with a line saying so. Grades 1–3 records have a summary only (some are one short sentence) and no outcomes.
+The Music room does not have the card yet (another session's screen). Checked in a browser at 390 (light/English,
+dark/Arabic) and 1280 (light/Arabic): opens and folds, no overflow, no console errors. Not checked: a real phone, a screen reader.
+
+## Grade 6 grammar (both semesters) in the English corner — built, shown to nobody yet, 2026-12-29
+
+The eight Grade 6 units now have grammar activities: Choose the word, Build the sentence and True or false. **One grammar
+lesson per unit, attached to the unit's existing hub lesson** (`kbl-g6-eng-s{1,2}-nccd-u{1..8}_l1`, each already 25–52 words in
+the English hub), so **`englishHub.ts` and `GRAMMAR_ONLY_LESSONS` are not touched**: Grade 6 stays at 8 hub lessons, none
+grammar-only (`git diff` of `englishHub.ts` against `origin/main` is empty). **All eight units are `reviewedBy: null`
+(`englishGrammarG6.ts`), so no teacher or student sees a grammar card until a teacher signs the printed form** (`offeredGrammar`
+returns null until `reviewedBy`). For that reason there is **no «ما الجديد» entry** in this change (nothing is visible); it
+comes with the change that sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2026-12-25-english-corner-grammar-g6-design.md`;
+plan: `docs/superpowers/plans/2026-12-25-english-corner-grammar-g6.md`; draft PR #1765. Same engine and rules as Grades 5, 8, 9
+and 10; **no app screen, server, schema or migration change**: the only app-side file is a test
+(`artifacts/mobile/services/__tests__/englishGrammarG6ItemGames.test.ts`).
+
+- **320 hand-written items, 40 a lesson, 35 sub-topics** (`englishGrammarG6Items.ts`, `G6_ITEM_LESSONS`; `GRAMMAR_UNITS_G6`
+  in `englishGrammarG6.ts`, wired into `GRAMMAR_UNITS`). **32 are `meaning` and 288 are `form`**: `meaning` exists in exactly three
+  sub-topics, `u1_l1` `habit-vs-now-markers` (12), `u7_l1` `future-markers` (8) and `u8_l1` `must-cant-deduction` (12); every other
+  sub-topic is `form`. **No sub-topic was written short and none changed size or kind during the build**; the sizes the plan pinned
+  are the ones shipped. Lessons (sub-topic and size):
+  - `u1_l1` (Free-time fun) Present simple and continuous, state verbs: `habit-vs-now-markers` 12 (meaning), `present-simple-questions-negatives` 8,
+    `present-continuous` 8, `state-verbs` 12.
+  - `u2_l1` (Technology) could/couldn't, had to/didn't have to, comparative adverbs: `could-couldnt` 8, `had-to` 12, `adverbs-more-ly` 8,
+    `short-and-irregular-adverbs` 12.
+  - `u3_l1` (Places) relative pronouns, past continuous: `who` 5, `where` 5, `that-which` 5, `when` 5, `past-continuous-form` 10,
+    `past-continuous-questions-negatives` 10.
+  - `u4_l1` (Happy homes) present perfect with already/just/yet, sense verbs: `have-has-participle` 8, `already-just-yet` 12,
+    `sense-verbs-adjective` 12, `taste-like` 8.
+  - `u5_l1` (Favourite clothes) too and not … enough, present passive: `too-adjective` 8, `adjective-enough` 12, `passive-is-are` 12,
+    `passive-by-agent` 8.
+  - `u6_l1` (Adventures) indefinite pronouns, should/must/need to: `someone-something-somewhere` 8, `any-no-pronouns` 12,
+    `should-shouldnt` 8, `must-need-to` 12.
+  - `u7_l1` (Entertainment) present perfect with since/for, present continuous for future arrangements: `since-for` 12, `how-long-have` 8,
+    `future-markers` 8 (meaning), `future-continuous-form` 12.
+  - `u8_l1` (Awesome animals) may/might/could/can't/must, first conditional: `may-might-could` 8, `must-cant-deduction` 12 (meaning),
+    `if-clause` 6, `will-clause` 8, `if-negatives-questions` 6.
+  - Sentences are nine words or fewer (`buildCap(6)` = 9, so Build takes them whole), no real or book-character name, no digit,
+    nothing religious, political or sensitive. A distractor is `form` (ungrammatical in standard English) or `meaning` (grammatical,
+    excluded by a word in the sentence itself). Each sentence is checked not to repeat one of Grades 5, 8, 9 or 10.
+- **The nine refinements of the spec** (they implement the spec's own rule, «never a distractor real English accepts»; the plan lists
+  them in «Refinements of the spec» and the data file's sub-topic comments say what decides each answer):
+  1. `u1_l1` `habit-vs-now-markers`: `after school`, `today`, `tonight` and a bare `now` are not markers (the progressive, or the simple
+     present in «Now we go home», is fine there). Markers are `every …`, `usually`, `often`, `on <Weekday>s` and `Look!`, `Listen!`,
+     `right now`, `at the moment`; 6 habit and 6 now rows.
+  2. `u7_l1` `future-markers`: `on Saturday` is not a marker (a past sentence takes it); the markers are `tomorrow` and `next …`, and the
+     distractor is a past simple or a present perfect, never a present simple.
+  3. `u1_l1` `state-verbs`: only `know`, `prefer`, `like`, `need`, `own`, `understand`, `believe` (the plan also listed `want`; it was
+     dropped, see the rulings below); never `love`, `hate`, `have`, `see`, `think`, `feel`, `enjoy`, `sound`, `look`, whose progressive
+     is accepted in some sense.
+  4. `u3_l1` relative words: the distractor is always a word that cannot stand there (`who` against `where` or `when`; `that`/`which` against
+     `who` or `where`; `when` against `who`); `which` and `that` are never a distractor.
+  5. `u4_l1` `already-just-yet`: only the pairs already/yet, just/yet, yet/just; `hasn't … already` is never written; a `yet` answer sits in a
+     negative sentence or a question.
+  6. `u6_l1` `someone-something-somewhere`: a `some-`/`any-` swap in a positive sentence is not reliably wrong, so the sub-topic tests the
+     singular verb after a `some-` compound.
+  7. `u7_l1` `since-for`: no `ago`, no weekday or month, no meal in the sentence.
+  8. `u5_l1` `passive-by-agent`: the answer is the participle plus `by` (`worn by`), the distractor a wrong verb form plus `by` (`wear by`);
+     the preposition is never swapped.
+  9. `u8_l1`: `would` appears nowhere in the lesson; the `if` sub-topics' distractors are agreement errors, `-ing` forms and `will` after `if`,
+     never a present simple or `would` in the result clause.
+- **Rulings and deviations made during the build** (the plan's tables were not edited; this is the record):
+  - **`Are you wanting` is not used.** The plan's example row for `state-verbs` named it (`Do you want some water?` / `Are you wanting`),
+    but the progressive of `want` is attested, so the spec's rule outranks the example: that row became `Do you own this bike?` /
+    `Are you owning`, and `She wants a bigger bag.` became `She wants to be a doctor.` (and, in the final fix wave, `We know all the
+    rules.` / `are knowing`, so **no progressive-`want` row remains** and `want` is out of the state-verb list, the test and the u1 note). The `like` rows `She likes her new school.` and
+    `We like our new teacher.` (twins `is liking her new school`, `are liking our new teacher`, which read as a change of feeling) became
+    `She likes fresh bread.` and `We like apples and bananas.`
+  - **Review-driven row replacements** (Task 1, fix round 1): `Mum had to work late last night.` became `Mum had to drive us to school.`
+    (its twin `Mum had work late last night.` is grammatical English); `What time does the class start?` became `…does the shop open?`
+    (its twin `do the class start` is accepted where `class` is read as plural); the `u1_l1` and `u2_l1` not-covered notes were corrected
+    (the state-verb list, the `after school` / `now` claim, and `have to`, which occurs inside `didn't have to` and `Did … have to`).
+  - **Task 2, fix round 1:** two `someone-something-somewhere` rows whose twins were grammatical imperatives (`Somebody play the piano`,
+    `Someone knock on the door`) became `Somebody is playing the piano upstairs.` (is / are) and `Someone has parked outside our house.`
+    (has / have); `He is in Aqaba, so he can't be here.` (depends on where the reader is) became `He's in Aqaba, so he can't be in Amman.`;
+    the Unit 7 notes were narrowed to the rows where their claims are true («خطأ دائمًا» became «خطأ في هذه الصفوف»); the `some-` test now
+    asserts the singular/plural pair its title promises.
+  - **Final fix wave** (one pass after the review of the whole change): **rows replaced** (all keep their sub-topic's size and kind):
+    `She has been tired since the lesson began.` became `…since last night.` and `The baby has been crying since we arrived.` became
+    `…since midnight.` (their `for` twins read as the literary «for = because»); `She wants to be a doctor.` became `We know all the
+    rules.` (above); the `future-continuous-form` row `I'm going to the ice rink tomorrow.` now has the distractor `I going` (it was
+    `I is going`); `The kitchen smells clean.` became `The medicine tastes bitter.`; `The bus drives more slowly in the rain.`
+    became `…goes more slowly…`; `This sweater is made of wool.` became `This sweater is sold in two colours.` (it shared its answer pair with `It is made of
+    leather.`) and `Sandals are worn in hot weather.` became `Sandals are worn on the beach.`. **Notes and copy:** the Unit 4 note now says
+    sense verbs are *followed by* an adjective; the Unit 5 note no longer names `am` (no row uses it); the Unit 6 note puts `need to`
+    with the bare infinitive, not with «المصدر بلا to», and says plainly that the wrong choice is the matching `no-` word, a double
+    negative; the Unit 2 note's `have to` claim (above) and the Unit 7 notes were already narrowed; the shared note says a false
+    twin *may be* ungrammatical *or* not fit the sentence's meaning, so it is not played
+    (Grade 6's own wording; Grade 8's is untouched); on the form, the lead no longer says the book «gives no exercise sentences» (it
+    says we did not copy them) and the check about the scope table now points to the table at the front of the book and the grammar
+    tables on pages 58 and 59 of each semester, not to «pages 4–5» (those are the extracted file's page numbers; the printed pages
+    differ). **Tests strengthened:** the habit/now guard asserts the simple/continuous answer and distractor each kind of marker
+    asks for; the future-continuous guard asserts an `-ing` word; the `if-clause` guard asserts the distractor is `will` + verb, an
+    `-ing` or an `-s` form; the `could`/`had to` guard is titled for what it checks (no `must`, not `have to`).
+  - **`somewhere` has no rows.** The plan's u6 note says the verb is singular after «someone و something و somewhere»; `somewhere` is
+    a place adverb, not a subject, so no row uses it and the note names `someone`, `somebody`, `something` and says why.
+  - **Duplicates with other grades** found by the test and reworded: `We didn't have to wear a uniform.` (now `…bring a pen.`), `I was
+    sleeping when the phone rang.` (now `…the bell rang.`), `What will you do if it rains?` (now `What will we do if it snows?`).
+  - **`englishGrammarEngine.test.ts` was edited** (not in the plan's file list): its check that «the grade helpers read the grade off the
+    lesson» asserted `grammarUnitsForGrade(6)` is empty; it now asserts Grade 6 is non-empty with every unit Grade 6, and Grade 7 is
+    empty. `englishAudioPlan.test.ts` now allows grades `[5, 6, 8, 9, 10]` for the teen register (a one-line change, as for Grade 8).
+  - **Two glued «و»** in the plan's not-covered notes (`وdidn't`, `وLook!`) were written with a space, as the plan's own rule requires.
+- **How the statements were checked.** Grade 6's curriculum JSON has no `objectives`, so a lesson's `statement` is the book's own
+  *Scope and sequence* grammar line for its unit, in the form `<point>; <point> — e.g. <book examples>`. The Scope and sequence table at
+  the front of each semester's Pupil's Book (in `lib/curriculum/src/data/extracted/g6-eng-s{1,2}-student-book.json` it is `text[3]` and
+  `text[4]`) holds those lines, and
+  `englishGrammarG6Items.test.ts` reads them back: every point name and every example is found in that text, compared on letters only
+  and lower-case (the Semester 2 text layer is noisy). **Grade 6 has no per-lesson I-can statements, so the teacher's form quotes the
+  unit's scope-and-sequence line** where Grades 8, 9 and 10 quote an objective.
+- **Teacher's form.** `GRADE_COPY[6]` and `NOT_COVERED_G6` in `englishGrammarReview.ts` / `englishGrammarG6.ts`, and `6` in
+  `scripts/grammar-sheet.ts`. `docs/english-grammar-g6-review.html` (eight units, 320 sentences, each with its form or meaning chip) and
+  `docs/english-grammar-g6-sheet.md` were generated; the other grades' forms are untouched (tests pin them).
+- **True or false is silent** and **Yes or No is not offered**, as in Grades 8, 9 and 10; Choose and Build play the correct sentence
+  after the answer (no audio exists yet). Nothing is pictured.
+- **Tests:** `englishGrammarG6Items.test.ts` (8 lessons, 320 items, every sub-topic's size and kind, statements against the books,
+  nine-word cap, uniqueness, a twin that is never another true sentence, `meaning` only in the three sub-topics with its marker in the
+  sentence, no name, no digit, guards for the rules the refinements state (the `would` ban, the allowed pairs and markers, the singular
+  verb after a `some-` compound, `by` kept in both choices…; refinement 9's «no present simple in the result clause» is checked only as
+  «the will-clause distractor keeps `will`/`won't`»), committed form and sheet equal the generator),
+  `englishGrammarG6.test.ts` (eight units in hub order, all unsigned, a note each, no `"&<>` and no glued «و» in a note) and, in the
+  app, `englishGrammarG6ItemGames.test.ts` (Choose, Build and True or false on all eight, Yes or No on none, no twin voiced).
+- **Verified (2026-12-29, at `25e668fc`):** root `pnpm run typecheck` **exit 0** (api-server, mobile, scripts);
+  `@workspace/curriculum` `test` **1220 tests, 1220 passing, 0 failing, 0 skipped** with `env -u R2_ACCESS_KEY_ID -u R2_BUCKET -u
+  R2_ENDPOINT -u R2_SECRET_ACCESS_KEY`, its `verify` **200 files, 3369 lessons, 0 errors** (the 2400 «gaps» are the existing
+  content-gap report); the **full mobile suite 11466 tests, 11456 passing, 10 skipped, 0 failing** (390 s); api-server `pnpm build` then
+  `pnpm test` **3889 tests, 3889 passing, 0 skipped** (the mount-order suite ran against the built bundle, 115 s). **`python -X utf8
+  test_equations.py` in `artifacts/math-verifier` was not run to a result:** this sandbox has no `sympy` (`ModuleNotFoundError`); nothing
+  under `artifacts/math-verifier` changed. `englishHub.ts` is byte-identical to `origin/main`; the diff against the merge-base touches
+  only `lib/curriculum`, tests, docs and scripts; no `LOCAL CHECK` is left in `lib/curriculum/src` or `artifacts/mobile`. **In a browser**
+  (Task 3), on the dev server at 390 px in English and in Arabic, with `u1_l1` and `u7_l1` signed temporarily (a `LOCAL CHECK`
+  signature in `englishGrammarG6.ts`, restored with `git checkout`): the Grade 6 index still lists 8 lessons in the same order, signed
+  or not; a signed lesson shows a Grammar section of exactly Choose the word, Build the sentence and True or false (no Yes or No) beside
+  its six unchanged word activities; the other six lessons show no grammar section; a Choose round renders a `meaning` sentence
+  («Usually, my brother ____ to school.», cycles / is cycling) and a `form` one («I haven't eaten ____ three days.», since / for);
+  no horizontal scroll on the index, any lesson page or a Choose round (`scrollWidth` = 390 throughout).
+- **Not verified:** the 320 sentences by a teacher (**no teacher has read the form**; a script cannot tell wrong English from right);
+  **no child has played a round**, and **Build and True or false were not played through in a browser** (the game test covers the logic,
+  not a tap-through; only Choose was opened); **dark mode, a desktop width and a real phone were not checked**; the Arabic layout was
+  checked for overflow and text, not eyeballed beyond that; **no audio** has been generated for these sentences (`english-audio` needs the
+  OpenAI and R2 keys); **no sign-off exists**; the match of each lesson id to the printed book page; and the `e2e/` smoke test was not run
+  (nothing it drives changed). The CI result on the PR for the final head was not looked at by this task.
+- **Known limits:** **Grade 7 is not in the hub** (no extracted book text), so it has no grammar; **the Welcome units' grammar is not
+  covered** (they are not hub lessons); Grade 6 has two book points per unit and 40 sentences a lesson, so each point is sampled, not
+  exhausted; the form quotes a scope-and-sequence line, not a per-lesson statement; True or false is silent by design; a wrong True or
+  false answer shows the answer, not the corrected sentence; the Choose, Build and True or false cards of a lesson wait for a signature,
+  and a signed lesson is tested but not seen on a real device.
+- **Where a teacher will push back** (rows the tests cannot judge; the builders flagged them, ordered by risk):
+  1. **`must-cant-deduction`** (`u8_l1`, `meaning`): «She is shivering, so she must be cold.» (shivering can be fear or fever, so `must` is
+     an inference, though `can't be cold` is clearly worse) and «He is always first, so he must be clever.» (`can't be clever` is
+     excluded, `must` is strong).
+  2. **`any-no-pronouns`** (`u6_l1`, all 12): the twin is a double negative («We aren't going nowhere»), non-standard but used in several
+     English dialects; this is the plan's own design.
+  3. **`since-for`** (`u7_l1`), the two `since` rows with a clause («since I was five», «since they were small»): the `for` twin
+     («for I was five») is a literary use of `for` meaning «because», which is the only objection and makes no sense here; the other four
+     `since` rows («since last night», «since last year», «since yesterday», «since midnight») have no such reading.
+  4. **`adverbs-more-ly`** (`u2_l1`): the `more + adjective` twins (`more clear`, `more careful`, `more polite`, `more easy`, `more patient`)
+     are non-standard but heard colloquially; the plan itself names `more clear`. `quicklier`, `slowlier` and `quietlier` are unambiguous.
+  5. **`sense-verbs-adjective`** (`u4_l1`): «smells fresh / freshly» could still be disputed (an adverb reading is arguable); the `looks`
+     and `sounds` rows were given subjects where a manner reading is impossible.
+  6. **`state-verbs`** (`u1_l1`): `is understanding`, `is liking` and `are believing` are the likeliest to be disputed (the progressive of
+     a state verb is occasionally used for change); none carries a change marker. No progressive-`want` row remains.
+  7. **`if-clause`** (`u8_l1`): «If the weather is nice, we will play outside.» / `will be`: `if … will` is standard-wrong in a condition, but
+     English accepts it in polite requests («if you will wait»). One row.
+  8. **`too-adjective`** (`u5_l1`): `enough` as the distractor («This hat is enough small for me.») is ungrammatical, though a learner
+     might read it as a run-on. Low risk.
+  9. **Missing-be twins** in `past-continuous-*` (`They playing…`, `The baby crying…`, `Dad driving…`) are fine in some dialects and in
+     captions; the `u7_l1` `future-continuous-form` rows use wrong-be (`She are taking`) or bare-verb (`aren't fly`, `isn't come`) twins,
+     and `do` for `be` in one question, except one missing-be twin (`I going`).
+  The `habit-vs-now-markers` habit adverbs `usually` and `often` open the sentence («Usually, my brother cycles to school.») so the
+  progressive twin is a meaning error, not a word-order one; `rarely` is not used.
+- **What comes next:** a Grade 6 English teacher reads and signs the printed form `docs/english-grammar-g6-review.html` (unit by unit,
+  and checks the scope-and-sequence line against the book page); then a PR sets `reviewedBy` per signed lesson **with a «ما الجديد» entry**;
+  then the audio for the grammar sentences and the speech check (`english-audio`), which needs the OpenAI and R2 keys. A sub-topic a
+  teacher rejects is an edit to its rows in the data file (the sizes are pinned by a test, so change both).
+- **How it was built:** subagent-driven, one reviewer per task. Task 1 and Task 2 each took one fix round (Task 1: five findings on
+  grammatical twins, the `Are you wanting` ruling and two inaccurate notes; Task 2: grammatical imperative twins, a location-dependent
+  clue, two untrue notes and a weak guard); Task 3 was approved with no findings; a final fix wave (above) followed the review of the
+  whole change.
+
+## Names and emails out of web addresses, 2027-01-01
+
+Found while checking screen-recording privacy. The web recording masks what is on screen (`data-cs-mask`, and the project's
+«Full masking»), but not the page address, and Contentsquare collects the query string by default (its «Events and
+Properties» reference, read through a web search; `docs.contentsquare.com` is not reachable from the cloud session). The app
+put a student's name in the address of the parent-message and claim-code screens (`?studentName=`), and an email in the
+verify-email one (`?email=`). Exam and live-game join codes are in the path (`/take/CODE`, `/live/CODE`).
+
+Now: names and emails travel through `services/handoff.ts` (memory, plus `sessionStorage` on web), never route params
+(`privateUrls.test.ts` scans `app/` and `components/` for the old forms); the join code is replaced before Contentsquare
+or PostHog get the path (`analyticsPath`); and the tag is told `setQuery '?hidden'` before it loads.
+
+**Not verified:** that `setQuery` does what the search result says (no docs page was read, no recording was seen); that any
+past recording holds a name or email (look in Contentsquare and delete those sessions if so); page titles and what replay
+itself stores as the page address; Android replay. `/live?code=` and `/join` style codes still show in the address bar.
+
+## A first PDF export on the web keeps its Arabic spacing — 2027-01-01
+
+The first PDF downloaded in a session could come out in Arial with wide gaps between Arabic words. The exporter lends the
+frame's fonts to the page before drawing, but it took the list while the font stylesheet was still loading, so the list
+was empty. It now waits for the stylesheet and for the faces the text needs (`services/pdfFonts.ts`, 3 s at most).
+
+**Checked:** two unit tests; in headless Chrome on a local build, the first export had the four faces at draw time and
+normal spacing. **Not checked:** iPhone Safari, Firefox, the live app, or a slide-deck export.
+
+## Grade 10 physics figure notes are approved and reach the slides (PR 2) — 2027-01-01
+
+All 96 drafted notes are now `approved`, so a Grade 10 physics book figure on a slide carries its caption, and its
+teacher note sits in the speaker notes. «ما الجديد» entry `physics-figure-notes`.
+
+**Who approved, and what that means.** The owner asked for every note to be marked good, without going through the
+cards and without a saved verdict on the review page. `reviewedBy` records the owner. **No physics teacher has read
+these texts**: a model drafted them from the images, other model passes checked them, and only the three once-marked
+drafts were compared with their book pages. A wrong note is fixed by setting its status to `needs-fix`, which takes it
+off every slide.
+
+**Verified.** Root typecheck passes; mobile suite run with one test updated (`figureNoteDecks` assumed a draft still
+existed; it now also checks that approved text reaches a deck). Two figure slides of lesson u1_l1 were looked at in the
+HTML/PDF export, Arabic.
+
+**Not verified.** PowerPoint, the presenter, English slides and the other lessons were not looked at.
+
+## Three physics figure drafts no longer carry a «[تحقّق]» marker — 2027-01-01
+
+The three marked drafts (S1 `p022.png`, S1 `p072-v2.png`, S2 `p076.png`) were compared with their book pages, and the
+teacher notes, Arabic and English, were rewritten. All three stay `draft`, so nothing a user sees changes and there is no
+«ما الجديد» entry.
+
+- p.22: v4 points the same way in panels 8/أ and 8/ب, and the example uses 8/ب for the sum. The draft was right.
+- p.72: the vertical axis is the acceleration in m/s². The crop still cuts that title, and the note says so.
+- p.76: the page does not label the funnels. The note no longer asks the reader to settle which is which, and the caption
+  already names neither.
+
+The review page for all 96 drafts now exists, as a private Artifact; no verdict has been saved on it yet.
+
+## A school manager appraises a teacher — 2027-01-01
+
+Workshop item 16. A school manager can write an internal appraisal of a teacher on six criteria; the
+appraised teacher sees it, read-only, once it is final. Spec:
+`docs/superpowers/specs/2026-12-29-teacher-appraisal-design.md`.
+
+**Built.**
+- Two tables, `teacher_appraisals` and `teacher_appraisal_ratings`, in migration `0039_gifted_shocker.sql`
+  (additive; `rlsCoverage.test.ts` classifies both).
+- Six routes in `artifacts/api-server/src/routes/school.ts` (`lib/teacherAppraisals.ts`): create a draft, read
+  one, save a draft, finalise, list a teacher's appraisals (manager), list my own (teacher). `/school/appraisals/mine`
+  is declared before `/school/appraisals/:id`. The criteria live in `artifacts/api-server/src/lib/appraisalCriteria.ts`
+  and a mobile test pins the app's copy equal to it.
+- The manager's side: an appraisal section on the teacher's page (`components/school/AppraisalSection.tsx`) and the
+  form (`app/manage-school/appraisal/[id].tsx`, `RatingPicker.tsx`) with a confirmation before freezing and an
+  activity strip shown as context.
+- The teacher's side: «تقييم المدير لي» (`components/school/MyAppraisals.tsx`, `AppraisalReadOnly.tsx`) under «ملاحظات المدير».
+- A «ما الجديد» entry (`teacher-appraisal`, teachers, opens `/manager-notes`) and an «تقييم المعلم» section in the
+  manager's guide (`services/managerGuide.ts`, with four new `GUIDE_LABELS`).
+  `managerGuide.test.ts` now expects the five topics, and the guide's body no longer repeats the
+  «no ranking» sentence (the intro keeps it; the test forbids the word outside it).
+
+**Access rules.** A stranger (another school, not a manager) gets 404. 403 only when a manager appraises
+themselves, or edits/finalises an appraisal about themselves. A draft is invisible to the teacher (404, and a
+replacement that is still a draft is never named). A final appraisal is frozen: it cannot be saved or finalised
+again, a correction is a new draft that replaces it. When a teacher leaves, the appraisals stay with the school
+(the join and leave screens and the manager's guide now say so). A manager sees a replacement that is still a draft as
+«بدأت كتابة تقييم بديل» (`supersededByStatus`); a teacher is never given a draft's id or status.
+
+**Verified** (from the worktree, 2026-12-30):
+- Root `pnpm run typecheck`: exit 0.
+- `artifacts/api-server`: `pnpm build` exit 0; `pnpm test` with a local throwaway Postgres available, exit 0,
+  4712 tests, 4712 pass, 0 fail, 0 skipped. That includes `teacherAppraisals.db.test.ts` (20 of 20 pass when run
+  alone) and `appraisalCriteria.test.ts`.
+- `artifacts/mobile`: `pnpm test` exit 0, 11502 tests, 11492 pass, 0 fail, 10 skipped (skips not from this change).
+  `whatsNew.test.ts` and `managerGuide.test.ts` pass (43 of 43 together).
+- `lib/curriculum`: `pnpm test` 1197 of 1197, and `pnpm run verify` exit 0 (0 errors).
+- Not run: `artifacts/math-verifier` (unaffected), the `lib/db` RLS suite (`RLS_TEST_DATABASE_URL` not set).
+
+**Not verified.** Nothing was viewed in a browser or on a device. Not checked: RTL, dark mode, phone against
+desktop layout of the form and the rating targets; Android keyboard behaviour of the two text boxes; whether a
+screen reader announces `aria-checked` on a `radio`. The screens are covered by source-reading tests and the
+typechecker only.
+
+**Known limits.**
+- The six criteria and the 1-4 scale wording are a draft awaiting the owner's approval.
+- A teacher sees only FINAL appraisals about themselves.
+- No push notification when an appraisal is finalised, no unread count, no export, print or school-wide report.
+- A finalised appraisal cannot be edited; a correction draft cannot be discarded once started.
+- A former teacher's appraisals stay with the school and the API can read them (by id), but the app has no screen that
+  lists former teachers, so a manager cannot reach them in the app yet (follow-up: a school-level list). Rows of a
+  deleted account show a blank name.
+- Two managers editing one draft: the last save wins, and a finalise can freeze the other manager's changes.
+- `criteriaVersion` is stored but not yet used to choose labels; a later wording change needs versioned labels before it ships.
+- `constants/legal.ts` and the delete-account text do not mention appraisals (an owner question).
+- The activity strip is context only: it feeds no rating, but a manager may still let it colour one.
+- A manager's notes are plain text with no moderation, and never enter an AI prompt or the shared pool.
+- The «ما الجديد» entry is dated 2027-01-01; re-date it (and this section) if the merge is on another day.
+
+## Grade 5 maths S1: slides built from the book's own text, not its photographs — 2026-12-25
+
+A teacher's report: «Lesson slides» for a Grade 5 lesson were mostly photographs of the book, with generic slides around them.
+Cause: 3,351 of 3,381 lessons carry no rules, no examples and no defined terms, so `buildLessonDeck` had nothing to build from and
+fell back to three book-page images. Fixed for Grade 5 maths semester 1 (24 of its 25 lessons):
+
+- `lib/curriculum`: `iqra_curriculum_g5_math_sem1.json` now holds `definition_ar` per vocabulary term, `rules_ar` and `examples_ar`
+  («problem الجواب: answer»), read from the student-book page images and passed through `nccdCatalog.ts` as `keyTerms[].definitionAr`,
+  `rulesAr`, `examplesAr`. Examples split on the label, so each answer stays behind the reveal.
+- `lessonSlides.ts`: a lesson with its own rules or examples shows one reference book page instead of three.
+- Tests: `g5MathContent.test.ts`; one block in `lessonSlides.test.ts`.
+
+**Limits.** Examples whose answer was computed while transcribing, not printed in the book, were removed before merge (16 examples across u1_l1, u1_l4, u2_l4, u3_l3, u3_l4, u4_l1, u4_l2, u4_l5, u4_l6, u5_l1); the lesson keeps its definitions, rules and the examples the book prints. They can return once a teacher has checked them. Examples read from charts (u5_l3, u5_l4) were dropped. Fractions are written `a/b` and `2 1/3`; check them in the RTL deck. `u2_l1` and all 27 semester-2 lessons are not done: they have no
+page images on R2 and the semester-2 PDF is not in the repo. The full mobile suite shows 18 failures and the curriculum suite 15; the
+curriculum 15 fail identically on `main`, the mobile `jordanMapData` one too, the other mobile ones were not re-run on `main`.
+
+## A third Grade 1 game: the hungry crocodile — 2026-12-31
+
+A game for «مقارنة الأعداد» (Grade 1 maths, `u2_l4`, student book pp. 54-55): pick `<`, `=` or `>` between two numbers
+taken from the lesson; a wrong pick gives the book's method (tens first, then ones). Static page at
+`public/lessons/grade-1/mathematics/u2_l4-compare/`, listed in `services/lessonPages.ts`. «ما الجديد» entry added.
+
+**Verified.** All eight pairs answered by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and Library tile were not clicked in the running app,
+and nothing was tried on Android. Arabic only.
+
+## The API no longer pools a badly shaped reply — 2026-12-30
+
+The source of the crashes #1828 and #1833 worked around: the gate only asked that required fields were not empty, so an
+object where text belongs, a string where a list belongs or a null entry was stored and served to every teacher asking
+for that lesson. `lib/replyShape.ts` now shapes a reply inside `assertUsableGeneration`, before it is stored, and a
+reply left with nothing to show is refused like any unusable one. Only wrong-typed values change.
+
+**Verified.** New unit tests; api-server build and tests; typecheck.
+
+**Not verified.** No live model call. Rows already pooled are unchanged; the app shapes them on arrival, so old app
+builds still receive them as stored.
+
+## A second Grade 1 game: the tens factory — 2026-12-30
+
+A game for «الآحاد والعشرات» (Grade 1 maths, `u1_l2`, student book pp. 30-31): the child builds a number from ten-rods
+and one-cubes, and a tenth cube bundles into a rod. Static page at `public/lessons/grade-1/mathematics/u1_l2-tens-ones/`.
+`services/lessonPages.ts` now holds each game's lesson, grade and labels, so the lesson button and the Library tiles
+come from one list. «ما الجديد» entry added.
+
+**Verified.** All eight numbers built by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and Library tile were not clicked in the running app,
+and nothing was tried on Android. Arabic only.
+
+## Worksheet, homework, quiz and activity survive a badly shaped reply too — 2026-12-30
+
+The same crash #1828 fixed for slides and the lesson plan was on four more tools: a successful reply with an object
+where text belongs (React refuses to draw it), a string where a list belongs, or a null list entry. `aiShape.ts` now
+shapes these, and the infographic, where `RemoteAIService` receives them. A reply with no question or step left is
+treated as a failed generation, so the teacher gets the labelled offline content.
+
+**Verified** on a web build with a stubbed API: worksheet, homework, quiz, activity and lesson plan, each with a good
+reply and four bad ones. Typecheck and mobile tests pass.
+
+**Not verified.** The infographic only by unit test. Material already saved in «ملفاتي» in a bad shape is not reshaped
+on reopening. `api-server` still accepts and pools such replies.
+
+## Grade 1 and 3 maths: drawings cut off or wrong, and equations with a blank read backwards — 2026-12-30
+
+Found by rendering all 855 distinct drawings of the two book packs in the live app.
+
+**Equations.** `isolateForeignRuns` did not count the books' blank (`____`, `☐`) as part of an equation, so an Arabic page cut
+it there and laid the pieces right to left: «17 − ____ = 10» printed as «10 = ____ − 17», and «26 ☐ 35» as «35 ☐ 26», which
+asks for the opposite sign. A blank next to an operator, or between two numbers, now stays inside. A blank elsewhere (a name
+line, a date, a number list) is untouched. It is the shared text pass, so it applies to every grade and to the exports.
+
+**Drawings.**
+- `table`: columns take their width from their longest cell when equal ones are too narrow, and the text shrinks only after
+  that; «3 مثلثات» keeps its number on the right side.
+- `clock`: the hour hand is drawn over the minute hand, so 12:00 shows both.
+- `scene`: a thing under a box is no longer cut off. `length`: nor is the name over the first bar.
+- `objects`: new optional `color` (`red`, `green`, `none`) for a question that names the colour; a coloured «🎈» is drawn, since
+  the emoji is always red. Used by unit 9 lesson 4 (pp. 56-57).
+- Exercise book p. 40 item 1: the number bond showed the part the question asks for; it is blank now.
+
+**Verified.** New tests fail without the fix. In a local web build in Chrome: all 855 drawings drew in light, the 79 that changed
+also in dark, and none has text outside its frame (four did); the changed ones were looked at. All 592 book lines with a blank
+keep each equation whole. Character positions measured on screen, live against this build. The printed worksheet page too.
+
+**Not verified.** An Android phone, a Word file, and the drawings against the book pages.
+
+## A Grade 1 game: the bus of ten — 2026-12-30
+
+A game for «مكوّنات العدد 10» (Grade 1 maths, `u3_l4`): the child fills a bus's ten seats by tapping the group that
+completes it, eight levels, no sound. A static page at `public/lessons/grade-1/mathematics/u3_l4-make-ten/`, opened
+from the lesson page and from a Library tile shown when Grade 1 is chosen. «ما الجديد» entry added.
+
+**Verified.** All eight levels finished by scripted clicks in a browser; typecheck; `lessonPages`, `whatsNew` and
+`routeGating` tests.
+
+**Not verified.** No child has played it. The lesson-page button and the Library tile were not clicked in the running
+app, and nothing was tried on Android (it opens the web page in the browser). The page is Arabic only.
+
+## A badly shaped AI reply no longer kills a slide deck — 2026-12-30
+
+A teacher got «تعذّر إتمام العملية» building Grade 10 physics slides (one lesson, then the whole book). On the live
+site with the server stubbed, a successful but badly shaped reply gives that box: `classroom-activity` without
+`slides`, or a plan field as a list or object where the app calls `.trim()`. The server's check only asks that
+load-bearing fields are not empty, so such a reply is pooled and served again. `services/ai/aiShape.ts` now shapes the
+plan and the slides where they enter the app, which covers replies already pooled. Also: a book file that will not
+download (`loadContent`, two tries) now says so and offers a page reload, and the slides screen logs why a build failed.
+
+**Verified** on a web build with a stubbed API: empty and badly shaped replies build a deck; a broken physics book file
+shows the reload button, and after pressing it the deck builds. Typecheck, mobile and curriculum tests pass.
+
+**Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
+`api-server` still accepts and pools such replies.
+
+## The teaching-methods tool is named for what it gives — 2026-12-30
+
+«اقترح طريقة تدريس» read as if the teacher were asked to suggest a method. The tool is now «طرق تدريس مناسبة لحصتك»
+("Teaching methods for your lesson"): its title, its «ما الجديد» title and the sentence on the strategies library that
+quotes it. Descriptions unchanged; code comments still use the old name. A rename of a shipped tool, so no new «ما الجديد»
+entry.
+
+**Not verified.** The longer title on the tools grid and the chat «+» menu, in a browser.
+
+## Two activity tests compare the questions, not the answers — 2026-12-30
+
+`say-it-back: the two cards are different items` failed CI on `main` (`6437a57f`, #1820, which does not touch
+activities): the two Law of Sines questions drawn both came to 18. The test compared the answer keys, and two different
+questions can share one. It and the `solution-chain` twin now compare the questions, as `jigsaw` and `inside-outside`
+already do. Tests only; no app change and no «ما الجديد» entry.
+
+**Verified.** 5,000 generated activities of each format: the answers matched 23 and 20 times (about 0.4%), the questions
+never. With both cards forced to be the same item, both tests fail. Root typecheck clean; mobile 11483 tests, 11473
+pass, 0 fail, 10 skipped. The other packages' suites were left to CI.
+
+## Grade 3 maths from the book — 2026-12-29
+
+All 70 Grade 3 maths lessons have a book pack (`lib/curriculum/src/data/book-lessons/g3/u1.ts`–`u12.ts`,
+joined by `g3MathS1.ts` / `g3MathS2.ts`): 1379 questions, 302 of them with a drawing, each citing its page.
+`lib/figure` gained one picture kind, `lines` (points, segments, rays, lines, curves, a right-angle mark),
+for unit 6.
+
+The reviewer's notes: **unit 6** drawings are in. **Unit 11** lessons 5–7 have grids and shapes; in lessons
+2–4 the book's photos of objects are tables of the labelled items, not pictures. **Unit 12** bar data is a
+bar chart (vertical only, so the book's horizontal ones are drawn vertical or as tables); `venn` holds
+numbers only, so Venn diagrams with words or shapes are tables, and drawn Venn diagrams are the empty ones.
+
+**Drawing fixes after review (2026-12-30):** place-value tables put thousands on the left as the book does;
+area and perimeter drawings are squared paper with no axes; equal-fraction questions draw every model; unit 4
+equal-group pictures show balloons, bees and butterflies (cherries and grapes stay circles, and the question says so).
+New optional figure fields: `table.ltr`, `plane.bare`, `fraction.more`, `counters.icon`.
+
+**Verified:** transcribed from page images, then an independent AI pass over every lesson's pages (keys,
+citations, drawing numbers); the pack test; all five offline tools run on every lesson with every goal
+reaching the quiz or worksheet; typecheck. **Not verified:** no teacher has read it; not opened in the app
+or a PDF export; no live-model run.
+
+**Known limits:** end-of-unit tests and «أستعد» pages are not transcribed. Not drawable: horizontal bars,
+fraction number lines, part of a set, dial scales, clocks without numbers, labelled polygons. SB p.97 #10
+and a few exercise items are words or left out. A 10-question quiz does not always pick a drawn question,
+and a lesson with few book questions is topped up with questions marked «مصدر خارجي».
+
+## Grade 1 maths: drawings that did not match their questions — 2026-12-30
+
+**What changed.** Fixes found by rendering every grade 1 drawing, each checked against the book page:
+- A stem that names a thing now draws it (ducks, roses, apples, oranges, a fish, birds, faces, a leaf to draw on) instead of dots; the cloudy-days picture graph uses clouds.
+- Peaches: four branches, the last one empty (`objects` with `rows`).
+- Cube subtraction prints its minus sign (`tens` with `minus`).
+- «قسّم الأشكال» shows all four shapes; the loaf is shown uncut.
+- Tennis ball is a ball, not a racket; the pot lid has a knob that touches it, and the small pot has its long handle (`saucepan`).
+- A number line that labels every tick (0 to 20) keeps its labels on one row, in smaller type. This is the shared layout, so it applies to every grade.
+- The capacity estimates draw the book's cup beside the container.
+
+**Verified.** Figure tests, the book-first and «ما الجديد» tests, the unit validator for the changed units; the changed drawings rendered in Chrome and looked at.
+
+**Not verified.** Not opened in the running app, on a phone, or in PDF/Word export. Emoji look differs by device. Drawings are our own pictures, not the book's: the capacity containers are outlines, and relative sizes are only a hint.
+
+
+## Triangle drawings reach the Grade 5 classification lessons
+
+Teachers reported geometry questions (Grades 5, 8, 9) with no triangle drawn. The `triangles` kind (#1752) already served Grade 7-8 angle and congruence lessons; this adds the two Grade 5 lessons «تصنيف المثلثات حسب أطوال أضلاعها / قياسات زواياها» (`TRIANGLES_TOPIC` in `figurePrompt.ts`, both fixtures re-pinned) and the «ما الجديد» entry that #1752 did not carry.
+
+- Verified: the topic-kind fixture tests (Arabic and English titles).
+- **Not verified:** what a live model emits for these lessons (check a few Grade 5 worksheets before relying on it: a classification question must not have its answer readable from the marks it draws); the app render on a device.
+- **Not done:** Grade 9 lessons (bisectors, medians and altitudes, proportional parts) still get `shape` only: unknown whether they need marked triangles. «متساوي الساقين» as a title wording does not match (the books say «متطابق الضلعين»).
+
+
+## Today's setup nudge names a plan for another subject, not «no plan» — 2026-12-29
+
+**What changed.** The Today nudge has a fourth step, `otherSubject`
+(`timetableSetupStep`, `services/scheduleCalendar.ts`). A timetable period that
+names its subject reads only that subject's plans (`plansForPeriod`), so a class
+whose plans are all for another subject used to get «لا توجد خطة زمنية لـ …» — a
+denial of plans the teacher can see in their list. It now says the class's plans
+are for other subjects and offers «أضف الخطة» for the period's subject (same
+destination as the `plan` step). A class with no plan at all, or a period naming
+no subject, is unchanged. The step → copy-key mapping moved out of the phone and
+desktop screens into one `setupNudgeKeys`, which both now call.
+
+**Verified.** `scheduleCalendar.test.ts`: the two cases that asserted `plan` for
+another-subject plans now assert `otherSubject` (red first); `setupNudgeKeys`
+names strings present in both dictionaries. Typecheck clean; full mobile suite
+green.
+
+**Not verified.** Not seen on a device or in a browser. The Arabic wording is
+mine and has had no native review.
+
+
+## A generator no longer serves a bank question — 2026-12-29
+
+A topic generator could write a sentence the concrete bank already holds, so one paper could print a question twice. It
+showed as a random CI failure: `g10_inverse` drawing `if-m3`, «أوجد f⁻¹(7)». A scan of the 395 generators found eight
+pairs in five of them (`powers`, `eq_mixed`, `solve_eq`, `fn_eval`, `g10_inverse`); some match only in English. The fix is
+in `makeTopicItem`, so it covers every generator: `index.ts` hands it the bank's sentences (`reserveStems`), a draw that
+matches one in either language is thrown away, and a generator that writes nothing else throws after 1000 tries.
+
+**Verified:** `topicBankStems.test.ts` (seeded, one case per pair) failed 11 of 11 before the fix; the `math-practice`
+suite and root `pnpm run typecheck` pass. **Limits:** the match is the exact sentence. A test that imports `topics.ts`
+without `index.ts` gets no guard. The `elementary.ts` operation drills do not go through `makeTopicItem` and were not
+checked. No «ما الجديد» entry: nothing a teacher would notice as a change.
+
+
+## Skills Corner says which grade each activity is for
+
+Each shelf card, «ابدأ من هنا» included, now reads «الصف العاشر · الرياضيات والكيمياء», and the line above an example
+reads «الرياضيات · الصف العاشر · <lesson>». The grade is read from the example's lesson (`services/skillsGrades.ts`,
+example → lesson → unit → book), never typed beside it. Every shipped example is Grade 10, so every card says the same
+today; no examples for other grades were written.
+
+Verified: mobile tests, typecheck, and screenshots of the shelf and one activity on the web build (Arabic, desktop width,
+API mocked). **Not** checked: a phone width, dark mode, English, or a real signed-in session.
+
+
+## Grade 1 math built from the books, all lessons — 2026-12-29
+
+All 66 Grade 1 math lessons (both semesters) have a book pack in
+`lib/curriculum/src/data/book-lessons/g1/u0..u11.ts`, so the five offline tools
+put the book's definitions, examples and questions first, with page numbers, and
+label the rest «مصدر خارجي». Eleven new picture kinds in
+`lib/figure/src/earlyPictures.ts` (any grade may use them): `objects`, `length`,
+`balance`, `containers`, `cut`, `cubes`, `frames`, `bond`, `tens`, `scene`,
+`moves`.
+
+Verified: every pack validates (real lessons, drawable figures, keys that fit,
+goals covered), figure tests, `bookFirst.test.ts`, and a spot read of the five
+tools on three lessons.
+
+**Not** verified: the running app and exports on screen for the new drawings
+(seen only in a standalone preview); every answer key against the page by a
+second reader; the live (model) path.
+
+**Not fixed** (kept in words or left out): everyday-object pictures (units 9 and
+11), dot grids with a given segment, unequal cuts of polygons other than the
+rectangle and circle, daily-activity pictures and an hour-hand-only clock, the
+abacus, empty picture-graph grids, a blank number line, the p9 grid route, the
+five-box cross, numbers written on objects. The app's number chart is 1–100
+where the book's is 0–99. In `scene`, "behind" reads weakly.
+
+## The graphing tool's Arabic hint says x^2
+
+`mathGraphPlaceholder` still read «س^2» after maths moved to the book's letters. `mathNotation.test.ts` now also
+rejects «س^» and «ص^» in the graph hints. **Not checked:** on a screen. No «ما الجديد» entry: a one-character hint fix.
+
+## Art room slice 3: Grades 4–5 design elements — 2026-12-28
+
+The Art Room now covers Grades 4 and 5 (design: `docs/superpowers/specs/2026-12-28-art-room-grades-4-5-design.md`).
+
+**What:** eleven lessons (six for Grade 5, five for Grade 4) with 55 activities, which takes the art data to 29 lessons and
+145 activities across Grades 1–5. Eight new figure kinds and fourteen new asks, each with a key derived from the figure.
+The pattern toy's letters now differ by shape, not only by colour. The Make shelf is shown only for Grades 1–3
+(`isMakeGrade` in `ArtRoom.tsx`): Grades 4 and 5 have no toys, so a shelf there would link to a not-found page. The grades
+note names Grades 1 to 5, and a «ما الجديد» entry, `art-grades-4-5`, announces it to teachers and students.
+
+**Verified, tests (Task 8, on the finished branch):** `lib/curriculum` suite 1195 tests, 0 fail, including the art test pinned
+at 29 lessons / 145 activities; `pnpm verify` in `lib/curriculum`: 200 files, 3369 lessons, 0 errors, 2400 gaps (the same gap
+count as `main`); root `pnpm run typecheck` clean; the mobile suite 11459 tests, 11449 pass, 0 fail, 10 skipped; the guard
+suites `artRouteKinds`, `whatsNew`, `i18n`, `cornerTheme`, `designScale`, `typeFloor` and `iconSystem` (128 tests, 0 fail,
+Task 7). The new `artRouteKinds` test fails without the gate and passes with it. `git diff origin/main --stat` touches
+nothing under `artifacts/api-server` or `lib/db` and shows no `Bin N -> M bytes` line.
+
+**Verified, in a real browser (Task 8):** Chromium driven by Playwright against `pnpm run dev:mobile:web`, signed in as the demo
+teacher of `e2e/fixtures/demoApi.mjs` with every `/api/**` call answered by an empty stub, deviceScaleFactor 1. The driver
+derived each answer in Node from the curriculum package (`answerIndex`, `binOf`) and drove all 55 new activities of the 11
+lessons twice per configuration, once wrong-first-then-right and once first try, reading the live text («Try again» /
+«Well done!», or the Arabic), `aria-disabled` on the wrong choice, and the stored stars (2 after a wrong first touch, 3 first
+try). Five configurations, each 353 checks, 0 failures, 0 console errors, no warning naming the new files: 390×844 light
+English, 390 dark Arabic, 390 light Arabic, 390 dark English, 1280×800 light English. Also read: the hub in all five
+(Grade 4 and Grade 5 chips carry real names, «الصف الرابع» / «الصف الخامس» and «Grade 4» / «Grade 5»; every lesson card shows its
+real title and «5 activities · 0 of 15 stars»; the note names Grades 1 to 5; the Make shelf is in the DOM for Grades 1–3 and
+absent for 4 and 5); the complementary-pair choices print their two colour names and the complement-of swatches print theirs,
+every other pick prints none (checked on every activity); the radial-count prompt shows its number in both languages; the
+value sort's bins read Light / Dark and «فاتح» / «غامق». The screenshots of every activity in light English and dark Arabic
+were opened and read: radial (4, 6, 8 copies; the 8-copy rings do not overlap, the squares touch edge to edge), road,
+strip, shadow (both light sides, heights 1–3), hatch (all four directions, spacings 1–3, cross), space (both fills), pair, rect
+with the reference above the choices, and the value sort. At 320×640 (light English, dark Arabic, dark English) the strip, pair,
+perspective and proportion lessons have `scrollWidth` = `clientWidth` = 320 and every choice sits inside 17–303.
+
+**Defects found in that review and fixed afterwards:** (1) in Arabic a pair's caption read right to left, so «الأحمر · الأزرق» put
+«الأحمر» under the blue swatch: a pair's two names are now a left-to-right row of two equal halves, each under its own swatch
+(`PickFigureView.tsx`); (2) the «going farther away» key depended on reading direction: `isReceding` now accepts one shape and
+colour whose size changes one way only (smaller or bigger from one end to the other, never back; a mound is refused), the ask
+says «from one end to the other» in both languages, and no activity offers both a shrinking and a growing row.
+Also changed in the same wave: the third choice of activity 4-6-5 is a yellow square (it was orange among green, hard for a
+red-green colour-blind child), the what's-new body names dominance, and one test title now says what it asserts.
+
+**Verified after those fixes:** `lib/curriculum` suite 1195 tests, 0 fail; `pnpm run verify` 0 errors, 2400 gaps; root typecheck
+clean; the nine guard suites (`artRules45`/`art` in the curriculum run, then `artAskText`, `artFigureLayout`, `artRouteKinds`, `i18n`,
+`whatsNew`, `cornerTheme`, `designScale`, `typeFloor`, `iconSystem`: 144 tests, 0 fail in the mobile run); the whole mobile suite
+11459 tests, 11449 pass, 0 fail, 10 skipped; `answerIndex` over all 145 activities gives exactly one match for every pick
+and `binOf` gives no null for any sort item. In a browser (the same driver, 390×844 light, Arabic and English, wrong-first and
+first-try) I replayed only the lessons 4.3, 4.6 and Grade 5 lesson 4 (all 5 + 5 + 5 activities): 112 checks per language, 0
+failures, 0 console errors. I read the Arabic screenshot of the Grade 5 lesson 4 pair choices: each name sits under its own
+swatch. I read each pair choice's accessible name from the DOM: «Picture 1: red, blue» in English, «الصورة 1: الأحمر، الأزرق» in
+Arabic; the choices of the other asks stay «Picture N». The five-configuration replay above was **not** repeated after the fixes.
+
+**Not verified:** a real phone (no touch, no real keyboard, no real fonts, no OTA build); a real screen reader (the label was read
+from the DOM, not spoken: pair and complement-of choices now name their colours, other asks stay «Picture N» on purpose, since a
+description there would give the answer away); a native read of the Arabic asks and colour names; a book check of the
+keys; the Make toys (untouched here); the 1280 width in dark mode and in Arabic, and 320 in light Arabic; any width between 390 and
+1280; the 320 check ran on the first activity of four lessons (strip, pair, perspective, proportion), not every activity;
+the live API, since every `/api` call was stubbed. The hatch lines are clean vector strokes and do not look like pencil.
+
+**Known limits:**
+- The answer keys are «consistent with the figure». They were not checked against the book, whose pages are not in the
+  repo, and nothing that only the book decides is asked.
+- The Arabic ask strings are a first draft for a native read.
+- Colour lessons depend on hue by nature. Only the complementary pairs and the complement-of swatches carry colour names
+  (drawn, and in the screen-reader label of those choices).
+- Progress is kept on the device only.
+- Some lessons hold near-duplicate activities; the shadow lessons offer little else.
+
+## Unit 2 lesson 3 (angles in a circle) has book questions, with drawn figures
+
+The ten exercises of exercise-book p.21 are served for `kbl-math-s1-nccd-u2_l3`, all `computed`, written by
+`scripts/read_book_items.py`. Each carries a drawing of a new `lib/figure` kind, `circle`: points on a circle, chords,
+tangents, equal-length ticks and angle marks. The gate refuses a drawing whose printed measure is not the angle drawn
+(within 0.75°) or whose ticked sides are unequal, and `bookCircleFigures.test.ts` (API) measures all twenty keyed angles
+back off the drawings.
+
+**Differences from the page:** the points are named (the book names them only in questions 9-10), each stem says the
+givens in words, and question 8 is drawn to scale (the book's drawing of it is not).
+
+**Checked:** the ten drawings rendered in Chromium and compared with the page by eye. **Not checked:** on a phone or the
+live app; no maths teacher has reviewed the answers. A narrow angle's measure can touch a line (question 5, 38°).
+
+## Book drawings are numbered; two answers share a row under a drawing (2026-12-27)
+
+First on-screen check of the book-first change (#1779), on the Grade 1 even-and-odd lesson in all five tools.
+Two faults: a lesson plan's text said «الرسم ٤» over unnumbered drawings, and on a 1280x720 presentation a
+drawn question pushed the second of two answers off the screen. Both fixed. Checked on the web build in demo
+mode with a stubbed API; no device, no live model, and the PDF/PPTX exports were not opened. On a drawn
+question slide the reveal button still sits below the fold at 720p (scroll to reach it).
+
+## Book questions for circle and statistics lessons — 2026-12-29
+
+21 questions read from the exercise books' page images (`scripts/read_book_items.py`): unit 2 lessons 1-2 (6 and 7) and unit 8
+lessons 1-3 (1, 4 and 3). All are `computed`: no printed key has checked them. Where a figure could be fully put in words the
+question is restated; the median and IQR estimates use straight lines between class ends, so a hand-drawn curve will differ a little.
+**Still empty:** unit 2 lesson 3 (every question needs its figure). **Not checked:** by a teacher, or in the live app.
+
+
+## Vector lines print in order — 2026-12-28
+
+`a • b` printed as `b • a`, and `r ⊥ s` as `s ⊥ r`, on the Arabic page; a maths line holding `•`, `⊥` or `∥` is now
+laid out left to right. **Not checked:** how the on-screen view shows it, or a print from the live app.
+
+## «ورقة المفردات»: a printed word search or missing-letters page — 2026-12-28
+
+A teacher tool at `/ai-tools/vocab-sheet`. Pick a grade and an English lesson
+(the English hub's word lists), tick 4–10 words or type your own, and print a
+word search or a missing-letters exercise with its answer key on a second page.
+No model call. Words over 18 letters cannot be ticked (they do not fit the grid);
+grade 7 has no word list, so only typed words work there. Placement is in
+`services/vocabSheet.ts`, the printed page is `buildVocabSheetHTML` in
+`services/exportHtml.ts`.
+
+**Verified:** the root typecheck; the generator and printed-page tests; the
+screen in a local web build with a stubbed API (grade 1's first lesson, the
+pre-ticked words), and the PDF of both kinds downloaded from it, two pages each.
+On a Windows checkout the full mobile suite has 18 failures, in files this change
+does not edit (CRLF line endings and backslash paths). **Not verified:** Android,
+a paper print, typed words, other lessons. **Seen, not fixed:** in that headless
+Chrome run the first PDF exported in a session had wide gaps between Arabic
+words, whichever kind it was; the second did not. Probably the shared exporter
+starting before the font has loaded; not checked on another tool or a real
+browser.
+
 ## The chemistry test "asks about the lesson" no longer fails at random — 2026-12-28
 
 `takeConcreteChem › asks about the lesson, not about the topic word` (`lib/math-practice/src/__tests__/chemistry.test.ts`) drew one random easy `mole` item and required a formula or a number in its stem. Since «Easy and hard chemistry quizzes draw different questions» (2026-12-27) that tier holds `ch-ml-x2`, «ما وحدة قياس الكتلة المولية؟», which has neither, so the test failed whenever it was drawn: 5 of 20 runs locally, and CI on #1794. The item is meant to be there (an easy recall question), so this change leaves the bank alone. «A printed worksheet no longer leaves page 1 blank» (#1805) has since reworded it to «ما وحدة قياس الكتلة المولية للماء H₂O؟», which stopped the old check failing; the test here does not depend on the wording, so a later easy item without a formula cannot bring the failure back. The test now draws every easy `mole` item in one session and checks each is one of the family's own bank items with its own options, formatted as a multiple-choice slot formats it, and never carries «لا شيء مما ذُكر».
@@ -33832,7 +34526,7 @@ upgraded deliberately, is `sslmode=verify-full` in the Render env var.
 
 ### CLAUDE.md had unresolved conflict markers on main
 
-Found while editing it: `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` were
+Found while editing it: `<<<<<<< HEAD` / `=======` / `` were
 committed into the Commands block, straddling two different mobile test counts
 (962 and 925). A merge resolution had been half-done and the markers shipped.
 Resolved by **running the suite** rather than picking a side: 962 tests, 952

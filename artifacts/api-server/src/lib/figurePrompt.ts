@@ -62,7 +62,7 @@ type FigureBody = {
 // not be the tail of "triangle" or "rectangle", which are shape topics, so a letter before it rules it out.
 const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
 // The Jordanian books say «متطابق الضلعين» for isosceles and «متطابق الأضلاع» for equilateral; «حساب المثلثات» (trigonometry) is not a triangle drawing.
-const TRIANGLES_TOPIC = /تطابق المثلثات|المثلثات المتطابق|مجموع زوايا المثلث|زوايا المثلث|congruent triangles|isosceles|equilateral triangle|angles? (?:of|in) a triangle|triangle angle sum/i;
+const TRIANGLES_TOPIC = /تطابق المثلثات|المثلثات المتطابق|مجموع زوايا المثلث|زوايا المثلث|تصنيف المثلثات|congruent triangles|classifying triangles|isosceles|equilateral triangle|angles? (?:of|in) a triangle|triangle angle sum/i;
 const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
 // Lessons whose title carries a shape word that is not a drawable shape: the square OF A NUMBER and the square root (not a square), and
 // volumes and prisms (a solid, which the shape kind cannot draw). They are tested against the real Grade 1-10 titles (`figureTopicKinds.test.ts`).

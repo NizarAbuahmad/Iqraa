@@ -19,6 +19,11 @@ describe('escLine — a labelled maths line', () => {
     assert.ok(!isWholeLtr(escLine('أضع العدد المناسب في □')));
   });
 
+  it('keeps a vector operator line in order', () => {
+    for (const line of ['a • b', 'a • e = 1', 'r ⊥ s', 'a ∥ b']) assert.ok(isWholeLtr(escLine(line)), line);
+    assert.ok(!isWholeLtr(escLine('المتجهان a ⊥ b متعامدان')));
+  });
+
   it('leaves an Arabic sentence with a colon alone', () => {
     assert.ok(!isWholeLtr(escLine('ناتج القسمة: x + 2')));
   });

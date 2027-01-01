@@ -117,7 +117,7 @@ export type CountersFigure =
   /** `frames` defaults to 1 (a frame is 10 cells, 5 across and 2 down); filled 0..10*frames, in reading order. */
   | { kind: 'counters'; mode: 'ten-frame'; filled: number; frames?: 1 | 2 }
   /** 1–4 groups, n 1–20, crossed 0..n (the first `crossed` objects get an X), total n <= 20. */
-  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[]; paired?: true };
+  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[]; paired?: true; icon?: string };
 
 /**
  * A category's name: the only free text in a figure. 1-14 Arabic or Latin letters and single spaces, no digit, operator or
@@ -133,7 +133,7 @@ export type ChartFigure =
   /** 2-6 columns, left to right in item order (not mirrored in Arabic); values integers 0-100, each a multiple of `step`, max / step <= 10, not all zero, names <= 8 chars. */
   | { kind: 'chart'; mode: 'bar'; step: number; items: { name: ChartName; value: number }[] }
   /** 2-8 rows; n integer 0-10 symbols a row, 1-40 in all; one symbol stands for `each` (1, 2, 5 or 10), printed in the key. */
-  | { kind: 'chart'; mode: 'picto'; symbol: 'star' | 'circle' | 'square'; each: number; items: { name: ChartName; n: number }[] }
+  | { kind: 'chart'; mode: 'picto'; symbol: 'star' | 'circle' | 'square' | 'cloud'; each: number; items: { name: ChartName; n: number }[] }
   /** Dots stacked over an integer axis: `from` and `to` integers 0-100, `to - from` 1-12, every integer on the axis labelled; `counts[i]` (0-8) dots over `from + i`, 1-40 dots in all. */
   | { kind: 'chart'; mode: 'dot'; from: number; to: number; counts: number[] }
   /** 2-8 rows; stems consecutive increasing integers 0-99 (an empty row in the middle is legal); leaves digits 0-9 non-decreasing, at most 10 a row, 1-40 in all. Printed under the header «الساق | الورقة»; no composed key line. */
@@ -195,5 +195,31 @@ export type FactTriangleFigure = {
   hidden: 'top' | 'left' | 'right';
 };
 
+/** A line: through two named points, or (one name) the tangent at a point on the circle. */
+export type CircleLine = [string] | [string, string];
+
+/** An angle at `at` between the rays to `from` and `to` (a point's name, or `A+` / `A-` along the tangent at A). */
+export type CircleAngle = { at: string; from: string; to: string; given?: number; unknown?: string };
+
+/**
+ * A circle with points on it, the lines between them and the angles they make. Drawn to scale: a printed measure is the
+ * angle actually drawn and sides ticked equal are equal. An unknown prints only its letter.
+ */
+export type CircleFigure = {
+  kind: 'circle';
+  /** The centre's name, when it is drawn. */
+  center?: string;
+  /** Points on the circle, at whole degrees counter-clockwise from the right. */
+  points: { label: string; deg: number }[];
+  /** Points off the circle, where two lines meet. */
+  outside?: { label: string; meet: [CircleLine, CircleLine] }[];
+  segments: [string, string][];
+  /** Tangent lines drawn at these points. */
+  tangents?: string[];
+  /** Segments marked as equal in length. */
+  ticks?: [string, string][];
+  angles: CircleAngle[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | PictureFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | TrianglesFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure | CircleFigure | PictureFigure;

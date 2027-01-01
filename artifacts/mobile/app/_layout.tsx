@@ -36,7 +36,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AuthProvider, isTeacherRole, useAuth } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { hasSeenAppIntro } from '@/services/appIntro';
-import { shouldTrackScreen } from '@/services/screenTracking';
+import { analyticsPath, shouldTrackScreen } from '@/services/screenTracking';
 import { CLAIM_REQUIRED_ROUTE, guardianGate, isEntryRoute, isNonTeacherRoute, isPublicRoute, GRADE_SETUP_ROUTE, needsGradeSetup, needsRosterClaim, needsTeacherSetup, TEACHER_SETUP_ROUTE } from '@/services/routeGating';
 import { identifyUser, initAnalytics, resetAnalyticsIdentity, trackEvent, trackScreen } from '@/services/analytics';
 import { contentsquareTrackPageview, initContentsquare } from '@/services/contentsquare';
@@ -196,7 +196,7 @@ function RootLayoutNav() {
   // `/guardian` first, as shouldTrackScreen does here.
   useEffect(() => {
     if (pathname && shouldTrackScreen(pathname)) {
-      trackScreen(pathname);
+      trackScreen(analyticsPath(pathname));
       // The web tag never sees a page load after the first (web only; no-op elsewhere).
       contentsquareTrackPageview(pathname);
     }
@@ -256,6 +256,7 @@ function RootLayoutNav() {
       <Stack.Screen name="ai-tools/quiz" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/activity" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/teaching-methods" options={{ headerShown: false }} />
+      <Stack.Screen name="ai-tools/vocab-sheet" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/lesson-flow" options={{ headerShown: false }} />
       <Stack.Screen name="admin/dashboard" options={{ headerShown: false }} />
       <Stack.Screen name="admin/users" options={{ headerShown: false }} />
