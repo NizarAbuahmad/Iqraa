@@ -153,7 +153,9 @@ Checked 2026-10-22:
   replay: the project's *Data masking* is on «Full masking» with 0 page and 0 element rules
   (owner's screenshot; do not add rules, they unmask), and the code puts `data-cs-mask` on
   `<body>`. **Still to do: open one real recording under Replays and confirm it shows no names,
-  marks or answers.** PostHog (usage events everywhere, session replay on Android): from the merge
+  marks or answers.** Web addresses are a separate path that masking does not cover: student names
+  and emails were in query strings until the 2027-01-01 change, so older recordings can hold them
+  («Names and emails out of web addresses» in the log). PostHog (usage events everywhere, session replay on Android): from the merge
   of the 2026-10-30 change the app reports to the owner's own **EU** project 326639, created
   2026-10-30 (key and `EXPO_PUBLIC_POSTHOG_HOST` change together in four files, pinned by
   `posthogProject.test.ts`); the older US project behind the previous key has no known owner and

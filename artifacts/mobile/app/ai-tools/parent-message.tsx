@@ -20,6 +20,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { useAuth } from '@/context/AuthContext';
 import { Toast } from '@/components/ui/Toast';
+import { getHandoff } from '@/services/handoff';
 import { copyToClipboard, shareAsText } from '@/services/share';
 import { StudentPickerSheet } from '@/components/ui/StudentPickerSheet';
 import { confirm } from '@/services/confirm';
@@ -124,10 +125,11 @@ export default function ParentMessageScreen() {
 
   // Arriving from a class's parent-contact card: the student is already chosen,
   // and for a concern-only family the card asks for the missing praise letter.
-  const params = useLocalSearchParams<{ studentId?: string; studentName?: string; kind?: string; subjectId?: string }>();
+  const params = useLocalSearchParams<{ studentId?: string; kind?: string; subjectId?: string }>();
   const paramKind = MESSAGE_KINDS.find(k => k === params.kind);
 
-  const [studentName, setStudentName] = useState(params.studentName ?? '');
+  const [arrivedName] = useState(() => (params.studentId ? getHandoff(`student-name:${params.studentId}`) : ''));
+  const [studentName, setStudentName] = useState(arrivedName);
   const [studentGender, setStudentGender] = useState<Gender>('male');
   const [kind, setKind] = useState<MessageKind>(paramKind ?? 'praise');
   const [details, setDetails] = useState('');
@@ -259,7 +261,7 @@ export default function ParentMessageScreen() {
         // The class screen passed the roster name; an Arabic letter wants the
         // Arabic one if the teacher recorded it — unless they have already typed.
         setPickedNames({ displayName: row.displayName, displayNameAr: row.displayNameAr });
-        setStudentName(cur => (cur === params.studentName ? letterStudentName(row, isAr) : cur));
+        setStudentName(cur => (cur === arrivedName ? letterStudentName(row, isAr) : cur));
         const known = rosterGender(row.gender);
         setPickedGender(known);
         if (known) setStudentGender(known);
