@@ -28,7 +28,7 @@ const UNITS: Record<MakeGrade, readonly string[]> = {
 const BLANKS: Record<MakeGrade, readonly [number, number]> = { 1: [2, 3], 2: [2, 4], 3: [3, 5] };
 /** Shown + blank places in one row, so it fits two lines on a phone. */
 const MAX_LEN = 12;
-const SHAPES: readonly ShapeName[] = ['circle', 'square', 'triangle'];
+const SHAPES: readonly ShapeName[] = ['circle', 'square', 'triangle', 'rectangle'];
 
 export const tokenKey = (t: Token): string => `${t.shape}/${t.size}/${t.colour}`;
 
@@ -51,7 +51,8 @@ export function patternPuzzle(grade: number, seed: number): PatternPuzzle {
     const code = pick(r, UNITS[grade]);
     const letters = [...new Set(code)];
     const colours = shuffle(r, COLOUR_NAMES).slice(0, letters.length);
-    const token = new Map(letters.map((l, i) => [l, { shape: pick(r, SHAPES), size: 2, colour: colours[i]! } as Token]));
+    const shapes = shuffle(r, SHAPES).slice(0, letters.length);
+    const token = new Map(letters.map((l, i) => [l, { shape: shapes[i]!, size: 2, colour: colours[i]! } as Token]));
     const unit = [...code].map((l) => token.get(l)!);
     const shownLen = 2 * unit.length + (unit.length < 4 ? int(r, unit.length) : 0);
     const [lo, hi] = BLANKS[grade];

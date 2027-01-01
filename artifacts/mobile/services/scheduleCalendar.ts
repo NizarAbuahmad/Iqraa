@@ -261,14 +261,17 @@ export type TimetableSetupStep =
   /** `subjectId` '' when the period does not name one. */
   | { step: 'plan'; classGroupId: string; subjectId: string }
   /** The class has a plan for this period but no dated lesson in it yet. */
-  | { step: 'schedule'; classGroupId: string; subjectId: string };
+  | { step: 'schedule'; classGroupId: string; subjectId: string }
+  /** The class has plans, but none for the subject this period names. */
+  | { step: 'otherSubject'; classGroupId: string; subjectId: string };
 
 /**
  * What stops the home card from following the timetable, as the one next
  * thing to set up: no class in any period yet → the timetable; the next
  * period's class has no plan → that class's plan; it has a plan with no dated
  * lesson (a plan can be saved with a title and a class alone) → put lessons in
- * it. Null when the card already has a lesson, or when classes are timetabled
+ * it; it has plans, but none for the subject the period names → a plan for that
+ * subject. Null when the card already has a lesson, or when classes are timetabled
  * but none meets within the week (nothing a nudge could fix).
  */
 export function timetableSetupStep(
@@ -281,9 +284,27 @@ export function timetableSetupStep(
   if (!slots.some(s => s.classGroupId)) return { step: 'timetable' };
   if (next && !next.lessonId) {
     const where = { classGroupId: next.classGroupId, subjectId: next.subjectId ?? '' };
-    return plansForPeriod(next, plans, classes).length > 0 ? { step: 'schedule', ...where } : { step: 'plan', ...where };
+    if (plansForPeriod(next, plans, classes).length > 0) return { step: 'schedule', ...where };
+    // A period that names its subject skips plans of other subjects. If the class
+    // has some, "no plan" would deny a plan the teacher can see in their list.
+    const classHasPlans = plans.some(p => p.classGroupId === next.classGroupId);
+    return { step: classHasPlans && next.subjectId ? 'otherSubject' : 'plan', ...where };
   }
   return null;
+}
+
+/**
+ * The copy keys for a setup step: the nudge's sentence and its button. One
+ * table for the phone and the desktop Today screens, which had each spelled the
+ * same branches out (and so had to be edited in step).
+ */
+export function setupNudgeKeys(step: TimetableSetupStep['step']) {
+  switch (step) {
+    case 'timetable': return { text: 'homeSetupTimetable', cta: 'homeSetupTimetableCta' } as const;
+    case 'schedule': return { text: 'homeSetupSchedule', cta: 'homeSetupScheduleCta' } as const;
+    case 'otherSubject': return { text: 'homeSetupOtherSubject', cta: 'homeSetupPlanCta' } as const;
+    case 'plan': return { text: 'homeSetupPlan', cta: 'homeSetupPlanCta' } as const;
+  }
 }
 
 /**

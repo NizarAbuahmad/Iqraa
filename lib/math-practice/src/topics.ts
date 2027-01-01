@@ -2888,6 +2888,21 @@ export function topicFor(title: string, grade: number): Topic | null {
 /** A figure is part of the question: one sentence over two figures is two questions. */
 const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)}` : '');
 
+/** The bank's sentences, which no generator may serve: a paper draws from both. */
+const bankStems = new Set<string>();
+
+/**
+ * Called by `index.ts` once the bank is built. Handed in rather than imported:
+ * `index.ts` imports this module, and a cycle breaks the Expo dev bundle
+ * (`devLoadOrder.test.ts`).
+ */
+export function reserveStems(stems: readonly string[]): void {
+  for (const s of stems) bankStems.add(s);
+}
+
+/** Draws in a row that may all be bank sentences before the generator is called broken. */
+const BANK_DRAW_LIMIT = 1000;
+
 /**
  * A fresh item for a lesson `topicFor` matched; a draw that repeats a stem this
  * pass is retried.
@@ -2924,8 +2939,12 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
   // Grades 1–4 go on drawing until the least-served kinds offer a choice of
   // `EARLY_CHOICE`, so a later item of a paper is chosen by difficulty too.
   const enough = () => fresh >= draws && (!byDifficulty || least.length >= EARLY_CHOICE);
+  const draw = () => topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}), ...(opts.figures ? { figures: true } : {}) });
+  const inBank = (x: Draft) => bankStems.has(x.ar) || bankStems.has(x.en);
   for (let attempt = 0; attempt < 6 * draws && !enough(); attempt++) {
-    d = topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}), ...(opts.figures ? { figures: true } : {}) });
+    const next = draw();
+    if (inBank(next)) continue;
+    d = next;
     if (used.has(`stem:${d.ar}${figureKey(d)}`)) continue;
     fresh += 1;
     const n = spreadScore(stemFrame(d.ar), served);
@@ -2938,6 +2957,14 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
     }
     if (n === 0 && !byDifficulty) break;
   }
+  // `d` is the fallback when every draw was already served, so it is unset only
+  // if all of them were bank sentences. A repeat of this pass may be served; a
+  // bank sentence may not.
+  for (let attempt = 0; !d && attempt < BANK_DRAW_LIMIT; attempt++) {
+    const next = draw();
+    if (!inBank(next)) d = next;
+  }
+  if (!d) throw new Error(`generator ${topic.id} draws only bank sentences`);
   d = byDifficulty && least.length > 0 ? pickByDifficulty(least, diff, rng, x => x) : best ?? d;
   used.add(`stem:${d!.ar}${figureKey(d!)}`);
   used.add(`ask:${d!.ar}`);

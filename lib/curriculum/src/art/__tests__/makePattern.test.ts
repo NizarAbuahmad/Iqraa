@@ -102,3 +102,15 @@ test('a grade outside 1-3 is refused, and a wrong number of blanks is not graded
   const p = patternPuzzle(1, 1);
   assert.throws(() => checkPattern(p, []), RangeError);
 });
+
+test('each letter of a unit has its own shape as well as its own colour, so colour is never the only cue', () => {
+  for (const g of GRADES) {
+    for (const s of SEEDS) {
+      const p = patternPuzzle(g, s);
+      const shapes = p.tray.map((t) => t.shape);
+      assert.equal(new Set(shapes).size, shapes.length, `grade ${g} seed ${s}: two letters share a shape (${shapes.join(',')})`);
+      const colours = p.tray.map((t) => t.colour);
+      assert.equal(new Set(colours).size, colours.length, `grade ${g} seed ${s}: two letters share a colour`);
+    }
+  }
+});

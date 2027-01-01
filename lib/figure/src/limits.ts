@@ -70,7 +70,7 @@ export const FIGURE_LIMITS = {
   chartPictoN: 10,
   chartEach: [1, 2, 5, 10],
   chartPictoTotal: 40,
-  chartSymbols: ['star', 'circle', 'square'],
+  chartSymbols: ['star', 'circle', 'square', 'cloud'],
   /** Dot plots: an axis of integers 0-100 with 2-13 values (a span of 1-12), 0-8 dots on a value, 1-40 dots in all. */
   chartDotAxisMax: 100,
   chartDotSpanMin: 1,

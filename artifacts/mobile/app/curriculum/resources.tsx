@@ -34,7 +34,7 @@
  * means nothing once it sits among the other videos.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -70,6 +70,8 @@ import type { TranslationKey } from '@/services/i18n';
 import { cellWidthPercent, gradesForChips, isVisualKind, libraryColumns, previewCount } from '@/services/libraryLayout';
 import { QURAN_CORNER_RELEASED, quranCornerVisible } from '@/services/quranRelease';
 import { palette, scheme } from '@/constants/colors';
+import { LESSON_GAME_PAGES } from '@/services/lessonPages';
+import { PROD_ORIGIN } from '@/services/siteOrigin';
 import { CORNERS, type CornerId, type MotifId } from '@/constants/corners';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { RESOURCE_KIND_ICON as KIND_ICON, RESOURCE_KIND_LABEL as KIND_LABEL } from '@/constants/resourceKind';
@@ -730,6 +732,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       key: 'islamic', icon: 'book-outline' as const, title: t('islamicTitle'), desc: t('islamicEntryHint'), ...cornerTile('islamic'),
       go: () => router.push('/curriculum/islamic' as never),
     },
+    // A grade's own game pages (public/lessons/), also opened from their lessons.
+    ...Object.entries(LESSON_GAME_PAGES)
+      .filter(([, page]) => page.gradeId === grade)
+      .map(([id, page]) => ({
+        key: id, icon: page.icon, title: t(page.titleKey), desc: t(page.descKey), ...BRAND_TILE,
+        go: () => void Linking.openURL((Platform.OS === 'web' ? '' : PROD_ORIGIN) + page.path),
+      })),
     // «ملخصات الدروس»: a student's revision pass over a lesson that has an approved explanation.
     // The API route is student-only, so the tile is too (a parent's account would be refused).
     ...(isStudent

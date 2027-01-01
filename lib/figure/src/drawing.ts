@@ -8,7 +8,7 @@ import { distToLines, type Box, type Pt } from './geometry.ts';
 import { arcSpan } from './angles.ts';
 import type { AngleArc, AnglesFigure } from './types.ts';
 
-export type Tone = 'ink' | 'accent' | 'muted' | 'mark';
+export type Tone = 'ink' | 'accent' | 'muted' | 'mark' | 'green';
 export type Prim =
   | { t: 'line'; a: Pt; b: Pt; tone: Tone; dash?: boolean }
   | { t: 'path'; d: string; tone: Tone; fill?: Tone }
@@ -35,9 +35,9 @@ export function rangeText(lo: number, hi: number, lang: 'ar' | 'en'): string {
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const f1 = (v: number) => Math.round(v * 10) / 10;
-const widthOf = (s: string) => Math.max(10, s.replace(/[\u2066\u2067\u2069]/g, '').length * 8 + 4);
+export const textWidth = (s: string) => Math.max(10, s.replace(/[\u2066\u2067\u2069]/g, '').length * 8 + 4);
 
-type Placed = { c: Pt; w: number };
+export type Placed = { c: Pt; w: number };
 
 type Space = { avoid: Pt[][]; box: Box; placed: Placed[] };
 
@@ -47,7 +47,7 @@ type Space = { avoid: Pt[][]; box: Box; placed: Placed[] };
  * inside; never outside the box. A wide label in a narrow wedge therefore moves out past the rays' ends
  * rather than sitting on them.
  */
-function placeText(cands: Pt[], w: number, sp: Space): Pt {
+export function placeText(cands: Pt[], w: number, sp: Space): Pt {
   let best: Pt | null = null;
   let bestScore = -Infinity;
   const steps = Math.max(1, Math.ceil(w / 8));
@@ -120,10 +120,10 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
     if (!ray.label) continue;
     const p = at(ray.deg, R + 13);
     prims.push({ t: 'text', at: { x: f1(p.x), y: f1(p.y + 5) }, s: ray.label, tone: 'ink', anchor: 'middle', bold: true });
-    placed.push({ c: { x: p.x, y: p.y + 5 }, w: widthOf(ray.label) });
+    placed.push({ c: { x: p.x, y: p.y + 5 }, w: textWidth(ray.label) });
   }
   if (fig.vertex) {
-    const w = widthOf(fig.vertex);
+    const w = textWidth(fig.vertex);
     const ring = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => ({ x: cx + dx! * 16, y: cy + dy! * 16 + 4 }));
     const p = placeText(ring, w, sp);
     prims.push({ t: 'text', at: { x: f1(p.x), y: f1(p.y) }, s: fig.vertex, tone: 'ink', anchor: 'middle', bold: true });
@@ -152,7 +152,7 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
     if (!text) continue;
     const mid = from + span / 2;
     const radii = span < 35 ? [r + 24, r + 38, R * 0.8, R + 24, R + 38] : [r + 18, r + 30, R * 0.78, R * 0.9, R + 24, R + 38];
-    const w = widthOf(text);
+    const w = textWidth(text);
     const p = placeText(radii.map(rr => at(mid, rr)), w, sp);
     prims.push({ t: 'text', at: { x: f1(p.x), y: f1(p.y + 4) }, s: text, tone: arc.unknown !== undefined ? 'accent' : 'ink', anchor: 'middle' });
     placed.push({ c: { x: p.x, y: p.y + 4 }, w });
@@ -160,7 +160,7 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
   return { w: box.w, h: box.h, prims };
 }
 
-const TONE: Record<Tone, string> = { ink: '#1f2937', accent: '#DC2626', muted: '#6b7280', mark: '#2563EB' };
+const TONE: Record<Tone, string> = { ink: '#1f2937', accent: '#DC2626', muted: '#6b7280', mark: '#2563EB', green: '#15803D' };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**

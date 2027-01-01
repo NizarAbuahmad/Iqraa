@@ -8,7 +8,8 @@ fractions and drops figures, so whole lessons had no book question. These rows
 were typed from the rendered pages of the exercise books (the PDFs are not in the
 repo). A row holds only what the page asks; every answer is calculated here from
 the same numbers, so the status is `computed`: nothing has checked the reading
-against a printed key. Items that need the page's figure are not included.
+against a printed key. Items that need the page's figure are not included, except
+where words fix the figure completely.
 """
 from __future__ import annotations
 
@@ -28,18 +29,20 @@ NO_SOLUTION = 'لا يوجد حل'
 # Items worded almost like an earlier one of the same lesson (`stemSimilarity` > 0.85 in the API):
 # a paper may not hold both, so they are left out. (lesson, number)
 NEAR_DUPLICATES = {
-    ('u3_l1', 6), ('u3_l1', 7), ('u3_l1', 8), ('u3_l2', 8), ('u3_l2', 20), ('u3_l2', 21), ('u3_l2', 22), ('u3_l2', 27),
+    ('u2_l1', 3), ('u3_l1', 6), ('u3_l1', 7), ('u3_l1', 8), ('u3_l2', 8), ('u3_l2', 20), ('u3_l2', 21), ('u3_l2', 22), ('u3_l2', 27),
     ('u3_l2', 28), ('u3_l2', 30), ('u3_l3', 3), ('u3_l4', 4), ('u3_l4', 5), ('u3_l4', 10), ('u3_l4', 23), ('u4_l2', 10),
     ('u8_l4', 2), ('u8_l4', 5), ('u8_l5', 10),
 }
 
 # Not questions by their ending, but their line only restated (or, u1_l5 18, gave away) the sentence.
-SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)}
+SENTENCE_ONLY = {('u1_l5', 18), ('u8_l4', 1), ('u8_l5', 11)} | {('u2_l1', k) for k in (1, 2, 3, 4, 5, 6, 8)} | {
+    ('u2_l2', k) for k in range(1, 8)}
 
 ITEMS: list[dict] = []
 
 
-def add(lesson: str, source: str, page: int, unit: int, number: int, instruction: str, stem: str, answer: str) -> None:
+def add(lesson: str, source: str, page: int, unit: int, number: int, instruction: str, stem: str, answer: str,
+        visual: dict | None = None) -> None:
     if (lesson, number) in NEAR_DUPLICATES:
         return
     # A word problem already states its numbers: no line under it repeating them.
@@ -54,6 +57,7 @@ def add(lesson: str, source: str, page: int, unit: int, number: int, instruction
         'kind': 'exercise', 'instruction': instruction, 'stem': stem, 'printedAnswer': None,
         'computedAnswer': answer, 'check': None, 'tier': 'medium', 'tierSource': 'default',
         'status': 'computed', 'verificationSource': 'sympy',
+        **({'visual': visual} if visual else {}),
     })
 
 
@@ -433,10 +437,211 @@ def probability() -> None:
         'P(a + b = 8 | 5)', str(Rational(sum(a + b == 8 for a, b in rolls), len(rolls))))
 
 
+# ── unit 2, lessons 1-2: chords, tangents, arcs and sectors (pp.19-20) ─────
+# The page's figure is put in words only where the words fix it completely. Left out: lesson 1 item 7,
+# lesson 2 items 8-9 (the figure or the sentence reads two ways). Lesson 3's are figure questions, redrawn.
+def cm(value) -> str:
+    return f'{n(value, 2)} cm'
+
+
+def circle_properties() -> None:
+    chords = 'N مركز دائرة، وJK وLM وتران فيها طول كل منهما 24 cm، وNP وNQ العمودان من N عليهما، وNP = 9 cm. '
+    add('u2_l1', S1, 19, 2, 1, chords + 'أجد طول NQ', '', 'NQ = 9 cm')
+    add('u2_l1', S1, 19, 2, 2, chords + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(12**2 + 9**2))}')
+    first = 'SA وSB مماسان من النقطة S لدائرة مركزها Q وطول نصف قطرها 10 cm، وSB = 3x + 12، وSA = 7x - 4. '
+    root = solve((3 * x + 12) - (7 * x - 4), x)[0]
+    add('u2_l1', S1, 19, 2, 3, first + 'أجد قيمة x', '', f'x = {root}')
+    add('u2_l1', S1, 19, 2, 4, first + 'أجد طول QS', '', f'QS = {cm(sqrt((3 * root + 12)**2 + 10**2))}')
+    second = 'MA وMB مماسان من النقطة M لدائرة مركزها N، وMA = 5x - 25، وMB = 2x + 8، وMN = 34 cm. '
+    root = solve((5 * x - 25) - (2 * x + 8), x)[0]
+    add('u2_l1', S1, 19, 2, 5, second + 'أجد قيمة x', '', f'x = {root}')
+    add('u2_l1', S1, 19, 2, 6, second + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(34**2 - (2 * root + 8)**2))}')
+    half, rise, r = 120, 45, Symbol('r')
+    radius = solve(half**2 + (r - rise)**2 - r**2, r)[0]
+    add('u2_l1', S1, 19, 2, 8,
+        'نافذة على شكل مستطيل طوله 240 cm، يعلوه قوس من دائرة، وارتفاع منتصف القوس عن منتصف الضلع العلوي للمستطيل 45 cm. '
+        'أجد طول نصف قطر الدائرة التي كان القوس جزءاً منها', '', f'r = {cm(radius)}')
+
+
+def sectors() -> None:
+    def pair(theta, radius) -> str:
+        arc, area = Rational(theta, 180) * radius, Rational(theta, 360) * radius**2
+        return (f'l = {exact(arc)}π ≈ {n(arc * pi, 2)} cm\n'
+                f'A = {n(area, 3)}π ≈ {n(area * pi, 2)} cm^2')
+
+    both = 'أجد طول القوس ومساحة القطاع إذا كان قياس زاوية القطاع'
+    add('u2_l2', S1, 20, 2, 1, f'{both} 120°، وطول نصف قطر الدائرة 21 cm', '', pair(120, 21))
+    add('u2_l2', S1, 20, 2, 2, f'{both} 135°، وطول قطر الدائرة 14 cm', '', pair(135, 7))
+    add('u2_l2', S1, 20, 2, 3, 'إذا كانت مساحة قطاع دائري 35 cm^2، وكان قياس زاوية القطاع 72°، فما طول نصف قطر الدائرة؟',
+        '', f'r ≈ {cm(sqrt(35 * 360 / (72 * pi)))}')
+    add('u2_l2', S1, 20, 2, 4, 'إذا كانت مساحة قطاع دائري 60 cm^2، وكان قياس زاوية القطاع 45°، فما طول قطر الدائرة؟',
+        '', f'd ≈ {cm(2 * sqrt(60 * 360 / (45 * pi)))}')
+    for number, radius, gap in ((5, 20, 115), (6, 14, 80)):
+        add('u2_l2', S1, 20, 2, number,
+            f'أجد محيط القطاع الدائري الأكبر AOB في دائرة مركزها O وطول نصف قطرها {radius} cm، حيث قياس الزاوية AOB الصغرى {gap}°',
+            '', f'P ≈ {cm(2 * radius + Rational(360 - gap, 360) * 2 * pi * radius)}')
+    add('u2_l2', S1, 20, 2, 7, 'قطاع دائري طول نصف قطره 15 cm ومساحته 200 cm^2. ما قياس زاويته θ؟', '',
+        f'θ ≈ {n(200 * 360 / (pi * 15**2), 2)}°')
+
+
+# ── unit 2, lesson 3: angles in a circle (p.21). Every item is a figure, redrawn to scale (`lib/figure`, kind
+# `circle`): the printed measures fix the drawing, and the stem says them in words too. Points are on whole degrees.
+def circle_figure(points: dict, segments: str, angles: list, **more) -> dict:
+    """`segments` is «AB AC …»; an angle is (at, from, to, measure) with a number printed or a letter asked."""
+    return {
+        'kind': 'circle', **({'center': 'O'} if more.pop('centre', False) else {}),
+        'points': [{'label': k, 'deg': v} for k, v in points.items()], **more,
+        'segments': [list(pair) for pair in segments.split()],
+        'angles': [{'at': a, 'from': f, 'to': t, ('given' if isinstance(m, int) else 'unknown'): m}
+                   for a, f, t, m in angles],
+    }
+
+
+def keyed(**values) -> str:
+    return '\n'.join(f'{name} = {value}°' for name, value in values.items())
+
+
+def inscribed_angles() -> None:
+    def item(number: int, sentence: str, answer: str, figure: dict) -> None:
+        add('u2_l3', S1, 21, 2, number, sentence, '', answer, figure)
+
+    # 1: OCB is equilateral, so the angle at B is 60°; the angle in the semicircle at C is 90°.
+    item(1, 'في الشكل، O مركز الدائرة وAB قطر فيها، وOC = CB = OB. ما قيمة x؟', keyed(x=90 - 60),
+         circle_figure({'A': 200, 'B': 20, 'C': 80}, 'AB AC CB OC', [('A', 'C', 'B', 'x')], centre=True,
+                       ticks=[['O', 'C'], ['C', 'B'], ['O', 'B']]))
+    # 2: an isosceles triangle on a diameter.
+    item(2, 'المثلث ABC مرسوم داخل دائرة، ضلعه AB قطر فيها، وضلعاه AC وCB متساويان. أجد قيمة x', keyed(x=(180 - 90) // 2),
+         circle_figure({'A': 163, 'B': 343, 'C': 73}, 'AB AC CB', [('A', 'C', 'B', 'x')], centre=True,
+                       ticks=[['A', 'C'], ['C', 'B']]))
+    # 3: B lies across the chord AC from O, so the central angle is 360° − 2∠ABC.
+    central = 360 - 2 * (180 - 44 - 23)
+    item(3, 'A وB وC على دائرة مركزها O، وقياس BAC يساوي 44° وقياس BCA يساوي 23°. أجد قيمتي x وy من الشكل',
+         keyed(x=central, y=(180 - central) // 2),
+         circle_figure({'A': 157, 'B': 111, 'C': 23}, 'AB BC AC OA OC',
+                       [('A', 'B', 'C', 44), ('C', 'B', 'A', 23), ('O', 'A', 'C', 'x'), ('A', 'O', 'C', 'y')], centre=True))
+    # 4: ABCD is cyclic, so ∠DCE = ∠DAB; AE and BE close at E.
+    dab, bac, adb, dce = 78, 59, 51, 78
+    y = dab - bac
+    abc = 180 - bac - adb
+    item(4, 'الرباعي ABCD دائري، ويلتقي امتدادا AD وBC في E، وقياسات BAC وADB وDCE على الترتيب 59° و51° و78°. أجد x وy',
+         keyed(x=180 - dce - abc, y=y),
+         circle_figure({'A': 93, 'B': 195, 'C': 313, 'D': 351}, 'AB AE AC BD BE CD',
+                       [('A', 'B', 'C', bac), ('D', 'A', 'B', adb), ('C', 'D', 'E', dce), ('E', 'A', 'B', 'x'),
+                        ('B', 'D', 'C', 'y')], outside=[{'label': 'E', 'meet': [['A', 'D'], ['B', 'C']]}]))
+    # 5
+    bae, dbc, acd = 76, 14, 38
+    abc = acd + dbc
+    item(5, 'في الشكل رباعي دائري ABCD، وE نقطة تقاطع AD مع BC. إذا كان BAD = 76° وDBC = 14° وACD = 38°، فما x وما y؟',
+         keyed(x=180 - bae - acd, y=abc),
+         circle_figure({'A': 70, 'B': 202, 'C': 326, 'D': 354}, 'AB AE AC BD BE CD',
+                       [('A', 'B', 'E', bae), ('B', 'D', 'C', dbc), ('C', 'A', 'D', acd), ('D', 'A', 'B', 'x'),
+                        ('D', 'C', 'E', 'y')], outside=[{'label': 'E', 'meet': [['A', 'D'], ['B', 'C']]}]))
+    # 6
+    item(6, 'AB قطر في دائرة مركزها O، والنقطتان C وD على الدائرة في جهتين مختلفتين منه، حيث AC = CB وBAD = 42°. أجد x وy',
+         keyed(x=90 - 42, y=(180 - 90) // 2),
+         circle_figure({'A': 180, 'B': 0, 'C': 90, 'D': 276}, 'AB AC CB AD DB',
+                       [('A', 'B', 'D', 42), ('B', 'A', 'D', 'x'), ('B', 'A', 'C', 'y')], centre=True,
+                       ticks=[['A', 'C'], ['C', 'B']]))
+    # 7: the angle between a tangent and a chord equals the angle in the other segment.
+    base = 75
+    item(7, 'للدائرة مماس عند الرأس A للمثلث ABC المرسوم داخلها، وAB = AC، وقياس ABC يساوي 75°. أجد a وb وc وd',
+         keyed(a=base, b=base, c=base, d=180 - 2 * base),
+         circle_figure({'A': 90, 'B': 240, 'C': 300}, 'AB AC BC',
+                       [('B', 'A', 'C', base), ('C', 'A', 'B', 'a'), ('A', 'A-', 'C', 'b'), ('A', 'A+', 'B', 'c'),
+                        ('A', 'B', 'C', 'd')], tangents=['A'], ticks=[['A', 'B'], ['A', 'C']]))
+    # 8: tangents from P are equal, so the base angles of PAC are (180° − 106°) / 2.
+    half = (180 - 106) // 2
+    item(8, 'AB قطر في الدائرة، وPA وPC مماسان لها من النقطة P، وقياس APC يساوي 106°. أجد قيمتي a وb',
+         keyed(a=half, b=half),
+         circle_figure({'A': 265, 'B': 85, 'C': 339}, 'AB BC AC AP CP',
+                       [('P', 'A', 'C', 106), ('C', 'A', 'P', 'a'), ('B', 'A', 'C', 'b')],
+                       outside=[{'label': 'P', 'meet': [['A'], ['C']]}]))
+    # 9 and 10: the angle at the centre is twice the angle at B; D is opposite B.
+    item(9, 'تقع A وB وC وD على دائرة مركزها O، وقياس ABC يساوي 75° وقياس DAC يساوي 31°. أجد قياس OCA وقياس DCA',
+         keyed(OCA=(180 - 2 * 75) // 2, DCA=180 - (180 - 75) - 31),
+         circle_figure({'A': 270, 'B': 4, 'C': 120, 'D': 182}, 'CB BA CA CD DA OC OA',
+                       [('B', 'A', 'C', 75), ('A', 'D', 'C', 31)], centre=True))
+    centre_angle = 180 - 2 * 18
+    item(10, 'إذا كانت A وB وC وD على دائرة مركزها O، وكان OCA = 18° وCAB = 31°، فما قياس OAC وقياس BCA؟',
+         keyed(OAC=18, BCA=180 - (360 - centre_angle) // 2 - 31),
+         circle_figure({'A': 275, 'B': 357, 'C': 59, 'D': 170}, 'CD DA CA CB BA OC OA',
+                       [('C', 'O', 'A', 18), ('A', 'C', 'B', 31)], centre=True))
+
+
+# ── unit 8, lessons 1-3: statistics (pp.47-49). Items that need a drawn or printed graph are left out ──
+def interpolate(edges: list[int], freqs: list[int], position) -> float:
+    """The value at a cumulative position, on straight lines between the class ends."""
+    total = 0
+    for low, high, f in zip(edges, edges[1:], freqs):
+        if total + f >= position:
+            return low + (position - total) / f * (high - low)
+        total += f
+    raise ValueError(position)
+
+
+def median_iqr(edges: list[int], freqs: list[int]) -> tuple[float, float]:
+    total = sum(freqs)
+    q1, q2, q3 = (interpolate(edges, freqs, Rational(k * total, 4)) for k in (1, 2, 3))
+    return q2, q3 - q1
+
+
+def grouped(mids: list, freqs: list[int]) -> tuple:
+    mean = Rational(sum(m * f for m, f in zip(mids, freqs)), sum(freqs))
+    return mean, sum(f * (m - mean)**2 for m, f in zip(mids, freqs)) / sum(freqs)
+
+
+def statistics() -> None:
+    heights = [123, 125, 127, 128, 129, 129, 133, 135, 137, 140, 143, 145]
+    masses = [41, 48, 47.5, 52, 49.5, 55, 55, 55.5, 61, 65.5, 60, 68]
+    hm, mm = sum(heights) / 12, sum(masses) / 12
+    assert sum((h - hm) * (m - mm) for h, m in zip(heights, masses)) > 0
+    add('u8_l1', S2, 47, 8, 4, 'يبين الجدول كتل 12 طالبة وأطوالهن. أرسم شكل الانتشار، واصفاً الارتباط بين الكتلة والطول',
+        f'h (cm): {", ".join(map(str, heights))}\nm (kg): {", ".join(map(str, masses))}', 'ارتباط موجب')
+
+    edges = list(range(0, 500, 50))
+    freqs = [6, 9, 15, 25, 31, 37, 32, 17, 5]
+    news = 'نشر موقع إخباري 177 خبراً في أحد الأيام، ورُصد عدد الأشخاص x الذين قرؤوا كل خبر، والتكرار f هو عدد الأخبار. '
+    classes = ', '.join(f'{a}-{b}' for a, b in zip(edges, edges[1:]))
+    table = f'x: {classes}\nf: {", ".join(map(str, freqs))}'
+    running = [sum(freqs[:i + 1]) for i in range(len(freqs))]
+    add('u8_l2', S2, 48, 8, 4, news + 'أكمل جدول التكرار التراكمي', table,
+        f'x: < {", < ".join(map(str, edges[1:]))}\nf: {", ".join(map(str, running))}')
+    med, iqr = median_iqr(edges, freqs)
+    add('u8_l2', S2, 48, 8, 6, news + 'أقدّر وسيط البيانات والمدى الربيعي', table,
+        f'Median ≈ {n(med)}\nIQR ≈ {n(iqr)}')
+    below = freqs[0] + Rational(60 - 50, 50) * freqs[1]
+    add('u8_l2', S2, 48, 8, 7, news + 'إذا حذف القائمون على الموقع الأخبار التي قرأها أقل من 60 شخصاً، فأقدّر عدد الأخبار المحذوفة',
+        table, f'≈ {n(below, 0)}')
+    edges = [0, 4, 8, 12, 16, 20]
+    groups = {'A': [5, 9, 23, 28, 17], 'B': [6, 10, 19, 25, 22]}
+    keys = []
+    for name, f in groups.items():
+        med, iqr = median_iqr(edges, f)
+        keys.append(f'{name}: Median ≈ {n(med)}, IQR ≈ {n(iqr)}')
+    add('u8_l2', S2, 48, 8, 9,
+        'خضعت مجموعتان A للفتيان وB للفتيات لاختبار حساب ذهني، وx عدد الإجابات الصحيحة. أقدّر وسيط البيانات والمدى الربيعي لكل منهما',
+        'x: 0-4, 4-8, 8-12, 12-16, 16-20\n' + '\n'.join(f'{g}: {", ".join(map(str, f))}' for g, f in groups.items()),
+        '\n'.join(keys))
+
+    mean, variance = grouped([27, 32, 37, 42, 47, 52, 57], [2, 4, 7, 10, 8, 6, 3])
+    add('u8_l3', S2, 49, 8, 2,
+        'يبين الجدول توزيعاً تكرارياً لأطوال t (cm) لبعض النباتات على مدار أسبوع في تجربة زراعية. أقدّر الوسط الحسابي والتباين',
+        't: 25-29, 30-34, 35-39, 40-44, 45-49, 50-54, 55-59\nf: 2, 4, 7, 10, 8, 6, 3',
+        f'μ = {n(mean, 2)}\nσ^2 = {n(variance, 2)}')
+    mids = [Rational(a + b, 2) for a, b in zip(range(0, 25, 5), range(5, 30, 5))]
+    mean, variance = grouped(mids, [4, 9, 20, 7, 5])
+    wait = 'يبين الجدول توزيع مدة الانتظار t (min) لعدد من مراجعي دائرة حكومية. '
+    table = 't: 0-5, 5-10, 10-15, 15-20, 20-25\nf: 4, 9, 20, 7, 5'
+    add('u8_l3', S2, 49, 8, 3, wait + 'أقدّر الوسط الحسابي', table, f'μ = {n(mean, 2)}')
+    add('u8_l3', S2, 49, 8, 4, wait + 'أقدّر التباين والانحراف المعياري', table,
+        f'σ^2 ≈ {n(variance, 2)}\nσ ≈ {n(sqrt(variance), 2)}')
+
+
 def build() -> dict:
     ITEMS.clear()
     for part in (equations, circles, ratios_from_point, one_turn, graphs, trig_equations, bearings, sines, cosines,
-                 areas, three_dimensions, probability):
+                 areas, three_dimensions, circle_properties, sectors, inscribed_angles,
+                 probability, statistics):
         part()
     return {'items': ITEMS}
 
