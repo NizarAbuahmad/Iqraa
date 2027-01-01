@@ -297,7 +297,7 @@ export default function LessonDetailScreen() {
               { backgroundColor: colorFill, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.9 : 1 },
             ]}
           >
-            <Ionicons name="game-controller-outline" size={24} color="#fff" />
+            <Ionicons name={lessonGamePage(lesson.id)!.icon} size={24} color="#fff" />
             <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
               {t(lessonGamePage(lesson.id)!.openKey)}
             </Text>
