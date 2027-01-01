@@ -99,7 +99,7 @@ export const GRAMMAR_ONLY_LESSONS: readonly string[] = [
   'kbl-eng-s2-nccd-u10_l3',
   // Grade 8 semester 1's Past Simple questions lesson: it prints no Word List of its own.
   'kbl-g8-eng-s1-nccd-u5_l4',
-  // Grade 8 semester 2's should and shouldn't lesson: a grammar lesson with no Word List of its own.
+  // Grade 8 semester 2's should and shouldn't lesson: its Word List has three entries (feel sick, go to the dentist, hurt), under the four the word activities need.
   'kbl-g8-eng-s2-nccd-u9_l4',
 ];
 

@@ -783,30 +783,30 @@ Not reviewed yet — shown to nobody.
 | The twins have to share a desk. | **have** / has | _The twins has to share a desk._ |
 | We have to feed the chickens. | **feed** / feeding | _We have to feeding the chickens._ |
 | They have to climb the stairs. | **climb** / climbed | _They have to climbed the stairs._ |
-| Pupils have to wait for lunch. | **wait** / waits | _Pupils have to waits for lunch._ |
+| Our teacher has to mark the tests. | **mark** / marks | _Our teacher has to marks the tests._ |
 | Does Dad have to drive us? | **Does** / Do | _Do Dad have to drive us?_ |
 | Do we have to bring our books? | **Do** / Does | _Does we have to bring our books?_ |
-| Do the boys have to carry the chairs? | **Do** / Does | _Does the boys have to carry the chairs?_ |
+| Do the girls have to carry the chairs? | **Do** / Does | _Does the girls have to carry the chairs?_ |
 | My aunt doesn't have to open the shop. | **doesn't** / don't | _My aunt don't have to open the shop._ |
 | We don't have to draw a map. | **don't** / doesn't | _We doesn't have to draw a map._ |
 | My cousin doesn't have to take a taxi. | **doesn't** / don't | _My cousin don't have to take a taxi._ |
 | I have to water the plants. | **water** / waters | _I have to waters the plants._ |
 | Our neighbour has to catch a train. | **has** / have | _Our neighbour have to catch a train._ |
 | You have to press the button. | **press** / pressed | _You have to pressed the button._ |
-| The paint is wet, so you mustn't touch it. | **mustn't** / don't have to | _The paint is wet, so you don't have to touch it._ |
+| The paint hasn't dried, so you mustn't touch it. | **mustn't** / don't have to | _The paint hasn't dried, so you don't have to touch it._ |
 | Entry is free, so we don't have to pay. | **don't have to** / mustn't | _Entry is free, so we mustn't pay._ |
-| The baby is sleeping, so we mustn't shout. | **mustn't** / don't have to | _The baby is sleeping, so we don't have to shout._ |
-| Mum is driving, so I don't have to walk. | **don't have to** / mustn't | _Mum is driving, so I mustn't walk._ |
-| The oven is hot, so children mustn't open it. | **mustn't** / don't have to | _The oven is hot, so children don't have to open it._ |
+| The baby sleeps, so we mustn't slam doors. | **mustn't** / don't have to | _The baby sleeps, so we don't have to slam doors._ |
+| Mum drives me, so I don't have to walk. | **don't have to** / mustn't | _Mum drives me, so I mustn't walk._ |
+| The oven is on, so children mustn't open it. | **mustn't** / don't have to | _The oven is on, so children don't have to open it._ |
 | Choir is optional, so you don't have to sing. | **don't have to** / mustn't | _Choir is optional, so you mustn't sing._ |
-| The floor is slippery, so you mustn't run. | **mustn't** / don't have to | _The floor is slippery, so you don't have to run._ |
+| Ice covers the floor, so you mustn't run. | **mustn't** / don't have to | _Ice covers the floor, so you don't have to run._ |
 | The door's open, so you don't have to knock. | **don't have to** / mustn't | _The door's open, so you mustn't knock._ |
 | The dog bites, so people mustn't tease it. | **mustn't** / don't have to | _The dog bites, so people don't have to tease it._ |
-| Exams are over, so I don't have to study. | **don't have to** / mustn't | _Exams are over, so I mustn't study._ |
-| Fishing is banned, so you mustn't fish. | **mustn't** / don't have to | _Fishing is banned, so you don't have to fish._ |
+| Exams ended, so I don't have to study. | **don't have to** / mustn't | _Exams ended, so I mustn't study._ |
+| Glass breaks, so you mustn't drop it. | **mustn't** / don't have to | _Glass breaks, so you don't have to drop it._ |
 | Breakfast is included, so they don't have to cook. | **don't have to** / mustn't | _Breakfast is included, so they mustn't cook._ |
-| Fire is dangerous, so we mustn't play with it. | **mustn't** / don't have to | _Fire is dangerous, so we don't have to play with it._ |
-| Seats are reserved, so we don't have to queue. | **don't have to** / mustn't | _Seats are reserved, so we mustn't queue._ |
+| Fire burns, so we mustn't play with it. | **mustn't** / don't have to | _Fire burns, so we don't have to play with it._ |
+| Our table's reserved, so we don't have to queue. | **don't have to** / mustn't | _Our table's reserved, so we mustn't queue._ |
 
 ## Semester 2 · Unit 9 — Fit and healthy
 
@@ -823,7 +823,7 @@ Not reviewed yet — shown to nobody.
 | He should wear warm clothes. | **wear** / wore | _He should wore warm clothes._ |
 | I should call my grandmother. | **call** / to call | _I should to call my grandmother._ |
 | They should close the windows. | **close** / closes | _They should closes the windows._ |
-| The boys should share the ball. | **share** / sharing | _The boys should sharing the ball._ |
+| Our team should share the ball. | **share** / sharing | _Our team should sharing the ball._ |
 | You should take a break. | **take** / taking | _You should taking a break._ |
 | Everyone should help at home. | **help** / helps | _Everyone should helps at home._ |
 | My cousin should join a club. | **join** / to join | _My cousin should to join a club._ |
@@ -851,6 +851,6 @@ Not reviewed yet — shown to nobody.
 | Should you use a dictionary? | **use** / used | _Should you used a dictionary?_ |
 | What should we cook for dinner? | **cook** / cooks | _What should we cooks for dinner?_ |
 | Where should they meet? | **meet** / met | _Where should they met?_ |
-| When should the boys go home? | **go** / went | _When should the boys went home?_ |
-| How should children learn new words? | **learn** / learned | _How should children learned new words?_ |
+| When should the class go home? | **go** / went | _When should the class went home?_ |
+| How should he learn new words? | **learn** / learned | _How should he learned new words?_ |
 | Which book should she read? | **read** / reads | _Which book should she reads?_ |

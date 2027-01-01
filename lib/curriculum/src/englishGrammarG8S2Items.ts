@@ -412,16 +412,16 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
       // have to, has to, don't have to, doesn't have to, Do/Does … have to. No must anywhere, and never had to. Three rows set have against has,
       // three set Do against Does, three set don't against doesn't (each agreeing with its subject, never a collective noun), and five keep the
-      // agreement and spoil the verb after to (-s, -ing, -ed). The answer is the agreement or the verb, never must against have to.
+      // agreement and spoil the verb after have to or has to (-s, -ing, -ed; one row has has to). The answer is the agreement or the verb, never must against have to.
       ...items('have-to-forms', 'form', [
         ['My sister has to tidy her room.', 'has', 'have'],
         ['The twins have to share a desk.', 'have', 'has'],
         ['We have to feed the chickens.', 'feed', 'feeding'],
         ['They have to climb the stairs.', 'climb', 'climbed'],
-        ['Pupils have to wait for lunch.', 'wait', 'waits'],
+        ['Our teacher has to mark the tests.', 'mark', 'marks'],
         ['Does Dad have to drive us?', 'Does', 'Do'],
         ['Do we have to bring our books?', 'Do', 'Does'],
-        ['Do the boys have to carry the chairs?', 'Do', 'Does'],
+        ['Do the girls have to carry the chairs?', 'Do', 'Does'],
         ["My aunt doesn't have to open the shop.", "doesn't", "don't"],
         ["We don't have to draw a map.", "don't", "doesn't"],
         ["My cousin doesn't have to take a taxi.", "doesn't", "don't"],
@@ -429,26 +429,27 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Our neighbour has to catch a train.', 'has', 'have'],
         ['You have to press the button.', 'press', 'pressed'],
       ]),
-      // A reason clause, then «, so», then mustn't or don't have to + a verb. Seven of each. The reason says a ban or a danger (wet, sleeping,
-      // hot, slippery, bites, banned, dangerous) for mustn't, or that the job is free, optional, done or provided (free, optional, driving, open,
-      // over, included, reserved) for don't have to; the twin is the other one, grammatical but not what the reason says. No time or place word
-      // in the clause (a «today» or «here» can make the twin natural), no modal in the reason, and none of the verbs that mustn't makes an
-      // ordinary request out of (worry, hurry, wait, stop). The subject takes both answers (you, we, I, they, a plural).
+      // A reason clause, then «, so», then mustn't or don't have to + a verb. Seven of each. For mustn't the reason gives a plain cause for care
+      // (the paint hasn't dried, the baby sleeps, the oven is on, ice covers the floor, the dog bites, glass breaks, fire burns); for don't have to
+      // it says the job is free, optional, done or provided (free, drives me, optional, open, ended, included, reserved). The twin is the other
+      // one, grammatical but not what the reason says. The reason never ends in «be + adjective» that can take «so» («is so wet, you mustn't»
+      // is a second Build order), has no time or place word (a «today» or «here» can make the twin natural) and no modal, and none of the
+      // verbs that mustn't makes an ordinary request out of (worry, hurry, wait, stop). The subject takes both answers (you, we, I, they, a plural).
       ...items('mustnt-vs-dont-have-to', 'meaning', [
-        ["The paint is wet, so you mustn't touch it.", "mustn't", "don't have to"],
+        ["The paint hasn't dried, so you mustn't touch it.", "mustn't", "don't have to"],
         ["Entry is free, so we don't have to pay.", "don't have to", "mustn't"],
-        ["The baby is sleeping, so we mustn't shout.", "mustn't", "don't have to"],
-        ["Mum is driving, so I don't have to walk.", "don't have to", "mustn't"],
-        ["The oven is hot, so children mustn't open it.", "mustn't", "don't have to"],
+        ['The baby sleeps, so we mustn\'t slam doors.', "mustn't", "don't have to"],
+        ["Mum drives me, so I don't have to walk.", "don't have to", "mustn't"],
+        ['The oven is on, so children mustn\'t open it.', "mustn't", "don't have to"],
         ["Choir is optional, so you don't have to sing.", "don't have to", "mustn't"],
-        ["The floor is slippery, so you mustn't run.", "mustn't", "don't have to"],
+        ['Ice covers the floor, so you mustn\'t run.', "mustn't", "don't have to"],
         ["The door's open, so you don't have to knock.", "don't have to", "mustn't"],
         ["The dog bites, so people mustn't tease it.", "mustn't", "don't have to"],
-        ["Exams are over, so I don't have to study.", "don't have to", "mustn't"],
-        ["Fishing is banned, so you mustn't fish.", "mustn't", "don't have to"],
+        ["Exams ended, so I don't have to study.", "don't have to", "mustn't"],
+        ["Glass breaks, so you mustn't drop it.", "mustn't", "don't have to"],
         ["Breakfast is included, so they don't have to cook.", "don't have to", "mustn't"],
-        ["Fire is dangerous, so we mustn't play with it.", "mustn't", "don't have to"],
-        ["Seats are reserved, so we don't have to queue.", "don't have to", "mustn't"],
+        ["Fire burns, so we mustn't play with it.", "mustn't", "don't have to"],
+        ["Our table's reserved, so we don't have to queue.", "don't have to", "mustn't"],
       ]),
     ],
   },
@@ -469,7 +470,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['He should wear warm clothes.', 'wear', 'wore'],
         ['I should call my grandmother.', 'call', 'to call'],
         ['They should close the windows.', 'close', 'closes'],
-        ['The boys should share the ball.', 'share', 'sharing'],
+        ['Our team should share the ball.', 'share', 'sharing'],
         ['You should take a break.', 'take', 'taking'],
         ['Everyone should help at home.', 'help', 'helps'],
         ['My cousin should join a club.', 'join', 'to join'],
@@ -505,8 +506,8 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Should you use a dictionary?', 'use', 'used'],
         ['What should we cook for dinner?', 'cook', 'cooks'],
         ['Where should they meet?', 'meet', 'met'],
-        ['When should the boys go home?', 'go', 'went'],
-        ['How should children learn new words?', 'learn', 'learned'],
+        ['When should the class go home?', 'go', 'went'],
+        ['How should he learn new words?', 'learn', 'learned'],
         ['Which book should she read?', 'read', 'reads'],
       ]),
     ],

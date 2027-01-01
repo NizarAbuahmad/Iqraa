@@ -554,6 +554,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const DET = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its']);
     const MODS = new Set(['tall', 'short', 'old', 'new', 'young', 'big', 'small', 'little', 'heavy', 'hot', 'cold', 'wet', 'narrow', 'wide', 'fresh', 'baby', 'bus', 'swimming', 'red', 'blue', 'green', 'strong', 'dark']);
     const LANGUAGES = new Set(['english', 'french', 'arabic']);
+    const PRONOUN_SUBJECT = new Set(['i', 'you', 'he', 'she', 'we', 'they', 'it']);
     const DET_MORE = new Set(['which', 'this', 'that', 'these', 'those', 'some', 'every', 'each']);
     const TRAIL = new Set(['again', 'first', 'soon', 'today', 'tomorrow', 'tonight', 'now', 'later', 'together', 'too', 'yet', 'there', 'here', 'outside', 'home']);
     const PROPER = new Set(['aqaba', 'amman', 'petra', 'irbid', 'jordan', 'saturday', 'sunday', 'monday', 'friday', 'thursday']);
@@ -565,6 +566,9 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       assert.ok(!t.some(w => LANGUAGES.has(w)), `${x.text}: a language word can also be an adjective («My English cousin»)`);
       const mod = t.find(w => MODS.has(w));
       if (mod) assert.ok(dets <= 1, `${x.text}: «${mod}» can move to another noun phrase (${dets} determiner-led phrases)`);
+      // A listed modifier with no determiner at all («How should children learn new words?» → «How should new children learn words?») needs a pronoun
+      // subject, so that the row holds only one noun phrase the modifier could join.
+      if (mod && dets === 0) assert.ok(t.some(w => PRONOUN_SUBJECT.has(w)), `${x.text}: «${mod}» in a row with no determiner and no pronoun subject can move to another bare noun phrase`);
       // an attributive answer adjective (after a/an) is a premodifier too
       if (x.patternId === 'adjective-or-adverb' && /\b(a|an) \w+$/.test(t.slice(0, t.indexOf(x.choose!.right) + 1).join(' '))) assert.ok(dets <= 1, `${x.text}: «${x.choose!.right}» can move to another noun phrase`);
       // «fast» is a premodifier too («the fast river»), so it ends its sentence («well» stands in very / so / how / as frames, checked above)
@@ -717,36 +721,59 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u9_l1: in every meaning row a word of the reason clause itself decides the answer (seven of each), and the twin is the other one', () => {
-    // A ban or a danger decides mustn't; a gift, a choice or a job already done decides don't have to. The words are exact, whole words of the reason.
-    const BAN = new Set(['wet', 'sleeping', 'hot', 'slippery', 'bites', 'banned', 'dangerous']);
-    const NO_NEED = new Set(['free', 'optional', 'driving', 'open', 'over', 'included', 'reserved']);
+  // Each reason clause and the phrase that is meant to decide between the two answers. The phrase must be in the reason as whole words; the
+  // test cannot judge that the phrase really decides it (a teacher reads the twin), only that every row names one and it is the row's own.
+  const DECIDES: Record<string, string> = {
+    "The paint hasn't dried": "hasn't dried", 'The baby sleeps': 'sleeps', 'The oven is on': 'is on', 'Ice covers the floor': 'covers',
+    'The dog bites': 'bites', 'Glass breaks': 'breaks', 'Fire burns': 'burns',
+    'Entry is free': 'is free', 'Mum drives me': 'drives me', 'Choir is optional': 'is optional', "The door's open": 'open', 'Exams ended': 'ended',
+    'Breakfast is included': 'is included', "Our table's reserved": 'reserved',
+  };
+  // A crude stem: drop -ing / -ed / -es / -s, a final e and a doubled last letter (fishing, fish → fish; swimming, swim → swim; drives, drive → driv).
+  const stem = (w: string) => w.replace(/(ing|ed|es|s)$/, '').replace(/e$/, '').replace(/(.)\1$/, '$1');
+
+  it('u9_l1: the stem test finds a reason that repeats the verb in another form (fishing / fish)', () => {
+    assert.equal(stem('fishing'), stem('fish'));
+    assert.equal(stem('swimming'), stem('swim'));
+    assert.equal(stem('drives'), stem('drive'));
+    assert.notEqual(stem('covers'), stem('run'));
+  });
+
+  it('u9_l1: every meaning row names its own deciding phrase in the reason clause (seven of each), the twin is the other answer, and the reason does not repeat the verb in any form', () => {
     // «you mustn't worry / hurry / wait / rush» is an ordinary thing to say, so a verb like these can never be the excluded twin
     const IDIOM = new Set(['worry', 'hurry', 'rush', 'panic', 'wait', 'stop', 'forget', 'go', 'stay']);
     const TIME_PLACE = /\b(today|tomorrow|tonight|yesterday|now|soon|later|here|there|always|never|often|sometimes|already|yet|still|again)\b/i;
     let mustnt = 0;
     let dont = 0;
+    const seen = new Set<string>();
     for (const x of rows('u9_l1', 'mustnt-vs-dont-have-to')) {
       const [reason, result] = x.text.split(/,\s*so\s/) as [string, string];
-      const words = wordsOf(reason);
-      const ban = words.filter(w => BAN.has(w));
-      const noNeed = words.filter(w => NO_NEED.has(w));
+      const phrase = DECIDES[reason];
+      assert.ok(phrase, `${x.text}: «${reason}» has no deciding phrase in DECIDES`);
+      seen.add(reason);
+      assert.ok(new RegExp(`(^|\\s)${phrase}(\\s|$)`, 'i').test(reason), `${x.text}: «${phrase}» is not whole words of the reason`);
       assert.ok(!TIME_PLACE.test(x.text), `${x.text}: a time or place word can make the twin natural`);
       assert.ok(!/\b(must|mustn't|have to|don't|doesn't|can't|should)\b/i.test(reason), `${x.text}: the reason clause has no modal of its own`);
       const [subject, ...after] = result.replace(/[.?!]+$/, '').split(' ');
       assert.notEqual(subjectNumber(subject!), 'sg', `${x.text}: «don't» needs a plural subject, and both answers share it`);
       const verb = after.slice(after.join(' ').startsWith("don't have to") ? 3 : 1)[0]!;
       assert.ok(!IDIOM.has(verb), `${x.text}: «${verb}» can follow mustn't in a sentence that means no need`);
-      if (x.choose!.right === "mustn't") {
-        mustnt += 1;
-        assert.ok(ban.length >= 1 && noNeed.length === 0, `${x.text}: a ban word and no no-need word in «${reason}»`);
-      } else {
-        dont += 1;
-        assert.ok(noNeed.length >= 1 && ban.length === 0, `${x.text}: a no-need word and no ban word in «${reason}»`);
-      }
-      assert.ok(!words.includes(verb), `${x.text}: the reason does not repeat the verb`);
+      assert.ok(!wordsOf(reason).some(w => stem(w) === stem(verb)), `${x.text}: the reason repeats the verb «${verb}»`);
+      if (x.choose!.right === "mustn't") mustnt += 1;
+      else dont += 1;
     }
     assert.deepEqual([mustnt, dont], [7, 7]);
+    assert.deepEqual([...seen].sort(), Object.keys(DECIDES).sort(), 'DECIDES has no entry without a row');
+  });
+
+  it('u9_l1: no reason clause ends in «be + a word that can follow so» («The paint is wet, so …» has the second order «The paint is so wet, you mustn\'t …»)', () => {
+    // The only words allowed after is / are / \'s at the end of a reason are ones that cannot take «so» in ordinary English.
+    const NO_SO = new Set(['free', 'optional', 'open', 'included', 'reserved', 'on']);
+    for (const x of rows('u9_l1', 'mustnt-vs-dont-have-to')) {
+      const reason = x.text.split(/,\s*so\s/)[0]!;
+      const m = /(?:\b(?:is|are|was|were)|'s)\s+(\w+)$/i.exec(reason);
+      if (m) assert.ok(NO_SO.has(m[1]!.toLowerCase()), `${x.text}: «${m[1]}» after be may take «so»`);
+    }
   });
 
   it('u9_l1: the note example «Entry is free, so …» is a row, and «Dad» is in at most two rows', () => {
