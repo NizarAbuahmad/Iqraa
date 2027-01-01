@@ -428,7 +428,7 @@ export const en = {
   whatsNewArtMakeBody: 'Finish a mirror picture and continue a pattern: two new toys on the Make shelf, with a new puzzle every time, for Grades 1 to 3.',
   whatsNewArtMake45Title: 'Two new Make toys for Grades 4 and 5',
   whatsNewArtMake45Body: 'The Make shelf now opens for Grades 4 and 5: complete a circular design so every wedge repeats the top one, and put the tones of one colour in order from lightest to darkest.',
-  whatsNewArtAboutTitle:'An «About this lesson» card in the Art Room',
+  whatsNewArtAboutTitle: 'An «About this lesson» card in the Art Room',
   whatsNewArtAboutBody: 'Every Art Room lesson now opens with a card that shows where it sits in the book (grade, term, unit and lesson), its summary and, for Grades 4 and 5, what the book says the student should learn.',
   whatsNewArtGrades45Title: 'The Art Room now covers Grades 4 and 5',
   whatsNewArtGrades45Body: 'Eleven new lessons: circular symmetry, perspective, one-colour palettes, light and shadow, dominance, hatching, positive and negative space, complementary colours, colour value and proportion.',
