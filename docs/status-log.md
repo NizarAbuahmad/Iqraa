@@ -34,6 +34,22 @@ No «ما الجديد» entry: the change is one pre-set number in a stepper.
 **Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
 pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
 installed apps with the next production OTA; the API is untouched.
+## Library: a games tile and a teaching strategies tile — 2027-01-01
+
+The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
+grid, so a signed-in student or parent had no tile for it. It now has one, for every role, in the games corner's own colour and
+drawing. It opens the whole hub, not the Library's grade: the hub has its own subject and grade chips. Teachers also get a
+«استراتيجيات التدريس» tile to `/teaching-strategies`, which until now was the last card of the tools grid only; its route is
+closed to students and parents, so the tile is hidden from them. `cornerTheme.test.ts` now walks `CORNER_IDS`, so a corner
+added without a tile fails. «ما الجديد» entry added for the games.
+
+**Checked for other gaps.** Every corner in `constants/corners.ts` now has a tile. Two absences are deliberate and unchanged:
+the English tile hides for a grade with no English hub (Grade 7), and the skills tile is a teacher's. The Academy, teaching
+plans and calendar stay under Profile: they are about the account, not library material.
+
+**Verified:** typecheck, the mobile suite, and the built web bundle in Chromium with the API stubbed: phone and desktop, light and
+dark, Arabic and English; both tiles clicked through as a teacher, the games tile as a student and a parent, who do not see
+the strategies tile. **Not verified:** a real phone, a real account.
 
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
