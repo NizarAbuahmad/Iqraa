@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/manager-notes',
   },
   {
+    id: 'grade5-slides-rule-and-examples',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-31',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBookSlidesTitle',
+    bodyKey: 'whatsNewBookSlidesBody',
+    route: '/ai-tools/slides',
+  },
+  {
     id: 'grade1-compare-game',
     // The day it merges: re-date it if the merge is another day.
     date: '2026-12-31',
