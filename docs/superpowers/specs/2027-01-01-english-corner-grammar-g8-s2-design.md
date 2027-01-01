@@ -1,6 +1,6 @@
 # English corner: Grade 8 Semester 2 grammar — design
 
-**Status:** awaiting review. **Scope:** grammar activities (Choose, Build, True or false) for the ten Grade 8 Semester 2
+**Status:** implemented (PR #1848). **Scope:** grammar activities (Choose, Build, True or false) for the ten Grade 8 Semester 2
 lessons whose book statement is a grammar topic: nine already in the English hub, and one (`u9_l4`) that becomes a
 **grammar-only hub lesson**. Builds on the authored-items engine (`lib/curriculum/src/englishGrammar.ts`), the grammar-only hub
 mechanism (`GRAMMAR_ONLY_LESSONS`, `hubLessonVisible`), the generalised teacher form (`englishGrammarReview.ts`) and the Grade 8
