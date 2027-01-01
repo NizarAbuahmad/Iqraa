@@ -146,7 +146,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       // am, is, are, isn't or aren't + going to + a verb, with the subject deciding the be. The distractor is the be that does not agree
       // (the three tokens stay together). Always a verb after going to, never a place (going to school); never will and never gonna.
       ...items('be-going-to', 'form', [
-        ['I am going to make a card for Mum.', 'am going to', 'is going to'],
+        ['I am going to make a card for Dad.', 'am going to', 'is going to'],
         ['She is going to paint her room blue.', 'is going to', 'are going to'],
         ['We are going to watch a film tonight.', 'are going to', 'am going to'],
         ["My brother isn't going to join the school choir.", "isn't going to", "aren't going to"],
@@ -162,11 +162,11 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["Our neighbours aren't going to sell their house.", "aren't going to", "isn't going to"],
       ]),
       // The answer is the bare verb right after going to; the distractor spoils that same verb: -s, -ing, -ed, an irregular past, or a
-      // second to. The verb is an action, and none of the -ing twins makes a noun («going to cooking class»).
+      // second to. The word after going to is a verb, never a place, and none of the -ing twins makes a noun («going to cooking class»).
       ...items('going-to-verb', 'form', [
         ['My aunt is going to knit a scarf.', 'knit', 'knits'],
         ['They are going to climb that hill on Friday.', 'climb', 'to climb'],
-        ['He is going to wash the car after school.', 'wash', 'washed'],
+        ['He is going to carry the boxes after school.', 'carry', 'carried'],
         ['We are going to sing a song for Mum.', 'sing', 'sang'],
         ['I am going to write a long letter.', 'write', 'wrote'],
         ['My uncle is going to tidy his shop.', 'tidy', 'tidies'],
@@ -215,17 +215,17 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['My uncle is repairing our car on Thursday.', 'is repairing', 'are repairing'],
         ['I am returning the keys tomorrow.', 'am returning', 'am return'],
         ['The twins are swimming at the club tonight.', 'are swimming', 'is swimming'],
-        ['We are sitting a maths test next Friday.', 'are sitting', 'are sit'],
+        ['We are growing beans at school next month.', 'are growing', 'are grow'],
         ['Dad is watering the garden this evening.', 'is watering', 'are watering'],
         ['My sister is learning to sail next summer.', 'is learning', 'is learn'],
       ]),
       // Am, Is or Are first, or isn't, aren't, am not, with an -ing verb and a future time. The distractor is Do or Does (don't or
       // doesn't) with an -ing verb, or a be that does not agree with the subject.
       ...items('questions-negatives', 'form', [
-        ['Are you reading to the children tonight?', 'Are', 'Do'],
+        ['Are you reading to the children tomorrow?', 'Are', 'Do'],
         ['Is she bringing her camera tomorrow?', 'Is', 'Does'],
-        ['Are they leaving early tomorrow?', 'Are', 'Do'],
-        ['Is your brother helping us tomorrow?', 'Is', 'Are'],
+        ['Are they packing their bags tomorrow?', 'Are', 'Do'],
+        ['Is your sister driving us tomorrow?', 'Is', 'Are'],
         ['Am I meeting the headteacher next week?', 'Am', 'Is'],
         ['Are we wearing sports clothes next week?', 'Are', 'Do'],
         ["My parents aren't working on Friday.", "aren't", "don't"],
@@ -236,21 +236,22 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["They aren't playing chess this afternoon.", "aren't", "don't"],
       ]),
       // tomorrow or next week, month, year, summer, Friday, weekend rules out a past simple or a present perfect of the same verb, so the
-      // Present Continuous is the only one that fits. Never «on Saturday» (a past sentence takes it too), never a present simple.
+      // Present Continuous is the only one that fits. The marker is a free adverbial after the verb phrase, never after an event noun
+      // («a quiz tomorrow», «the concert next month» can be read as a noun phrase, and then the past twin is natural). Never «on Saturday» (a past sentence takes it too), never a present simple.
       ...items('future-marker', 'meaning', [
         ['The students are visiting the museum next week.', 'are visiting', 'visited'],
         ['Dad is buying a new phone next month.', 'is buying', 'bought'],
-        ['We are seeing a play at school tomorrow.', 'are seeing', 'saw'],
+        ['We are seeing the nurse tomorrow.', 'are seeing', 'saw'],
         ['I am painting the fence next weekend.', 'am painting', 'have painted'],
-        ['The teacher is giving us a quiz tomorrow.', 'is giving', 'gave'],
+        ['Our teacher is joining us tomorrow.', 'is joining', 'joined'],
         ['She is writing to her pen friend next week.', 'is writing', 'has written'],
-        ['We are making sandwiches for the trip tomorrow.', 'are making', 'made'],
-        ['My brother is running in a race next summer.', 'is running', 'ran'],
-        ['Mum is leaving for Irbid next year.', 'is leaving', 'left'],
+        ['We are making pizza tomorrow.', 'are making', 'made'],
+        ['My brother is cleaning our garage next summer.', 'is cleaning', 'cleaned'],
+        ['Mum is leaving for Irbid next week.', 'is leaving', 'left'],
         ['Our guests are arriving next weekend.', 'are arriving', 'have arrived'],
-        ['The girls are playing the final next Friday.', 'are playing', 'played'],
-        ['We are singing at the school concert next month.', 'are singing', 'have sung'],
-        ['Our neighbour is washing his car tomorrow.', 'is washing', 'washed'],
+        ['The girls are playing outside next weekend.', 'are playing', 'played'],
+        ['We are singing to the children next month.', 'are singing', 'have sung'],
+        ['Our neighbour is fixing his roof tomorrow.', 'is fixing', 'fixed'],
         ['I am eating with my grandparents tomorrow.', 'am eating', 'have eaten'],
       ]),
     ],

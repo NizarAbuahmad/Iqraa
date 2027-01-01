@@ -54,12 +54,20 @@ const spoiled = (w: string) => /^(to \w+|\w+s|\w+ing|\w+ed)$/.test(w) || IRREG_P
 
 /** Which subject a be form belongs to: «am» (I only), «is / isn't» (one person or thing), «are / aren't» (we, they, you, a plural, «X and Y»). */
 const beNumber = (be: string): 'I' | 'sg' | 'pl' => (/^am\b/i.test(be) ? 'I' : /^(is|isn't)\b/i.test(be) ? 'sg' : 'pl');
+/** Plural nouns that do not end in «s»; the helper also takes any subject ending in «s» as plural. */
+const IRREG_PLURAL = new Set(['children', 'people', 'men', 'women', 'mice', 'feet', 'teeth', 'police']);
 const subjectNumber = (subject: string): 'I' | 'sg' | 'pl' => {
   const s = subject.trim().toLowerCase();
   if (s === 'i') return 'I';
-  return /^(we|they|you)$|\band\b|s$/.test(s) ? 'pl' : 'sg';
+  const last = s.split(/\s+/).pop()!;
+  return /^(we|they|you)$|\band\b/.test(s) || /s$/.test(last) || IRREG_PLURAL.has(last) ? 'pl' : 'sg';
 };
-/** A be form agrees with its subject (the tests' subjects never end in «s» unless they are plural). */
+/** The regular spoiled forms of a base verb (-s, -es, -ies, -ing, -ed, doubled consonant, «to» + verb); the exact ones, never a prefix. */
+const inflections = (v: string): Set<string> => {
+  const last = v[v.length - 1]!;
+  return new Set([v + 's', v + 'es', v.replace(/y$/, 'ies'), v + 'ing', v.replace(/e$/, '') + 'ing', v + last + 'ing', v + 'ed', v + 'd', v.replace(/y$/, 'ied'), v + last + 'ed', `to ${v}`]);
+};
+/** A be form agrees with its subject (the tests' subjects never end in «s» unless they are plural; irregular plurals are listed). */
 const agrees = (subject: string, be: string) => beNumber(be) === subjectNumber(subject);
 
 describe('Grade 8 Semester 2 authored lessons', () => {
@@ -292,16 +300,24 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
+  it('u7_l1: what follows «going to» is never a place or a determiner, in any sub-topic (going to is the future, not motion)', () => {
+    for (const x of sentencesOf(L('u7_l1'))) {
+      const m = /\bgoing to (\w+)/.exec(x.text);
+      assert.ok(m, x.text);
+      assert.ok(!/^(school|bed|work|town|class|the|a|an|my|his|her|our|their|your|it|him|them|me|us|home|amman|aqaba|petra|irbid)$/i.test(m![1]!), `${x.text}: «${m![1]}» after going to`);
+    }
+  });
+
   it('u7_l1: the going-to-verb answer is the verb right after «going to», spoiled in the twin, and never a place or a noun', () => {
     for (const x of rows('u7_l1', 'going-to-verb')) {
       const m = /\bgoing to (\w+)/.exec(x.text);
       assert.equal(m?.[1], x.choose!.right, x.text);
-      assert.ok(!/^(school|bed|work|town|class|the|a|an|my|his|her|our|their|your|it|him|them|me|us)$/.test(x.choose!.right), x.text);
+      assert.ok(!/^(school|bed|work|town|class|the|a|an|my|his|her|our|their|your|it|him|them|me|us|home)$/.test(x.choose!.right), x.text);
       assert.ok(spoiled(x.choose!.wrong), `${x.text}: «${x.choose!.wrong}» is not a spoiled verb`);
-      // the spoiled form is the same verb: «buys», «to buy», «bought» all start from «buy» (an irregular past is the one exception)
+      // the spoiled form is the same verb, exactly: «buys», «to buy» or its irregular past («bought»)
       const v = x.choose!.right;
       const w = x.choose!.wrong;
-      assert.ok(IRREG_PAST.has(w) ? IRREG_BASE[w] === v : w.replace(/^to /, '').startsWith(v.slice(0, Math.max(2, v.length - 1))), `${x.text}: «${w}» is not a form of «${v}»`);
+      assert.ok(IRREG_PAST.has(w) ? IRREG_BASE[w] === v : inflections(v).has(w), `${x.text}: «${w}» is not a spoiled form of «${v}»`);
     }
   });
 
@@ -338,8 +354,10 @@ describe('Grade 8 Semester 2 authored lessons', () => {
         // be + the bare verb: the same be, and a verb that is the -ing word without its ending (bake / baking, swim / swimming)
         assert.equal(wb, rb, x.text);
         assert.ok(!/ing$/.test(wv!), `${x.text}: «${wv}» is the bare verb`);
+        // exactly the base: the stem, the stem + e (bak → bake), or the stem without a doubled consonant (swimm → swim); never collected or invited
         const stem = rv.slice(0, -3);
-        assert.ok(wv!.startsWith(stem) || stem.startsWith(wv!), `${x.text}: «${wv}» is not the bare form of «${rv}»`);
+        const bases = [stem, stem + 'e', /(.)\1$/.test(stem) ? stem.slice(0, -1) : stem];
+        assert.ok(bases.includes(wv!), `${x.text}: «${wv}» is not the bare verb of «${rv}» (${bases.join(' / ')})`);
       }
     }
   });
@@ -357,8 +375,8 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     // the verbs used: [past simple, participle]
     const FORMS: Record<string, [string, string]> = {
       visiting: ['visited', 'visited'], buying: ['bought', 'bought'], seeing: ['saw', 'seen'], painting: ['painted', 'painted'],
-      giving: ['gave', 'given'], writing: ['wrote', 'written'], making: ['made', 'made'], running: ['ran', 'run'], leaving: ['left', 'left'],
-      arriving: ['arrived', 'arrived'], playing: ['played', 'played'], singing: ['sang', 'sung'], washing: ['washed', 'washed'], eating: ['ate', 'eaten'],
+      joining: ['joined', 'joined'], writing: ['wrote', 'written'], making: ['made', 'made'], cleaning: ['cleaned', 'cleaned'], leaving: ['left', 'left'],
+      arriving: ['arrived', 'arrived'], playing: ['played', 'played'], singing: ['sang', 'sung'], fixing: ['fixed', 'fixed'], eating: ['ate', 'eaten'],
     };
     for (const x of rows('u7_l4', 'future-marker')) {
       assert.ok(marker.test(x.text), x.text);

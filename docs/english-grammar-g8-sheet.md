@@ -579,7 +579,7 @@ Not reviewed yet — shown to nobody.
 
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
-| I am going to make a card for Mum. | **am going to** / is going to | _I is going to make a card for Mum._ |
+| I am going to make a card for Dad. | **am going to** / is going to | _I is going to make a card for Dad._ |
 | She is going to paint her room blue. | **is going to** / are going to | _She are going to paint her room blue._ |
 | We are going to watch a film tonight. | **are going to** / am going to | _We am going to watch a film tonight._ |
 | My brother isn't going to join the school choir. | **isn't going to** / aren't going to | _My brother aren't going to join the school choir._ |
@@ -595,7 +595,7 @@ Not reviewed yet — shown to nobody.
 | Our neighbours aren't going to sell their house. | **aren't going to** / isn't going to | _Our neighbours isn't going to sell their house._ |
 | My aunt is going to knit a scarf. | **knit** / knits | _My aunt is going to knits a scarf._ |
 | They are going to climb that hill on Friday. | **climb** / to climb | _They are going to to climb that hill on Friday._ |
-| He is going to wash the car after school. | **wash** / washed | _He is going to washed the car after school._ |
+| He is going to carry the boxes after school. | **carry** / carried | _He is going to carried the boxes after school._ |
 | We are going to sing a song for Mum. | **sing** / sang | _We are going to sang a song for Mum._ |
 | I am going to write a long letter. | **write** / wrote | _I am going to wrote a long letter._ |
 | My uncle is going to tidy his shop. | **tidy** / tidies | _My uncle is going to tidies his shop._ |
@@ -637,13 +637,13 @@ Not reviewed yet — shown to nobody.
 | My uncle is repairing our car on Thursday. | **is repairing** / are repairing | _My uncle are repairing our car on Thursday._ |
 | I am returning the keys tomorrow. | **am returning** / am return | _I am return the keys tomorrow._ |
 | The twins are swimming at the club tonight. | **are swimming** / is swimming | _The twins is swimming at the club tonight._ |
-| We are sitting a maths test next Friday. | **are sitting** / are sit | _We are sit a maths test next Friday._ |
+| We are growing beans at school next month. | **are growing** / are grow | _We are grow beans at school next month._ |
 | Dad is watering the garden this evening. | **is watering** / are watering | _Dad are watering the garden this evening._ |
 | My sister is learning to sail next summer. | **is learning** / is learn | _My sister is learn to sail next summer._ |
-| Are you reading to the children tonight? | **Are** / Do | _Do you reading to the children tonight?_ |
+| Are you reading to the children tomorrow? | **Are** / Do | _Do you reading to the children tomorrow?_ |
 | Is she bringing her camera tomorrow? | **Is** / Does | _Does she bringing her camera tomorrow?_ |
-| Are they leaving early tomorrow? | **Are** / Do | _Do they leaving early tomorrow?_ |
-| Is your brother helping us tomorrow? | **Is** / Are | _Are your brother helping us tomorrow?_ |
+| Are they packing their bags tomorrow? | **Are** / Do | _Do they packing their bags tomorrow?_ |
+| Is your sister driving us tomorrow? | **Is** / Are | _Are your sister driving us tomorrow?_ |
 | Am I meeting the headteacher next week? | **Am** / Is | _Is I meeting the headteacher next week?_ |
 | Are we wearing sports clothes next week? | **Are** / Do | _Do we wearing sports clothes next week?_ |
 | My parents aren't working on Friday. | **aren't** / don't | _My parents don't working on Friday._ |
@@ -654,15 +654,15 @@ Not reviewed yet — shown to nobody.
 | They aren't playing chess this afternoon. | **aren't** / don't | _They don't playing chess this afternoon._ |
 | The students are visiting the museum next week. | **are visiting** / visited | _The students visited the museum next week._ |
 | Dad is buying a new phone next month. | **is buying** / bought | _Dad bought a new phone next month._ |
-| We are seeing a play at school tomorrow. | **are seeing** / saw | _We saw a play at school tomorrow._ |
+| We are seeing the nurse tomorrow. | **are seeing** / saw | _We saw the nurse tomorrow._ |
 | I am painting the fence next weekend. | **am painting** / have painted | _I have painted the fence next weekend._ |
-| The teacher is giving us a quiz tomorrow. | **is giving** / gave | _The teacher gave us a quiz tomorrow._ |
+| Our teacher is joining us tomorrow. | **is joining** / joined | _Our teacher joined us tomorrow._ |
 | She is writing to her pen friend next week. | **is writing** / has written | _She has written to her pen friend next week._ |
-| We are making sandwiches for the trip tomorrow. | **are making** / made | _We made sandwiches for the trip tomorrow._ |
-| My brother is running in a race next summer. | **is running** / ran | _My brother ran in a race next summer._ |
-| Mum is leaving for Irbid next year. | **is leaving** / left | _Mum left for Irbid next year._ |
+| We are making pizza tomorrow. | **are making** / made | _We made pizza tomorrow._ |
+| My brother is cleaning our garage next summer. | **is cleaning** / cleaned | _My brother cleaned our garage next summer._ |
+| Mum is leaving for Irbid next week. | **is leaving** / left | _Mum left for Irbid next week._ |
 | Our guests are arriving next weekend. | **are arriving** / have arrived | _Our guests have arrived next weekend._ |
-| The girls are playing the final next Friday. | **are playing** / played | _The girls played the final next Friday._ |
-| We are singing at the school concert next month. | **are singing** / have sung | _We have sung at the school concert next month._ |
-| Our neighbour is washing his car tomorrow. | **is washing** / washed | _Our neighbour washed his car tomorrow._ |
+| The girls are playing outside next weekend. | **are playing** / played | _The girls played outside next weekend._ |
+| We are singing to the children next month. | **are singing** / have sung | _We have sung to the children next month._ |
+| Our neighbour is fixing his roof tomorrow. | **is fixing** / fixed | _Our neighbour fixed his roof tomorrow._ |
 | I am eating with my grandparents tomorrow. | **am eating** / have eaten | _I have eaten with my grandparents tomorrow._ |
