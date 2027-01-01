@@ -53,7 +53,7 @@ import {
   type HostGame,
   type LiveAction,
 } from '@/services/liveGame';
-import { liveTeamLook, teamAnsweredOf, teamsReadyFor } from '@/services/liveTeams';
+import { liveTeamLook, teamAnsweredOf, teamPickFromParam, teamsReadyFor } from '@/services/liveTeams';
 import { labQrSvg } from '@/services/labQr';
 import { trackEvent } from '@/services/analytics';
 import { confirm } from '@/services/confirm';
@@ -63,15 +63,16 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 export default function LiveHostScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, teams } = useLocalSearchParams<{ id: string; teams?: string }>();
   const gameId = typeof id === 'string' ? id : '';
   // Keyed by game: «العب الأسئلة الصعبة مرة أخرى» lands on this same route with a new id, and everything below
   // (the «ended» flag, the auto-reveal guard, the finished-event guard) belongs to one game. Without the key the
   // old game's «ended» would stop the new game from ever being polled.
-  return <LiveHostGame key={gameId} gameId={gameId} />;
+  return <LiveHostGame key={gameId} gameId={gameId} teamsHint={teams} />;
 }
 
-function LiveHostGame({ gameId }: { gameId: string }) {
+// `teamsHint`: a replay arrives with the finished game's team count (route param `teams`), only to start the stepper there.
+function LiveHostGame({ gameId, teamsHint }: { gameId: string; teamsHint?: string | string[] }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const surface = useSurface();
@@ -139,7 +140,7 @@ function LiveHostGame({ gameId }: { gameId: string }) {
 
   // Team mode, lobby only: how many teams the stepper shows, and the deal itself. The server deals and refuses
   // what cannot work; a failed deal leaves the old teams on screen and says so.
-  const [teamPick, setTeamPick] = useState(2);
+  const [teamPick, setTeamPick] = useState(() => teamPickFromParam(teamsHint));
   // A host who reloads with teams already dealt sees that count, not 2 — synced once, so later +/- presses stand.
   const teamPickSynced = useRef(false);
   const dealtCount = game?.teamCount;
@@ -174,7 +175,9 @@ function LiveHostGame({ gameId }: { gameId: string }) {
     try {
       const { id: nextId } = await replayLiveGame(gameId);
       trackEvent('game_started', { game: 'live-replay' });
-      router.replace(`/ai-tools/classroom/live-host?id=${encodeURIComponent(nextId)}` as never);
+      // The replay's lobby starts with teams off, but its stepper starts at this game's count: one tap saved, nothing dealt.
+      const teamsParam = game?.teamCount ? `&teams=${game.teamCount}` : '';
+      router.replace(`/ai-tools/classroom/live-host?id=${encodeURIComponent(nextId)}${teamsParam}` as never);
     } catch {
       setReplayError(t('liveReplayFailed'));
       setReplayBusy(false);

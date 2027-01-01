@@ -10,6 +10,31 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
+
+**What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
+مرة أخرى» makes an ordinary game in the lobby (`POST /live-host/games/:id/replay`: no flag, no players copied, `team_count`
+null), and the host screen moves to its lobby, which draws the same team card as any lobby. So the teacher has the children
+rejoin the new code, deals teams, and plays: teams, the kick rebalance and the answered chips all apply unchanged. What is
+true is only that it starts with teams off.
+
+**What changed.** (1) The replay URL carries the finished game's team count (`&teams=N`, only when it had teams), and the
+host screen starts its stepper there (`teamPickFromParam` in `services/liveTeams.ts`, pure: a whole number 2 to 6, else 2).
+Nothing is dealt for the teacher, and the lobby card still clamps the stepper to what the joined children allow, so a count
+of 4 waits until there are enough. One tap saved. (2) `live.db.test.ts` gains a case: a replay starts with teams off, takes a
+deal of two teams of two, starts, and a kick that would strand a child moves them (one team of three is left). It fails if the
+expectation is flipped. Server unchanged; no schema change.
+
+**Verified.** `liveTeams.test.ts` (21): the param reading, including the first of a repeated param and every bad shape, and a
+source check that the replay URL carries the count and the screen reads it. `live.db.test.ts` (43, against a local
+Postgres 16, `REQUIRE_DB_TESTS=true`). Whole api-server suite 4,722 pass, 0 fail, 0 skipped; whole mobile suite 11,545 pass,
+0 fail, 10 skipped. `tsc` shows no error in the touched files (the `lib` packages are not built in this container).
+No «ما الجديد» entry: the change is one pre-set number in a stepper.
+
+**Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
+pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
+installed apps with the next production OTA; the API is untouched.
+
 ## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
 
 The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under

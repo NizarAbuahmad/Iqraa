@@ -40,15 +40,6 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 'story-star-from-sky',
-    // The day it merges: re-date it if the merge is another day.
-    date: '2027-01-01',
-    roles: ['teacher', 'student'],
-    titleKey: 'whatsNewStarTitle',
-    bodyKey: 'whatsNewStarBody',
-    route: '/curriculum/resources',
-  },
-  {
     id: 'library-games-tile',
     // The day it merges: re-date it if the merge is another day.
     date: '2027-01-01',
@@ -56,6 +47,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewLibraryGamesTitle',
     bodyKey: 'whatsNewLibraryGamesBody',
     route: '/play',
+  },
+  {
+    id: 'story-star-from-sky',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewStarTitle',
+    bodyKey: 'whatsNewStarBody',
+    route: '/curriculum/resources',
   },
   {
     id: 'art-lesson-about',

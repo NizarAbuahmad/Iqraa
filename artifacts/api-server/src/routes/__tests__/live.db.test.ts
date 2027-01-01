@@ -491,6 +491,35 @@ describeDb("live games over HTTP, against a real database", () => {
       assert.notEqual(again.json.id, r.json.id);
     });
 
+    it("makes a replay that plays in teams like any other game: deal, start, and a kick that would strand a child", async () => {
+      const r = await replay(id, rana);
+      assert.equal(r.status, 201);
+      const rid = r.json.id as string;
+      // It starts with teams off, whatever the finished game did.
+      assert.equal((await sql(`SELECT team_count FROM live_games WHERE id = $1`, [rid])).rows[0].team_count, null);
+      assert.equal((await asRana("GET", `/live-host/games/${rid}`)).json.teamCount, undefined);
+
+      // The children rejoin the new code; the host deals them two teams of two and starts.
+      const joined: string[] = [];
+      for (const name of ["Ali", "Bana", "Cairo", "Dina"]) {
+        const j = await call("POST", `/live/${r.json.code}/join`, { body: { name } });
+        assert.equal(j.status, 201, `${name} joins the replay`);
+        joined.push(j.json.playerId as string);
+      }
+      const dealt = await asRana("POST", `/live-host/games/${rid}/teams`, { count: 2 });
+      assert.equal(dealt.status, 200);
+      assert.equal(dealt.json.teamCount, 2);
+      assert.equal((await asRana("POST", `/live-host/games/${rid}/advance`, { action: "start" })).status, 200, "the replay starts with every team at two");
+
+      // A running replay obeys the same rule as any team game: a kick never leaves a child alone in a team.
+      const kick = await asRana("POST", `/live-host/games/${rid}/kick`, { playerId: joined[0] });
+      assert.equal(kick.status, 204);
+      const view = (await asRana("GET", `/live-host/games/${rid}`)).json;
+      assert.equal(view.state, "question");
+      assert.equal(view.teams.length, 1, "the emptied team leaves the race");
+      assert.equal(view.teams[0].size, 3, "the stranded child joined the other team");
+    });
+
     it("is for the hosting teacher only", async () => {
       assert.equal((await replay(id)).status, 401);
       assert.equal((await replay(id, studentUser)).status, 403);
