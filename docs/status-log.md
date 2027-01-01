@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
+
+The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under
+`public/lessons/grade-1/arabic/s2-u8_l3-star/`, opened from the lesson page and the Library (`services/lessonPages.ts`). The book's eight lines
+are kept word for word and read aloud, each word lighting up as it is said. After every line the page stops for the class (count the stars,
+guess, call «يا حنين», point, act the climb) and waits for a tap. The class then helps Sharif climb, and answers four questions
+from the book's exercises on pp. 83–84. The drawings are ours, not the book's. The lesson page's button now shows each page's own icon
+instead of a game controller on all of them.
+
+**Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
+expected words in every clip; it cannot judge vowel endings. **The clips need the owner's ear before this merges.**
+
+**Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
+phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
+a screen reader, a Grade 1 child or teacher.
+
 ## Islamic education corner, slice 2: Grade 2 — 2027-01-01
 
 The 17 non-surah Grade 2 lessons (9 in semester 1, 8 in semester 2) sit beside Grade 1 in «التربية الإسلامية»: 102 activities, 216 with Grade 1's 114, and a Grade 1 / Grade 2 switch on the hub that remembers the choice per account. Every sentence is a contiguous piece of the book's own main idea; no hadith, dua or verse wording is added, and the book's own oddities are copied as printed. Grade 1's 114 activities are pinned byte-identical by a fingerprint test.
