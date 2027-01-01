@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Chat: group members come back in a fixed order — 2027-01-01
+
+`participantsOf` (`routes/messaging.ts`) joined `chat_participants` to `users` with no `ORDER BY`, so Postgres could return
+a thread's members in any order. `rlsDiff.test.ts` («every read answers the same with enforcement on and off») failed now and
+then on it: on 2026-12-27 the off and on servers answered `GET /messaging/threads/class/:id` with the same members in a
+different order, and the next three runs passed. The query now orders by `chat_participants.created_at`, then `users.id`,
+because rows added in one insert share a `created_at`. Every route that sends members goes through `participantsOf`, and
+`visibleGroupMembers` only filters, so it keeps that order. The app sorts nothing: both member sheets in
+`app/messaging/[threadId].tsx` list members in the order they arrive, which until now was whatever Postgres returned. No
+schema change and no «ما الجديد» entry: the only thing a user can see change is the order of the member list.
+
+**Verified:** against a throwaway Postgres 16 with every migration applied, the db suite (76 tests, none skipped) passed
+20 runs in a row; the api-server suite passed after `pnpm build` (4721 tests, `REQUIRE_DB_TESTS=true`); typecheck passed.
+**Not verified:** on its own, 20 passing runs cannot prove an intermittent failure is fixed. The case for the fix is that the
+order is now fixed by the query.
+
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
 The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
