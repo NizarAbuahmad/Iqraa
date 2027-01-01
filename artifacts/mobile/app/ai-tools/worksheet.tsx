@@ -52,6 +52,8 @@ import { runOptions, type RunOptions } from '@/services/runOptions';
 import { captureGenerationScope, materialScope, reopenedGenerationScope, type GenerationScope } from '@/services/generationScope';
 import { createVerificationTracker } from '@/services/verificationTracker';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
+import { CurriculumMatchCard } from '@/components/ui/CurriculumMatchCard';
+import { buildCurriculumMatch, termsForOutput, worksheetMatchQuestions } from '@/services/curriculumMatch';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { FigurePickerSheet } from '@/components/ui/FigurePickerSheet';
 import { SendWorksheetSheet } from '@/components/ui/SendWorksheetSheet';
@@ -1075,6 +1077,15 @@ export default function WorksheetScreen() {
               generic: t('notGroundedTitle'),
               genericHint: t('notGroundedHint'),
             }}
+          />
+          <CurriculumMatchCard
+            match={buildCurriculumMatch({
+              questions: worksheetMatchQuestions(result),
+              scope: wideFrozen ? 'wide' : generated?.lesson ? 'lesson' : 'none',
+              terms: termsForOutput(generated?.lesson?.keyTerms.map(k => (outLang === 'ar' ? k.ar : k.en)) ?? [], outLang),
+            })}
+            lessonLabel={groundedLesson}
+            kinds={['worksheet', 'homework']}
           />
           {curriculumGrounded && (
             <BookFiguresPanel
