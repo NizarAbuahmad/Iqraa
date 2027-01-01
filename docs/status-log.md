@@ -41,7 +41,7 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
     political or sensitive. A distractor is `form` (ungrammatical in standard English) or `meaning` (grammatical, excluded by a word
     in the sentence itself). Every sentence of all ten lessons is checked against the authored sentences of Grades 5, 6, 8, 9 and 10, and
     against the other 399 (test: word-set overlap under 0.75). **Measured after the final-review fixes:** the closest sentence of
-    another grade is 0.67 («She is the tallest girl in class.» against a Grade 10 row) and the closest pair inside the 400 is 0.50
+    another grade is 0.67 («She is the tallest girl in class.» against a Grade 5 row) and the closest pair inside the 400 is 0.50
     («She is going to paint her room blue.» against «Is she going to invite her friends?»). The first version of the guard covered
     only `u9_l1`, `u9_l4`, `u10_l1` and `u10_l3`, and three `u6_l1` rows were at 0.75 to 0.88 (the entry said «about 0.56» for all);
     they were rewritten. Each lesson's `statement` is the book's own «I can» line, read back by a test.
@@ -72,8 +72,8 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
     said as flat adverbs in some varieties («drive careful») and state adjectives are grammatical depictives («left angry»); only
     `patiently` and `gracefully` sit after the verb and its object.
   - **One valid Build order per row.** Build compares the exact word order, so a row that could be built in a second grammatical order
-    would mark a correct build wrong (the comparison, `isSentenceBuilt`, is exact-string). Every row of **all ten lessons** was checked for this and a test
-    guards it: no movable adverb or time phrase, no premodifier that can move to another noun phrase, no noun + noun compound that
+    would mark a correct build wrong (the comparison, `isSentenceBuilt`, is exact-string). All ten lessons were checked for this and tests
+    guard the shapes found (a shape list, not a parser): no movable adverb or time phrase, no premodifier that can move to another noun phrase, no noun + noun compound that
     can swap, no `so` + adjective reason or result, no participle followed by a determiner. The rule was found in the reviews of
     Units 8, 9 and 10 and applied from Unit 8 on; **Units 6 and 7 were written before it and re-scanned at the final whole-branch
     review, which found 17 rows with a second valid order** (two adjectives and `one`, a noun subject before `adjective enough`,
@@ -150,7 +150,11 @@ sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-co
   a wrong True or false answer shows the answer, not the corrected sentence; Build accepts only the authored word order (for the
   `already`/`yet` rows and `just` rows this means the usual «has already rung», «hasn't yet cooled» would be marked wrong; the tests
   keep those rows to one valid order instead); **the «one valid Build order» rule was checked over all ten Semester 2 lessons but
-  not over Semester 1 or the other grades**. Two findings about Semester 1 are pre-existing and untouched: `u2_l3` has a «so + adjective» second Build order, and the
+  not over Semester 1 or the other grades, and the last re-review still found rows it does not catch (left as they are, a teacher
+  has not seen any row yet): «This is big enough for my books.» also builds as «This is enough for my big books.»; «Petra is the
+  most beautiful place I have visited.» also builds as «…the beautiful place I have most visited.»; «She is the best swimmer I know.»
+  also builds as «She is the swimmer I best know.»; and in `u6_l4` a `too` that can mean «also» can move («We too have many books in
+  this bag.», «My coat too is small now.»). Fix these with the lesson's next pass, before the lesson is signed and shown**. Two findings about Semester 1 are pre-existing and untouched: `u2_l3` has a «so + adjective» second Build order, and the
   `u5_l4` note says «no Word List» although the lesson has two words. **The shared legend on every printed form still mentions
   pictures** (✅/❌, 👦 He, «صورتان من الشيء = جمع») although no Grade 8 lesson has any; it sits in the common template for every grade,
   and fixing it would change the other grades' generated forms, so it was left (the Grade 8 lead says there are no pictures).
