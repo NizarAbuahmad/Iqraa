@@ -10,6 +10,35 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art Room: linear perspective for Grades 7–8, 2027-01-02
+
+The art room now opens for **Grades 7 and 8** (it lists Grades 1–5 and 7–8). Each has one lesson on one-point linear perspective
+with five activities: `kbl-g7-arts-s1-nccd-u1_l7` (interior, a museum hall; ids `g7-l7-pick-1..5`) and
+`kbl-g8-arts-s1-nccd-u1_l7` (exterior, a street; `g8-l7-pick-1..5`). A new `persp` figure (`lib/curriculum/src/art/figure.ts`,
+`perspective.ts`, `rules.ts`) is drawn from lines, and three rules compute the key **from the lines, never from a fault name**.
+Builders `room` and `street` make a correct drawing and three faults: `skew` (one edge aimed elsewhere), `parallel` (an oblique
+box, every receding edge in one direction) and `high` (the lines meet, but not on the horizon). The «عن الدرس» card now fits the
+two single-book grades and **names no term**. The «ما الجديد» entry is `art-perspective-g7-8`.
+
+**Plan rulings.** The Arabic asks *describe* the point where the lines meet («النقطة التي تلتقي عندها الخطوط») instead of using the
+book's term for the vanishing point, which the repo does not hold. The skew is 25° (`SKEW`); the parallel fault is an oblique box
+(`OBLIQUE`, `SHRINK`). No constant was changed after the browser check.
+
+**Verified.** Real Chromium against the dev web build (`MOBILE_PORT=8399`), demo session, no API: 390 px light English, 390 px dark
+Arabic and 1280 px light Arabic, **123 checks each, 369 in all, 0 failures, 0 console errors**; a second pass at 390 × 1500 in
+light English and dark Arabic (246 more checks, 0 failures) to see all the choices. Per config: the hub chips (Grades 1–5, 7, 8;
+no Grade 6), the Make shelf absent for 7 and 8 and present for 1–5, one lesson tile each, a wrong choice first («Try again», the
+choice disabled) then the right one («Well done!»), a first-try pass (3 stars each), «Next», the lesson-done screen, the card
+(grade, «Unit 1 · Lesson 7», no term, the book's one outcome), and no horizontal overflow at 320 px on both lessons (every
+activity). I looked at the screenshots: the skewed edge, the oblique box and the lines meeting off the horizon each read as wrong
+at the choice size; the correct drawings read as right; lines, dashed horizon and outline are legible on the paper in dark mode.
+The street's skew is the subtlest of the three. Suites: root typecheck clean; `lib/curriculum` 1360 tests, 1360 pass, 0 fail, 0
+skipped, `verify` 0 errors; `artifacts/mobile` 11587 tests, 11577 pass, 0 fail, 10 skipped.
+
+**Not verified.** A real phone, a screen reader, and a native Arabic read of the new strings (in particular the asks that describe
+the meeting point: they may need to match the book's wording). The keys are consistent with the drawing by construction; they were
+**not** checked against the book's own exercises.
+
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
 Ten Grade 8 Semester 2 lessons now have grammar activities: Choose the word, Build the sentence and True or false. **400
