@@ -478,3 +478,473 @@ Not reviewed yet — shown to nobody.
 | What time did the film finish? | **did the film finish** / the film finished | _What time the film finished?_ |
 | How did you learn English? | **did you learn** / did you learned | _How did you learned English?_ |
 | Why did they close the shop? | **did they close** / did they closed | _Why did they closed the shop?_ |
+
+## Semester 2 · Unit 6 — The arts around us
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| This room is colder than mine. | **colder** / more cold | _This room is more cold than mine._ |
+| She is the tallest girl in class. | **tallest** / most tall | _She is the most tall girl in class._ |
+| My cousin is younger than me. | **younger** / more young | _My cousin is more young than me._ |
+| Tea is cheaper than juice. | **cheaper** / more cheap | _Tea is more cheap than juice._ |
+| She is the fastest runner at school. | **fastest** / most fast | _She is the most fast runner at school._ |
+| Our house is bigger than theirs. | **bigger** / more big | _Our house is more big than theirs._ |
+| That is the longest road in town. | **longest** / most long | _That is the most long road in town._ |
+| My grandfather is the oldest in our family. | **oldest** / most old | _My grandfather is the most old in our family._ |
+| A mouse is smaller than a cat. | **smaller** / more small | _A mouse is more small than a cat._ |
+| The door is wider than the window. | **wider** / more wide | _The door is more wide than the window._ |
+| Aqaba is hotter than Amman in summer. | **hotter** / more hot | _Aqaba is more hot than Amman in summer._ |
+| He is the strongest boy in our team. | **strongest** / most strong | _He is the most strong boy in our team._ |
+| This is the deepest pool in town. | **deepest** / most deep | _This is the most deep pool in town._ |
+| The blue pen is the shortest of all. | **shortest** / most short | _The blue pen is the most short of all._ |
+| Her story is more interesting than his. | **more interesting** / interestinger | _Her story is interestinger than his._ |
+| It is the most expensive shop in town. | **most expensive** / expensivest | _It is the expensivest shop in town._ |
+| Her dress is more beautiful than mine. | **more beautiful** / beautifuler | _Her dress is beautifuler than mine._ |
+| That is the most dangerous street in the city. | **most dangerous** / dangerousest | _That is the dangerousest street in the city._ |
+| My bed is more comfortable than the floor. | **more comfortable** / comfortabler | _My bed is comfortabler than the floor._ |
+| The last question was the most difficult. | **most difficult** / difficultest | _The last question was the difficultest._ |
+| Sleep is more important than TV. | **more important** / importanter | _Sleep is importanter than TV._ |
+| Football is the most popular sport at school. | **most popular** / popularest | _Football is the popularest sport at school._ |
+| Fresh bread is more delicious than old bread. | **more delicious** / deliciouser | _Fresh bread is deliciouser than old bread._ |
+| It was the most exciting match of the year. | **most exciting** / excitingest | _It was the excitingest match of the year._ |
+| The lesson was more boring than the video. | **more boring** / boringer | _The lesson was boringer than the video._ |
+| Petra is the most beautiful place I have visited. | **most beautiful** / beautifulest | _Petra is the beautifulest place I have visited._ |
+| A taxi is more expensive than a bus. | **more expensive** / expensiver | _A taxi is expensiver than a bus._ |
+| This is the most crowded beach in Aqaba. | **most crowded** / crowdedest | _This is the crowdedest beach in Aqaba._ |
+| My new bike is better than hers. | **better** / gooder | _My new bike is gooder than hers._ |
+| Her English is better than mine. | **better** / more better | _Her English is more better than mine._ |
+| Fresh juice is better than soda. | **better** / gooder | _Fresh juice is gooder than soda._ |
+| She is the best swimmer I know. | **best** / goodest | _She is the goodest swimmer I know._ |
+| This is the best book in the library. | **best** / most best | _This is the most best book in the library._ |
+| He is the best cook in the family. | **best** / goodest | _He is the goodest cook in the family._ |
+| His handwriting is worse than yours. | **worse** / worser | _His handwriting is worser than yours._ |
+| My cold is worse than it was. | **worse** / more worse | _My cold is more worse than it was._ |
+| The noise is worse than the heat. | **worse** / worser | _The noise is worser than the heat._ |
+| This is the worst film I have seen. | **worst** / most worst | _This is the most worst film I have seen._ |
+| It was the worst meal of the week. | **worst** / most worst | _It was the most worst meal of the week._ |
+| This is the worst song on the album. | **worst** / most worst | _This is the most worst song on the album._ |
+
+## Semester 2 · Unit 6 — The arts around us
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| There is too much traffic on this road. | **too much** / too many | _There is too many traffic on this road._ |
+| We have too many books in this bag. | **too many** / too much | _We have too much books in this bag._ |
+| There is too much noise in this room. | **too much** / too many | _There is too many noise in this room._ |
+| There are too many people on the bus. | **too many** / too much | _There are too much people on the bus._ |
+| Mum put too much salt in the soup. | **too much** / too many | _Mum put too many salt in the soup._ |
+| The teacher gave us too many tests. | **too many** / too much | _The teacher gave us too much tests._ |
+| The city has too much pollution. | **too much** / too many | _The city has too many pollution._ |
+| There are too many cars in the city. | **too many** / too much | _There are too much cars in the city._ |
+| We have too much homework today. | **too much** / too many | _We have too many homework today._ |
+| My sister has too many shoes. | **too many** / too much | _My sister has too much shoes._ |
+| You have too much luggage. | **too much** / too many | _You have too many luggage._ |
+| There are too many mistakes on this page. | **too many** / too much | _There are too much mistakes on this page._ |
+| We had too much rain last winter. | **too much** / too many | _We had too many rain last winter._ |
+| The children ate too many sweets. | **too many** / too much | _The children ate too much sweets._ |
+| We have enough chairs for everyone. | **enough chairs** / enough of chairs | _We have enough of chairs for everyone._ |
+| There isn't enough water in the bottle. | **enough water** / enough of water | _There isn't enough of water in the bottle._ |
+| Do we have enough food for lunch? | **enough food** / enough of food | _Do we have enough of food for lunch?_ |
+| She has enough pencils for the class. | **enough pencils** / enough of pencils | _She has enough of pencils for the class._ |
+| We don't have enough eggs for the cake. | **enough eggs** / enough of eggs | _We don't have enough of eggs for the cake._ |
+| Is there enough rice for all of us? | **enough rice** / enough of rice | _Is there enough of rice for all of us?_ |
+| There aren't enough seats on the bus. | **enough seats** / enough of seats | _There aren't enough of seats on the bus._ |
+| Mum bought enough bread for the week. | **enough bread** / enough of bread | _Mum bought enough of bread for the week._ |
+| Do you have enough paper for the test? | **enough paper** / enough of paper | _Do you have enough of paper for the test?_ |
+| The team has enough players to start. | **enough players** / enough of players | _The team has enough of players to start._ |
+| There were enough cups for the guests. | **enough cups** / enough of cups | _There were enough of cups for the guests._ |
+| We haven't got enough milk for breakfast. | **enough milk** / enough of milk | _We haven't got enough of milk for breakfast._ |
+| Are there enough plates for the party? | **enough plates** / enough of plates | _Are there enough of plates for the party?_ |
+| He didn't bring enough pens for everyone. | **enough pens** / enough of pens | _He didn't bring enough of pens for everyone._ |
+| She is tall enough to reach the shelf. | **tall enough** / enough tall | _She is enough tall to reach the shelf._ |
+| He is old enough to go alone. | **old enough** / enough old | _He is enough old to go alone._ |
+| It is warm enough to swim. | **warm enough** / enough warm | _It is enough warm to swim._ |
+| This is big enough for my books. | **big enough** / enough big | _This is enough big for my books._ |
+| They are strong enough to lift it. | **strong enough** / enough strong | _They are enough strong to lift it._ |
+| You are fast enough to win. | **fast enough** / enough fast | _You are enough fast to win._ |
+| The box is too heavy to lift. | **too heavy** / too much heavy | _The box is too much heavy to lift._ |
+| The tea is too hot to drink. | **too hot** / too much hot | _The tea is too much hot to drink._ |
+| My coat is too small now. | **too small** / too much small | _My coat is too much small now._ |
+| I am too tired to play football. | **too tired** / too much tired | _I am too much tired to play football._ |
+| The test was too difficult for the class. | **too difficult** / too much difficult | _The test was too much difficult for the class._ |
+| The soup is too salty to eat. | **too salty** / too much salty | _The soup is too much salty to eat._ |
+
+## Semester 2 · Unit 7 — Going to town
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| I am going to make a card for Dad. | **am going to** / is going to | _I is going to make a card for Dad._ |
+| She is going to paint her room blue. | **is going to** / are going to | _She are going to paint her room blue._ |
+| We are going to watch a film tonight. | **are going to** / am going to | _We am going to watch a film tonight._ |
+| My brother isn't going to join the school choir. | **isn't going to** / aren't going to | _My brother aren't going to join the school choir._ |
+| The boys aren't going to swim today. | **aren't going to** / isn't going to | _The boys isn't going to swim today._ |
+| You are going to love this song. | **are going to** / am going to | _You am going to love this song._ |
+| It is going to be a long day. | **is going to** / are going to | _It are going to be a long day._ |
+| Dad is going to fix the bike after lunch. | **is going to** / are going to | _Dad are going to fix the bike after lunch._ |
+| My cousins are going to stay with us. | **are going to** / am going to | _My cousins am going to stay with us._ |
+| The teacher isn't going to give us homework. | **isn't going to** / aren't going to | _The teacher aren't going to give us homework._ |
+| I am going to borrow a library book. | **am going to** / are going to | _I are going to borrow a library book._ |
+| They are going to repair the old bridge. | **are going to** / am going to | _They am going to repair the old bridge._ |
+| Mum is going to bake bread this morning. | **is going to** / are going to | _Mum are going to bake bread this morning._ |
+| Our neighbours aren't going to sell their house. | **aren't going to** / isn't going to | _Our neighbours isn't going to sell their house._ |
+| My aunt is going to knit a scarf. | **knit** / knits | _My aunt is going to knits a scarf._ |
+| They are going to climb that hill on Friday. | **climb** / to climb | _They are going to to climb that hill on Friday._ |
+| He is going to carry the boxes after school. | **carry** / carried | _He is going to carried the boxes after school._ |
+| We are going to sing a song for Mum. | **sing** / sang | _We are going to sang a song for Mum._ |
+| I am going to write a long letter. | **write** / wrote | _I am going to wrote a long letter._ |
+| My uncle is going to tidy his shop. | **tidy** / tidies | _My uncle is going to tidies his shop._ |
+| The children are going to draw a map. | **draw** / drawing | _The children are going to drawing a map._ |
+| Our teacher is going to read us a story. | **read** / reading | _Our teacher is going to reading us a story._ |
+| We are going to clean the classroom. | **clean** / cleaned | _We are going to cleaned the classroom._ |
+| I am going to take a photo of Petra. | **take** / took | _I am going to took a photo of Petra._ |
+| The girls are going to hang a poster. | **hang** / to hang | _The girls are going to to hang a poster._ |
+| It is going to get cold tonight. | **get** / gets | _It is going to gets cold tonight._ |
+| Are you going to bring a gift? | **Are** / Do | _Do you going to bring a gift?_ |
+| Is she going to invite her friends? | **Is** / Are | _Are she going to invite her friends?_ |
+| Am I going to see you on Friday? | **Am** / Is | _Is I going to see you on Friday?_ |
+| Are they going to cut the grass? | **Are** / Do | _Do they going to cut the grass?_ |
+| Is your brother going to help us? | **Is** / Does | _Does your brother going to help us?_ |
+| Are we going to have a test today? | **Are** / Do | _Do we going to have a test today?_ |
+| Is Dad going to ask the teacher? | **Is** / Does | _Does Dad going to ask the teacher?_ |
+| My sister isn't going to lend me her pen. | **isn't** / doesn't | _My sister doesn't going to lend me her pen._ |
+| We aren't going to wait for him. | **aren't** / don't | _We don't going to wait for him._ |
+| He isn't going to eat his soup. | **isn't** / doesn't | _He doesn't going to eat his soup._ |
+| The bank isn't going to open today. | **isn't** / doesn't | _The bank doesn't going to open today._ |
+| The pupils aren't going to tell anyone. | **aren't** / don't | _The pupils don't going to tell anyone._ |
+| They aren't going to leave early. | **aren't** / don't | _They don't going to leave early._ |
+| It isn't going to snow in Aqaba. | **isn't** / doesn't | _It doesn't going to snow in Aqaba._ |
+
+## Semester 2 · Unit 7 — Going to town
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| I am baking a cake for Dad tonight. | **am baking** / am bake | _I am bake a cake for Dad tonight._ |
+| She is joining the chess club next week. | **is joining** / are joining | _She are joining the chess club next week._ |
+| My friends are decorating the classroom tomorrow. | **are decorating** / am decorating | _My friends am decorating the classroom tomorrow._ |
+| We are celebrating my aunt's birthday on Friday. | **are celebrating** / am celebrating | _We am celebrating my aunt's birthday on Friday._ |
+| He is building a shed this weekend. | **is building** / is build | _He is build a shed this weekend._ |
+| They are collecting old books next month. | **are collecting** / are collect | _They are collect old books next month._ |
+| The teacher is inviting our parents tomorrow. | **is inviting** / are inviting | _The teacher are inviting our parents tomorrow._ |
+| We are practising the play this afternoon. | **are practising** / are practise | _We are practise the play this afternoon._ |
+| My uncle is repairing our car on Thursday. | **is repairing** / are repairing | _My uncle are repairing our car on Thursday._ |
+| I am returning the keys tomorrow. | **am returning** / am return | _I am return the keys tomorrow._ |
+| The twins are swimming tonight. | **are swimming** / is swimming | _The twins is swimming tonight._ |
+| We are growing beans next month. | **are growing** / are grow | _We are grow beans next month._ |
+| Dad is watering the garden this evening. | **is watering** / are watering | _Dad are watering the garden this evening._ |
+| My sister is learning to sail next summer. | **is learning** / is learn | _My sister is learn to sail next summer._ |
+| Are you reading aloud tomorrow? | **Are** / Do | _Do you reading aloud tomorrow?_ |
+| Is she bringing her camera tomorrow? | **Is** / Does | _Does she bringing her camera tomorrow?_ |
+| Are they packing their bags tomorrow? | **Are** / Do | _Do they packing their bags tomorrow?_ |
+| Is your sister driving us tomorrow? | **Is** / Are | _Are your sister driving us tomorrow?_ |
+| Am I meeting the headteacher next week? | **Am** / Is | _Is I meeting the headteacher next week?_ |
+| Are we wearing sports clothes next week? | **Are** / Do | _Do we wearing sports clothes next week?_ |
+| My parents aren't working on Friday. | **aren't** / don't | _My parents don't working on Friday._ |
+| She isn't dancing tomorrow. | **isn't** / doesn't | _She doesn't dancing tomorrow._ |
+| I am not cooking dinner tonight. | **am not** / don't | _I don't cooking dinner tonight._ |
+| The shops aren't opening until next week. | **aren't** / don't | _The shops don't opening until next week._ |
+| Dad isn't shopping this weekend. | **isn't** / doesn't | _Dad doesn't shopping this weekend._ |
+| They aren't playing chess this afternoon. | **aren't** / don't | _They don't playing chess this afternoon._ |
+| The students are visiting the museum next week. | **are visiting** / visited | _The students visited the museum next week._ |
+| Dad is buying a new phone next month. | **is buying** / bought | _Dad bought a new phone next month._ |
+| We are seeing the nurse tomorrow. | **are seeing** / saw | _We saw the nurse tomorrow._ |
+| I am painting the fence next weekend. | **am painting** / have painted | _I have painted the fence next weekend._ |
+| Our teacher is joining us tomorrow. | **is joining** / joined | _Our teacher joined us tomorrow._ |
+| She is writing to her pen friend next week. | **is writing** / has written | _She has written to her pen friend next week._ |
+| We are making pizza tomorrow. | **are making** / made | _We made pizza tomorrow._ |
+| My brother is cleaning our garage next summer. | **is cleaning** / cleaned | _My brother cleaned our garage next summer._ |
+| Mum is leaving for Irbid next week. | **is leaving** / left | _Mum left for Irbid next week._ |
+| Our guests are arriving next weekend. | **are arriving** / have arrived | _Our guests have arrived next weekend._ |
+| The girls are camping next weekend. | **are camping** / camped | _The girls camped next weekend._ |
+| We are singing to the children next month. | **are singing** / have sung | _We have sung to the children next month._ |
+| Our neighbour is fixing his roof tomorrow. | **is fixing** / fixed | _Our neighbour fixed his roof tomorrow._ |
+| I am eating with my grandparents tomorrow. | **am eating** / have eaten | _I have eaten with my grandparents tomorrow._ |
+
+## Semester 2 · Unit 8 — Smart future
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Dark clouds mean it will rain soon. | **will rain** / will rains | _Dark clouds mean it will rains soon._ |
+| Dad says the team will win the final. | **will win** / will wins | _Dad says the team will wins the final._ |
+| Mum says the bus will arrive soon. | **will arrive** / will to arrive | _Mum says the bus will to arrive soon._ |
+| Next year, the twins will learn to swim. | **will learn** / will learned | _Next year, the twins will learned to swim._ |
+| Our school will open a library. | **will open** / will opening | _Our school will opening a library._ |
+| The shops will close at noon today. | **will close** / will closes | _The shops will closes at noon today._ |
+| If you practise, you will improve. | **will improve** / will improving | _If you practise, you will improving._ |
+| The snow will block the road. | **will block** / will blocked | _The snow will blocked the road._ |
+| She will take the test next week. | **will take** / will took | _She will took the test next week._ |
+| The sun will dry the clothes. | **will dry** / will to dry | _The sun will to dry the clothes._ |
+| My cousins will visit us soon. | **will visit** / will visits | _My cousins will visits us soon._ |
+| Mum thinks she will pass the test. | **will pass** / will passes | _Mum thinks she will passes the test._ |
+| The girls will sing at the party. | **will sing** / will sang | _The girls will sang at the party._ |
+| It will be sunny on Saturday. | **will be** / will being | _It will being sunny on Saturday._ |
+| It won't be cold tonight. | **won't be** / won't being | _It won't being cold tonight._ |
+| If it rains, we won't play outside. | **won't play** / won't plays | _If it rains, we won't plays outside._ |
+| I think Dad won't come home late. | **won't come** / won't came | _I think Dad won't came home late._ |
+| The bridge won't hold trucks. | **won't hold** / won't holds | _The bridge won't holds trucks._ |
+| The seeds won't grow in winter. | **won't grow** / won't grew | _The seeds won't grew in winter._ |
+| My brother won't forget his keys. | **won't forget** / won't forgets | _My brother won't forgets his keys._ |
+| The museum won't open on Friday. | **won't open** / won't to open | _The museum won't to open on Friday._ |
+| She won't finish the book today. | **won't finish** / won't finishing | _She won't finishing the book today._ |
+| The snow won't last long. | **won't last** / won't lasts | _The snow won't lasts long._ |
+| The heater won't work today. | **won't work** / won't works | _The heater won't works today._ |
+| Our guests won't stay for dinner. | **won't stay** / won't stayed | _Our guests won't stayed for dinner._ |
+| The water won't freeze in Aqaba. | **won't freeze** / won't freezing | _The water won't freezing in Aqaba._ |
+| Will it snow in Amman tonight? | **snow** / to snow | _Will it to snow in Amman tonight?_ |
+| What will you do next year? | **do** / does | _What will you does next year?_ |
+| Where will the class meet tomorrow? | **meet** / met | _Where will the class met tomorrow?_ |
+| Will your sister join us? | **join** / joined | _Will your sister joined us?_ |
+| When will the bell ring? | **ring** / rings | _When will the bell rings?_ |
+| Who will bring the drinks tomorrow? | **bring** / to bring | _Who will to bring the drinks tomorrow?_ |
+| Will you wear your new shoes tomorrow? | **wear** / wore | _Will you wore your new shoes tomorrow?_ |
+| How will we travel to Aqaba? | **travel** / travelled | _How will we travelled to Aqaba?_ |
+| Will the film start at nine? | **start** / started | _Will the film started at nine?_ |
+| What will Mum make for lunch? | **make** / made | _What will Mum made for lunch?_ |
+| Will they paint the fence on Sunday? | **paint** / to paint | _Will they to paint the fence on Sunday?_ |
+| Which class will use the hall? | **use** / uses | _Which class will uses the hall?_ |
+| Will we see the castle soon? | **see** / sees | _Will we sees the castle soon?_ |
+| Why will the visitors leave at noon? | **leave** / leaves | _Why will the visitors leaves at noon?_ |
+
+## Semester 2 · Unit 8 — Smart future
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| He politely thanked the bus driver. | **politely** / polite | _He polite thanked the bus driver._ |
+| She explains the rules patiently. | **patiently** / patient | _She explains the rules patient._ |
+| The driver carefully crossed the bridge. | **carefully** / careful | _The driver careful crossed the bridge._ |
+| The firefighter bravely climbed the ladder. | **bravely** / brave | _The firefighter brave climbed the ladder._ |
+| Mum cleverly fixed the old radio. | **cleverly** / clever | _Mum clever fixed the old radio._ |
+| Our neighbour generously shared his fruit. | **generously** / generous | _Our neighbour generous shared his fruit._ |
+| The dancer moved her arms gracefully. | **gracefully** / graceful | _The dancer moved her arms graceful._ |
+| The scouts cheerfully sang a song. | **cheerfully** / cheerful | _The scouts cheerful sang a song._ |
+| The kittens happily chased a ball. | **happily** / happy | _The kittens happy chased a ball._ |
+| The boys noisily moved the chairs. | **noisily** / noisy | _The boys noisy moved the chairs._ |
+| The puppy hungrily ate its dinner. | **hungrily** / hungry | _The puppy hungry ate its dinner._ |
+| The girl sleepily rubbed her eyes. | **sleepily** / sleepy | _The girl sleepy rubbed her eyes._ |
+| The students eagerly opened their books. | **eagerly** / eager | _The students eager opened their books._ |
+| I neatly folded my clothes. | **neatly** / neat | _I neat folded my clothes._ |
+| Her brother swims very well. | **well** / good | _Her brother swims very good._ |
+| How well do you know this song? | **well** / good | _How good do you know this song?_ |
+| Our neighbour cooks as well as Mum. | **well** / good | _Our neighbour cooks as good as Mum._ |
+| The twins sing so well together. | **well** / good | _The twins sing so good together._ |
+| How well can she play chess? | **well** / good | _How good can she play chess?_ |
+| My sister sews as well as my aunt. | **well** / good | _My sister sews as good as my aunt._ |
+| My cousin paints very well. | **well** / good | _My cousin paints very good._ |
+| The students answered so well today. | **well** / good | _The students answered so good today._ |
+| The train goes very fast. | **fast** / fastly | _The train goes very fastly._ |
+| Please don't drive so fast. | **fast** / fastly | _Please don't drive so fastly._ |
+| My brother talks too fast. | **fast** / fastly | _My brother talks too fastly._ |
+| Horses can run fast. | **fast** / fastly | _Horses can run fastly._ |
+| Why do you walk so fast? | **fast** / fastly | _Why do you walk so fastly?_ |
+| The river flows fast. | **fast** / fastly | _The river flows fastly._ |
+| The final exam was easy. | **easy** / easily | _The final exam was easily._ |
+| It was a quiet night. | **quiet** / quietly | _It was a quietly night._ |
+| The film was sad. | **sad** / sadly | _The film was sadly._ |
+| Last night the sea was calm. | **calm** / calmly | _Last night the sea was calmly._ |
+| He was nervous about the show. | **nervous** / nervously | _He was nervously about the show._ |
+| She was proud of her new bike. | **proud** / proudly | _She was proudly of her new bike._ |
+| We have a lazy cat at home. | **lazy** / lazily | _We have a lazily cat at home._ |
+| Her bedroom is tidy. | **tidy** / tidily | _Her bedroom is tidily._ |
+| He is an honest man. | **honest** / honestly | _He is an honestly man._ |
+| This is a safe road at night. | **safe** / safely | _This is a safely road at night._ |
+| The music was loud. | **loud** / loudly | _The music was loudly._ |
+| She is a serious student. | **serious** / seriously | _She is a seriously student._ |
+
+## Semester 2 · Unit 9 — Fit and healthy
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Visitors must sign the book. | **sign** / signs | _Visitors must signs the book._ |
+| The driver must stop at the gate. | **stop** / stopping | _The driver must stopping at the gate._ |
+| Every team must pick a captain. | **pick** / to pick | _Every team must to pick a captain._ |
+| I must return this library book. | **return** / to return | _I must to return this library book._ |
+| We must win this match. | **win** / wins | _We must wins this match._ |
+| The chef must taste the soup. | **taste** / tasted | _The chef must tasted the soup._ |
+| Fans mustn't block the exit. | **block** / blocking | _Fans mustn't blocking the exit._ |
+| Cyclists mustn't ride on the pavement. | **ride** / rode | _Cyclists mustn't rode on the pavement._ |
+| Pupils mustn't chew gum in class. | **chew** / chewed | _Pupils mustn't chewed gum in class._ |
+| You mustn't write on the desks. | **write** / to write | _You mustn't to write on the desks._ |
+| They mustn't miss the bus. | **miss** / missing | _They mustn't missing the bus._ |
+| I mustn't lose this ticket. | **lose** / loses | _I mustn't loses this ticket._ |
+| My sister has to tidy her room. | **has** / have | _My sister have to tidy her room._ |
+| The twins have to share a desk. | **have** / has | _The twins has to share a desk._ |
+| We have to feed the chickens. | **feed** / feeding | _We have to feeding the chickens._ |
+| They have to climb the stairs. | **climb** / climbed | _They have to climbed the stairs._ |
+| Our teacher has to mark the tests. | **mark** / marks | _Our teacher has to marks the tests._ |
+| Does Dad have to drive us? | **Does** / Do | _Do Dad have to drive us?_ |
+| Do we have to bring our books? | **Do** / Does | _Does we have to bring our books?_ |
+| Do the girls have to carry the chairs? | **Do** / Does | _Does the girls have to carry the chairs?_ |
+| My aunt doesn't have to open the shop. | **doesn't** / don't | _My aunt don't have to open the shop._ |
+| We don't have to draw a map. | **don't** / doesn't | _We doesn't have to draw a map._ |
+| My cousin doesn't have to take a taxi. | **doesn't** / don't | _My cousin don't have to take a taxi._ |
+| I have to water the plants. | **water** / waters | _I have to waters the plants._ |
+| Our neighbour has to catch a train. | **has** / have | _Our neighbour have to catch a train._ |
+| You have to press the button. | **press** / pressed | _You have to pressed the button._ |
+| The paint hasn't dried, so you mustn't touch it. | **mustn't** / don't have to | _The paint hasn't dried, so you don't have to touch it._ |
+| Entry is free, so we don't have to pay. | **don't have to** / mustn't | _Entry is free, so we mustn't pay._ |
+| The baby sleeps, so we mustn't slam doors. | **mustn't** / don't have to | _The baby sleeps, so we don't have to slam doors._ |
+| Mum drives me, so I don't have to walk. | **don't have to** / mustn't | _Mum drives me, so I mustn't walk._ |
+| The oven is on, so children mustn't open it. | **mustn't** / don't have to | _The oven is on, so children don't have to open it._ |
+| Choir is optional, so you don't have to sing. | **don't have to** / mustn't | _Choir is optional, so you mustn't sing._ |
+| Ice covers the floor, so you mustn't run. | **mustn't** / don't have to | _Ice covers the floor, so you don't have to run._ |
+| The door's open, so you don't have to knock. | **don't have to** / mustn't | _The door's open, so you mustn't knock._ |
+| The dog bites, so people mustn't tease it. | **mustn't** / don't have to | _The dog bites, so people don't have to tease it._ |
+| Exams ended, so I don't have to study. | **don't have to** / mustn't | _Exams ended, so I mustn't study._ |
+| Glass breaks, so you mustn't drop it. | **mustn't** / don't have to | _Glass breaks, so you don't have to drop it._ |
+| Breakfast is included, so they don't have to cook. | **don't have to** / mustn't | _Breakfast is included, so they mustn't cook._ |
+| Fire burns, so we mustn't play with it. | **mustn't** / don't have to | _Fire burns, so we don't have to play with it._ |
+| Our table's reserved, so we don't have to queue. | **don't have to** / mustn't | _Our table's reserved, so we mustn't queue._ |
+
+## Semester 2 · Unit 9 — Fit and healthy
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| Students should listen to the teacher. | **listen** / listens | _Students should listens to the teacher._ |
+| We should reuse old jars. | **reuse** / reused | _We should reused old jars._ |
+| She should ask her coach for help. | **ask** / to ask | _She should to ask her coach for help._ |
+| You should brush your teeth after lunch. | **brush** / brushing | _You should brushing your teeth after lunch._ |
+| Pupils should arrive on time. | **arrive** / arrived | _Pupils should arrived on time._ |
+| My sister should see the dentist. | **see** / sees | _My sister should sees the dentist._ |
+| He should wear warm clothes. | **wear** / wore | _He should wore warm clothes._ |
+| I should call my grandmother. | **call** / to call | _I should to call my grandmother._ |
+| They should close the windows. | **close** / closes | _They should closes the windows._ |
+| Our team should share the ball. | **share** / sharing | _Our team should sharing the ball._ |
+| You should take a break. | **take** / taking | _You should taking a break._ |
+| Everyone should help at home. | **help** / helps | _Everyone should helps at home._ |
+| My cousin should join a club. | **join** / to join | _My cousin should to join a club._ |
+| We should grow more plants. | **grow** / grew | _We should grew more plants._ |
+| We shouldn't shout at our friends. | **shout** / shouting | _We shouldn't shouting at our friends._ |
+| Farmers shouldn't waste water. | **waste** / wastes | _Farmers shouldn't wastes water._ |
+| Children shouldn't skip breakfast. | **skip** / skipped | _Children shouldn't skipped breakfast._ |
+| He shouldn't cheat in games. | **cheat** / cheats | _He shouldn't cheats in games._ |
+| They shouldn't throw rubbish on the ground. | **throw** / threw | _They shouldn't threw rubbish on the ground._ |
+| You shouldn't copy your friend's answers. | **copy** / to copy | _You shouldn't to copy your friend's answers._ |
+| I shouldn't buy so many toys. | **buy** / bought | _I shouldn't bought so many toys._ |
+| She shouldn't carry heavy bags. | **carry** / carries | _She shouldn't carries heavy bags._ |
+| We shouldn't leave litter in the park. | **leave** / leaving | _We shouldn't leaving litter in the park._ |
+| Players shouldn't argue with the referee. | **argue** / argued | _Players shouldn't argued with the referee._ |
+| You shouldn't forget your keys. | **forget** / to forget | _You shouldn't to forget your keys._ |
+| My brother shouldn't talk while eating. | **talk** / talks | _My brother shouldn't talks while eating._ |
+| Should I bring a present? | **bring** / brought | _Should I brought a present?_ |
+| Should we wait for the others? | **wait** / waited | _Should we waited for the others?_ |
+| Should she tell her teacher? | **tell** / tells | _Should she tells her teacher?_ |
+| Should they start the game? | **start** / to start | _Should they to start the game?_ |
+| Should he finish his report? | **finish** / finished | _Should he finished his report?_ |
+| Should I pack a sandwich? | **pack** / to pack | _Should I to pack a sandwich?_ |
+| Should we invite our neighbours? | **invite** / invites | _Should we invites our neighbours?_ |
+| Should Mum choose a card? | **choose** / chose | _Should Mum chose a card?_ |
+| Should you use a dictionary? | **use** / used | _Should you used a dictionary?_ |
+| What should we cook for dinner? | **cook** / cooks | _What should we cooks for dinner?_ |
+| Where should they meet? | **meet** / met | _Where should they met?_ |
+| When should the class go home? | **go** / went | _When should the class went home?_ |
+| How should he learn new words? | **learn** / learned | _How should he learned new words?_ |
+| Which book should she read? | **read** / reads | _Which book should she reads?_ |
+
+## Semester 2 · Unit 10 — Our planet, our hands
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| I have climbed mountains. | **have** / has | _I has climbed mountains._ |
+| My cousin has visited Petra. | **has** / have | _My cousin have visited Petra._ |
+| The children have planted trees. | **have** / has | _The children has planted trees._ |
+| Our teacher has lived abroad. | **has** / have | _Our teacher have lived abroad._ |
+| Tourists have tasted olives. | **have** / has | _Tourists has tasted olives._ |
+| My grandmother has knitted scarves. | **has** / have | _My grandmother have knitted scarves._ |
+| They have explored caves. | **have** / has | _They has explored caves._ |
+| The nurse has helped patients. | **has** / have | _The nurse have helped patients._ |
+| She has collected stamps. | **collected** / collect | _She has collect stamps._ |
+| Mum has invited guests. | **invited** / invite | _Mum has invite guests._ |
+| You have carried buckets. | **carried** / carry | _You have carry buckets._ |
+| The boys have borrowed tools. | **borrowed** / borrow | _The boys have borrow tools._ |
+| My uncle has mended nets. | **mended** / mend | _My uncle has mend nets._ |
+| We have tried mansaf. | **tried** / try | _We have try mansaf._ |
+| We have seen falcons. | **seen** / saw | _We have saw falcons._ |
+| My parents have been to the zoo. | **been** / was | _My parents have was to the zoo._ |
+| My brother has eaten falafel. | **eaten** / ate | _My brother has ate falafel._ |
+| The students have gone sailing in Aqaba. | **gone** / went | _The students have went sailing in Aqaba._ |
+| My friends have done yoga. | **done** / did | _My friends have did yoga._ |
+| Our librarian has written poems. | **written** / wrote | _Our librarian has wrote poems._ |
+| The twins have taken photos. | **taken** / took | _The twins have took photos._ |
+| Our neighbours have flown in a helicopter. | **flown** / flew | _Our neighbours have flew in a helicopter._ |
+| The farmer has driven tractors. | **driven** / drove | _The farmer has drove tractors._ |
+| He has given me flowers. | **given** / gave | _He has gave me flowers._ |
+| The pupils have chosen books. | **chosen** / chose | _The pupils have chose books._ |
+| My sisters have drawn maps. | **drawn** / drew | _My sisters have drew maps._ |
+| The goalkeeper has thrown balls. | **thrown** / threw | _The goalkeeper has threw balls._ |
+| The actor has worn costumes. | **worn** / wore | _The actor has wore costumes._ |
+| Has she ever ridden horses? | **Has** / Have | _Have she ever ridden horses?_ |
+| Have the girls ever camped in the desert? | **Have** / Has | _Has the girls ever camped in the desert?_ |
+| Has it ever snowed in Irbid? | **Has** / Have | _Have it ever snowed in Irbid?_ |
+| Have they ever baked cakes? | **baked** / bake | _Have they ever bake cakes?_ |
+| Has he ever fallen off a ladder? | **fallen** / fell | _Has he ever fell off a ladder?_ |
+| Have you ever grown tomatoes? | **grown** / grew | _Have you ever grew tomatoes?_ |
+| Have you ever picked grapes? | **picked** / pick | _Have you ever pick grapes?_ |
+| I've never painted portraits. | **painted** / paint | _I've never paint portraits._ |
+| We've never rowed boats. | **rowed** / row | _We've never row boats._ |
+| They've never watched films. | **watched** / watch | _They've never watch films._ |
+| She's never whistled tunes. | **whistled** / whistle | _She's never whistle tunes._ |
+| He's never skated on ice. | **skated** / skate | _He's never skate on ice._ |
+
+## Semester 2 · Unit 10 — Our planet, our hands
+
+Not reviewed yet — shown to nobody.
+
+| Sentence | Choose | True or false: wrong sentence |
+|---|---|---|
+| The bell has rung already. | **already** / yet | _The bell has rung yet._ |
+| The ferry has sailed already. | **already** / yet | _The ferry has sailed yet._ |
+| My aunt has phoned already. | **already** / yet | _My aunt has phoned yet._ |
+| The sun has risen already. | **already** / yet | _The sun has risen yet._ |
+| The postman has come already. | **already** / yet | _The postman has come yet._ |
+| It's just stopped. | **just** / yet | _It's yet stopped._ |
+| We've just landed. | **just** / yet | _We've yet landed._ |
+| She's just started. | **just** / yet | _She's yet started._ |
+| They've just arrived. | **just** / yet | _They've yet arrived._ |
+| He's just returned. | **just** / yet | _He's yet returned._ |
+| The kettle hasn't boiled yet. | **yet** / just | _The kettle hasn't boiled just._ |
+| The pizza hasn't cooled yet. | **yet** / just | _The pizza hasn't cooled just._ |
+| Has the shop opened yet? | **yet** / just | _Has the shop opened just?_ |
+| Has the doctor called yet? | **yet** / just | _Has the doctor called just?_ |
+| The snow has melted, so we can go out. | **has** / have | _The snow have melted, so we can go out._ |
+| The milk has spoiled, so we are buying more. | **has** / have | _The milk have spoiled, so we are buying more._ |
+| The player has recovered, so he is training. | **has** / have | _The player have recovered, so he is training._ |
+| The lesson has ended, so we are leaving. | **has** / have | _The lesson have ended, so we are leaving._ |
+| You have passed, so you can relax. | **have** / has | _You has passed, so you can relax._ |
+| The workers have finished, so we can cross. | **have** / has | _The workers has finished, so we can cross._ |
+| Our guests have departed, so we can rest. | **have** / has | _Our guests has departed, so we can rest._ |
+| Granny has cooked dinner, so we can eat now. | **cooked** / cook | _Granny has cook dinner, so we can eat now._ |
+| They have packed, so they can leave. | **packed** / pack | _They have pack, so they can leave._ |
+| The waiter has apologised, so we are staying. | **apologised** / apologise | _The waiter has apologise, so we are staying._ |
+| The neighbours have moved, so we miss them. | **moved** / move | _The neighbours have move, so we miss them._ |
+| My sister has applied, so she is waiting. | **applied** / apply | _My sister has apply, so she is waiting._ |
+| The bird has flown, so we are searching now. | **flown** / flew | _The bird has flew, so we are searching now._ |
+| The kids have eaten, but they want sweets. | **eaten** / ate | _The kids have ate, but they want sweets._ |
+| I left my umbrella yesterday. | **left** / have left | _I have left my umbrella yesterday._ |
+| She drew a picture last night. | **drew** / has drawn | _She has drawn a picture last night._ |
+| We bought a kite last week. | **bought** / have bought | _We have bought a kite last week._ |
+| He broke a plate last month. | **broke** / has broken | _He has broken a plate last month._ |
+| They sold their car two years ago. | **sold** / have sold | _They have sold their car two years ago._ |
+| She wrote a story last summer. | **wrote** / has written | _She has written a story last summer._ |
+| We travelled by train last year. | **travelled** / have travelled | _We have travelled by train last year._ |
+| You sent me a card last Friday. | **sent** / have sent | _You have sent me a card last Friday._ |
+| He wrapped a present yesterday. | **wrapped** / has wrapped | _He has wrapped a present yesterday._ |
+| They built a bridge two weeks ago. | **built** / have built | _They have built a bridge two weeks ago._ |
+| I found a coin two days ago. | **found** / have found | _I have found a coin two days ago._ |
+| It rained last night. | **rained** / has rained | _It has rained last night._ |
