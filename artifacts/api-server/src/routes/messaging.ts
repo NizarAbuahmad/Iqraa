@@ -212,12 +212,19 @@ async function groupOwnerId(thread: typeof chatThreads.$inferSelect): Promise<st
   return null;
 }
 
+/**
+ * In the order they joined, ties broken by id. Without an ORDER BY Postgres may
+ * return the rows in any order, and the same read answered differently with RLS
+ * on and off (rlsDiff.test.ts). Rows added in one statement share a `created_at`,
+ * so the id is what orders them. The app lists members in the order it gets them.
+ */
 async function participantsOf(threadId: string) {
   return db
     .select({ userId: users.id, firstName: users.firstName, lastName: users.lastName, role: users.role })
     .from(chatParticipants)
     .innerJoin(users, eq(users.id, chatParticipants.userId))
-    .where(eq(chatParticipants.threadId, threadId));
+    .where(eq(chatParticipants.threadId, threadId))
+    .orderBy(chatParticipants.createdAt, users.id);
 }
 
 /** A message as sent over the wire: the R2 key never leaves the server, only a time-limited signed URL (see lib/r2.ts). */
