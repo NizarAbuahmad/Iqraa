@@ -433,9 +433,13 @@ describe('each format carries the structure that defines it', () => {
 
   it('press-conference: the two expert cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'press-conference' } as AIRequest);
-    const m = /بطاقة الخبير \(أ\): ([^]*?)\. بطاقة الخبير \(ب\): ([^]*?)\.\)/.exec(a.steps[1]!.description);
-    assert.ok(m, 'both keys are printed');
-    assert.notEqual(m![1], m![2]);
+    // The questions, not the keys, as in say-it-back above: two different items
+    // can share an answer (both «5√2» failed CI), and the teacher needs the
+    // question text to make the card at all.
+    const cards = [...a.steps[1]!.description.matchAll(/بطاقة الخبير \((?:أ|ب)\):\n([^]*?)\n\(للمعلم/g)].map((m) => m[1]);
+    assert.equal(cards.length, 2, 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
+    assert.equal((a.steps[1]!.description.match(/الإجابة:/g) ?? []).length, 2, 'and both keys');
   });
 
   it('debate: a teacher’s question in the objective becomes the motion', async () => {

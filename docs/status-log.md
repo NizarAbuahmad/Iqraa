@@ -792,6 +792,15 @@ shows the reload button, and after pressing it the deck builds. Typecheck, mobil
 **Not verified.** The teacher's own server replies were never seen, so this is not proven to be their failure.
 `api-server` still accepts and pools such replies.
 
+## The press conference prints each expert card's question — 2026-12-30
+
+**Why.** CI on #1803 and #1809 failed on `activityBlueprints.test.ts` ("the two expert cards are different items", «5√2» twice). The test was right to want two different cards and wrong in how it looked: the press-conference step printed only each card's KEY, never its question, so two different items that share an answer (both «5√2») were indistinguishable. Most of the same family had already moved to comparing the printed questions (say-it-back, solution-chain, jigsaw, inside-outside); press-conference was the one left.
+
+**What changed.** `pressConference` (Arabic and English) in `artifacts/mobile/services/ai/activityBlueprints.ts` now prints «بطاقة الخبير (أ)» / «Expert (A)'s card» as the card's question, then the teacher line with its key, the same shape the other card formats use. That also fixes a real gap: the teacher was told to hand each expert «a question from the lesson with its solution» but was shown only the answers. The test compares the two printed questions and still checks both keys are there.
+
+**Verified.** The rewritten test fails on the old text (no card is printed) and passes on the new. **Not verified:** the Arabic and English teacher wording was not read by a native speaker; it reuses the phrases of the sibling formats. The live-model path (`ACTIVITY_FORMAT_RULES_AR`/`_EN`) is unchanged; it already asks for a card per expert.
+
+
 ## The teaching-methods tool is named for what it gives — 2026-12-30
 
 «اقترح طريقة تدريس» read as if the teacher were asked to suggest a method. The tool is now «طرق تدريس مناسبة لحصتك»
