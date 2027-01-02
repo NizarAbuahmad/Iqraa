@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arts',
   },
   {
+    id: 'arabic-corner-grade-2',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2027-01-02',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabic2Title',
+    bodyKey: 'whatsNewArabic2Body',
+    route: '/curriculum/arabic',
+  },
+  {
     id: 'art-make-grades-4-5',
     // The day it merges: re-date it if the merge is another day (a later day stays hidden until it comes).
     date: '2027-01-01',

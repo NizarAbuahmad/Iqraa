@@ -1,6 +1,6 @@
 // The audio clip plan: one slug per spoken string. Pure data, no platform imports.
-import type { ArabicActivity } from './types.ts';
-import { ARABIC_ACTIVITIES, ARABIC_ROWS } from './letters.ts';
+import type { AnyArabicActivity } from './types.ts';
+import { ARABIC_ALL_ACTIVITIES, ARABIC_ROWS } from './letters.ts';
 
 export const ARABIC_AUDIO_PREFIX = 'arabic-audio';
 
@@ -20,7 +20,7 @@ const tanweenLessons = new Set(ARABIC_ROWS.filter(r => r.kind === 'tanween').map
 
 type Spoken = { text: string; kind: Clip['kind'] };
 
-function spoken(a: ArabicActivity): Spoken[] {
+function spoken(a: AnyArabicActivity): Spoken[] {
   switch (a.kind) {
     case 'letter-find':
       return [{ text: a.name, kind: 'letter' }];
@@ -34,17 +34,23 @@ function spoken(a: ArabicActivity): Spoken[] {
       const kind = tanweenLessons.has(a.lessonId) ? 'word' : 'syllable';
       return a.choices.map(text => ({ text, kind }));
     }
+    case 'rule-pick': {
+      const out: Spoken[] = [];
+      if (a.say) out.push({ text: a.say, kind: 'word' });
+      if (a.sayChoices) out.push(...a.choices.map(text => ({ text, kind: 'word' as const })));
+      return out;
+    }
   }
 }
 
 /** Slugs this activity may speak (letter name, syllable choices, words). */
-export function clipsForActivity(a: ArabicActivity): string[] {
+export function clipsForActivity(a: AnyArabicActivity): string[] {
   return spoken(a).map(s => audioSlug(s.text));
 }
 
 function buildPlan(): readonly Clip[] {
   const bySlug = new Map<string, Clip>();
-  for (const a of ARABIC_ACTIVITIES) {
+  for (const a of ARABIC_ALL_ACTIVITIES) {
     for (const s of spoken(a)) {
       const slug = audioSlug(s.text);
       const have = bySlug.get(slug);
@@ -62,6 +68,6 @@ export const ARABIC_AUDIO_PLAN: readonly Clip[] = buildPlan();
 /** Slugs spoken by the activities of one lesson. */
 export function clipsForLesson(lessonId: string): string[] {
   return Array.from(new Set(
-    ARABIC_ACTIVITIES.filter(a => a.lessonId === lessonId).flatMap(clipsForActivity),
+    ARABIC_ALL_ACTIVITIES.filter(a => a.lessonId === lessonId).flatMap(clipsForActivity),
   ));
 }

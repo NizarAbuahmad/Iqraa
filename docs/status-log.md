@@ -54,6 +54,125 @@ Arabic read, which is now needed for three things: the new asks' wording («ال
 point where the lines meet, and the English/Arabic parity of the asks. The keys are consistent with the drawing by construction;
 they were **not** checked against the book's own exercises.
 
+## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4, u7_l1, u7_l4 and u8_l3 rewritten, 2027-01-02
+
+The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4`, `u7_l1`, `u7_l4` and `u8_l3` with a second valid Build order (Build
+compares the exact word order, so a correct build would be marked wrong). Five rounds of review and rewriting followed. **Against
+the merged #1848 (`origin/main`), 61 of the 200 rows of the five lessons changed, counted by diffing the data** (22 of `u6_l1`, 23 of `u6_l4`, 9 of `u7_l1`, 3 of `u7_l4`, 4 of `u8_l3`), none changing a sub-topic size or an
+answer's part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
+entry**; no server, schema or app change. **Four rows changed their answer word** (`u7_l1`: tidy → sweep, clean → decorate, climb → cross; `u7_l4`: `am eating` → `am calling`; the twin follows it:
+  tidies → sweeps, cleaned → decorated, `to climb` → `to cross`, `have eaten` → `have called`); every other row kept its answer and twin. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
+parser**, and a shape nobody has listed is not caught.
+
+- **`u6_l1`: the degree word and the adjective have nowhere else to go.**
+  - A relative clause let a superlative move to its verb («the most beautiful place I have visited» also built as «the beautiful place I
+    have most visited»); a second determiner after the noun let it move into that noun phrase («the best book in the library» also
+    built as «the book in the best library»); a `This`/`That` subject let the noun move next to it («That road is the longest in town»
+    for «That is the longest road in town»); a colour in the subject was a noun («The blue is the shortest pen of all»). Such rows now
+    open with `It is` / `It was` or have a bare place word: «It is the longest road in town.», «She is the best swimmer in Amman.»,
+    «My pencil is the shortest of all.». «…in the club» / «…in the country» were **not** used: they have the same second order.
+  - A `more` row with a noun let the adjective move to it and leave `more` alone («Her interesting story is more than his»). All seven
+    `more` rows now hold only pronouns: «It is more interesting than his.», «Hers is more beautiful than mine.», «These are more
+    expensive than those.». «…than ever» was **not** used: «It was boring more than ever» also builds.
+- **`u6_l4` `enough` (3 rows).** «It is big enough for us.» (was «This is big enough for my books.», which also built as «…enough for my
+  big books»); «She is tall enough to ride.» (was «…to reach the shelf»); and «We don't have enough eggs for a cake.» (was «…the cake»,
+  changed on review, no guard for it).
+- **`u6_l4` `too` (all 14 `too much / too many` rows and all 6 `too` + adjective rows).** `too` after a subject can mean «also» and move
+  there («We too have many books in this bag», «The box too is heavy to lift», «There too were many tests this week»), and a time or
+  place phrase after the noun lets it hop behind the noun («many cars too in the city»). The `too much / too many` rows are now a
+  question («Is there too much homework?», «Were there too many tests?», «Aren't there too many mistakes?»), a contraction
+  («There's too much noise.») or an imperative («Don't eat too many sweets.», «Please don't add too much sugar.»), each ending at its
+  noun (7 `too much` and 7 `too many` kept). The `too` + adjective rows use a contracted be, one tile with the subject («It's too heavy to
+  lift.», «The tea's too hot to drink.», «I'm too tired to play football.», «They're too small to wear.», «That's too difficult to
+  read.», «The soup's too salty to eat.»), and only `to` + verb follows the adjective («They're small too now» also built).
+  The printed notes of `u6_l1` and `u6_l4` say all of this (frames, contractions, the `enough` subjects, `more` without nouns).
+- **`u7_l1` «going to» + a verb that is also an adjective or a noun modifier, or a determiner that hops (9 rows).** A verb that is also an
+  adjective or a noun modifier can move past the determiner and turn «going to» into motion: «My uncle is going to tidy his shop.» also
+  built as «…going to his tidy shop», «We are going to clean the classroom.» as «…going to the clean classroom». Now «My uncle is going to
+  sweep his shop.» (`sweep` / `sweeps`) and «We are going to decorate the classroom.» (`decorate` / `decorated`). The scan of every
+  `u7_l1` row for the same class found four more, changed too: «…knit a scarf» → «…knit socks.», «…sing a song for Mum» → «…sing for
+  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?»; and «They are going to climb that hill on Friday.» (which also built as «…going to that hill climb…», a noun compound) became «…cross that river on Friday.». Two more in round 4: «He is going to carry the boxes after school.» also built as «…carry boxes after the school» (the determiner hops to the bare noun) →
+  «…carry the boxes upstairs.» (`carry` / `carried` kept), and «My brother isn't going to join the school choir.» → «…join the choir.» (a precaution: «school choir» is a noun compound; the order «the choir school» cannot be built, because the full stop stays on «choir.»). The `u7_l4`
+  rows have no such verb (they keep be + an -ing verb, and «is the watering garden» is not a build).
+- **`u7_l4` and `u8_l3`.** «I am baking a cake for Dad tonight.» also built as «I am baking Dad a cake for tonight.» (dative shift) and «Mum is leaving for Irbid
+  next week.» as «Mum is leaving Irbid for next week.», against the lesson's own «no place phrase» comment: now «I am baking a cake tonight.» and «Mum is leaving
+  next week.» (answers and twins kept). `u8_l3`: «This is a safe road at night.» also built with the postposed adjective «a road safe at night» → «This is a safe road.»
+  → now guarded; «We have a lazy cat at home.» (→ «a cat lazy at home») → «We have a lazy cat.»; «My brother talks too fast.» also built as «My brother too talks fast.» (`too` = «also») → «My brother talks very fast.»;
+  «How well can she play chess?» was 0.83 against the Grade 4 «She can play chess well.» → «How well can your brother swim?». `u7_l4`: «I am eating with my grandparents tomorrow.» also built as «I am with my grandparents eating tomorrow.»
+  → «I am calling my grandparents tomorrow.» (`am calling` / `have called`). No other `too`, `also` or `either` stands in `u8_l1` or `u8_l3` (`as well as` is a fixed frame); scanned by hand.
+- **Guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`), each with its old rows in `OLD_BUILD_ROWS`: a `u6_l4` `too` row whose
+  `too` does not follow `there`, a contracted be or an imperative; a `too much/many` row with anything after its noun; a `too` + adjective
+  row continued by anything but `to`; a `u6_l1` superlative with a relative clause, with a second determiner after a noun, with a
+  `This`/`That` subject and a noun after it, or with a colour/adjective in the subject; a `more` row with any noun (exceptions list
+  `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`; a `u7_l1` row where `going to` is followed by a verb that is also an adjective
+  (`VERB_ADJ`: clean, tidy, open, knit, cut, love, sing…) and then a determiner (the list since round 3 also holds the climb/hike/jump/swim/run/walk/dive/drive/jog/ride verbs of noun compounds); a `u7_l4` row with a `for` phrase (dative
+  shift, a place); a `too` after the subject in `u8_l3` (the `u6_l4` rule); a determiner before a plural noun and a preposition and a bare noun (`carry the boxes after school`); a postposed
+  adjective in `u8_l3` (`a lazy cat at home`); a `with` phrase beside an -ing verb in `u7_l4`; `u8_l1` and `u8_l3` are in the guard loop now. `cross` is **not** in `VERB_ADJ` (it would reject the current «cross that river» row).
+  The near-copy test now compares with every grade. **Proved against the old rows:** **every one of the 61 rows that differ from #1848 was put back on its own (the whole old
+  row, answer and twin, the file restored from a copy and checked) and the focused test run: 58 of 61 failed naming that row.** The three that did not were changed by hand: «Football is the most
+  popular sport at school.» has a valid, marked second order («the sport most popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for
+  «We don't have enough eggs for the cake.» no second order was found and nothing guards it; «…join the school choir.» was replaced as a precaution only (its «the choir school» order cannot be built), so no guard covers it.
+- **Verified:** the focused test (77 pass); the whole curriculum suite
+  (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
+  `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
+  `englishGrammarG8S2ItemGames.test.ts`: 5 of 5. Every
+  sentence was measured with the test's own word-set Jaccard against **all 115 grammar units the repo holds, 4,440 sentences: Grades 1-6, 8, 9 and 10 (there is no Grade 7 grammar)**.
+  **The closest pair inside the 400 is 0.67** («Is there too much homework?» against «Is there too much traffic?»; the earlier «0.50» is out of date) and **the closest
+  to any other grade's sentence is 0.67** («She is the tallest girl in class.» against «She is the most confident girl in the class.», also «Are there too many cars?» against
+  «There are too many grapes.»), out of 4,040. An earlier round's «0.67 against all grades» was wrong: the test compared only Grades 5, 6, 8 (Semester 1), 9 and 10 and missed
+  0.83 with Grade 4 (the u8_l3 row above); it now compares every grade. `grammar-sheet` changed only the two Grade 8 docs.
+- **Known limits:** the `already` / `yet` rows still end the sentence on purpose, so Build accepts only that order («has rung already»
+  and not the usual «has already rung»). **All 14 `enough-noun` rows also build as the archaic «chairs enough …»; that is the wrong
+  option the lesson teaches against** (a teacher's call on the printed form). **A postposed superlative adjective («the street most dangerous in Irbid») exists in formal, marked English and
+  is not caught for a handful of `u6_l1` rows.** Every `more` row also builds as «X is adjective more
+  than Y» in non-standard English, which was judged not valid and left. Other grades share the «the fastest boy in the school» shape
+  and were not touched. **Marginal second orders the guards do not see, judged absurd or very rare:** «We are going to watch a film tonight.», «They are going to repair the old bridge.»
+  (`old` / `the`), «It isn't going to snow in Aqaba.», «Are we wearing sports clothes next week?» and «I am not cooking dinner tonight.»; and «They are going to cross that river on Friday.»
+  has «that river cross», which is not idiomatic. **Scanned by hand in rounds 3 and 4:** every row of `u7_l1`, `u7_l4`, `u8_l1` (for `too` / `also`) and `u8_l3` for a dative shift (`V det N for person`), a verb + noun compound,
+  a place or time phrase that swaps with the object, a determiner that hops to a bare noun, a postposed adjective, `too` as «also» and `going to` + noun. The full mobile suite was not re-run and Build was not opened in a browser.
+## The Arabic corner, slice 5: Grade 2 spelling and grammar rules (لغتي) — 2027-01-02
+
+The corner now has a second grade. **Built:** ten Grade 2 rule lessons (one per unit, ids `kbl-g2-arabic-s1-nccd-u1_l4`
+… `kbl-g2-arabic-s2-nccd-u10_l4`), sixty `rule-pick` activities (six per lesson), a new rule view
+(`components/arabic/RuleView.tsx`: the reminder, then a tap-the-right-choice question), a Grade 1 / Grade 2 switch at
+the top of the hub (remembered per account, `services/arabicGradeStorage.ts`), and the audio plan grown to cover the
+Grade 2 words. «ما الجديد» entry `arabic-corner-grade-2` (dated 2027-01-02, says nothing about sound); the hub tile's
+hint no longer says «للصف الأول».
+
+**Grade 2 is not fully silent.** Clip slugs hash the vowelled text, so a Grade 2 word identical to an approved Grade 1
+word already speaks. Approved clips per lesson (reviewed / planned): u2 5/6, u3 1/6, u4 1/6, u5 4/6, u8 18/18; u1, u6,
+u7, u9 have none and u10 (punctuation) plans none. So the hub shows no «الأنشطة صامتة الآن» note on Grade 2
+(`gradeHasAudibleClip`, pinned in `arabicGrade.test.ts` against the real gate). **61 distinct Grade 2 clips are planned; 24
+are approved, so 37 are still to be voiced.**
+
+**What the tests check by machine:** the sun letter of the lam lessons, gender by ة, hamza as the first letter, the
+one-letter spelling differences between a right and a wrong word, the inserted alif, the tanween mark, the punctuation
+shape, and that no lesson repeats an item. **What only a teacher can check:** the example words, the sentences and the
+ten reminders are ours, not the book's (the book text is not in the repo); nobody has read them against the printed
+book.
+
+**Verified in a browser:** a `build:web` bundle driven by Playwright with a *faked* sign-in (tokens in localStorage,
+`/auth/me` intercepted) because no database or API exists in that environment. Grade 1 hub 36 lessons, Grade 2 hub 10;
+a reload keeps Grade 2 with no Grade 1 flash; lessons 0, 4 and 8 answered through all six activities, wrong tap
+«حاول مرة أخرى», right tap «أحسنت!». **Not verified:** layout and contrast were checked by text only (the one screenshot
+opened was a splash); dark mode was emulated, not seen; **nothing on a real phone; no real sound; not against the book's
+own exercises.**
+
+**Known limits:** no pictures; the listening, speaking, reading and «أَبْنِي لُغَتِي» lessons are left out; six
+activities per lesson from six items, so a lesson repeats no item; the punctuation lesson has no sound.
+The u9 lesson still offers إِلَاهِي / إِلَاهٌ as tappable misspellings, and ذَلِكُمْ / لَكِنَّنِي are hard for
+Grade 2: an owner / teacher decision. The reminders and all authored words are ours, for a teacher to read.
+
+**Next:** voice the 37 Grade 2 clips that are planned and not yet approved (recomputed after the final review wave:
+61 distinct Grade 2 slugs planned, 24 already approved). The whole plan is 222 clips, 184 of them approved, so 38 have
+no approved file: those 37 plus the known Grade 1 gap «مَعْطَفٌ». The worklist command prints the WHOLE plan, not the
+missing ones; voicing filters it to unreviewed slugs. Then add the reviewed ones to `ARABIC_AUDIO_REVIEWED`.
+
+**Final review wave:** the answer is no longer on one side (each two-choice lesson's answer positions are neither
+constant nor strictly alternating, pinned in `arabicGrade2.test.ts`); the punctuation lesson now teaches the comma after
+a vocative (`يَا أَحْمَدُ ،`); no reminder of a spelling lesson prints the right spelling of one of its items; the hamza
+question reads «نَوْعُ الْهَمْزَةِ فِي …» with «هَمْزَةُ وَصْلٍ / قَطْعٍ» as choices.
+
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
 Ten Grade 8 Semester 2 lessons now have grammar activities: Choose the word, Build the sentence and True or false. **400
