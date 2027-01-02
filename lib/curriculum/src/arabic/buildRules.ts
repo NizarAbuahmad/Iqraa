@@ -1,0 +1,46 @@
+import { shuffled, tanweenForms } from './build.ts';
+import type { RuleItem, RulePick, RuleRow, TanweenMark } from './types.ts';
+
+const TANWEEN_NAME: Record<TanweenMark, string> = {
+  damma: 'تَنْوِينُ الضَّمِّ', fatha: 'تَنْوِينُ الْفَتْحِ', kasra: 'تَنْوِينُ الْكَسْرِ',
+};
+
+type Shape = { prompt: string; canonical: string[]; answer: number; say?: string; sayChoices: boolean };
+
+function shapeOf(item: RuleItem): Shape {
+  switch (item.family) {
+    case 'lam':
+      return { prompt: `اللَّامُ فِي «${item.word}»`, canonical: ['شَمْسِيَّةٌ', 'قَمَرِيَّةٌ'], answer: item.answer === 'sun' ? 0 : 1, say: item.word, sayChoices: false };
+    case 'this':
+      return { prompt: `_____ ${item.noun}`, canonical: ['هَذَا', 'هَذِهِ'], answer: item.answer === 'm' ? 0 : 1, say: item.noun, sayChoices: false };
+    case 'hamza':
+      return { prompt: `هَمْزَةُ «${item.word}»`, canonical: ['وَصْلٍ', 'قَطْعٍ'], answer: item.answer === 'wasl' ? 0 : 1, say: item.word, sayChoices: false };
+    case 'spell':
+      // Both spellings sound the same, so only the right word is spoken, once, as the prompt's clip.
+      return { prompt: 'اخْتَرِ الْكِتَابَةَ الصَّحِيحَةَ', canonical: [item.right, item.wrong], answer: 0, say: item.right, sayChoices: false };
+    case 'tanween': {
+      const f = tanweenForms(item.stem);
+      return {
+        prompt: `اخْتَرِ الْكَلِمَةَ الَّتِي فِيهَا ${TANWEEN_NAME[item.mark]}`,
+        canonical: [f.damma, f.fatha, f.kasra],
+        answer: (['damma', 'fatha', 'kasra'] as const).indexOf(item.mark),
+        sayChoices: true,
+      };
+    }
+    case 'punct':
+      return { prompt: item.sentence, canonical: ['،', '!'], answer: item.answer === 'comma' ? 0 : 1, sayChoices: false };
+  }
+}
+
+/** Exactly six `rule-pick` activities for a rule row, one per item, in the row's order. */
+export function buildRuleActivities(row: RuleRow): RulePick[] {
+  return row.items.map((item, k) => {
+    const id = `g2-${row.key}-rule-pick-${k + 1}`;
+    const s = shapeOf(item);
+    const sh = shuffled(id, s.canonical, s.answer);
+    return {
+      id, lessonId: row.lessonId, kind: 'rule-pick' as const, family: row.family, reminder: row.reminder,
+      prompt: s.prompt, choices: sh.choices, answer: sh.answer, ...(s.say ? { say: s.say } : {}), sayChoices: s.sayChoices,
+    };
+  });
+}

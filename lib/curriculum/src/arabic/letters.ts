@@ -3,7 +3,9 @@
 import { g1ArabicSem1LessonKbId } from '../catalogs/g1ArabicSem1.ts';
 import { g1ArabicSem2LessonKbId } from '../catalogs/g1ArabicSem2.ts';
 import { buildActivities } from './build.ts';
-import type { ArabicActivity, LetterRow, Pos, Row, ShaddaRow, TanweenMark, TanweenRow, Word } from './types.ts';
+import { buildRuleActivities } from './buildRules.ts';
+import { ARABIC_RULE_ROWS_DATA } from './rules2.ts';
+import type { AnyArabicActivity, RulePick, RuleRow, ArabicActivity, LetterRow, Pos, Row, ShaddaRow, TanweenMark, TanweenRow, Word } from './types.ts';
 
 type Forms = LetterRow['forms'];
 
@@ -86,6 +88,30 @@ export const ARABIC_LESSONS: readonly { lessonId: string; gradeId: 'grade-1'; un
     activityIds: ARABIC_ACTIVITIES.filter(a => a.lessonId === r.lessonId).map(a => a.id),
   }));
 
-export function activitiesForLesson(lessonId: string): ArabicActivity[] {
-  return ARABIC_ACTIVITIES.filter(a => a.lessonId === lessonId);
+export const ARABIC_RULE_ROWS: readonly RuleRow[] = ARABIC_RULE_ROWS_DATA;
+
+export const ARABIC_RULE_ACTIVITIES: readonly RulePick[] = ARABIC_RULE_ROWS.flatMap(r => buildRuleActivities(r));
+
+/** Both grades, Grade 1 first. The app and the audio plan read these; `ARABIC_ACTIVITIES` stays Grade 1 only. */
+export const ARABIC_ALL_ACTIVITIES: readonly AnyArabicActivity[] = [...ARABIC_ACTIVITIES, ...ARABIC_RULE_ACTIVITIES];
+
+export const ARABIC_ALL_LESSONS: readonly {
+  lessonId: string;
+  gradeId: 'grade-1' | 'grade-2';
+  unit: number;
+  key: string;
+  activityIds: string[];
+}[] = [
+  ...ARABIC_LESSONS,
+  ...ARABIC_RULE_ROWS.map(r => ({
+    lessonId: r.lessonId,
+    gradeId: 'grade-2' as const,
+    unit: Number(/^u(\d+)_/.exec(r.key)![1]),
+    key: r.key,
+    activityIds: ARABIC_RULE_ACTIVITIES.filter(a => a.lessonId === r.lessonId).map(a => a.id),
+  })),
+];
+
+export function activitiesForLesson(lessonId: string): AnyArabicActivity[] {
+  return ARABIC_ALL_ACTIVITIES.filter(a => a.lessonId === lessonId);
 }

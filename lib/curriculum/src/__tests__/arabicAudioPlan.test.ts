@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARABIC_AUDIO_PLAN, ARABIC_ACTIVITIES, clipsForActivity, clipsForLesson, audioSlug, ARABIC_ROWS } from '../arabic/index.ts';
+import { ARABIC_AUDIO_PLAN, ARABIC_ACTIVITIES, clipsForActivity, clipsForLesson, audioSlug, ARABIC_ROWS, ARABIC_ALL_LESSONS } from '../arabic/index.ts';
 
 test('slugs are ASCII, stable and unique per text', () => {
   assert.equal(audioSlug('بَيْتٌ'), audioSlug('بَيْتٌ'));
@@ -15,7 +15,7 @@ test('every spoken string of every activity has a clip in the plan', () => {
 });
 
 test('clipsForLesson covers its six activities and no clip is planned that nothing speaks', () => {
-  const used = new Set(ARABIC_ROWS.flatMap(r => clipsForLesson(r.lessonId)));
+  const used = new Set(ARABIC_ALL_LESSONS.flatMap(l => clipsForLesson(l.lessonId)));
   assert.deepEqual([...used].sort(), ARABIC_AUDIO_PLAN.map(c => c.slug).sort());
 });
 

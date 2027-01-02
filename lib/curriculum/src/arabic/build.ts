@@ -29,7 +29,7 @@ export function orderFor(id: string, n: number): number[] {
 }
 
 /** Permutes `canonical` by orderFor and returns the new index of `answer`. */
-function shuffled<T>(id: string, canonical: T[], answer: number): { choices: T[]; answer: number } {
+export function shuffled<T>(id: string, canonical: T[], answer: number): { choices: T[]; answer: number } {
   const order = orderFor(id, canonical.length);
   return { choices: order.map(i => canonical[i]!), answer: order.indexOf(answer) };
 }
@@ -156,7 +156,7 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
   return out;
 }
 
-function tanweenForms(stem: string): Record<TanweenRow['mark'], string> {
+export function tanweenForms(stem: string): Record<TanweenRow['mark'], string> {
   const alif = stem.endsWith('ا') ? '' : 'ا';
   return {
     damma: stem + TANWEEN_DAMMA,
