@@ -86,6 +86,48 @@ parser**, and a shape nobody has listed is not caught.
   (`old` / `the`), «It isn't going to snow in Aqaba.», «Are we wearing sports clothes next week?» and «I am not cooking dinner tonight.»; and «They are going to cross that river on Friday.»
   has «that river cross», which is not idiomatic. **Scanned by hand in rounds 3 and 4:** every row of `u7_l1`, `u7_l4`, `u8_l1` (for `too` / `also`) and `u8_l3` for a dative shift (`V det N for person`), a verb + noun compound,
   a place or time phrase that swaps with the object, a determiner that hops to a bare noun, a postposed adjective, `too` as «also» and `going to` + noun. The full mobile suite was not re-run and Build was not opened in a browser.
+## The Arabic corner, slice 5: Grade 2 spelling and grammar rules (لغتي) — 2027-01-02
+
+The corner now has a second grade. **Built:** ten Grade 2 rule lessons (one per unit, ids `kbl-g2-arabic-s1-nccd-u1_l4`
+… `kbl-g2-arabic-s2-nccd-u10_l4`), sixty `rule-pick` activities (six per lesson), a new rule view
+(`components/arabic/RuleView.tsx`: the reminder, then a tap-the-right-choice question), a Grade 1 / Grade 2 switch at
+the top of the hub (remembered per account, `services/arabicGradeStorage.ts`), and the audio plan grown to cover the
+Grade 2 words. «ما الجديد» entry `arabic-corner-grade-2` (dated 2027-01-02, says nothing about sound); the hub tile's
+hint no longer says «للصف الأول».
+
+**Grade 2 is not fully silent.** Clip slugs hash the vowelled text, so a Grade 2 word identical to an approved Grade 1
+word already speaks. Approved clips per lesson (reviewed / planned): u2 5/6, u3 1/6, u4 1/6, u5 4/6, u8 18/18; u1, u6,
+u7, u9 have none and u10 (punctuation) plans none. So the hub shows no «الأنشطة صامتة الآن» note on Grade 2
+(`gradeHasAudibleClip`, pinned in `arabicGrade.test.ts` against the real gate). **61 distinct Grade 2 clips are planned; 24
+are approved, so 37 are still to be voiced.**
+
+**What the tests check by machine:** the sun letter of the lam lessons, gender by ة, hamza as the first letter, the
+one-letter spelling differences between a right and a wrong word, the inserted alif, the tanween mark, the punctuation
+shape, and that no lesson repeats an item. **What only a teacher can check:** the example words, the sentences and the
+ten reminders are ours, not the book's (the book text is not in the repo); nobody has read them against the printed
+book.
+
+**Verified in a browser:** a `build:web` bundle driven by Playwright with a *faked* sign-in (tokens in localStorage,
+`/auth/me` intercepted) because no database or API exists in that environment. Grade 1 hub 36 lessons, Grade 2 hub 10;
+a reload keeps Grade 2 with no Grade 1 flash; lessons 0, 4 and 8 answered through all six activities, wrong tap
+«حاول مرة أخرى», right tap «أحسنت!». **Not verified:** layout and contrast were checked by text only (the one screenshot
+opened was a splash); dark mode was emulated, not seen; **nothing on a real phone; no real sound; not against the book's
+own exercises.**
+
+**Known limits:** no pictures; the listening, speaking, reading and «أَبْنِي لُغَتِي» lessons are left out; six
+activities per lesson from six items, so a lesson repeats no item; the punctuation lesson has no sound.
+The u9 lesson still offers إِلَاهِي / إِلَاهٌ as tappable misspellings, and ذَلِكُمْ / لَكِنَّنِي are hard for
+Grade 2: an owner / teacher decision. The reminders and all authored words are ours, for a teacher to read.
+
+**Next:** voice the 37 Grade 2 clips that are planned and not yet approved (recomputed after the final review wave:
+61 distinct Grade 2 slugs planned, 24 already approved). The whole plan is 222 clips, 184 of them approved, so 38 have
+no approved file: those 37 plus the known Grade 1 gap «مَعْطَفٌ». The worklist command prints the WHOLE plan, not the
+missing ones; voicing filters it to unreviewed slugs. Then add the reviewed ones to `ARABIC_AUDIO_REVIEWED`.
+
+**Final review wave:** the answer is no longer on one side (each two-choice lesson's answer positions are neither
+constant nor strictly alternating, pinned in `arabicGrade2.test.ts`); the punctuation lesson now teaches the comma after
+a vocative (`يَا أَحْمَدُ ،`); no reminder of a spelling lesson prints the right spelling of one of its items; the hamza
+question reads «نَوْعُ الْهَمْزَةِ فِي …» with «هَمْزَةُ وَصْلٍ / قَطْعٍ» as choices.
 
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
