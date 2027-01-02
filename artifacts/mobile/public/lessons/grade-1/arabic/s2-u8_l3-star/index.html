@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نجمة من السماء — قصة الصف الأول</title>
+<style>
+@font-face{font-family:Naskh;src:url(naskh-500.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Naskh;src:url(naskh-700.woff2) format('woff2');font-weight:700}
+:root{--ink:#0B1B33;--teal:#006D65;--coral:#E8604C;--sun:#FFC22E}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:500 20px/1.6 Naskh,"Noto Naskh Arabic",serif;color:var(--ink);background:#FFF9EC;display:flex;flex-direction:column;height:100dvh;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+[role=button]:focus:not(:focus-visible){outline:none}
+header{display:flex;gap:4px 14px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:6px 18px}
+h1{font-size:22px;line-height:1.5}header p{font-size:15px;color:#4a5870}
+#stage{position:relative;flex:1;min-height:0;margin:0 12px;border-radius:22px;overflow:hidden;background:#dff0ea}
+#scene,#scene svg{display:block;width:100%;height:100%;overflow:visible}
+#start{position:absolute;inset:auto 0 9%;margin:auto;width:max-content;padding:8px 34px 12px;border-radius:99px;background:var(--sun);font-weight:700;font-size:30px;box-shadow:0 6px 0 #d99a10;display:flex;gap:12px;align-items:center}
+#options{position:absolute;inset:0;display:flex;gap:3%;padding:4%;align-items:center;justify-content:center}
+.opt{position:relative;flex:1;max-width:330px;height:min(100%,330px);background:#fff;border-radius:24px;border:5px solid #fff;box-shadow:0 5px 0 #b9d6cd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;font-weight:700;font-size:clamp(20px,3.2vw,34px);line-height:1.7}
+.opt svg{flex:1;min-height:0;width:80%}
+.opt.right{border-color:#1f9d55;background:#e9f9ef}.opt.wrong{border-color:#d9a79f;opacity:.6;animation:shake .4s}
+.mark{position:absolute;top:8px;right:8px;min-width:42px;height:42px;border-radius:50%;background:#1f9d55;color:#fff;font:700 25px/42px system-ui,sans-serif;text-align:center}
+#rate{position:absolute;inset:4% 0 auto;display:flex;justify-content:center;gap:10px}
+#rate button{width:min(20vw,17vh,120px);aspect-ratio:1;filter:grayscale(1) opacity(.65)}#rate button.on{filter:none}#rate svg{width:100%;height:100%}
+#say{padding:8px 18px 4px;text-align:center;min-height:172px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+#who{display:inline-block;align-self:center;background:var(--teal);color:#fff;border-radius:99px;padding:0 18px 3px;font-weight:700;font-size:18px}
+#who[data-who=haneen]{background:#7441ad}#who[data-who=narrator]{background:#4a5870}
+#line{font-weight:700;font-size:clamp(25px,3.1vw,40px);line-height:1.85}
+#line span{border-radius:10px;padding:0 3px;transition:background .12s}#line span.now{background:#ffe08a}
+#ask{align-self:center;display:flex;align-items:center;gap:12px;background:#fff;border:3px solid var(--sun);border-radius:20px;padding:4px 18px 6px;font-weight:700;font-size:clamp(21px,2.5vw,32px);line-height:1.75}
+#ask svg{width:42px;height:42px;flex:none}
+.quiz #ask{border:0;background:none;font-size:clamp(25px,3.1vw,40px)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px calc(12px + env(safe-area-inset-bottom))}
+footer button{min-height:58px;min-width:58px;border-radius:99px;padding:0 20px 4px;font-weight:700;font-size:22px;background:#fff;border:2px solid #cfd8e3;display:flex;align-items:center;gap:8px}
+footer button[disabled]{opacity:.35;cursor:default}
+#next{background:var(--teal);color:#fff;border-color:var(--teal);padding:0 28px 4px}#next.ready{animation:nudge 1.6s ease-in-out infinite}
+#bar{flex:1;height:10px;border-radius:9px;background:#e4e0d2;overflow:hidden;max-width:420px}#bar i{display:block;height:100%;background:var(--sun);transition:width .3s}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* المشاهد */
+.open{visibility:hidden}
+[data-talk=sharif] .sharif .open,[data-talk=haneen] .haneen .open{animation:talk .34s steps(1) infinite}
+[data-talk=sharif] .sharif .shut,[data-talk=haneen] .haneen .shut{animation:hush .34s steps(1) infinite}
+.eyes,.twinkle,.glow,.legA,.legB{transform-box:fill-box;transform-origin:center}.legA,.legB{transform-origin:top}
+.eyes{animation:blink 4.2s infinite}.haneen .eyes{animation-delay:1.3s}
+.twinkle{animation:twinkle 2.6s ease-in-out infinite}.glow{animation:glow 1.8s ease-in-out infinite}
+.legA{animation:walk .9s ease-in-out infinite alternate}.legB{animation:walk .9s ease-in-out infinite alternate-reverse}
+.wave{animation:wave .8s ease-in-out infinite alternate}.hop{animation:hop .7s ease-in-out infinite alternate}
+.drift{animation:drift 9s ease-in-out infinite alternate}.pop{animation:fade .7s}
+.num{visibility:hidden;font:700 46px system-ui,sans-serif;text-anchor:middle;fill:var(--ink)}.count{cursor:pointer}.count.on .num{visibility:visible}
+.what{font:700 90px Naskh;text-anchor:middle;fill:#6a4bb5}
+#ladder,#goal{cursor:pointer}#climber{transition:transform .45s}#goal{transition:transform .6s}
+@keyframes talk{0%{visibility:visible}50%{visibility:hidden}}@keyframes hush{0%{visibility:hidden}50%{visibility:visible}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes twinkle{50%{opacity:.35}}@keyframes glow{50%{transform:scale(1.12)}}
+@keyframes walk{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes wave{to{transform:rotate(14deg)}}@keyframes hop{to{transform:translateY(-16px)}}
+@keyframes drift{to{transform:translateX(36px)}}@keyframes fade{from{opacity:0}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}@keyframes nudge{50%{transform:scale(1.07)}}
+@media (max-width:700px){h1{font-size:19px}header p{font-size:13px}#say{min-height:250px}#options{flex-direction:column;gap:12px}.opt{flex:1;max-height:150px;width:100%;max-width:420px;flex-direction:row;gap:16px;font-size:26px}.opt svg{width:auto;flex:0 0 34%;height:100%}footer button span{display:none}#next span{display:inline}}
+@media (max-height:520px){header{display:none}#stage{margin-top:8px}#say{min-height:96px;gap:2px;padding-top:2px}#line,#ask,.quiz #ask{font-size:21px;line-height:1.6}#who{display:none}footer{padding-top:0}footer button{min-height:46px}.opt{font-size:20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>نَجْمَةٌ مِنَ السَّمَاءِ</h1><p>الصف الأول · اللغة العربية · الفصل الثاني · كتاب الطالب ص 79–84</p></header>
+<main id="stage"><div id="scene"></div><div id="options" hidden></div><div id="rate" hidden></div>
+<button id="start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4 6 12l11 8z" fill="currentColor"/></svg>ابْدَؤُوا الْقِصَّةَ</button></main>
+<section id="say"><b id="who" hidden></b><p id="line"></p><div id="ask" hidden></div></section>
+<p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<footer>
+<button id="back" aria-label="السابق"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span>السابق</span></button>
+<button id="again" aria-label="اسمعوا مرة أخرى"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9zM18 9q2 3 0 6"/></svg><span>اسمعوا مرة أخرى</span></button>
+<div id="bar"><i></i></div>
+<button id="next"><span>التالي</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+</footer>
+<noscript>تحتاج هذه القصة إلى تشغيل JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

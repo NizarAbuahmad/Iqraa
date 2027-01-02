@@ -157,6 +157,27 @@ export function isEntryRoute(pathname: string | null | undefined): boolean {
   return ENTRY_ROUTES.some(p => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/**
+ * Entry screens a signed-out cold boot must not replace. On web every reload
+ * is a cold boot, and the boot used to send every signed-out visitor to
+ * /login (or the intro), so refreshing sign-up mid-form, or opening a link to
+ * it, threw the form away. `/login` and `/onboarding` keep the old rule:
+ * a new device still sees the intro once.
+ */
+const SIGNED_OUT_KEEP = ['/register', '/forgot-password', '/login-code', '/verify-email'];
+
+/**
+ * Where a signed-out cold boot sends the visitor, or null to leave them on the
+ * screen they opened.
+ */
+export function signedOutBootRedirect(
+  pathname: string | null | undefined,
+  seenIntro: boolean,
+): '/(auth)/login' | '/onboarding' | null {
+  if (pathname && SIGNED_OUT_KEEP.some(p => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  return seenIntro ? '/(auth)/login' : '/onboarding';
+}
+
 /** The one screen a signed-in parent/student with no roster link may reach. */
 export const CLAIM_REQUIRED_ROUTE = '/claim-required';
 

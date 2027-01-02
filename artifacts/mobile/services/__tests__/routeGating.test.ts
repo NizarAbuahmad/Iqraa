@@ -18,7 +18,32 @@ import {
   needsGuardianApproval,
   needsRosterClaim,
   needsTeacherSetup,
+  signedOutBootRedirect,
 } from '../routeGating.ts';
+
+// Found on production 2026-12-17: refreshing /register (or opening it from a
+// link) while signed out landed on /login, and the half-filled form was gone.
+describe('signedOutBootRedirect', () => {
+  it('leaves a visitor on the sign-up, reset, code and verify screens', () => {
+    for (const p of ['/register', '/forgot-password', '/login-code', '/verify-email']) {
+      assert.equal(signedOutBootRedirect(p, true), null, `${p} (intro seen)`);
+      assert.equal(signedOutBootRedirect(p, false), null, `${p} (new device)`);
+    }
+  });
+
+  it('still sends a new device to the intro and a returning one to login', () => {
+    for (const p of [null, undefined, '/', '/login', '/onboarding']) {
+      assert.equal(signedOutBootRedirect(p, false), '/onboarding', String(p));
+      assert.equal(signedOutBootRedirect(p, true), '/(auth)/login', String(p));
+    }
+  });
+
+  it('sends a signed-out visitor on any app screen to login', () => {
+    for (const p of ['/admin/dashboard', '/(tabs)', '/registered', '/register-thing']) {
+      assert.equal(signedOutBootRedirect(p, true), '/(auth)/login', p);
+    }
+  });
+});
 
 describe('isEntryRoute', () => {
   it('treats the auth and onboarding routes as entries', () => {

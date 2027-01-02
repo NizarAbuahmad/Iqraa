@@ -10,6 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+<<<<<<< HEAD
 ## Auto-found video slide: what to listen for — 2027-01-02
 
 The auditor's Grade 5 negatives deck had a video slide that was only a title and a link. The slide the app inserts for an
@@ -20,6 +21,299 @@ slide teachers already see.
 
 **Verified:** `classMedia.test.ts` (69 pass, two new cases); mobile typecheck. **Not verified:** a live video search (no
 YouTube key here), a projector, a native read of the Arabic and English wording.
+=======
+## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
+
+Ten Grade 8 Semester 2 lessons now have grammar activities: Choose the word, Build the sentence and True or false. **400
+hand-written items, 40 a lesson, 30 sub-topics** (`englishGrammarG8S2Items.ts`, `G8S2_ITEM_LESSONS`; the units are wired into
+`GRAMMAR_UNITS_G8` in `englishGrammarG8.ts`, so Grade 8 has 20 grammar lessons over both semesters). **360 are `form` and 40 are
+`meaning`**: `meaning` exists in exactly three sub-topics, `u7_l4` `future-marker` (14), `u9_l1` `mustn't` against `don't have to`
+(14) and `u10_l3` perfect against past simple (12); every other sub-topic is `form`. **No sub-topic was written short and none changed
+size or kind during the build**; the sizes the plan pinned are the ones shipped. **All ten lessons are `reviewedBy: null`, so no
+teacher or student sees a Semester 2 grammar card until a teacher signs the printed form** (`offeredGrammar` returns null until
+`reviewedBy`). For that reason there is **no «ما الجديد» entry** in this change (nothing is visible); it comes with the change that
+sets the first `reviewedBy`. Spec: `docs/superpowers/specs/2027-01-01-english-corner-grammar-g8-s2-design.md`; plan:
+`docs/superpowers/plans/2027-01-01-english-corner-grammar-g8-s2.md`; draft PR #1848. Same engine and rules as Grades 5, 6, 8
+(Semester 1), 9 and 10; **no server, schema or migration change**, and no new app screen: the only app-side file is a test
+(`artifacts/mobile/services/__tests__/englishGrammarG8S2ItemGames.test.ts`).
+
+- **The ten lessons** (lesson id, book point, sub-topics and size):
+  - `u6_l1` comparatives and superlatives: `short-er-est` 14, `more-most` 14, `irregular` 12.
+  - `u6_l4` too much / too many, enough, too and enough with an adjective: `too-much-many` 14, `enough-noun` 14, `too-enough-adjective` 12.
+  - `u7_l1` `be going to`: `be-going-to` 14, `going-to-verb` 12, `questions-negatives` 14.
+  - `u7_l4` the Present Continuous for a future plan: `form` 14, `questions-negatives` 12, `future-marker` 14 (meaning).
+  - `u8_l1` `will` and `won't`: `will-form` 14, `wont` 12, `will-questions` 14.
+  - `u8_l3` adverbs of manner: `ly-forms` 14, `irregular-adverbs` 14, `adjective-or-adverb` 12.
+  - `u9_l1` `must`, `have to`, and `mustn't` against `don't have to`: `must-forms` 12, `have-to-forms` 14, `mustnt-vs-dont-have-to` 14 (meaning).
+  - `u9_l4` `should` and `shouldn't`: `should-form` 14, `shouldnt` 12, `should-questions` 14.
+  - `u10_l1` the Present Perfect: `have-has-participle` 14, `irregular-participles` 14, `ever-never-form` 12.
+  - `u10_l3` `already` / `just` / `yet`, a result now, and the perfect against the past simple: `already-just-yet` 14, `result-now` 14,
+    `perfect-vs-past-simple` 12 (meaning).
+  - Sentences are nine words or fewer (Build takes them whole), no real or book-character name, no digit, nothing religious,
+    political or sensitive. A distractor is `form` (ungrammatical in standard English) or `meaning` (grammatical, excluded by a word
+    in the sentence itself). Every sentence of all ten lessons is checked against the authored sentences of Grades 5, 6, 8, 9 and 10, and
+    against the other 399 (test: word-set overlap under 0.75). **Measured after the final-review fixes:** the closest sentence of
+    another grade is 0.67 («She is the tallest girl in class.» against a Grade 5 row) and the closest pair inside the 400 is 0.50
+    («She is going to paint her room blue.» against «Is she going to invite her friends?»). The first version of the guard covered
+    only `u9_l1`, `u9_l4`, `u10_l1` and `u10_l3`, and three `u6_l1` rows were at 0.75 to 0.88 (the entry said «about 0.56» for all);
+    they were rewritten. Each lesson's `statement` is the book's own «I can» line, read back by a test.
+- **`u9_l4` is a grammar-only hub lesson.** The book's Unit 9 lesson 4 is a `should` lesson with only three words (`feel sick`, `go to
+  the dentist`, `hurt`), so it joins `GRAMMAR_ONLY_LESSONS` in `englishHub.ts` (`kbl-g8-eng-s2-nccd-u9_l4`). **Grade 8 is now 59 hub
+  lessons, 2 of them grammar-only** (`u5_l4` of Semester 1 and this one; 24 across all grades), and the lesson appears in the index only once it is signed (unsigned it is «Lesson not found»
+  by URL). Its page shows exactly Choose, Build and True or false under «القواعد» and no word card. **Side effect on three other
+  grades:** those three words are now hub vocabulary, so «dentist» left the «الكلمات خارج قوائم المفردات» line of the **Grade 5, 9 and
+  10 teacher forms** (`docs/english-grammar-g5|g9|g10-review.html`, one word each; the repo's committed-equals-render tests require
+  the regeneration). A teacher who printed one of those earlier sees a line one word shorter.
+- **The printed Grade 8 teacher form now covers both semesters** (20 lessons, 800 sentences, each with its form or meaning chip):
+  `GRADE_COPY[8]` in `englishGrammarReview.ts` names every Semester 2 topic in its lead and its checks, and
+  `docs/english-grammar-g8-review.html` and `docs/english-grammar-g8-sheet.md` were regenerated (`pnpm run grammar-sheet` in
+  `lib/curriculum`). **What the teacher must check:** that each sentence is correct English in the book's form; that each lesson
+  number matches the book page; in `meaning` rows, that the deciding word really rules the twin out and a good student could not
+  accept it; that no `form` twin is acceptable in the class (the form lists the dialect-attested ones below); and, in the «words
+  outside the word lists» line, which words suit Grade 8.
+- **Refinements of the spec and rulings taken during the build** (the plan's tables were edited where a ruling changed them, in commits
+  `dbe64cc42` and `119016e74`; this is the record; the data file's sub-topic comments and the printed notes say what decides each
+  answer):
+  - **`enough-noun` uses «enough of + noun» as the distractor** (`enough of chairs`), not `chairs enough`: noun + `enough` is archaic
+    but grammatical, and the spec's rule is never a distractor real English accepts. If a teacher disputes «enough of chairs», it is
+    one sub-topic of 14 rows.
+  - **Irregular adverbs are `well`/`good` 8 and `fast`/`fastly` 6**, (the plan first said 6/4/4 with `early`/`hard` rows; it now says 8/6). The `early`/`earlily` rows were dropped
+    because `earlily` is a listed word meaning «early». The `well` rows use only frames where `good` cannot stand in careful English
+    (`very well`, `so well`, `how well`, `as well as`), never after `do`/`did`/`be`.
+  - **The `-ly` adverbs stand before the verb in 12 of 14 rows** (the plan said after the verb): after the verb many adjectives are
+    said as flat adverbs in some varieties («drive careful») and state adjectives are grammatical depictives («left angry»); only
+    `patiently` and `gracefully` sit after the verb and its object.
+  - **One valid Build order per row.** Build compares the exact word order, so a row that could be built in a second grammatical order
+    would mark a correct build wrong (the comparison, `isSentenceBuilt`, is exact-string). All ten lessons were checked for this and tests
+    guard the shapes found (a shape list, not a parser): no movable adverb or time phrase, no premodifier that can move to another noun phrase, no noun + noun compound that
+    can swap, no `so` + adjective reason or result, no participle followed by a determiner. The rule was found in the reviews of
+    Units 8, 9 and 10 and applied from Unit 8 on; **Units 6 and 7 were written before it and re-scanned at the final whole-branch
+    review, which found 17 rows with a second valid order** (two adjectives and `one`, a noun subject before `adjective enough`,
+    `better`/`worse` beside a time or place phrase, `too much` after a verb of doing, `am not going to`, an -ing verb with a place
+    phrase or with `you` and another noun phrase) and one more in `u10_l3` (a result clause ending `so` + adjective). All were
+    rewritten, and `englishGrammarG8S2Items.test.ts` now carries a guard for each shape, with the old rows listed so the guard is
+    proved against them. The guard for Units 6 and 7 is a list of shapes, not a parser: a shape nobody has thought of is not caught.
+  - **The answer is always the verb, never the modal** (`will-questions`, `should-questions`, the `must` rows): the twin keeps the
+    modal and its word order and spoils the verb.
+  - **Dialect-attested twins are marked as the teacher's call in the printed notes**: `good` for `well`, `fastly` for `fast`
+    (listed as non-standard), agreement errors (`My aunt don't have to`, `The twins has to`), the wrong be (`I is going`,
+    `The boys isn't going`, `She are joining`, `The twins is swimming`; the notes of `u7_l1` and `u7_l4` say so since the final review), irregular participle errors (`has gave`, `have did`), and the `already`/`yet`/`just` twins
+    (`has rung yet`, `We've yet landed`, `hasn't cooled just`).
+  - **`u7_l4` `future-marker`** puts the marker after the verb phrase and never after an event noun («a quiz tomorrow» lets the
+    marker attach to the noun and makes the past twin natural); `on Saturday` is not a marker. **`u9_l1` meaning rows** name their
+    deciding phrase in a table and avoid `be` + a gradable adjective («The oven is hot» excuses either modal). **`u10_l1`**: no
+    participle is followed by `a`/`an`/`the` or a possessive (a second Build order); `just` rows are the three-tile contracted form
+    («We've just landed.»); `ever-never` rows use the contraction before `never` so `never` cannot move.
+  - **`already` rows end the sentence** («The bell has rung already.»). The usual «has already rung» is valid English, but Build
+    accepts only the authored order, so it would be marked wrong; this is the cost of the one-order rule (see *Known limits*).
+  - **`should-questions` has 9 `Should…?` rows and 5 wh-rows** (`What/Where/When/How/Which`), as the plan's table allows; if every
+    question must start with `Should`, 5 rows need rewriting and the test's 9/5 pin with them.
+  - **Three existing tests were edited** (not in the spec's file list): `englishGrammarG8.test.ts` now lists both semesters' ids,
+    `englishGrammarG8Items.test.ts` counts from `G8S2_ITEM_LESSONS` (derived from the data, so they stay right as lessons are added),
+    and `englishHub.test.ts` lists `u9_l4` among the grammar-only lessons (24 across all grades, 2 in Grade 8).
+- **Tests:** `englishGrammarG8S2Items.test.ts` (10 lessons, 400 items, every sub-topic's size and kind, 40 `meaning`, 360 `form`, 20
+  Grade 8 grammar units, statements read back from the book JSON, nine-word cap, uniqueness, near-copy scan against the other grades,
+  no name and no digit, a twin that is never another true sentence, and a guard for each claim the printed notes make: agreement,
+  exact inflections of the answer, the allowed markers and reasons, the Build-order rules for all ten lessons, the printed notes
+  checked against the rows, the committed form and sheet equal to the generator) and, in the app, `englishGrammarG8S2ItemGames.test.ts` (Choose, Build and True or false on all ten, Yes or No on none,
+  no twin voiced).
+- **Verified (2027-01-01, at `3fc60727`, the merge of `origin/main` into this branch, clean tree):** root `pnpm run typecheck`
+  **exit 0** (api-server, mobile, scripts); `@workspace/curriculum` `test` **1326 tests, 1326 passing, 0 failing, 0 skipped** with
+  `env -u R2_ACCESS_KEY_ID -u R2_BUCKET -u R2_ENDPOINT -u R2_SECRET_ACCESS_KEY node --experimental-strip-types --test
+  "src/**/__tests__/**/*.test.ts"`, its `verify` **200 files, 3369 lessons, 0 errors** (the 2400 «gaps» are the existing content-gap
+  report); the **full mobile suite 11576 tests, 11566 passing, 10 skipped, 0 failing**; api-server `pnpm build` then `pnpm test`
+  **3902 tests, 3902 passing, 0 skipped** (the mount-order suite ran against the built bundle). **`python -X utf8
+  test_equations.py` in `artifacts/math-verifier` was not run:** this sandbox has no `sympy`; nothing under `artifacts/math-verifier`
+  changed. **In a browser** (Task 6), on the dev server at 390 px in Arabic and in English, with the API stubbed by the e2e demo
+  fixture (`e2e/fixtures/demoApi.mjs`) and three lessons signed temporarily (`u6_l1`, `u7_l4`, `u9_l4`, through a `LOCAL CHECK` edit of
+  `englishGrammarG8.ts`, restored with `git checkout`; no such marker is left): unsigned, the index shows no grammar card and
+  `u9_l4` is «Lesson not found»; signed, unit 9 lists the extra «تمارين قواعد» card, the `u9_l4` page shows exactly Choose, Build
+  and True or false with no word card and no Yes or No, `u6_l1` and `u7_l4` show their word cards then a «القواعد» section of the same
+  three, a `meaning` Choose round on `u7_l4` reads «Are we wearing sports clothes next week?» after the answer; no horizontal scroll
+  on any page checked (`scrollWidth` = 390). **Not verified:** the 400 sentences by a teacher (**no teacher has read the form**; a
+  script cannot tell wrong English from right, and the builders' lists of disputable rows above are the only second look); **no
+  child has played a round**; the browser check covered **three lessons of ten, not dark mode, not a desktop width, not a real phone
+  and not audio**, and Build and True or false were seen only on their first screen; **no audio** has been recorded for these
+  sentences or for the three `u9_l4` words (`english-audio` needs the OpenAI and R2 keys and was not run; the word audio plan
+  gains those three words); **no sign-off exists**; the match of each lesson id to the printed book page; the `e2e/` smoke test
+  was not run (nothing it drives changed); and the CI result on the PR for the final head was not looked at by this task.
+- **Final whole-branch review and its fix wave (2027-01-01, after `02149db7f`).** Six findings, all fixed. (1) 17 rows of Units 6
+  and 7 had a second valid Build order (listed above; e.g. «The blue bag is cheaper than the red one.» also builds as «The red bag is
+  cheaper than the blue one.»), plus three rows with `too much` after a verb of doing and «She isn't singing in the show tomorrow.»:
+  rewritten with the sub-topic, size, answer and a form twin that is ungrammatical kept (e.g. «Tea is cheaper than juice.»,
+  «It is warm enough to swim.», «The twins are swimming tonight.», «Are you reading aloud tomorrow?»). (2) `u10_l3` `result-now` had
+  four result clauses ending `so` + adjective («…, it is quiet.», «…, we are happy.»: `so` can move onto the adjective) and one
+  ending «he is back»: they now end on a verb («so we can rest», «so we are staying», «so we miss them», «so we are searching now»,
+  «so he is training»). (3) the near-copy scan now covers all ten lessons and the 400 among themselves (measured above). (4) the
+  printed form: `u7_l4` no longer names `next year` or `next Friday`, `u6_l4` says which be forms occur, `u7_l1` and `u7_l4` say the
+  wrong-be twins are a teacher's call, the Grade 8 lead says the two lessons without word activities have fewer than four words.
+  (5) this entry's own errors (24 grammar-only lessons are the total over all grades, the plan was edited, a frame that no row has,
+  twins that do not exist). (6) a model name in the plan file, and `hard` in the spec's rule 8.
+  **Verified after the fixes:** `@workspace/curriculum` `test` **1328 tests, 1328 passing, 0 failing**; `tsc --noEmit -p .` exit 0;
+  its `verify` **200 files, 3369 lessons, 0 errors**; the new mobile test **5 of 5**; the **full mobile suite 11576 tests, 11566
+  passing, 10 skipped, 0 failing**; `pnpm run grammar-sheet` changed only the two Grade 8 files (`english-grammar-g8-review.html`,
+  `english-grammar-g8-sheet.md`). **Proved against the old rows:** each of the Build-shape guards, the `u10_l3` result-clause guard
+  and the near-copy guard fails when one of the old rows it replaced is put back (eight mutations, file restored from a copy); the
+  test also lists the old rows and asserts each is caught. **Not re-run in this wave:** root `pnpm run typecheck`, api-server
+  `build` and `test` (nothing outside `lib/curriculum`, its generated docs and a mobile test's inputs changed). **Not verified:**
+  the new rows by a teacher, as above; no audio.
+- **Known limits:** every row is ours and unsigned; the **25 other Semester 2 lessons get no grammar activity**; **no audio** yet
+  (above); True or false is silent by design and
+  a wrong True or false answer shows the answer, not the corrected sentence; Build accepts only the authored word order (for the
+  `already`/`yet` rows and `just` rows this means the usual «has already rung», «hasn't yet cooled» would be marked wrong; the tests
+  keep those rows to one valid order instead); **the «one valid Build order» rule was checked over all ten Semester 2 lessons but
+  not over Semester 1 or the other grades, and the last re-review still found rows it does not catch (left as they are, a teacher
+  has not seen any row yet): «This is big enough for my books.» also builds as «This is enough for my big books.»; «Petra is the
+  most beautiful place I have visited.» also builds as «…the beautiful place I have most visited.»; «She is the best swimmer I know.»
+  also builds as «She is the swimmer I best know.»; and in `u6_l4` a `too` that can mean «also» can move («We too have many books in
+  this bag.», «My coat too is small now.»). Fix these with the lesson's next pass, before the lesson is signed and shown**. Two findings about Semester 1 are pre-existing and untouched: `u2_l3` has a «so + adjective» second Build order, and the
+  `u5_l4` note says «no Word List» although the lesson has two words. **The shared legend on every printed form still mentions
+  pictures** (✅/❌, 👦 He, «صورتان من الشيء = جمع») although no Grade 8 lesson has any; it sits in the common template for every grade,
+  and fixing it would change the other grades' generated forms, so it was left (the Grade 8 lead says there are no pictures).
+  The `u6_l4` note used to say the adjective directly follows `be` in the `too` rows (it is `too` that does, and no row used
+  `are` or `were`); it now says which be forms occur. The Grade 8 lead said the Past Simple and `should` lessons had «no words»:
+  they have two (`dress`, `go bald`) and three (`feel sick`, `go to the dentist`, `hurt`), so it now says fewer than four (the
+  Semester 1 `u5_l4` note still says «بلا مفردات», a pre-existing line, untouched). Deferred review minors (none changes a
+  verdict): `beautifulest`, `boringer`, `popularest` are invented forms (a dictionary check is advised); a few subjects repeat
+  (`Our neighbour(s)`, `baby`, `Dad`), some short rows are near-copies under the 0.75 line (measured above), and the test helper `subjectNumber` reads
+  any trailing `s` as plural (`class`, `bus`); on the printed form a final full stop or the hyphen of `-s` may be pulled into the
+  right-to-left run (cosmetic, generator); `It's just stopped.` has no antecedent out of context.
+- **Where a teacher will push back** (rows the tests cannot judge; the builders flagged them, ordered by risk):
+  1. **`u9_l1` `mustn't` against `don't have to`** (`meaning`): the `don't have to` twin of a `mustn't` row is grammatical and even
+     true («The paint hasn't dried, so you don't have to touch it»), it simply does not follow from the reason; likeliest
+     disputed: «The dog bites, so people mustn't tease it.»
+  2. **`u8_l3` `well`/`good` (8 rows) and `fastly` (6 rows):** informal varieties say «swims very good»; `fastly` is a listed
+     non-standard word. The printed note says so and leaves the call to the teacher.
+  3. **`u10_l3` `already-just-yet` twins** (`has rung yet`, `We've yet landed`) and irregular-participle twins (`has gave`), see above.
+  4. **The agreement and wrong-be twins** of `u7_l1`, `u7_l4`, `u9_l1` (`isn't going`, `The twins has to`), heard in some dialects.
+  5. **`u10_l3` `perfect-vs-past-simple`:** «They sold their car two years ago.», «We travelled by train last year.»: the `have
+     sold … two years ago` twin is not standard English, but it is a `meaning` judgment, not a `form` one.
+  6. **`enough of chairs`** (`u6_l4`) and the invented superlatives above.
+- **How to switch a lesson on:** a Grade 8 English teacher reads and signs the printed form `docs/english-grammar-g8-review.html`
+  (lesson by lesson); then a PR sets `reviewedBy: { name, date }` for that lesson in `lib/curriculum/src/englishGrammarG8.ts` **with a
+  «ما الجديد» entry** (this PR has none because nothing is visible). Then the audio for the grammar sentences and the speech check
+  (`english-audio`, which needs the OpenAI and R2 keys). A sub-topic a teacher rejects is an edit to its rows in the data file (sizes
+  are pinned by a test, so change both).
+- **How it was built:** subagent-driven, one reviewer per task. Task 1 (Unit 6) took one fix round (noun + `enough` twins, a
+  `fast enough` adverb row, a listed word); Task 2 (Unit 7) one (a `meaning` row whose marker attaches to a noun); Task 3 (Unit 8)
+  three (`earlily`, a false note claim, weak preverbal guard, then the second-Build-order rule applied to every `u8` row); Task 4
+  (Unit 9 and the hub lesson) one (second Build order in five rows, three false note claims); Task 5 (Unit 10 and the totals) two
+  (`already`, determiner-after-participle and `just` rows; a note over-claim and repeats); Task 6 (the app test and the browser
+  check) was approved with no findings.
+## Art Room: Make toys for Grades 4–5, 2027-01-01
+
+The Make shelf, which held Mirror and Pattern for Grades 1–3, now opens for Grades 4 and 5 with two endless toys.
+**Spin it** («أكمِل الدائرة», `/curriculum/arts/make/spin?grade=4|5`): a circle of 4 or 6 wedges, two rings each, the top
+wedge given and a few other cells given; the child paints the empty cells so every wedge repeats the top one, then Check.
+**Shade it** («رتّب الدرجات», `…/shade?grade=4|5`): one colour in tones dealt out of order (3 swatches in Grade 4, all 5 tones in Grade 5);
+tap two swatches to swap, tap one again to let it go, until lightest-left to darkest-right. Both are seeded puzzles dealt
+fresh on open and on «New puzzle»; the answer is derived (`spinSolution`, `shadeSolution`), never stored. The shelf is
+`toysForGrade(grade)` (Grades 1–3: mirror, pattern; 4–5: spin, shade; nothing else); `MAKE_TOYS` gained `spin` and `shade`
+**appended** (persisted tally keys). Each solve is recorded once in the device tally. No schema, API or native change, so
+no `app.json` version bump. Rulings from the plan: the wheel's cells are absolutely **positioned buttons** (not SVG hit
+areas), so each is a real 44+ px target with its own label; the solved mark reveals at 0.6.
+
+**Verified (browser, 2027-01-01, dev server, demo session, Playwright):** 390 light English, 390 dark Arabic and 1280 light
+Arabic, each 141 checks, **0 failures, 0 console errors** (423 checks in all; the whole driver re-run after both fixes below). Per configuration: the hub shows exactly Mirror +
+Pattern for Grades 1–3 and Spin + Shade for Grades 4–5 (Art has no Grade 6+ chip, so «never an unserved grade» is
+checked at the route); a toy opened with the wrong grade, or none, shows the not-found text; Spin solved by reading the page
+(the given wedge's two cells against the palette labels) for Grades 4 and 5, once with a wrong cell first («Not quite…», exactly
+one dashed cell, no «Well done!», then fixed and solved) and once clean; «New puzzle» deals a board that differs from the solved one, has empty cells and no flagged cell (asserted);
+given cells are role image, not buttons, and every cell disabled after a solve; Shade solved by ordering each swatch's
+computed colour by luminance, once with a wrong Check first (wrong places dashed) and once clean, select / re-tap deselects, and after «New puzzle» no swatch is selected, dashed or flagged and the row is unsorted (asserted);
+every cell, swatch and palette button ≥ 44 × 44; no horizontal overflow and all targets inside the viewport at 320 px on all
+four pages; the shelf tally text is asserted exactly: «Solved 4 · 2 on the first try» (Arabic «ما حللته: 4 · 2 من أول محاولة») for each of
+Spin and Shade after the run, which solved each toy four times, two of them with a wrong Check first. Screenshots looked at for both grades.
+**Two defects found by the browser run and fixed.** (1) In the first run Spin's decorative spokes were drawn through the cells'
+centres; they now run between wedges (`0e0797c7`). (2) Found in the whole-branch review after it: Shade it's dashed "wrong place"
+border sat on the swatch's own tone, so for the darkest tones (nearly the ink colour, contrast about 1.0–1.3:1) the dashes' gaps were
+not visible and a wrong dark swatch looked solid-bordered. The swatch is now a paper frame (it carries the border, the selected ring
+and the 44 pt target) with the tone inset inside it, as Spin and Pattern already draw theirs. Re-checked with a driver that puts the
+darkest swatch in a wrong place and asserts its border is dashed, flagged «needs fixing» and on a paper frame, with the tone inset;
+the screenshots of that Check for Grades 4 and 5 (390 light English, 390 dark Arabic) were read: the dashes are clear on the darkest
+swatch in light and in dark mode, and the selected ring is still visible. The hints now name their grade (Spin: Grade 4 lesson;
+Shade: Grade 5 lesson), as both toys open on both shelves. Suites: root typecheck clean; `lib/curriculum` 1270 / 1270 pass and `verify` 0 errors
+(run before the fix wave; no `lib/curriculum` change since); `artifacts/mobile` 11558 tests, 11548 pass, 0 fail, 10 skipped, 0 todo, 0 cancelled.
+
+**Not verified:** a real phone (touch, haptics, the small-screen feel beyond 320 px emulation); a screen reader (labels are
+read in a browser only, not spoken); a native Arabic read of the new strings («أكمِل الدائرة», «رتّب الدرجات», the hints and
+the «ما الجديد» text), and in particular two wordings for a native reader: Shade it's swatch label «اللون n من total» says «colour»
+though every swatch is the same colour, so «الدرجة» may read better; and the Arabic Spin prompt repeats «شريحة» («…لتتكرّر الشريحة العليا في كل شريحة»). These toys **practise the lesson's idea** (circular symmetry; colour value) and are **not book
+exercises**: nothing here claims to match a page of the NCCD art book.
+
+## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2027-01-01)
+
+Two faults found crawling app.iqrra.com on 2026-12-17.
+
+- **A broken `/take/CODE` link in an English app said «هذا الرابط غير متاح.»** The take page stored `t(…)` output in
+  state, from a callback that had captured the first render's `t`, before the saved language loaded. It now stores
+  the message key and translates at render (`takeErrorLanguage.test.ts` reads the screen's source for this).
+- **Signed out, reloading or opening `/register`, `/forgot-password`, `/login-code` or `/verify-email` landed on
+  `/login`**, so a half-filled sign-up form was lost on a reload. The signed-out cold boot replaced every path. It now
+  leaves those four alone (`signedOutBootRedirect` in `services/routeGating.ts`, tested in `routeGating.test.ts`);
+  `/`, `/login` and `/onboarding` keep the old rule, so a new device still sees the intro once. (The comment on
+  `ENTRY_ROUTES` said a `/verify-email` reload no longer bounced; it did, until now.)
+
+**Checked:** typecheck; the full mobile suite; on a local web build in Chromium with a stub API: the three screens
+survive a reload, a new device at `/` still reaches `/onboarding`, and a dead take link with English saved reads
+"This link is not available." **Not checked:** on a phone, on production, or a reload of `/verify-email` in the browser.
+
+## Book questions in slides: answers can be shown, drawings appear, 2027-01-01
+
+Reported from the physics vectors deck (page 10, «أمثل متجه السرعة بيانيا»): no way to show the answer and no drawing.
+
+- The presenter drew no reveal button on a question slide without choices, so the stored answer of every written book question,
+  in every book, could not be shown (`hasOwnRevealBlock`).
+- Charts, angles and shapes on book question slides never appeared: `visualForSlide` applied the model-slide list of figure
+  kinds to the book's own drawings.
+- Eight physics answers now come with a drawing, redrawn to scale by us (`lib/curriculum/src/bookAnswerDrawings.ts`, shown only
+  in the revealed answer). Not the book's image.
+
+Left out: vector answers at 30°, 45° or 37° off the half-unit grid, concept diagrams (biology), and grade 1 "draw it yourself"
+tasks. PDF and PPTX exports do not include the answer drawings. A teaching slide still hides a drawing with an empty part
+(grade 1 fact triangles).
+
+## Live game: the replay starts its team stepper at the old game's count, and plays in teams under test — 2026-12-28
+
+**What was said, and what is true.** The log's known limit «the replay game has no teams» was imprecise. «العب الأسئلة الصعبة
+مرة أخرى» makes an ordinary game in the lobby (`POST /live-host/games/:id/replay`: no flag, no players copied, `team_count`
+null), and the host screen moves to its lobby, which draws the same team card as any lobby. So the teacher has the children
+rejoin the new code, deals teams, and plays: teams, the kick rebalance and the answered chips all apply unchanged. What is
+true is only that it starts with teams off.
+
+**What changed.** (1) The replay URL carries the finished game's team count (`&teams=N`, only when it had teams), and the
+host screen starts its stepper there (`teamPickFromParam` in `services/liveTeams.ts`, pure: a whole number 2 to 6, else 2).
+Nothing is dealt for the teacher, and the lobby card still clamps the stepper to what the joined children allow, so a count
+of 4 waits until there are enough. One tap saved. (2) `live.db.test.ts` gains a case: a replay starts with teams off, takes a
+deal of two teams of two, starts, and a kick that would strand a child moves them (one team of three is left). It fails if the
+expectation is flipped. Server unchanged; no schema change.
+
+**Verified.** `liveTeams.test.ts` (21): the param reading, including the first of a repeated param and every bad shape, and a
+source check that the replay URL carries the count and the screen reads it. `live.db.test.ts` (43, against a local
+Postgres 16, `REQUIRE_DB_TESTS=true`). Whole api-server suite 4,722 pass, 0 fail, 0 skipped; whole mobile suite 11,545 pass,
+0 fail, 10 skipped. `tsc` shows no error in the touched files (the `lib` packages are not built in this container).
+No «ما الجديد» entry: the change is one pre-set number in a stepper.
+
+**Not verified.** Not seen in a browser or on a device: the replay's lobby with the stepper pre-set, in particular that a
+pre-set 4 with two children joined shows 2 and rises as children join. Client only for the user-visible part, so it reaches
+installed apps with the next production OTA; the API is untouched.
+
+## «نجمة من السماء»: a playable Grade 1 Arabic story — 2027-01-01
+
+The first story page. The reading text of Arabic semester 2, unit 8, lesson 3 (student book pp. 79–84) is a static page under
+`public/lessons/grade-1/arabic/s2-u8_l3-star/`, opened from the lesson page and the Library (`services/lessonPages.ts`). The book's eight lines
+are kept word for word and read aloud, each word lighting up as it is said. After every line the page stops for the class (count the stars,
+guess, call «يا حنين», point, act the climb) and waits for a tap. The class then helps Sharif climb, and answers four questions
+from the book's exercises on pp. 83–84. The drawings are ours, not the book's. The lesson page's button now shows each page's own icon
+instead of a game controller on all of them.
+
+**Sound:** 25 clips, ElevenLabs «Mahmoud - Arabic Teacher», one voice for every speaker, slowed to 85%. A speech-to-text pass found the
+expected words in every clip; it cannot judge vowel endings. The owner listened to the clips and approved them on 2027-01-01.
+
+**Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
+phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
+a screen reader, a Grade 1 child or teacher.
+>>>>>>> aa386f44d333829b1ac895ce574cfae1df24168d
 
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
