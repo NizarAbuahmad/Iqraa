@@ -48,7 +48,7 @@ parser**, and a shape nobody has listed is not caught.
   sweep his shop.» (`sweep` / `sweeps`) and «We are going to decorate the classroom.» (`decorate` / `decorated`). The scan of every
   `u7_l1` row for the same class found four more, changed too: «…knit a scarf» → «…knit socks.», «…sing a song for Mum» → «…sing for
   Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?»; and «They are going to climb that hill on Friday.» (which also built as «…going to that hill climb…», a noun compound) became «…cross that river on Friday.». Two more in round 4: «He is going to carry the boxes after school.» also built as «…carry boxes after the school» (the determiner hops to the bare noun) →
-  «…carry the boxes upstairs.» (`carry` / `carried` kept), and «My brother isn't going to join the school choir.» (→ «the choir school») → «…join the choir.». The `u7_l4`
+  «…carry the boxes upstairs.» (`carry` / `carried` kept), and «My brother isn't going to join the school choir.» → «…join the choir.» (a precaution: «school choir» is a noun compound; the order «the choir school» cannot be built, because the full stop stays on «choir.»). The `u7_l4`
   rows have no such verb (they keep be + an -ing verb, and «is the watering garden» is not a build).
 - **`u7_l4` and `u8_l3`.** «I am baking a cake for Dad tonight.» also built as «I am baking Dad a cake for tonight.» (dative shift) and «Mum is leaving for Irbid
   next week.» as «Mum is leaving Irbid for next week.», against the lesson's own «no place phrase» comment: now «I am baking a cake tonight.» and «Mum is leaving
@@ -67,7 +67,7 @@ parser**, and a shape nobody has listed is not caught.
   The near-copy test now compares with every grade. **Proved against the old rows:** **every one of the 61 rows that differ from #1848 was put back on its own (the whole old
   row, answer and twin, the file restored from a copy and checked) and the focused test run: 58 of 61 failed naming that row.** The three that did not were changed by hand: «Football is the most
   popular sport at school.» has a valid, marked second order («the sport most popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for
-  «We don't have enough eggs for the cake.» no second order was found and nothing guards it; «…join the school choir.» (→ «the choir school», a real noun) has no guard.
+  «We don't have enough eggs for the cake.» no second order was found and nothing guards it; «…join the school choir.» was replaced as a precaution only (its «the choir school» order cannot be built), so no guard covers it.
 - **Verified:** the focused test (77 pass); the whole curriculum suite
   (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
   `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
