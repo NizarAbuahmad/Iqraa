@@ -38,6 +38,7 @@
     "./passages": "./src/passages.ts",
     "./bookItems": "./src/bookItems.ts",
     "./book-lessons": "./src/bookLessons.ts",
+    "./bookAnswerDrawings": "./src/bookAnswerDrawings.ts",
     "./glossary": "./src/glossary.ts",
     "./catalogs/*": "./src/catalogs/*.ts",
     "./validateCurriculum": "./src/validateCurriculum.ts"

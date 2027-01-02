@@ -49,6 +49,42 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/slides',
   },
   {
+    id: 'art-make-grades-4-5',
+    // The day it merges: re-date it if the merge is another day (a later day stays hidden until it comes).
+    date: '2027-01-01',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtMake45Title',
+    bodyKey: 'whatsNewArtMake45Body',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'slide-written-answers',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSlideAnswersTitle',
+    bodyKey: 'whatsNewSlideAnswersBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'library-games-tile',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher', 'student', 'parent'],
+    titleKey: 'whatsNewLibraryGamesTitle',
+    bodyKey: 'whatsNewLibraryGamesBody',
+    route: '/play',
+  },
+  {
+    id: 'story-star-from-sky',
+    // The day it merges: re-date it if the merge is another day.
+    date: '2027-01-01',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewStarTitle',
+    bodyKey: 'whatsNewStarBody',
+    route: '/curriculum/resources',
+  },
+  {
     id: 'art-lesson-about',
     // The day it merges: re-date it if the merge is another day.
     date: '2027-01-01',

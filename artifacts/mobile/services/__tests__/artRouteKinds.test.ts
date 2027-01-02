@@ -37,23 +37,29 @@ const MAKE_ROUTE = join(MOBILE, 'app', 'curriculum', 'arts', 'make', '[toy].tsx'
 test('the make route draws a view for every toy, and each view file exists', () => {
   assert.ok(existsSync(MAKE_ROUTE), 'app/curriculum/arts/make/[toy].tsx is missing');
   const make = readFileSync(MAKE_ROUTE, 'utf8');
-  for (const view of ['<MirrorToy', '<PatternToy']) {
+  for (const view of ['<MirrorToy', '<PatternToy', '<SpinToy', '<ShadeToy']) {
     assert.ok(make.includes(view), `the make route never renders ${view}`);
   }
   const views = [...make.matchAll(/from '@\/components\/art\/([A-Za-z]+)'/g)].map((m) => m[1]!);
-  assert.deepEqual(views.sort(), ['MirrorToy', 'PatternToy']);
+  assert.deepEqual(views.sort(), ['MirrorToy', 'PatternToy', 'ShadeToy', 'SpinToy']);
   for (const name of views) assert.ok(existsSync(join(MOBILE, 'components', 'art', `${name}.tsx`)), `${name}.tsx is missing`);
 });
 
 test('the shelf links every toy to the make route with a grade', () => {
   const shelf = readFileSync(join(MOBILE, 'components', 'art', 'MakeShelf.tsx'), 'utf8');
   assert.ok(shelf.includes('/curriculum/arts/make/'), 'the shelf must push the make route');
-  assert.ok(shelf.includes('MAKE_TOYS'), 'the shelf must list the toys from the curriculum package, not its own list');
+  assert.ok(shelf.includes('toysForGrade'), 'the shelf must list the grade\'s toys from the curriculum package, not its own list');
 });
 
 test('the art hub shows the Make shelf only for grades that have toys', () => {
   const room = readFileSync(join(MOBILE, 'components', 'art', 'ArtRoom.tsx'), 'utf8');
-  assert.match(room, /isMakeGrade\(.*?\)\)\s*\?\s*<MakeShelf/s, 'the shelf is rendered under the gate');
+  assert.match(room, /toysForGrade\(.*?\)\.length\s*>\s*0\s*\?\s*<MakeShelf/s, 'the shelf is rendered under the gate');
+});
+
+test('the hub shows the shelf for Grades 1 to 5 only', async () => {
+  const { toysForGrade } = await import('@workspace/curriculum/art');
+  const shown = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((g) => toysForGrade(g).length > 0);
+  assert.deepEqual(shown, [1, 2, 3, 4, 5]);
 });
 
 test('the art room lists lessons for Grades 1 to 5', async () => {
