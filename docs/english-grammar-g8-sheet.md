@@ -582,7 +582,7 @@ Not reviewed yet — shown to nobody.
 | I am going to make a card for Dad. | **am going to** / is going to | _I is going to make a card for Dad._ |
 | She is going to paint her room blue. | **is going to** / are going to | _She are going to paint her room blue._ |
 | We are going to watch a film tonight. | **are going to** / am going to | _We am going to watch a film tonight._ |
-| My brother isn't going to join the school choir. | **isn't going to** / aren't going to | _My brother aren't going to join the school choir._ |
+| My brother isn't going to join the choir. | **isn't going to** / aren't going to | _My brother aren't going to join the choir._ |
 | The boys aren't going to swim today. | **aren't going to** / isn't going to | _The boys isn't going to swim today._ |
 | You are going to enjoy this song. | **are going to** / am going to | _You am going to enjoy this song._ |
 | It is going to be a long day. | **is going to** / are going to | _It are going to be a long day._ |
@@ -595,7 +595,7 @@ Not reviewed yet — shown to nobody.
 | Our neighbours aren't going to sell their house. | **aren't going to** / isn't going to | _Our neighbours isn't going to sell their house._ |
 | My aunt is going to knit socks. | **knit** / knits | _My aunt is going to knits socks._ |
 | They are going to cross that river on Friday. | **cross** / to cross | _They are going to to cross that river on Friday._ |
-| He is going to carry the boxes after school. | **carry** / carried | _He is going to carried the boxes after school._ |
+| He is going to carry the boxes upstairs. | **carry** / carried | _He is going to carried the boxes upstairs._ |
 | We are going to sing for Mum. | **sing** / sang | _We are going to sang for Mum._ |
 | I am going to write a long letter. | **write** / wrote | _I am going to wrote a long letter._ |
 | My uncle is going to sweep his shop. | **sweep** / sweeps | _My uncle is going to sweeps his shop._ |
@@ -665,7 +665,7 @@ Not reviewed yet — shown to nobody.
 | The girls are camping next weekend. | **are camping** / camped | _The girls camped next weekend._ |
 | We are singing to the children next month. | **are singing** / have sung | _We have sung to the children next month._ |
 | Our neighbour is fixing his roof tomorrow. | **is fixing** / fixed | _Our neighbour fixed his roof tomorrow._ |
-| I am eating with my grandparents tomorrow. | **am eating** / have eaten | _I have eaten with my grandparents tomorrow._ |
+| I am calling my grandparents tomorrow. | **am calling** / have called | _I have called my grandparents tomorrow._ |
 
 ## Semester 2 · Unit 8 — Smart future
 
@@ -744,7 +744,7 @@ Not reviewed yet — shown to nobody.
 | The students answered so well today. | **well** / good | _The students answered so good today._ |
 | The train goes very fast. | **fast** / fastly | _The train goes very fastly._ |
 | Please don't drive so fast. | **fast** / fastly | _Please don't drive so fastly._ |
-| My brother talks too fast. | **fast** / fastly | _My brother talks too fastly._ |
+| My brother talks very fast. | **fast** / fastly | _My brother talks very fastly._ |
 | Horses can run fast. | **fast** / fastly | _Horses can run fastly._ |
 | Why do you walk so fast? | **fast** / fastly | _Why do you walk so fastly?_ |
 | The river flows fast. | **fast** / fastly | _The river flows fastly._ |
@@ -754,7 +754,7 @@ Not reviewed yet — shown to nobody.
 | Last night the sea was calm. | **calm** / calmly | _Last night the sea was calmly._ |
 | He was nervous about the show. | **nervous** / nervously | _He was nervously about the show._ |
 | She was proud of her new bike. | **proud** / proudly | _She was proudly of her new bike._ |
-| We have a lazy cat at home. | **lazy** / lazily | _We have a lazily cat at home._ |
+| We have a lazy cat. | **lazy** / lazily | _We have a lazily cat._ |
 | Her bedroom is tidy. | **tidy** / tidily | _Her bedroom is tidily._ |
 | He is an honest man. | **honest** / honestly | _He is an honestly man._ |
 | This is a safe road. | **safe** / safely | _This is a safely road._ |

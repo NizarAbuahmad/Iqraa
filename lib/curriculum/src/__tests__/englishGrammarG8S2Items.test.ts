@@ -379,7 +379,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const FORMS: Record<string, [string, string]> = {
       visiting: ['visited', 'visited'], buying: ['bought', 'bought'], seeing: ['saw', 'seen'], painting: ['painted', 'painted'],
       joining: ['joined', 'joined'], writing: ['wrote', 'written'], making: ['made', 'made'], cleaning: ['cleaned', 'cleaned'], leaving: ['left', 'left'],
-      arriving: ['arrived', 'arrived'], camping: ['camped', 'camped'], singing: ['sang', 'sung'], fixing: ['fixed', 'fixed'], eating: ['ate', 'eaten'],
+      arriving: ['arrived', 'arrived'], camping: ['camped', 'camped'], singing: ['sang', 'sung'], fixing: ['fixed', 'fixed'], calling: ['called', 'called'],
     };
     for (const x of rows('u7_l4', 'future-marker')) {
       assert.ok(marker.test(x.text), x.text);
@@ -632,7 +632,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     // `too` after a subject noun phrase or pronoun and before a verb or be means «also» and can move there: «We too have many books in this bag», «The box too is heavy to lift»,
     // «There too were many tests». The only safe places are a question («Are there too…»), a contracted be («There's too much noise», «It's too heavy»), which is one tile with
     // its subject, and an imperative («Don't eat too much salt»), which has no subject.
-    if (u === 'u6_l4' && t.includes('too')) {
+    if ((u === 'u6_l4' || u === 'u8_l3') && t.includes('too')) {
       const k = t.indexOf('too');
       const before = t[k - 1] ?? '';
       const imperative = /^(please )?don't /i.test(text);
@@ -642,6 +642,13 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       // a «too» + adjective row continues only with «to» + verb: «They're small too now», «That's difficult too for us»
       if (topic === 'too-enough-adjective' && t[k + 2] !== undefined && t[k + 2] !== 'to') return `«${t[k + 2]}» after the adjective lets too hop behind the adjective`;
     }
+    // «He is going to carry the boxes after school» also builds as «…carry boxes after the school»: the determiner hops to the bare noun after the preposition
+    {
+      const k = t.findIndex((w, i) => DETERMINER.has(w) && /s$/.test(t[i + 1] ?? '') && /^(after|before|at|in|on|during|near)$/.test(t[i + 2] ?? '') && t[i + 3] !== undefined && !DETERMINER.has(t[i + 3]!));
+      if (k >= 0) return `the determiner «${t[k]}» can hop to «${t[k + 3]}» after «${t[k + 2]}»`;
+    }
+    // «We have a lazy cat at home» also builds as «We have a cat lazy at home»: a postposed adjective with its own phrase
+    if (u === 'u8_l3' && topic === 'adjective-or-adverb' && t.some((w, i) => (w === 'a' || w === 'an') && PREPOSITION.has(t[i + 3] ?? ''))) return 'a phrase after «a adjective noun» lets the adjective follow the noun';
     // a `more <adjective>` row holds no noun: the adjective moves to it and «more» stays alone («Her interesting story is more than his»)
     if (u === 'u6_l1' && /^more \w+$/.test(right)) {
       const noun = t.find(w => !right.split(' ').includes(w) && !MORE_CLOSED.has(w) && !MORE_NOUN_EXCEPTIONS.has(w));
@@ -680,7 +687,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
     if (u === 'u7_l4') {
       // an -ing verb with a place phrase: «are swimming at the club» / «are at the swimming club», «are playing outside» / «are outside playing»
-      const w = t.find(x => /^(in|at|inside|outside|near|behind|under|beside|across)$/.test(x));
+      const w = t.find(x => /^(in|at|inside|outside|near|behind|under|beside|across|with)$/.test(x));
       if (w) return `a «${w}» phrase can move around the -ing verb`;
       // «I am baking a cake for Dad» also builds as «I am baking Dad a cake for» (dative shift), and «Mum is leaving for Irbid» as «Mum is leaving Irbid for»: no «for» phrase in the lesson
       if (t.includes('for')) return 'a «for» phrase can swap with the object (dative shift) or with a place';
@@ -782,10 +789,15 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u7_l1', 'going-to-verb', 'They are going to climb that hill on Friday.', 'climb'],
     ['u7_l4', 'form', 'I am baking a cake for Dad tonight.', 'am baking'],
     ['u7_l4', 'future-marker', 'Mum is leaving for Irbid next week.', 'is leaving'],
+    // fix round 4 (2027-01-02): `too` that means «also», a determiner that hops to a bare noun, a postposed adjective, a «with» phrase beside the -ing verb
+    ['u8_l3', 'irregular-adverbs', 'My brother talks too fast.', 'fast'],
+    ['u7_l1', 'going-to-verb', 'He is going to carry the boxes after school.', 'carry'],
+    ['u8_l3', 'adjective-or-adverb', 'We have a lazy cat at home.', 'lazy'],
+    ['u7_l4', 'future-marker', 'I am eating with my grandparents tomorrow.', 'am eating'],
   ];
 
-  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only in a question, with a contraction or in a negative imperative (Don\'t, Please don\'t); a spelled-out «There is too…» is rejected), no verb after «going to» that is also an adjective and comes before a determiner, no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
-    for (const u of ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4']) for (const x of sentencesOf(L(u))) {
+  it('u6_l1, u6_l4, u7_l1, u7_l4, u8_l1 and u8_l3: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only in a question, with a contraction or in a negative imperative; a spelled-out «There is too…» is rejected; u8_l3 too), no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no verb that is also an adjective or noun modifier before a determiner after «going to», no determiner that can hop to a bare noun after a preposition, no postposed adjective, no `for` or `with` phrase or place phrase or «you» beside the -ing verb', () => {
+    for (const u of ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4', 'u8_l1', 'u8_l3']) for (const x of sentencesOf(L(u))) {
       assert.equal(secondBuildOrder(u, x.patternId, x.text, x.choose!.right), null, `${x.text}: ${secondBuildOrder(u, x.patternId, x.text, x.choose!.right)}`);
     }
     // the guard is not vacuous: every old row it replaced is caught

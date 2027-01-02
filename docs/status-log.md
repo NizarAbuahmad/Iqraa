@@ -13,11 +13,11 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 ## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4, u7_l1, u7_l4 and u8_l3 rewritten, 2027-01-02
 
 The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4`, `u7_l1`, `u7_l4` and `u8_l3` with a second valid Build order (Build
-compares the exact word order, so a correct build would be marked wrong). Four rounds of review and rewriting followed. **Against
-the merged #1848, 56 of the 200 rows of the five lessons changed** (22 of `u6_l1`, 23 of `u6_l4`, 7 of `u7_l1`, 2 of `u7_l4`, 2 of `u8_l3`), none changing a sub-topic size or an
+compares the exact word order, so a correct build would be marked wrong). Five rounds of review and rewriting followed. **Against
+the merged #1848 (`origin/main`), 61 of the 200 rows of the five lessons changed, counted by diffing the data** (22 of `u6_l1`, 23 of `u6_l4`, 9 of `u7_l1`, 3 of `u7_l4`, 4 of `u8_l3`), none changing a sub-topic size or an
 answer's part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
-entry**; no server, schema or app change. **Three rows changed their answer word** (`u7_l1`: tidy → sweep, clean → decorate, climb → cross; the twin follows it:
-  tidies → sweeps, cleaned → decorated, `to climb` → `to cross`); every other row kept its answer and twin. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
+entry**; no server, schema or app change. **Four rows changed their answer word** (`u7_l1`: tidy → sweep, clean → decorate, climb → cross; `u7_l4`: `am eating` → `am calling`; the twin follows it:
+  tidies → sweeps, cleaned → decorated, `to climb` → `to cross`, `have eaten` → `have called`); every other row kept its answer and twin. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
 parser**, and a shape nobody has listed is not caught.
 
 - **`u6_l1`: the degree word and the adjective have nowhere else to go.**
@@ -42,28 +42,32 @@ parser**, and a shape nobody has listed is not caught.
   lift.», «The tea's too hot to drink.», «I'm too tired to play football.», «They're too small to wear.», «That's too difficult to
   read.», «The soup's too salty to eat.»), and only `to` + verb follows the adjective («They're small too now» also built).
   The printed notes of `u6_l1` and `u6_l4` say all of this (frames, contractions, the `enough` subjects, `more` without nouns).
-- **`u7_l1` «going to» + a verb that is also an adjective or a noun modifier (7 rows).** A verb that is also an
+- **`u7_l1` «going to» + a verb that is also an adjective or a noun modifier, or a determiner that hops (9 rows).** A verb that is also an
   adjective or a noun modifier can move past the determiner and turn «going to» into motion: «My uncle is going to tidy his shop.» also
   built as «…going to his tidy shop», «We are going to clean the classroom.» as «…going to the clean classroom». Now «My uncle is going to
   sweep his shop.» (`sweep` / `sweeps`) and «We are going to decorate the classroom.» (`decorate` / `decorated`). The scan of every
   `u7_l1` row for the same class found four more, changed too: «…knit a scarf» → «…knit socks.», «…sing a song for Mum» → «…sing for
-  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?»; and «They are going to climb that hill on Friday.» (which also built as «…going to that hill climb…», a noun compound) became «…cross that river on Friday.». The `u7_l4`
+  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?»; and «They are going to climb that hill on Friday.» (which also built as «…going to that hill climb…», a noun compound) became «…cross that river on Friday.». Two more in round 4: «He is going to carry the boxes after school.» also built as «…carry boxes after the school» (the determiner hops to the bare noun) →
+  «…carry the boxes upstairs.» (`carry` / `carried` kept), and «My brother isn't going to join the school choir.» (→ «the choir school») → «…join the choir.». The `u7_l4`
   rows have no such verb (they keep be + an -ing verb, and «is the watering garden» is not a build).
 - **`u7_l4` and `u8_l3`.** «I am baking a cake for Dad tonight.» also built as «I am baking Dad a cake for tonight.» (dative shift) and «Mum is leaving for Irbid
   next week.» as «Mum is leaving Irbid for next week.», against the lesson's own «no place phrase» comment: now «I am baking a cake tonight.» and «Mum is leaving
   next week.» (answers and twins kept). `u8_l3`: «This is a safe road at night.» also built with the postposed adjective «a road safe at night» → «This is a safe road.»
-  (no guard: a shape listed as a limit below); «How well can she play chess?» was 0.83 against the Grade 4 «She can play chess well.» → «How well can your brother swim?».
+  → now guarded; «We have a lazy cat at home.» (→ «a cat lazy at home») → «We have a lazy cat.»; «My brother talks too fast.» also built as «My brother too talks fast.» (`too` = «also») → «My brother talks very fast.»;
+  «How well can she play chess?» was 0.83 against the Grade 4 «She can play chess well.» → «How well can your brother swim?». `u7_l4`: «I am eating with my grandparents tomorrow.» also built as «I am with my grandparents eating tomorrow.»
+  → «I am calling my grandparents tomorrow.» (`am calling` / `have called`). No other `too`, `also` or `either` stands in `u8_l1` or `u8_l3` (`as well as` is a fixed frame); scanned by hand.
 - **Guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`), each with its old rows in `OLD_BUILD_ROWS`: a `u6_l4` `too` row whose
   `too` does not follow `there`, a contracted be or an imperative; a `too much/many` row with anything after its noun; a `too` + adjective
   row continued by anything but `to`; a `u6_l1` superlative with a relative clause, with a second determiner after a noun, with a
   `This`/`That` subject and a noun after it, or with a colour/adjective in the subject; a `more` row with any noun (exceptions list
   `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`; a `u7_l1` row where `going to` is followed by a verb that is also an adjective
   (`VERB_ADJ`: clean, tidy, open, knit, cut, love, sing…) and then a determiner (the list since round 3 also holds the climb/hike/jump/swim/run/walk/dive/drive/jog/ride verbs of noun compounds); a `u7_l4` row with a `for` phrase (dative
-  shift, a place); and the near-copy test now compares with every grade. **Proved against the old rows:** each old row was put
-  back one at a time (the file restored from a copy); 41 of the 44 rows changed in the second to fourth rounds failed a guard (the climb, baking, leaving and chess rows were put back the same way: each failed the guard named for it, and the chess row the near-copy test). The three that
-  did not (the third is the `u8_l3` safe road, below) were changed on review: «Football is the most popular sport at school.» has a valid, marked second order («the sport most
-  popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for «…enough eggs for the cake.» no second order
-  was found and nothing guards it.
+  shift, a place); a `too` after the subject in `u8_l3` (the `u6_l4` rule); a determiner before a plural noun and a preposition and a bare noun (`carry the boxes after school`); a postposed
+  adjective in `u8_l3` (`a lazy cat at home`); a `with` phrase beside an -ing verb in `u7_l4`; `u8_l1` and `u8_l3` are in the guard loop now. `cross` is **not** in `VERB_ADJ` (it would reject the current «cross that river» row).
+  The near-copy test now compares with every grade. **Proved against the old rows:** **every one of the 61 rows that differ from #1848 was put back on its own (the whole old
+  row, answer and twin, the file restored from a copy and checked) and the focused test run: 58 of 61 failed naming that row.** The three that did not were changed by hand: «Football is the most
+  popular sport at school.» has a valid, marked second order («the sport most popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for
+  «We don't have enough eggs for the cake.» no second order was found and nothing guards it; «…join the school choir.» (→ «the choir school», a real noun) has no guard.
 - **Verified:** the focused test (77 pass); the whole curriculum suite
   (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
   `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
@@ -79,11 +83,9 @@ parser**, and a shape nobody has listed is not caught.
   is not caught for a handful of `u6_l1` rows.** Every `more` row also builds as «X is adjective more
   than Y» in non-standard English, which was judged not valid and left. Other grades share the «the fastest boy in the school» shape
   and were not touched. **Marginal second orders the guards do not see, judged absurd or very rare:** «We are going to watch a film tonight.», «They are going to repair the old bridge.»
-  (`old` / `the`), «It isn't going to snow in Aqaba.», «Are we wearing sports clothes next week?», «I am not cooking dinner tonight.» and «I am eating with my grandparents tomorrow.»
-  (all `u7_l1` / `u7_l4`, file lines 166, 175, 211, 246, 249, 271 of the round-2 file), and «He is going to carry the boxes after school.» (`carry` as a modifier); «They are going to
-  cross that river…» has «that river cross», which is not idiomatic. The old «This is a safe road at night.» (postposed adjective, «a road safe at night») is not guarded either; the row was changed by hand.
-  **Scanned by hand in round 3:** every row of `u7_l1`, `u7_l4` and `u8_l3` for a dative shift (`V det N for person`), a verb + noun compound, a place or time phrase that swaps with the
-  object, a postposed adjective and `going to` + noun. The full mobile suite was not re-run and Build was not opened in a browser.
+  (`old` / `the`), «It isn't going to snow in Aqaba.», «Are we wearing sports clothes next week?» and «I am not cooking dinner tonight.»; and «They are going to cross that river on Friday.»
+  has «that river cross», which is not idiomatic. **Scanned by hand in rounds 3 and 4:** every row of `u7_l1`, `u7_l4`, `u8_l1` (for `too` / `also`) and `u8_l3` for a dative shift (`V det N for person`), a verb + noun compound,
+  a place or time phrase that swaps with the object, a determiner that hops to a bare noun, a postposed adjective, `too` as «also» and `going to` + noun. The full mobile suite was not re-run and Build was not opened in a browser.
 
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
