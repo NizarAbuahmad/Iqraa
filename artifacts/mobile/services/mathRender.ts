@@ -88,6 +88,9 @@ function pushText(nodes: MathNode[], buf: string): void {
   if (buf) nodes.push({ kind: 'text', text: buf });
 }
 
+/** «10 m/s²» is a unit, not the fraction m over s². */
+const isSpeedUnit = (num: string, den: string) => num === 'm' && /^s[²³]?$/.test(den);
+
 /**
  * Parse one line. Returns a flat list of nodes; `frac` and `root` bodies are
  * parsed recursively so `√(x^2 + 1)` nests a superscript under the radical.
@@ -178,7 +181,7 @@ export function parseMathLine(line: string): MathNode[] {
         // A power written as Unicode («n²») belongs to the denominator, but only on a real base.
         while (core && k < s.length && SUPERSCRIPT.test(s[k]!)) k++;
         const den = s.slice(i + 1, k);
-        if (core && SIMPLE_TOKEN.test(core)) {
+        if (core && SIMPLE_TOKEN.test(core) && !isSpeedUnit(num, den)) {
           const before = buf.slice(0, buf.length - num.length);
           pushText(nodes, before); buf = '';
           nodes.push({
@@ -454,6 +457,23 @@ const FOREIGN_GREEK = 'α-ωΑ-Ωϑϕϵ';
 // sentence and stays in the Arabic flow.
 const BLANK = '\uE000';
 const BLANK_RE = /؟(?=[ ]*[=+\-−×÷])|(?<=[=+\-−×÷][ ]*)؟/g;
+// The books write the blank as a rule or an empty box: «17 − ____ = 10», «26 ☐ 35». Neither is in the run class, so
+// the equation was cut there and an Arabic page printed «10 = ____ − 17» (found 2026-12-30). Next to an operator, or
+// between two numbers, it is part of the equation and gets a stand-in the run class accepts, swapped back before the line
+// is returned. A rule elsewhere («الاسم: ____», a date «__ / __») stays in the Arabic flow. No override is needed, unlike
+// «؟»: these are neutral characters, so the isolate alone keeps the order.
+const RULE_STAND_IN: Record<string, string> = {
+  _: String.fromCodePoint(0xe011),
+  '☐': String.fromCodePoint(0xe012),
+  '□': String.fromCodePoint(0xe013),
+};
+const RULE_CHARS = Object.values(RULE_STAND_IN).join('');
+const HAS_RULE = new RegExp(`[${RULE_CHARS}]`);
+const RULE = '(?:_{2,}|[☐□])';
+const RULE_RE = new RegExp(`${RULE}(?= *[=+\\-−×÷<>])|(?<=[=+\\-−×÷<>] *)${RULE}|(?<=[0-9] +)${RULE}(?= +[0-9])`, 'g');
+function protectRule(m: string): string {
+  return [...m].map(c => RULE_STAND_IN[c] ?? c).join('');
+}
 // A coordinate pair «(1, 3)» — or a list of them, «(1, 3), (2, 5)» — has digits,
 // brackets and a comma but no operator. The latin comma is not in the run class
 // (prose uses it), so the pair was cut into «(1» and «3)», neither of which earned
@@ -556,13 +576,13 @@ function hasPairComma(run: string): boolean {
 }
 function restoreStandIns(s: string): string {
   let out = s.replaceAll(BLANK, '؟');
-  for (const map of [COMMA_STAND_IN, INTERVAL_STAND_IN, VECTOR_STAND_IN, DOT_STAND_IN]) {
+  for (const map of [COMMA_STAND_IN, INTERVAL_STAND_IN, VECTOR_STAND_IN, DOT_STAND_IN, RULE_STAND_IN]) {
     for (const [real, standIn] of Object.entries(map)) out = out.replaceAll(standIn, real);
   }
   out = out.replaceAll(BAR_STAND_IN, '|').replaceAll(SEP_STAND_IN, '|').replaceAll(ELLIPSIS_STAND_IN, '…').replaceAll(RATIO_COLON, ':');
   return out;
 }
-const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘◦′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}${VECTOR_CHARS}${COMBINING_ARROW}${BAR_STAND_IN}${SEP_STAND_IN}${ELLIPSIS_STAND_IN}${RATIO_COLON}`;
+const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘◦′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}${VECTOR_CHARS}${COMBINING_ARROW}${BAR_STAND_IN}${SEP_STAND_IN}${ELLIPSIS_STAND_IN}${RATIO_COLON}${RULE_CHARS}`;
 const FOREIGN_END = FOREIGN_CHAR.replace('.', '');
 
 /**
@@ -699,8 +719,10 @@ export function hasArabicLetter(line: string): boolean {
 // reader saw «ص 2 =س».
 const VAR_NEIGHBOUR = '\\u0621-\\u064A\\u0671-\\u06D3';
 const VAR_ATOM = `(?<![${VAR_NEIGHBOUR}])[سصعن](?![${VAR_NEIGHBOUR}])`;
+/** The «_» of a named quantity («g_Moon»), never a fill-in blank: it has a Latin letter before it and a name after. */
+const SUBSCRIPT_NAME = '(?<=[A-Za-z])_(?=[A-Za-z0-9])';
 const FOREIGN_RUN_RE = new RegExp(
-  `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})(?:(?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]|${VAR_ATOM})*(?:[${FOREIGN_END}]|${VAR_ATOM}))?`,
+  `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})(?:(?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]|${VAR_ATOM}|${SUBSCRIPT_NAME})*(?:[${FOREIGN_END}]|${VAR_ATOM}))?`,
   'gu',
 );
 
@@ -721,13 +743,13 @@ const HAS_OPERATOR = /[=+\-−/^√×÷∘◦<>≤≥≠≈±∞]/;
 
 /** An equation's shape: an operator, or the comma of a coordinate pair. */
 function isEquationLike(run: string): boolean {
-  return HAS_OPERATOR.test(run) || hasPairComma(run);
+  return HAS_OPERATOR.test(run) || hasPairComma(run) || (HAS_RULE.test(run) && HAS_DIGIT.test(run));
 }
 
 function worthIsolating(run: string): boolean {
   // A tuple or interval always is — even «(-∞, ∞)», which has no digit.
   if (HAS_LATIN.test(run) || hasPairComma(run)) return true;
-  return (HAS_DIGIT.test(run) || HAS_VAR.test(run)) && isEquationLike(run);
+  return (HAS_DIGIT.test(run) || HAS_VAR.test(run) || HAS_RULE.test(run)) && isEquationLike(run);
 }
 
 const HAS_VAR = /[سصعن]/;
@@ -746,6 +768,7 @@ export function isolateForeignRuns(line: string): string {
   const out = protectBars(
     (line ?? '')
       .replace(BLANK_RE, BLANK)
+      .replace(RULE_RE, protectRule)
       .replace(VECTOR_RE, protectVector)
       .replace(INTERVAL_RE, protectInterval)
       .replace(PAIR_RE, protectPair)

@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/Input';
 import { AccountRow } from '@/components/ui/AccountRow';
 import { SuggestFeatureAuthLink } from '@/components/ui/SuggestFeatureAuthLink';
 import { SourcesAuthLink } from '@/components/ui/SourcesAuthLink';
+import { setHandoff } from '@/services/handoff';
 import { ApiError } from '@/services/apiClient';
 import { apiErrorMessage } from '@/services/apiErrorKey';
 import { getLastGoogleEmail } from '@/services/savedAccounts';
@@ -81,7 +82,8 @@ export default function LoginScreen() {
       if (e.code === 'email_not_verified') {
         // Their only way back in if the original code email never arrived —
         // this is the recovery path for it, not just a nicer error message.
-        router.push({ pathname: '/(auth)/verify-email', params: { email: email.trim() } });
+        setHandoff('verify-email', email.trim());
+        router.push('/(auth)/verify-email');
         return;
       }
       setError(apiErrorMessage(e, 'errLoginFailed', t));

@@ -1,16 +1,28 @@
 // The 19 non-surah Grade 1 lessons, in book order. Hand-cut from each lesson's printed main idea: no word is added or
 // changed. Surah lessons belong to the Quran corner.
-import type { IslamicRow, IslamicSemester } from './types.ts';
+import type { IslamicGrade, IslamicRow, IslamicSemester } from './types.ts';
 
-const R = (
-  key: string,
-  semester: IslamicSemester,
-  clauses: string[],
-  cloze: [number, string],
-  opts: { generic?: number[]; steps?: number[] } = {},
-): IslamicRow => ({ key, semester, clauses, cloze: { clause: cloze[0], word: cloze[1] }, ...opts });
+/** A row builder for one grade. `cloze` is `[clause index, word]`, plus the two wrong words for Grade 2. */
+export const rowFor =
+  (grade: IslamicGrade) =>
+  (
+    key: string,
+    semester: IslamicSemester,
+    clauses: string[],
+    cloze: [number, string] | [number, string, [string, string]],
+    opts: { generic?: number[]; steps?: number[] } = {},
+  ): IslamicRow => ({
+    key,
+    semester,
+    grade,
+    clauses,
+    cloze: { clause: cloze[0], word: cloze[1], ...(cloze[2] ? { wrong: cloze[2] } : {}) },
+    ...opts,
+  });
 
-export const ISLAMIC_ROW_LIST: readonly IslamicRow[] = [
+const R = rowFor(1);
+
+export const ISLAMIC_ROWS_G1: readonly IslamicRow[] = [
   // Semester 1
   R('u1_l1', 1, ['اللهُ تَعالى خالِقُ كُلِّ شَيْءٍ', 'عَلَيْنا أَنْ نَعْبُدَهُ وَحْدَهُ وَنَشْكُرَهُ عَلى نِعَمِهِ'], [0, 'خالِقُ'], { generic: [1] }),
   R('u1_l2', 1, [

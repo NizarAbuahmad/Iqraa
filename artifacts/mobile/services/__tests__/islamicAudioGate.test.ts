@@ -30,15 +30,38 @@ test('every reviewed clip is a plan clip with a file and a manifest entry, and t
   assert.ok(ISLAMIC_AUDIO_REVIEWED.size > 0, 'nothing is reviewed');
 });
 
-test('the reviewed set is exactly the plan: every clip the activities need is reviewed', async () => {
+test('reviewed is a subset of the plan, and the only plan clip with no file is i6e345bda', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
   const { ISLAMIC_AUDIO_PLAN } = await import('@workspace/curriculum/islamic');
-  const plan = new Set(ISLAMIC_AUDIO_PLAN.map((c: { slug: string }) => c.slug));
-  const missing = [...plan].filter(s => !ISLAMIC_AUDIO_REVIEWED.has(s));
-  assert.deepEqual(missing, [], 'plan clips not in the reviewed gate');
-  assert.equal(ISLAMIC_AUDIO_REVIEWED.size, plan.size);
+  const dir = join(import.meta.dirname, '..', '..', 'public', 'islamic-audio');
+  const planSlugs: string[] = ISLAMIC_AUDIO_PLAN.map((c: { slug: string }) => c.slug);
+  const plan = new Set(planSlugs);
+  const stray = [...ISLAMIC_AUDIO_REVIEWED].filter(s => !plan.has(s));
+  assert.deepEqual(stray, [], 'reviewed slugs that no activity needs');
+  const files = new Set(readdirSync(dir).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)));
+  assert.deepEqual(planSlugs.filter(s => !files.has(s)), ['i6e345bda'], 'plan clips with no file');
 });
 
 test('every lesson has clips to prefetch', async () => {
   const { islamicClipsForLesson, ISLAMIC_LESSONS } = await import('@workspace/curriculum/islamic');
   for (const l of ISLAMIC_LESSONS) assert.ok(islamicClipsForLesson(l.lessonId).length > 0, l.lessonId);
+});
+
+test('allClipsAudible is all-or-nothing', async () => {
+  const { allClipsAudible } = await import('../islamic/audioGate.ts');
+  const rev = new Set(['ia', 'ib']);
+  assert.equal(allClipsAudible(['ia', 'ib'], rev, 'https://x.test'), true);
+  assert.equal(allClipsAudible(['ia', 'ic'], rev, 'https://x.test'), false);
+  assert.equal(allClipsAudible([], rev, 'https://x.test'), false);
+});
+
+test('gradeHasAudibleClip follows the selected grade', async () => {
+  const { gradeHasAudibleClip } = await import('../islamic/gradeAudio.ts');
+  const { ISLAMIC_LESSONS, islamicClipsForLesson } = await import('@workspace/curriculum/islamic');
+  const g1 = ISLAMIC_LESSONS.find((l: { gradeId: string }) => l.gradeId === 'grade-1')!;
+  const only = new Set([islamicClipsForLesson(g1.lessonId)[0]]);
+  assert.equal(gradeHasAudibleClip('grade-1', only, 'https://x.test'), true);
+  assert.equal(gradeHasAudibleClip('grade-2', only, 'https://x.test'), false);
+  assert.equal(gradeHasAudibleClip('grade-1', only, ''), false);
 });
