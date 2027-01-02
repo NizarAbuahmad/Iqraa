@@ -2455,7 +2455,64 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 67
+     },
+     {
+      "label": "B",
+      "deg": 293
+     }
+    ],
+    "center": "Q",
+    "outside": [
+     {
+      "label": "S",
+      "meet": [
+       [
+        "A"
+       ],
+       [
+        "B"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "S",
+      "A"
+     ],
+     [
+      "S",
+      "B"
+     ],
+     [
+      "Q",
+      "A"
+     ],
+     [
+      "Q",
+      "B"
+     ],
+     [
+      "Q",
+      "S"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "Q",
+      "to": "S",
+      "given": 90
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p19-5",
@@ -2476,7 +2533,64 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 62
+     },
+     {
+      "label": "B",
+      "deg": 298
+     }
+    ],
+    "center": "N",
+    "outside": [
+     {
+      "label": "M",
+      "meet": [
+       [
+        "A"
+       ],
+       [
+        "B"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "M",
+      "A"
+     ],
+     [
+      "M",
+      "B"
+     ],
+     [
+      "N",
+      "A"
+     ],
+     [
+      "N",
+      "B"
+     ],
+     [
+      "N",
+      "M"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "N",
+      "to": "M",
+      "given": 90
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p19-6",
@@ -2497,7 +2611,64 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "points": [
+     {
+      "label": "A",
+      "deg": 62
+     },
+     {
+      "label": "B",
+      "deg": 298
+     }
+    ],
+    "center": "N",
+    "outside": [
+     {
+      "label": "M",
+      "meet": [
+       [
+        "A"
+       ],
+       [
+        "B"
+       ]
+      ]
+     }
+    ],
+    "segments": [
+     [
+      "M",
+      "A"
+     ],
+     [
+      "M",
+      "B"
+     ],
+     [
+      "N",
+      "A"
+     ],
+     [
+      "N",
+      "B"
+     ],
+     [
+      "N",
+      "M"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "A",
+      "from": "N",
+      "to": "M",
+      "given": 90
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p19-8",
@@ -2539,7 +2710,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 140
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 120
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-2",
@@ -2560,7 +2763,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 155
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 135
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-3",
@@ -2581,7 +2816,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 92
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 72
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-4",
@@ -2602,7 +2869,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 65
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 45
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-5",
@@ -2623,7 +2922,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 135
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 115
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-6",
@@ -2644,7 +2975,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 100
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "given": 80
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p20-7",
@@ -2665,7 +3028,39 @@
    "tier": "medium",
    "tierSource": "default",
    "status": "computed",
-   "verificationSource": "sympy"
+   "verificationSource": "sympy",
+   "visual": {
+    "kind": "circle",
+    "center": "O",
+    "points": [
+     {
+      "label": "A",
+      "deg": 20
+     },
+     {
+      "label": "B",
+      "deg": 122
+     }
+    ],
+    "segments": [
+     [
+      "O",
+      "A"
+     ],
+     [
+      "O",
+      "B"
+     ]
+    ],
+    "angles": [
+     {
+      "at": "O",
+      "from": "A",
+      "to": "B",
+      "unknown": "?"
+     }
+    ]
+   }
   },
   {
    "id": "book-math-g10-s1-read-u2p21-1",

@@ -10,6 +10,25 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 10 circles: the tangent and sector book questions carry a drawing — 2027-01-02
+
+The auditor's Grade 10 comments ask for the drawings inside the questions, and among the circle lessons only 2.3 had them. Ten
+more book questions now carry a `circle` drawing (the kind 2.3 already used; no new figure code): lesson 2.1's tangents from a
+point (items 4-6, and item 3, which stays out of papers as a near-duplicate of 4) and lesson 2.2's sectors (items 1-7).
+A tangent drawing is to scale from the numbers the question gives (the tangent points sit where cos(half the angle at the centre) =
+r / distance) and prints the right angle at the contact point as 90°; a sector drawing shows its two radii and the angle at the
+centre (printed, or «؟» where the angle is the question, drawn at the keyed value and printed nowhere).
+`scripts/read_book_items.py` builds them; `bookCircleFigures.test.ts` checks the tangent geometry against the keys and each sector's
+angle against its stem. Regenerating the data changed nothing but these ten `visual` fields.
+
+**Not done:** lesson 2.1 items 1-2 (the perpendiculars from the centre to two chords) and 8 (the window), and lesson 2.4 (the circle's
+equation), which need drawings this kind cannot make yet; units 3, 4, 7 and 8's drawings. «ما الجديد»: none, the questions appear in
+the same places, now with a picture.
+
+**Verified:** the ten drawings rendered in Chromium and looked at; API book-item and figure tests; API typecheck. **Not verified:** the
+drawings against the book's own page images (they are drawn from the question's numbers, not copied), a phone, a paper made in
+the live app, a maths teacher's read.
+
 ## The Arabic corner, slice 5: Grade 2 spelling and grammar rules (لغتي) — 2027-01-02
 
 The corner now has a second grade. **Built:** ten Grade 2 rule lessons (one per unit, ids `kbl-g2-arabic-s1-nccd-u1_l4`
