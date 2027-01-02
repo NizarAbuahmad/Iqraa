@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 5 maths S2: slides built from the book's own text — 2027-01-01
+
+The same fix as the S1 entry below, for Grade 5 maths semester 2 (all 27 lessons, units 6-10). `iqra_curriculum_g5_math_sem2.json`
+now holds `definition_ar` per vocabulary term where the book prints a definition, `rules_ar` for all 27 lessons and `examples_ar`
+(«problem الجواب: answer») for 25, read from the student-book page images (`g5-math-s2-student-book`, p.8-139) and passed through
+the catalog that S1 already wired (`makeNccdCatalog`). Test: `g5MathS2Content.test.ts`.
+
+**What was and was not verified.** Every example's answer is **printed in the student book** (worked solutions in «مثال»
+boxes); none was computed here, and «أتحقق من فهمي» / «أتدرب» items were not used (their answers are not printed in the
+book). Each number was checked against the page image; a figure-only example is kept only where its stem can be stated in words
+from the printed text (e.g. the L-shaped garden, 10 cm × 8 cm minus 2 cm × 4 cm, 72 cm²). Not done: u8_l2 (polygons) and u8_l6
+(translation) have rules and definitions but no examples — their examples are all pictures. Semester 2 has **no page images on
+R2**, so there are no book-page fallback slides for it (the S1 «one reference page» slide does not appear). Fractions are written
+`a/b` and `2 1/3`; check them in the RTL deck. The teacher-guide and exercise-book answers were not needed and were not used.
+
+**Second pass (2027-01-02).** The figure-derived examples (u6_l8 grids, u8_l1 angles, u8_l3 tent, u8_l4 triangles, u9_l4 L-shapes) were re-read against pages 33-34, 62-64, 71, 76-78 and 115-117: every number and printed answer matches. The u9_l4 42 m example now states the book's «أكمل الشكل» step; the u10_l1 definition uses the book's own words.
+
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
 Ten Grade 8 Semester 2 lessons now have grammar activities: Choose the word, Build the sentence and True or false. **400
