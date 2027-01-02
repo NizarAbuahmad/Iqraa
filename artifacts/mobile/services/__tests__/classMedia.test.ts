@@ -24,6 +24,7 @@ import {
   scanGraphCommands,
   geogebraCommandUrl,
   insertVideoSlide,
+  videoWatchNote,
   isLikelyImageUrl,
   applyMediaEdit,
   insertLessonResources,
@@ -229,6 +230,20 @@ describe('deckPhotoQueries', () => {
     assert.match(title, /Islamic Studies/);
     assert.match(divider, /Islamic Studies/);
     assert.notEqual(title, divider);
+  });
+});
+
+describe('videoWatchNote', () => {
+  const s = (type: ActivitySlide['type'], title: string): ActivitySlide => ({ slideNumber: 1, type, title, content: '', durationSeconds: 0 });
+  it('names the lesson\'s concepts, at most three, skipping the title slide and chrome titles', () => {
+    const deck = [s('intro', 'الأعداد الصحيحة'), s('intro', 'العدد السالب'), s('intro', 'القيمة المطلقة'), s('intro', '🎯 هدف'), s('intro', 'خط الأعداد'), s('intro', 'المقارنة'), s('challenge', 'مثال')];
+    const note = videoWatchNote(deck, true);
+    assert.match(note, /العدد السالب، القيمة المطلقة، خط الأعداد/);
+    assert.doesNotMatch(note, /الأعداد الصحيحة|هدف|المقارنة|مثال/);
+  });
+  it('says nothing when the deck names no concept, and speaks English for English', () => {
+    assert.equal(videoWatchNote([s('intro', 'Title')], false), '');
+    assert.match(videoWatchNote([s('intro', 'T'), s('intro', 'Negatives')], false), /listen for: Negatives/);
   });
 });
 

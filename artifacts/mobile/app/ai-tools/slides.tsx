@@ -854,6 +854,7 @@ export default function SlidesScreen() {
           const { searchDeckVideos } = await import('@/services/youtubeVideo');
           const { attachBackgroundImage, buildMediaSlide, deckPhotoQueries, insertVideoSlide, unitPhotoTargets } =
             await import('@/services/classMedia');
+          const { videoWatchNote } = await import('@/services/classMedia');
           const [titleQuery, dividerQuery] = deckPhotoQueries(subjects[subjectIdx].id, subjects[subjectIdx].name);
           const { creditFromPhoto, photoCreditText } = await import('@/services/photoCredit');
 
@@ -951,7 +952,7 @@ export default function SlidesScreen() {
               slides = insertVideoSlide(slides, {
                 ...videoSlide,
                 title: external(videoSlide.title, isAr, true),
-                content: isAr ? 'فيديو خارجي — راجعه قبل العرض' : 'External video — preview before class',
+                content: [isAr ? 'فيديو خارجي — راجعه قبل العرض' : 'External video — preview before class', videoWatchNote(slides, isAr)].filter(Boolean).join('\n'),
               });
             }
             return { ...cur, slides };

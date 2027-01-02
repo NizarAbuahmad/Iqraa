@@ -10,6 +10,17 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Auto-found video slide: what to listen for — 2027-01-02
+
+The auditor's Grade 5 negatives deck had a video slide that was only a title and a link. The slide the app inserts for an
+auto-found explainer now also carries a line naming the lesson's own concepts (up to three, taken from the deck's explanation
+slides; `videoWatchNote` in `classMedia.ts`), e.g. «أثناء المشاهدة، انتبهوا إلى: …», so the class has something to listen for
+and a question to answer afterwards. A deck that names no concept gets no line. «ما الجديد»: none, it is a small addition to a
+slide teachers already see.
+
+**Verified:** `classMedia.test.ts` (69 pass, two new cases); mobile typecheck. **Not verified:** a live video search (no
+YouTube key here), a projector, a native read of the Arabic and English wording.
+
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
 The Library's front row had a tile for every corner except the games hub (`/play`), which opened only from the teacher's tools
