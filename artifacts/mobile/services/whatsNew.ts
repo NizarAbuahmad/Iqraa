@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arabic',
   },
   {
+    id: 'art-make-grades-4-5',
+    // The day it merges: re-date it if the merge is another day (a later day stays hidden until it comes).
+    date: '2027-01-01',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtMake45Title',
+    bodyKey: 'whatsNewArtMake45Body',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'slide-written-answers',
     // The day it merges: re-date it if the merge is another day.
     date: '2027-01-01',
