@@ -33,6 +33,9 @@ export function askText(ask: Ask): AskText {
     case 'complementary': return { key: ask.value ? 'artAskComplementary' : 'artAskNotComplementary' };
     case 'complement-of': return { key: 'artAskComplementOf', colour: ask.colour };
     case 'proportion': return { key: 'artAskProportion' };
+    case 'converge': return { key: ask.value ? 'artAskConverge' : 'artAskNotConverge' };
+    case 'vp-on-horizon': return { key: 'artAskVpHorizon' };
+    case 'vp-side': return { key: { left: 'artAskVpLeft', centre: 'artAskVpCentre', right: 'artAskVpRight' }[ask.side] };
   }
 }
 
