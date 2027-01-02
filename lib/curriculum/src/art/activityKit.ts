@@ -20,7 +20,7 @@ export type SortActivity = Base & { kind: 'sort'; rule: SortRule; items: readonl
 export type ArtActivity = PickFigureActivity | ColourMixActivity | SortActivity;
 export type ArtActivityKind = ArtActivity['kind'];
 
-export type Grade = 1 | 2 | 3 | 4 | 5;
+export type Grade = 1 | 2 | 3 | 4 | 5 | 7 | 8;
 export const L = (g: Grade, n: number) => `kbl-g${g}-arts-s1-nccd-u1_l${n}`;
 
 export const line = (style: StrokeStyle, orientation: Orientation = 'horizontal', weight: 1 | 2 | 3 = 2): Figure => ({ kind: 'stroke', style, weight, orientation });

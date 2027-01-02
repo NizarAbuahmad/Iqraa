@@ -317,7 +317,7 @@ export const en = {
   musicLessonStars: (earned: number, possible: number) => `${Math.round(possible / 3)} ${Math.round(possible / 3) === 1 ? 'activity' : 'activities'} · ${earned} of ${possible} stars`,
   artTitle: 'Art Room',
   artIntro: 'Look closely and choose, to learn the building blocks of drawing with the lessons of the Art, Music and Drama book',
-  artGradesNote: 'Lessons are available for Grades 1 to 5 for now; more grades are coming.',
+  artGradesNote: 'Lessons are available for Grades 1 to 5 and 7 and 8 for now; more grades are coming.',
   artAboutLesson: 'About this lesson',
   artAboutLearn: 'What you will learn',
   artAboutBookNote: 'Taken from the curriculum book itself, in Arabic.',
