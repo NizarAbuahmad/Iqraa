@@ -10,18 +10,6 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-<<<<<<< HEAD
-## Auto-found video slide: what to listen for — 2027-01-02
-
-The auditor's Grade 5 negatives deck had a video slide that was only a title and a link. The slide the app inserts for an
-auto-found explainer now also carries a line naming the lesson's own concepts (up to three, taken from the deck's explanation
-slides; `videoWatchNote` in `classMedia.ts`), e.g. «أثناء المشاهدة، انتبهوا إلى: …», so the class has something to listen for
-and a question to answer afterwards. A deck that names no concept gets no line. «ما الجديد»: none, it is a small addition to a
-slide teachers already see.
-
-**Verified:** `classMedia.test.ts` (69 pass, two new cases); mobile typecheck. **Not verified:** a live video search (no
-YouTube key here), a projector, a native read of the Arabic and English wording.
-=======
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
 Ten Grade 8 Semester 2 lessons now have grammar activities: Choose the word, Build the sentence and True or false. **400
@@ -313,7 +301,18 @@ expected words in every clip; it cannot judge vowel endings. The owner listened 
 **Verified:** tests for the text, clips, word times, drawings and answers; the whole page played in Chromium at desktop, phone and
 phone-landscape sizes, with sound, with the sound files missing, and by keyboard. **Not verified:** a real phone or classroom screen,
 a screen reader, a Grade 1 child or teacher.
->>>>>>> aa386f44d333829b1ac895ce574cfae1df24168d
+
+## Auto-found video slide: what to listen for — 2027-01-02
+
+The auditor's Grade 5 negatives deck had a video slide that was only a title and a link. The slide the app inserts for an
+auto-found explainer now also carries a line naming the lesson's own concepts (up to three, taken from the deck's explanation
+slides; `videoWatchNote` in `classMedia.ts`), e.g. «أثناء المشاهدة، انتبهوا إلى: …», so the class has something to listen for
+and a question to answer afterwards. A deck that names no concept gets no line. «ما الجديد»: none, it is a small addition to a
+slide teachers already see.
+
+**Verified:** `classMedia.test.ts` (69 pass, two new cases); mobile typecheck. **Not verified:** a live video search (no
+YouTube key here), a projector, a native read of the Arabic and English wording.
+
 
 ## Library: a games tile and a teaching strategies tile — 2027-01-01
 
