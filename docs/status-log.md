@@ -1217,6 +1217,21 @@ one-team race; if every other team is empty the last child stays alone (nowhere 
 teams' averages mid-game, as a late joiner already does; the moved child is not told, their screen just shows the new
 team's colour on the next poll. No «ما الجديد» entry: a rule behind the scenes, nothing a teacher or student chooses.
 
+## Maths decks no longer paste book pages — 2026-12-26
+
+**Why.** An auditor's review of the live app (2026-12-20) opened a Grade 5 «الأعداد الصحيحة» deck and found three slides titled «من كتاب الطالب — صفحة ٢٠ / ٢١ / ٢٢»: whole book pages as small pictures, the last one the blank exercise table. The cause was one rule reaching further than its comment: a lesson with no cut-out figure but with book pages on file shows its first three pages (`bookPageSlides`, `LessonDeckOptions.bookPages`, set by the slides screen). It was written for Arabic, Islamic, PE, digital skills and civic education, whose books print no figure. Nothing checked the subject, and Grade 5 maths has no figure index, so `kbl-g5-math-s1-nccd-u1_l4` (pages 20-23) got pages 20-22. 125 maths lessons (of the 233 with pages on file, Grades 3-9) had this.
+
+**What.** `bookPageSlides` returns nothing for a maths lesson (`isMathLessonId`: `kbl-gN-math-…` or `kbl-math-…`). Both callers, the lesson deck and the unit deck's opening page, go through it, so one guard covers both. Other subjects keep their pages. The teacher's own page viewer (`classroom/book-page.tsx`) reads `bookPagesForLesson` directly and is unchanged.
+
+**Verified.** The new block in `lessonSlides.test.ts` fails without the guard and passes with it: the auditor's lesson is in the data, the id test (every grade's maths id yes, Arabic, English, Islamic, chemistry, empty no), every maths lesson that has pages and no figures builds a deck with no book-page slide, and Arabic keeps its pages. The older «page-only lesson» fixture now skips maths ids.
+
+**Not verified.** The deck on a device or in an export, and the effect on the count of decks that carry a picture (measured before: 1,213 of 3,318 lesson decks).
+
+**Not done, from the same review.** The negatives deck still has no number line (the slide drawings are Grades 1-3 only), and the vertical-multiplication deck still teaches a grid method and never draws the stacked layout; the video slide is still a title and a link; the quick checks still put the answer first. Separate changes.
+
+**No «ما الجديد» entry:** this removes a flaw rather than adding something to use.
+
+
 ## Printed worksheets: maths lines in order, book citations not flagged as AI working — 2026-12-27
 
 Two faults seen on a printed sheet of book questions. A maths line with commas and no Arabic (`x = −2, x = 1`,

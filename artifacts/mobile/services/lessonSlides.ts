@@ -539,11 +539,24 @@ export function numberedBookTitles<T extends { title: string }>(slides: T[], isA
 export const BOOK_PAGE_SLIDE_MAX = 3;
 
 /**
+ * A maths lesson's knowledge-base id: `kbl-g5-math-s1-nccd-u1_l4`, or `kbl-math-s1-…` for the grades the id leaves unnumbered.
+ * Maths decks never show book pages (below), and the id is what tells them apart: the deck options carry no reliable subject.
+ */
+export const isMathLessonId = (id: string | null | undefined): boolean => /^kbl-(?:g\d+-)?math-/.test(id ?? '');
+
+/**
  * A lesson's own book pages as media slides — for the subjects whose books print
  * no figure to cut out (Arabic, Islamic, physical education, digital skills,
  * civic education: 1,294 lessons had nothing from their book to show). The page
  * IS the book's picture of the lesson there: the text, the photographs and the
  * activity the students have open on their desks.
+ *
+ * NEVER for maths (2026-12-26). The same rule reached Grade 5 maths, whose figure
+ * index is empty, and a «الأعداد الصحيحة» deck showed book pages 20-22 as small
+ * pictures, one of them the blank exercise table: the auditor's first complaint.
+ * A maths page is worked examples and exercises, which a deck is meant to teach,
+ * not reproduce. A teacher who wants the page opens it from the lesson
+ * (`classroom/book-page`, which reads `bookPagesForLesson` directly).
  *
  * The first pages, because a lesson opens with its picture and its question;
  * past the third a lesson's pages are exercises the teacher reads off the desk.
@@ -555,6 +568,7 @@ export function bookPageSlides(
   isAr: boolean,
   max: number = BOOK_PAGE_SLIDE_MAX,
 ): Omit<ActivitySlide, 'slideNumber'>[] {
+  if (isMathLessonId(kbLessonId)) return [];
   const pages = bookPagesForLesson(kbLessonId);
   if (!pages) return [];
   return pages.urls.slice(0, max).map((url, i) => {

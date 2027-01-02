@@ -30,7 +30,8 @@ describe('Grade 5 maths S1 lesson content', () => {
     assert.ok(neg.keyTerms.some(t => t.definitionAr));
     const deck = buildLessonDeck(neg.titleAr, true, { lesson: neg, bookPages: true });
     assert.ok(deck.slides.some(s => s.type === 'intro' && s.title === neg.keyTerms[0]!.ar && s.content.includes(neg.keyTerms[0]!.definitionAr)));
-    assert.equal(deck.slides.filter(s => s.type === 'media').length, 1, 'one reference page, not three');
+    // a maths lesson pastes no book page at all (auditor, 2026-12-20): its text is on the slides
+    assert.equal(deck.slides.filter(s => s.type === 'media').length, 0, 'no book page on a maths deck');
     assert.ok(deck.slides.some(s => s.type === 'challenge' && s.answer));
   });
 });
