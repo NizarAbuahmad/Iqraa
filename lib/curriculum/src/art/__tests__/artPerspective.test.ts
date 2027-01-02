@@ -95,6 +95,17 @@ test('every point of every drawing stays inside [-1, 1], so the layout stays in 
   }
 });
 
+test('the outline is decoration: a street closes both facades of each building (four segments), a room keeps four, and neither changes what the edges say', () => {
+  for (const [build, n] of [[street, 4], [room, 4]] as const) for (const vp of VPS) for (const fault of [undefined, 'skew', 'parallel', 'high'] as Array<PerspFault | undefined>) {
+    const f = build(vp, fault) as Extract<Figure, { kind: 'persp' }>;
+    assert.equal(f.outline.length, n, `${build.name} ${vp} ${fault}`);
+    const bare: Extract<Figure, { kind: 'persp' }> = { ...f, outline: [] };
+    assert.equal(edgesMeet(f.edges), edgesMeet(bare.edges));
+    assert.deepEqual(meetingPoint(f.edges), meetingPoint(bare.edges));
+    assert.equal(matches({ type: 'converge', value: true }, f, []), matches({ type: 'converge', value: true }, bare, []));
+  }
+});
+
 test('the asks pick out exactly the right picture', () => {
   const a = room([-0.5, -0.1], 'skew'), b = room([0, -0.1]), c = room([0.5, -0.1], 'parallel');
   assert.equal(answerIndex({ type: 'converge', value: true }, [a, b, c]), 1);

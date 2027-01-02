@@ -23,7 +23,7 @@ const rotated = (from: Point, to: Point, a: number, t: number): Point => {
   return [from[0] + t * (dx * c - dy * s), from[1] + t * (dx * s + dy * c)];
 };
 
-function build(corners: readonly Point[], outlineOf: (ends: readonly Point[]) => Seg[], vp: Point, fault?: PerspFault): Figure {
+function build(corners: readonly Point[], outlineOf: (ends: readonly Point[], starts: readonly Point[]) => Seg[], vp: Point, fault?: PerspFault): Figure {
   const start = fault === 'parallel' ? corners.map((c): Point => [c[0] * SHRINK, c[1] * SHRINK]) : corners;
   const ends = start.map((c, i): Point => {
     if (fault === 'parallel') return [c[0] + OBLIQUE[0], c[1] + OBLIQUE[1]];
@@ -31,7 +31,7 @@ function build(corners: readonly Point[], outlineOf: (ends: readonly Point[]) =>
     return toward(c, vp, REACH);
   });
   const horizon = fault === 'high' ? (vp[1] <= 0 ? vp[1] + 0.5 : vp[1] - 0.5) : vp[1];
-  return { kind: 'persp', horizon, vp, edges: start.map((c, i): Seg => [c, ends[i]!]), outline: outlineOf(ends) };
+  return { kind: 'persp', horizon, vp, edges: start.map((c, i): Seg => [c, ends[i]!]), outline: outlineOf(ends, start) };
 }
 
 /** An interior seen from the front: four corners of the near opening run back to the back wall. Corners: top-left, top-right, bottom-left, bottom-right. */
@@ -43,11 +43,11 @@ export function room(vp: Point, fault?: PerspFault): Figure {
   );
 }
 
-/** An exterior, a street between two rows of buildings: the roof lines and the kerbs run away; each side ends in the edge of a building. Corners: left roof, right roof, left kerb, right kerb. */
+/** An exterior, a street between two rows of buildings: the roof lines and the kerbs run away; each side is a building whose near and far edges are drawn. Corners: left roof, right roof, left kerb, right kerb. */
 export function street(vp: Point, fault?: PerspFault): Figure {
   return build(
     [[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.9], [0.95, 0.9]],
-    (e) => [[e[0]!, e[2]!], [e[1]!, e[3]!]],
+    (e, s) => [[e[0]!, e[2]!], [e[1]!, e[3]!], [s[0]!, s[2]!], [s[1]!, s[3]!]],
     vp, fault,
   );
 }
