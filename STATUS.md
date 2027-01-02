@@ -284,7 +284,7 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
-- 2027-01-02 — Grade 8 Semester 2 grammar: Build-order rows of u6_l1 and u6_l4 rewritten
+- 2027-01-02 — Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4 and u7_l1 rewritten
 - 2027-01-01 — Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet
 - 2026-12-29 — Grade 6 grammar (both semesters) in the English corner — built, shown to nobody yet
 - 2026-12-27 — Profile photos are private (signed URLs); anonymous requests get a 1 MB body limit

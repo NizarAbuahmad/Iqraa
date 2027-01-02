@@ -10,11 +10,11 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Grade 8 Semester 2 grammar: Build-order rows of u6_l1 and u6_l4 rewritten, 2027-01-02
+## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4 and u7_l1 rewritten, 2027-01-02
 
-The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1` and `u6_l4` with a second valid Build order (Build
-compares the exact word order, so a correct build would be marked wrong). Two rounds of review and rewriting followed. **Against
-the merged #1848, 45 of the 80 rows of the two lessons changed** (22 of `u6_l1`, 23 of `u6_l4`), none changing a sub-topic size, an
+The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4` and `u7_l1` with a second valid Build order (Build
+compares the exact word order, so a correct build would be marked wrong). Three rounds of review and rewriting followed. **Against
+the merged #1848, 51 of the 120 rows of the three lessons changed** (22 of `u6_l1`, 23 of `u6_l4`, 6 of `u7_l1`), none changing a sub-topic size, an
 answer or its part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
 entry**; no server, schema or app change. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
 parser**, and a shape nobody has listed is not caught.
@@ -29,7 +29,7 @@ parser**, and a shape nobody has listed is not caught.
   - A `more` row with a noun let the adjective move to it and leave `more` alone («Her interesting story is more than his»). All seven
     `more` rows now hold only pronouns: «It is more interesting than his.», «Hers is more beautiful than mine.», «These are more
     expensive than those.». «…than ever» was **not** used: «It was boring more than ever» also builds.
-- **`u6_l4` `enough` (2 rows).** «It is big enough for us.» (was «This is big enough for my books.», which also built as «…enough for my
+- **`u6_l4` `enough` (3 rows).** «It is big enough for us.» (was «This is big enough for my books.», which also built as «…enough for my
   big books»); «She is tall enough to ride.» (was «…to reach the shelf»); and «We don't have enough eggs for a cake.» (was «…the cake»,
   changed on review, no guard for it).
 - **`u6_l4` `too` (all 14 `too much / too many` rows and all 6 `too` + adjective rows).** `too` after a subject can mean «also» and move
@@ -41,13 +41,23 @@ parser**, and a shape nobody has listed is not caught.
   lift.», «The tea's too hot to drink.», «I'm too tired to play football.», «They're too small to wear.», «That's too difficult to
   read.», «The soup's too salty to eat.»), and only `to` + verb follows the adjective («They're small too now» also built).
   The printed notes of `u6_l1` and `u6_l4` say all of this (frames, contractions, the `enough` subjects, `more` without nouns).
+- **`u7_l1` «going to» + a verb that is also an adjective (6 rows of `going-to-verb` and the other sub-topics).** A verb that is also an
+  adjective or a noun modifier can move past the determiner and turn «going to» into motion: «My uncle is going to tidy his shop.» also
+  built as «…going to his tidy shop», «We are going to clean the classroom.» as «…going to the clean classroom». Now «My uncle is going to
+  sweep his shop.» (`sweep` / `sweeps`) and «We are going to decorate the classroom.» (`decorate` / `decorated`). The scan of every
+  `u7_l1` row for the same class found four more, changed too: «…knit a scarf» → «…knit socks.», «…sing a song for Mum» → «…sing for
+  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?». The `u7_l4`
+  rows have no such verb (they keep be + an -ing verb, and «is the watering garden» is not a build).
 - **Guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`), each with its old rows in `OLD_BUILD_ROWS`: a `u6_l4` `too` row whose
   `too` does not follow `there`, a contracted be or an imperative; a `too much/many` row with anything after its noun; a `too` + adjective
   row continued by anything but `to`; a `u6_l1` superlative with a relative clause, with a second determiner after a noun, with a
   `This`/`That` subject and a noun after it, or with a colour/adjective in the subject; a `more` row with any noun (exceptions list
-  `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`. **Proved against the old rows:** each old row was put
-  back one at a time (the file restored from a copy); 31 of the 33 rows changed in the second round failed a guard. The two that did not
-  («Football is the most popular sport at school.», «…enough eggs for the cake.») were changed on review and no second order was found.
+  `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`; a `u7_l1` row where `going to` is followed by a verb that is also an adjective
+  (`VERB_ADJ`: clean, tidy, open, knit, cut, love, sing…) and then a determiner. **Proved against the old rows:** each old row was put
+  back one at a time (the file restored from a copy); 37 of the 39 rows changed in the second and third rounds failed a guard. The two that
+  did not were changed on review: «Football is the most popular sport at school.» has a valid, marked second order («the sport most
+  popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for «…enough eggs for the cake.» no second order
+  was found and nothing guards it.
 - **Verified:** the focused test (77 pass); the whole curriculum suite
   (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
   `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
@@ -57,7 +67,8 @@ parser**, and a shape nobody has listed is not caught.
   sentence is 0.67 («She is the tallest girl in class.»). `grammar-sheet` changed only the two Grade 8 docs.
 - **Known limits:** the `already` / `yet` rows still end the sentence on purpose, so Build accepts only that order («has rung already»
   and not the usual «has already rung»). **All 14 `enough-noun` rows also build as the archaic «chairs enough …»; that is the wrong
-  option the lesson teaches against** (a teacher's call on the printed form). Every `more` row also builds as «X is adjective more
+  option the lesson teaches against** (a teacher's call on the printed form). **A postposed superlative adjective («the street most dangerous in Irbid») exists in formal, marked English and
+  is not caught for a handful of `u6_l1` rows.** Every `more` row also builds as «X is adjective more
   than Y» in non-standard English, which was judged not valid and left. Other grades share the «the fastest boy in the school» shape
   and were not touched. The full mobile suite was not re-run and Build was not opened in a browser.
 

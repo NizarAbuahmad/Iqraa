@@ -584,7 +584,7 @@ Not reviewed yet — shown to nobody.
 | We are going to watch a film tonight. | **are going to** / am going to | _We am going to watch a film tonight._ |
 | My brother isn't going to join the school choir. | **isn't going to** / aren't going to | _My brother aren't going to join the school choir._ |
 | The boys aren't going to swim today. | **aren't going to** / isn't going to | _The boys isn't going to swim today._ |
-| You are going to love this song. | **are going to** / am going to | _You am going to love this song._ |
+| You are going to enjoy this song. | **are going to** / am going to | _You am going to enjoy this song._ |
 | It is going to be a long day. | **is going to** / are going to | _It are going to be a long day._ |
 | Dad is going to fix the bike after lunch. | **is going to** / are going to | _Dad are going to fix the bike after lunch._ |
 | My cousins are going to stay with us. | **are going to** / am going to | _My cousins am going to stay with us._ |
@@ -593,22 +593,22 @@ Not reviewed yet — shown to nobody.
 | They are going to repair the old bridge. | **are going to** / am going to | _They am going to repair the old bridge._ |
 | Mum is going to bake bread this morning. | **is going to** / are going to | _Mum are going to bake bread this morning._ |
 | Our neighbours aren't going to sell their house. | **aren't going to** / isn't going to | _Our neighbours isn't going to sell their house._ |
-| My aunt is going to knit a scarf. | **knit** / knits | _My aunt is going to knits a scarf._ |
+| My aunt is going to knit socks. | **knit** / knits | _My aunt is going to knits socks._ |
 | They are going to climb that hill on Friday. | **climb** / to climb | _They are going to to climb that hill on Friday._ |
 | He is going to carry the boxes after school. | **carry** / carried | _He is going to carried the boxes after school._ |
-| We are going to sing a song for Mum. | **sing** / sang | _We are going to sang a song for Mum._ |
+| We are going to sing for Mum. | **sing** / sang | _We are going to sang for Mum._ |
 | I am going to write a long letter. | **write** / wrote | _I am going to wrote a long letter._ |
-| My uncle is going to tidy his shop. | **tidy** / tidies | _My uncle is going to tidies his shop._ |
+| My uncle is going to sweep his shop. | **sweep** / sweeps | _My uncle is going to sweeps his shop._ |
 | The children are going to draw a map. | **draw** / drawing | _The children are going to drawing a map._ |
 | Our teacher is going to read us a story. | **read** / reading | _Our teacher is going to reading us a story._ |
-| We are going to clean the classroom. | **clean** / cleaned | _We are going to cleaned the classroom._ |
+| We are going to decorate the classroom. | **decorate** / decorated | _We are going to decorated the classroom._ |
 | I am going to take a photo of Petra. | **take** / took | _I am going to took a photo of Petra._ |
 | The girls are going to hang a poster. | **hang** / to hang | _The girls are going to to hang a poster._ |
 | It is going to get cold tonight. | **get** / gets | _It is going to gets cold tonight._ |
 | Are you going to bring a gift? | **Are** / Do | _Do you going to bring a gift?_ |
 | Is she going to invite her friends? | **Is** / Are | _Are she going to invite her friends?_ |
 | Am I going to see you on Friday? | **Am** / Is | _Is I going to see you on Friday?_ |
-| Are they going to cut the grass? | **Are** / Do | _Do they going to cut the grass?_ |
+| Are they going to mow the grass? | **Are** / Do | _Do they going to mow the grass?_ |
 | Is your brother going to help us? | **Is** / Does | _Does your brother going to help us?_ |
 | Are we going to have a test today? | **Are** / Do | _Do we going to have a test today?_ |
 | Is Dad going to ask the teacher? | **Is** / Does | _Does Dad going to ask the teacher?_ |

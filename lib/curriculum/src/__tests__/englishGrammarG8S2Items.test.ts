@@ -616,6 +616,8 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   const MORE_CLOSED = new Set(['it', 'this', 'that', 'these', 'those', 'is', 'was', 'are', 'than', 'his', 'hers', 'mine', 'yours', 'ours', 'theirs', 'him', 'them', 'us', 'me']);
   /** Nouns a `more <adjective>` row may hold anyway: none. A reviewer who accepts one adds it here, with the reason. */
   const MORE_NOUN_EXCEPTIONS = new Set<string>();
+  /** A verb that is also an adjective or a noun modifier: after «going to» and before a determiner it turns «going to» into motion («going to tidy his shop» builds as «going to his tidy shop»). «paint» is not listed: «She is going to paint her room blue» ends in a complement that «her paint room» cannot take. */
+  const VERB_ADJ = new Set(['clean', 'tidy', 'open', 'dry', 'warm', 'empty', 'calm', 'cool', 'free', 'ready', 'slow', 'clear', 'close', 'fresh', 'knit', 'cut', 'love', 'sing', 'water', 'dust', 'iron', 'wash']);
   /** A word after which a superlative has no noun to modify: «the oldest in our family», «the shortest of all». */
   const PREPOSITION = new Set(['in', 'of', 'on', 'at', 'for', 'to', 'than', 'from', 'with', 'by']);
   /** The reason a Units 6-7 row can be built in a second way with the same first and last tile, or null. */
@@ -671,6 +673,11 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
     // «I am not going to tell» has the second order «I am going to not tell»: only isn't and aren't
     if (u === 'u7_l1' && t.includes('not')) return '«not» can move after going to';
+    // «My uncle is going to tidy his shop» also builds as «My uncle is going to his tidy shop»: the verb is an adjective and moves past the determiner
+    if (u === 'u7_l1') {
+      const g = t.indexOf('going');
+      if (g >= 0 && t[g + 1] === 'to' && VERB_ADJ.has(t[g + 2] ?? '') && DETERMINER.has(t[g + 3] ?? '')) return `«going to ${t[g + 2]} ${t[g + 3]}» can be read as motion: the verb moves past the determiner`;
+    }
     if (u === 'u7_l4') {
       // an -ing verb with a place phrase: «are swimming at the club» / «are at the swimming club», «are playing outside» / «are outside playing»
       const w = t.find(x => /^(in|at|inside|outside|near|behind|under|beside|across)$/.test(x));
@@ -757,6 +764,13 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u6_l4', 'too-much-many', 'He eats too much bread at breakfast.', 'too much'],
     ['u6_l4', 'too-much-many', 'My brother drinks too much milk at night.', 'too much'],
     ['u7_l1', 'questions-negatives', 'I am not going to tell anyone.', 'am not'],
+    // fix round 2 (2027-01-02): the verb after going to is also an adjective, so «going to» becomes motion
+    ['u7_l1', 'going-to-verb', 'My uncle is going to tidy his shop.', 'tidy'],
+    ['u7_l1', 'going-to-verb', 'We are going to clean the classroom.', 'clean'],
+    ['u7_l1', 'going-to-verb', 'My aunt is going to knit a scarf.', 'knit'],
+    ['u7_l1', 'going-to-verb', 'We are going to sing a song for Mum.', 'sing'],
+    ['u7_l1', 'be-going-to', 'You are going to love this song.', 'are going to'],
+    ['u7_l1', 'questions-negatives', 'Are they going to cut the grass?', 'Are'],
     ['u7_l4', 'form', 'The twins are swimming at the club tonight.', 'are swimming'],
     ['u7_l4', 'form', 'We are growing beans at school next month.', 'are growing'],
     ['u7_l4', 'questions-negatives', 'Are you reading to the children tomorrow?', 'Are'],
@@ -764,7 +778,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u7_l4', 'future-marker', 'The girls are playing outside next weekend.', 'are playing'],
   ];
 
-  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only there is/are too… or a contracted be before it), no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
+  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only in a question, with a contraction or in a negative imperative (Don\'t, Please don\'t); a spelled-out «There is too…» is rejected), no verb after «going to» that is also an adjective and comes before a determiner, no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
     for (const u of ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4']) for (const x of sentencesOf(L(u))) {
       assert.equal(secondBuildOrder(u, x.patternId, x.text, x.choose!.right), null, `${x.text}: ${secondBuildOrder(u, x.patternId, x.text, x.choose!.right)}`);
     }
