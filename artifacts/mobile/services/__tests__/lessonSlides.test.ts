@@ -23,7 +23,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, numberedBookTitles, splitChecks, splitExample,
+  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, stackedMultSlides, numberedBookTitles, splitChecks, splitExample,
   splitWarmup, teachingPhotoTargets, usableTeaching, withoutSlide,
 } from '../lessonSlides.ts';
 import { figuresForLesson } from '../bookFigures.ts';
@@ -1410,4 +1410,74 @@ describe('teachingPhotoTargets', () => {
       s({ title: 'c', mediaPrompt: 'z', aiWritten: undefined }),
     ]), []);
   });
+});
+
+describe('the multiplying-numbers lesson draws the stacked layout the book teaches (auditor, 2026-12-20: it taught a grid and never drew it)', () => {
+  const ID = 'kbl-g5-math-s1-nccd-u2_l3';
+  const figureOf = (sl: { visual?: unknown }) => (sl.visual as { figure: { kind: string; a: number; b: number; solved?: boolean } }).figure;
+
+  it('two worked examples, each a steps slide then a drawing slide, then the book\'s two check-understanding items, in both languages', () => {
+    for (const isAr of [true, false]) {
+      const slides = stackedMultSlides(ID, isAr);
+      assert.equal(slides.length, 6);
+      assert.deepEqual(slides.map(sl => sl.layout ?? sl.type), ['steps', 'intro', 'steps', 'intro', 'challenge', 'challenge']);
+      const [e1, e2] = [figureOf(slides[1]!), figureOf(slides[3]!)];
+      assert.deepEqual([e1.kind, e1.a, e1.b, e1.solved], ['column-mult', 1263, 8, true]);
+      assert.deepEqual([e2.kind, e2.a, e2.b, e2.solved], ['column-mult', 325, 21, true]);
+      assert.equal(new Set(slides.map(sl => sl.title)).size, 6, 'six different titles');
+    }
+  });
+
+  it('the working is the book\'s: every product, carry and sum it writes is arithmetic that holds', () => {
+    const steps = stackedMultSlides(ID, true).filter(sl => sl.layout === 'steps').map(sl => sl.content);
+    const bullets = (c: string) => c.split('\n').filter(l => l.startsWith('• '));
+    assert.equal(bullets(steps[0]!).length, 4);
+    assert.equal(bullets(steps[1]!).length, 3);
+    // every «x × y = z» and «x + y = z» in the slides is true
+    const all = stackedMultSlides(ID, true).map(sl => sl.content).join('\n');
+    const eqs = [...all.matchAll(/(\d+) ([×+]) (\d+) = (\d+)/g)];
+    assert.ok(eqs.length >= 10, `only ${eqs.length} equations`);
+    for (const [m, x, op, y, z] of eqs) assert.equal(op === '×' ? +x! * +y! : +x! + +y!, +z!, m);
+    assert.match(all, /10104/);
+    assert.match(all, /6825/);
+  });
+
+  it('each drawing slide estimates first and ends with the reasonableness check, and writes a hyphen nowhere', () => {
+    const drawings = stackedMultSlides(ID, true).filter(sl => !sl.layout && sl.type === 'intro');
+    assert.match(drawings[0]!.content, /8000/);
+    assert.match(drawings[1]!.content, /6000/);
+    for (const sl of drawings) assert.match(sl.content, /معقولة/);
+  });
+
+  it('only this lesson gets them, and the lesson deck carries each once, after the lesson text', () => {
+    assert.deepEqual(stackedMultSlides('kbl-g5-math-s1-nccd-u2_l1', true), []);
+    assert.deepEqual(stackedMultSlides(undefined, true), []);
+    const deck = buildLessonDeck('درس', true, { lesson: { ...LESSON, id: ID } });
+    const drawn = deck.slides.filter(sl => sl.visual?.kind === 'figure' && (sl.visual as { figure: { kind: string } }).figure.kind === 'column-mult');
+    assert.equal(drawn.length, 4);
+    assert.ok(deck.slides.indexOf(drawn[0]!) > 0);
+    const other = buildLessonDeck('درس', true, { lesson: { ...LESSON, id: 'kbl-g5-math-s1-nccd-u2_l1' } });
+    assert.equal(other.slides.some(sl => sl.visual?.kind === 'figure'), false);
+  });
+});
+
+describe('the multiplying-numbers lesson asks the book\'s own «أتحقق من فهمي» items (student book pp. 38-39)', () => {
+  const ID = 'kbl-g5-math-s1-nccd-u2_l3';
+  for (const isAr of [true, false]) {
+    it(`${isAr ? 'Arabic' : 'English'}: 3751 × 3 and the 325-seat theatre, each an unsolved drawing that asks and keeps its answer for the reveal`, () => {
+      const [q1, q2] = stackedMultSlides(ID, isAr).slice(4);
+      for (const [sl, a, b, answer] of [[q1!, 3751, 3, '11253'], [q2!, 325, 12, '3900']] as const) {
+        assert.equal(sl.type, 'challenge');
+        const fig = (sl.visual as { figure: { kind: string; a: number; b: number; solved?: boolean } }).figure;
+        assert.deepEqual([fig.kind, fig.a, fig.b, fig.solved], ['column-mult', a, b, undefined]);
+        assert.equal(sl.answer, answer);
+        assert.equal(a * b, Number(answer));
+        assert.equal(sl.teacher!.expectedAnswer.includes(answer), true);
+        assert.equal(sl.content.includes(answer), false, 'the stem never prints the answer');
+      }
+      assert.match(q1!.content, /3751 × 3/);
+      assert.match(q2!.content, /325/);
+      assert.match(q2!.content, /12/);
+    });
+  }
 });

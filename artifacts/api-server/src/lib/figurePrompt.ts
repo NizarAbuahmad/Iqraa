@@ -204,9 +204,11 @@ function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
 /** Where a slide drawing is asked for: the lesson explanation (a lesson title picks the kinds) or a teacher's own deck. */
 export type SlideFigureSource = "lesson-teaching" | "prompt-slides";
 
-// The picture kinds (clock, coins, fraction...) are drawn from book packs on the client; the model is not told about them.
-type PromptedSlideKind = Exclude<SlideFigureKind, (typeof PICTURE_KINDS)[number]>;
-const PROMPTED_SLIDE_KINDS = SLIDE_FIGURE_KINDS.filter((k): k is PromptedSlideKind => !(PICTURE_KINDS as readonly string[]).includes(k));
+// The picture kinds (clock, coins, fraction...) are drawn from book packs on the client, and the stacked multiplication («column-mult»)
+// is built by the app for the one lesson that teaches it; the model is told about none of them.
+type AppOnlySlideKind = (typeof PICTURE_KINDS)[number] | "column-mult";
+type PromptedSlideKind = Exclude<SlideFigureKind, AppOnlySlideKind>;
+const PROMPTED_SLIDE_KINDS = SLIDE_FIGURE_KINDS.filter((k): k is PromptedSlideKind => !(PICTURE_KINDS as readonly string[]).includes(k) && k !== "column-mult");
 
 /**
  * Which of the four early drawings (number line, counters, hundred chart, fact triangle) may a SLIDE carry?

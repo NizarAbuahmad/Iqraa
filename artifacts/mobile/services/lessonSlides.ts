@@ -575,6 +575,98 @@ export function bookPageSlides(
   });
 }
 
+/**
+ * The Grade 5 «ضَرْبُ الأَعْدادِ» lesson, taught the way the student book does (pp. 38-39): estimate, multiply place by place with the
+ * carries written above, then check the answer is reasonable. The auditor's deck (2026-12-20) taught a grid method the book never
+ * uses and drew no stacked layout, because the live model invented it. These slides are the book's own two examples, built from the
+ * lesson's id with no model, so the working is always the book's and every line of arithmetic is checked in `lessonSlides.test.ts`.
+ * Each example is a steps slide, then the stacked drawing with the estimate and the check. Then the book's two «أتحقق من فهمي» items
+ * (3751 × 3, and the 325-seat theatre over 12 days), each an attempt-then-reveal slide that draws the sum UNSOLVED, so the class
+ * has the stacked layout to work in; the answer waits for the reveal.
+ */
+const STACKED_MULT_CHECKS: { a: number; b: number; ar: [string, string]; en: [string, string] }[] = [
+  {
+    a: 3751, b: 3,
+    ar: ['أتحقق من فهمي 1', 'أجد ناتج 3751 × 3'],
+    en: ['Check my understanding 1', 'Find 3751 × 3'],
+  },
+  {
+    a: 325, b: 12,
+    ar: ['أتحقق من فهمي 2', 'عدد مقاعد مسرح 325، وعُرضت مسرحية مدة 12 يومًا، وكان المسرح ممتلئًا في العروض جميعها. كم شخصًا حضر هذه العروض؟'],
+    en: ['Check my understanding 2', 'A theatre has 325 seats. A play ran for 12 days and the theatre was full at every show. How many people came to the shows?'],
+  },
+];
+const STACKED_MULT_LESSON = 'kbl-g5-math-s1-nccd-u2_l3';
+const STACKED_MULT: { a: number; b: number; ar: { steps: [string, string[]]; draw: [string, string] }; en: { steps: [string, string[]]; draw: [string, string] } }[] = [
+  {
+    a: 1263, b: 8,
+    ar: {
+      steps: ['مثال 1: أجد ناتج 1263 × 8', [
+        'أضرب الآحاد: 3 × 8 = 24، أكتب 4 وأحمل 2.',
+        'أضرب العشرات: 6 × 8 = 48، و 48 + 2 = 50، أكتب 0 وأحمل 5.',
+        'أضرب المئات: 2 × 8 = 16، و 16 + 5 = 21، أكتب 1 وأحمل 2.',
+        'أضرب آحاد الألوف: 1 × 8 = 8، و 8 + 2 = 10، أكتب 10.',
+      ]],
+      draw: ['مثال 1: الحل بالترتيب العمودي', 'أُقَدِّرُ: 1000 × 8 = 8000\nالناتج: 10104\nأتحقق من معقولية الإجابة: 10104 قريبة من التقدير 8000، إذن الإجابة معقولة.'],
+    },
+    en: {
+      steps: ['Example 1: find 1263 × 8', [
+        'Multiply the ones: 3 × 8 = 24. Write 4, carry 2.',
+        'Multiply the tens: 6 × 8 = 48, and 48 + 2 = 50. Write 0, carry 5.',
+        'Multiply the hundreds: 2 × 8 = 16, and 16 + 5 = 21. Write 1, carry 2.',
+        'Multiply the thousands: 1 × 8 = 8, and 8 + 2 = 10. Write 10.',
+      ]],
+      draw: ['Example 1: the stacked working', 'Estimate: 1000 × 8 = 8000\nThe product: 10104\nCheck it is reasonable: 10104 is close to the estimate 8000, so the answer is reasonable.'],
+    },
+  },
+  {
+    a: 325, b: 21,
+    ar: {
+      steps: ['مثال 2: أجد ناتج 325 × 21', [
+        'أضرب الآحاد: 325 × 1 = 325.',
+        'أضرب العشرات: 325 × 20 = 6500.',
+        'أجمع: 325 + 6500 = 6825.',
+      ]],
+      draw: ['مثال 2: الحل بالترتيب العمودي', 'أُقَدِّرُ: 300 × 20 = 6000\nالناتج: 6825\nأتحقق من معقولية الإجابة: 6825 قريبة من التقدير 6000، إذن الإجابة معقولة.'],
+    },
+    en: {
+      steps: ['Example 2: find 325 × 21', [
+        'Multiply the ones: 325 × 1 = 325.',
+        'Multiply the tens: 325 × 20 = 6500.',
+        'Add: 325 + 6500 = 6825.',
+      ]],
+      draw: ['Example 2: the stacked working', 'Estimate: 300 × 20 = 6000\nThe product: 6825\nCheck it is reasonable: 6825 is close to the estimate 6000, so the answer is reasonable.'],
+    },
+  },
+];
+
+export function stackedMultSlides(kbLessonId: string | null | undefined, isAr: boolean): Omit<ActivitySlide, 'slideNumber'>[] {
+  if (kbLessonId !== STACKED_MULT_LESSON) return [];
+  const out: Omit<ActivitySlide, 'slideNumber'>[] = [];
+  for (const ex of STACKED_MULT) {
+    const text = isAr ? ex.ar : ex.en;
+    const visual = usableSlideVisual({ kind: 'column-mult', a: ex.a, b: ex.b, solved: true }, false);
+    if (!visual) continue;
+    out.push({ type: 'intro', fromBook: true, title: text.steps[0], content: text.steps[1].map(l => `• ${l}`).join('\n'), layout: 'steps' as const, durationSeconds: 0 });
+    out.push({ type: 'intro', fromBook: true, title: text.draw[0], content: text.draw[1], visual, durationSeconds: 0 });
+  }
+  for (const c of STACKED_MULT_CHECKS) {
+    const visual = usableSlideVisual({ kind: 'column-mult', a: c.a, b: c.b }, true);
+    if (!visual) continue;
+    const answer = String(c.a * c.b);
+    const [title, content] = isAr ? c.ar : c.en;
+    out.push({
+      type: 'challenge', fromBook: true, title, content, visual, answer, durationSeconds: EXAMPLE_THINK_SECONDS,
+      teacher: {
+        expectedAnswer: `${c.a} × ${c.b} = ${answer}`,
+        teachingTips: isAr ? 'اتركهم يحاولون أولًا بالترتيب العمودي — اكشف الحل بعد انتهاء المؤقت، ثم قارنوا الناتج بالتقدير.'
+          : 'Let them try it stacked first — reveal after the timer ends, then compare the product with the estimate.',
+      },
+    });
+  }
+  return out;
+}
+
 export function buildLessonDeck(
   lessonTitle: string,
   isAr: boolean,
@@ -934,6 +1026,9 @@ export function buildLessonDeck(
       || bullets(pickLang(lesson?.examplesAr, lesson?.examplesEn, isAr), 1).length > 0;
     for (const slide of bookPageSlides(lesson?.id, isAr, hasOwnText ? 1 : BOOK_PAGE_SLIDE_MAX)) push(slide);
   }
+
+  // The multiplying-numbers lesson: the book's two stacked examples.
+  for (const slide of stackedMultSlides(lesson?.id, isAr)) push(slide);
 
   // ── 6b. Live graph — the concept made draggable ─────────────────────────
   // Between the rule and the examples: the class sees the curve respond to a
