@@ -38,8 +38,13 @@ const POSITIONAL = [
   /\b[a-e]\)?\s*(?:and|&)\s*\(?[a-e]\b/i,
 ];
 
+/** Does any option's text only make sense in its place among the others? (Shared with `lib/deckChoiceOrder.ts`.) */
+export function hasPositionalOption(texts: readonly string[]): boolean {
+  return texts.some(t => POSITIONAL.some(re => re.test(t)));
+}
+
 function isPositional(options: readonly Option[]): boolean {
-  return options.some(o => POSITIONAL.some(re => re.test(o.text)));
+  return hasPositionalOption(options.map(o => o.text));
 }
 
 function shuffleOne(q: GeneratedQuestion, rng: () => number): GeneratedQuestion {

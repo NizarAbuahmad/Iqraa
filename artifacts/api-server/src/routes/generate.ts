@@ -113,6 +113,7 @@ import {
   type GenerationKind,
 } from "../lib/generationShape.ts";
 import { checkDeck } from "../lib/deckChecks.ts";
+import { shuffleDeckChoices } from "../lib/deckChoiceOrder.ts";
 import { deckEngagement } from "../lib/deckEngagement.ts";
 import { SOLUTION_LIMITS, cleanSolutionText } from "@workspace/math-verify";
 import { relateAnswerKey } from "../lib/mathVerifierClient.ts";
@@ -922,10 +923,14 @@ generateRouter.post('/generate/classroom-activity', async (req: AuthenticatedReq
     // app never validates them, so an unreadable or repeated digit ships as-is.
     // A no-op for every other activity type. See lib/escapeCodes.ts.
     const withCodes = normalizeEscapeCodes(result.content, isAr);
+    // The right answer was almost always option أ (the prompt's example says
+    // `correctIndex: 0`); reorder the options, and the key with them. Here and not
+    // at generation for the same reason as the codes above: a pooled deck gets it too.
+    const ordered = shuffleDeckChoices(withCodes);
     // No live call runs a verifier over its own output, so any "verified"
     // fields a model invented are unearned. See stripUnearnedVerification.
     res.json(
-      withMeta({ ...result, content: stripUnearnedVerification(withCodes) }, grounding),
+      withMeta({ ...result, content: stripUnearnedVerification(ordered) }, grounding),
     );
   } catch (err) {
     respondAiError(err, res, "generate classroom-activity");
@@ -1096,7 +1101,7 @@ generateRouter.post('/generate/prompt-slides', async (req: AuthenticatedRequest,
     // is measured against (see deckEngagement.ts).
     logger.info({ engagement: deckEngagement(finalized), model: getPromptSlidesModel() }, "prompt-slides deck engagement");
     res.json(
-      withMeta({ ...result, content: stripUnearnedVerification(finalized) }, null),
+      withMeta({ ...result, content: stripUnearnedVerification(shuffleDeckChoices(finalized)) }, null),
     );
   } catch (err) {
     respondAiError(err, res, "generate prompt-slides");
