@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The Arabic corner, slice 5: Grade 2 spelling and grammar rules (لغتي) — 2027-01-02
+
+The corner now has a second grade. **Built:** ten Grade 2 rule lessons (one per unit, ids `kbl-g2-arabic-s1-nccd-u1_l4`
+… `kbl-g2-arabic-s2-nccd-u10_l4`), sixty `rule-pick` activities (six per lesson), a new rule view
+(`components/arabic/RuleView.tsx`: the reminder, then a tap-the-right-choice question), a Grade 1 / Grade 2 switch at
+the top of the hub (remembered per account, `services/arabicGradeStorage.ts`), and the audio plan grown to cover the
+Grade 2 words. «ما الجديد» entry `arabic-corner-grade-2` (dated 2027-01-02, says nothing about sound); the hub tile's
+hint no longer says «للصف الأول».
+
+**Grade 2 is not fully silent.** Clip slugs hash the vowelled text, so a Grade 2 word identical to an approved Grade 1
+word already speaks. Approved clips per lesson (reviewed / planned): u2 5/6, u3 1/6, u4 1/6, u5 4/6, u8 18/18; u1, u6,
+u7, u9 have none and u10 (punctuation) plans none. So the hub shows no «الأنشطة صامتة الآن» note on Grade 2
+(`gradeHasAudibleClip`, pinned in `arabicGrade.test.ts` against the real gate). **61 distinct Grade 2 clips are planned; 24
+are approved, so 37 are still to be voiced.**
+
+**What the tests check by machine:** the sun letter of the lam lessons, gender by ة, hamza as the first letter, the
+one-letter spelling differences between a right and a wrong word, the inserted alif, the tanween mark, the punctuation
+shape, and that no lesson repeats an item. **What only a teacher can check:** the example words, the sentences and the
+ten reminders are ours, not the book's (the book text is not in the repo); nobody has read them against the printed
+book.
+
+**Verified in a browser:** a `build:web` bundle driven by Playwright with a *faked* sign-in (tokens in localStorage,
+`/auth/me` intercepted) because no database or API exists in that environment. Grade 1 hub 36 lessons, Grade 2 hub 10;
+a reload keeps Grade 2 with no Grade 1 flash; lessons 0, 4 and 8 answered through all six activities, wrong tap
+«حاول مرة أخرى», right tap «أحسنت!». **Not verified:** layout and contrast were checked by text only (the one screenshot
+opened was a splash); dark mode was emulated, not seen; **nothing on a real phone; no real sound; not against the book's
+own exercises.**
+
+**Known limits:** no pictures; the listening, speaking, reading and «أَبْنِي لُغَتِي» lessons are left out; six
+activities per lesson from six items, so a lesson repeats no item; the punctuation lesson has no sound.
+
+**Next:** voice the 37 remaining clips (the worklist command of the audio tooling lists them), review them, then add
+them to `ARABIC_AUDIO_REVIEWED`.
+
 ## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2027-01-01)
 
 Two faults found crawling app.iqrra.com on 2026-12-17.

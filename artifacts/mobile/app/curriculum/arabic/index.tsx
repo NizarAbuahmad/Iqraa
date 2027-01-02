@@ -1,6 +1,6 @@
 /**
- * The Arabic corner's front door: Grade 1, semester 1 letters (docs/superpowers/specs/2026-12-12-arabic-corner-slice-1-design.md).
- * Lessons are listed in book order, grouped by unit. Student-reachable with no gating change:
+ * The Arabic corner's front door (docs/superpowers/specs/2026-12-12-arabic-corner-slice-1-design.md).
+ * It lists the lessons of the selected grade (Grade 1 letters, Grade 2 spelling rules) in book order, grouped by unit. Student-reachable with no gating change:
  * `/curriculum` is already on the non-teacher allowlist and matches by prefix. The lesson screen
  * (`/curriculum/arabic/<lessonId>`) is a separate file.
  */
