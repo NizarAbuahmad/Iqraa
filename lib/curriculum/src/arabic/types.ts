@@ -74,3 +74,43 @@ export const TANWEEN_DAMMA = 'ٌ';
 export const TANWEEN_FATHA = 'ً';
 export const TANWEEN_KASRA = 'ٍ';
 export const SHADDA = 'ّ';
+
+// ---- Grade 2: one spelling or grammar rule per «أَكْتُبُ» lesson ----
+
+export type RuleFamily = 'lam' | 'this' | 'hamza' | 'alif-end' | 'ta-ha' | 'alif-silent' | 'tanween' | 'punct';
+
+export type RuleItem =
+  | { family: 'lam'; word: string; answer: 'sun' | 'moon' }
+  | { family: 'this'; noun: string; answer: 'm' | 'f' }
+  | { family: 'hamza'; word: string; answer: 'wasl' | 'qat' }
+  | { family: 'spell'; right: string; wrong: string }
+  | { family: 'tanween'; stem: string; mark: TanweenMark }
+  | { family: 'punct'; sentence: string; answer: 'comma' | 'excl' };
+
+export type RuleRow = {
+  kind: 'rule';
+  grade: 2;
+  key: string;
+  lessonId: string;
+  family: RuleFamily;
+  /** The one-line reminder shown above each question of the lesson. Ours, not the book's. */
+  reminder: string;
+  items: RuleItem[];
+};
+
+export type RulePick = {
+  id: string;
+  lessonId: string;
+  kind: 'rule-pick';
+  family: RuleFamily;
+  reminder: string;
+  prompt: string;
+  choices: string[];
+  answer: number;
+  /** A word worth speaking as the prompt's clip (absent where speech would give nothing). */
+  say?: string;
+  /** True only when the choices sound different from each other, so a clip on each helps. */
+  sayChoices: boolean;
+};
+
+export type AnyArabicActivity = ArabicActivity | RulePick;

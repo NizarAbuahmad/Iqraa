@@ -27,6 +27,12 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     lessonId: L('u6_l1'),
     statement: 'I can use comparative and superlative adjectives to talk about people and objects.',
     items: [
+      // Build: the degree word must have nowhere else to go. A superlative row has no relative clause after its noun («the best swimmer I know» also builds
+      // as «the swimmer I best know»), no second determiner after its noun («the best book in the library» also builds as «the book in the best library»)
+      // and no This/That subject with a noun after the superlative («That road is the longest in town» for «That is the longest road in town»), so the
+      // noun-after-superlative rows open with «It is» / «It was». A `more` row has no noun at all, only pronouns («It is more interesting than his»):
+      // with a noun, the adjective moves to it and `more` is left alone («Her interesting story is more than his»). No row says «more than ever»
+      // («It was boring more than ever» also builds).
       // A one-syllable adjective takes -er (with than) or -est (with the); the distractor puts more or most before it. No adjective
       // that also takes more (clever, quiet, simple, happy), and none whose more-form reads as a noun («more light»).
       ...items('short-er-est', 'form', [
@@ -36,31 +42,31 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Tea is cheaper than juice.', 'cheaper', 'more cheap'],
         ['She is the fastest runner at school.', 'fastest', 'most fast'],
         ['Our house is bigger than theirs.', 'bigger', 'more big'],
-        ['That is the longest road in town.', 'longest', 'most long'],
+        ['It is the longest road in town.', 'longest', 'most long'],
         ['My grandfather is the oldest in our family.', 'oldest', 'most old'],
         ['A mouse is smaller than a cat.', 'smaller', 'more small'],
         ['The door is wider than the window.', 'wider', 'more wide'],
         ['Aqaba is hotter than Amman in summer.', 'hotter', 'more hot'],
-        ['He is the strongest boy in our team.', 'strongest', 'most strong'],
-        ['This is the deepest pool in town.', 'deepest', 'most deep'],
-        ['The blue pen is the shortest of all.', 'shortest', 'most short'],
+        ['He is the strongest boy here.', 'strongest', 'most strong'],
+        ['It is the deepest pool here.', 'deepest', 'most deep'],
+        ['My pencil is the shortest of all.', 'shortest', 'most short'],
       ]),
       // A long adjective takes more (with than) or most (with the); the distractor adds -er or -est to the whole adjective.
       ...items('more-most', 'form', [
-        ['Her story is more interesting than his.', 'more interesting', 'interestinger'],
+        ['It is more interesting than his.', 'more interesting', 'interestinger'],
         ['It is the most expensive shop in town.', 'most expensive', 'expensivest'],
-        ['Her dress is more beautiful than mine.', 'more beautiful', 'beautifuler'],
-        ['That is the most dangerous street in the city.', 'most dangerous', 'dangerousest'],
-        ['My bed is more comfortable than the floor.', 'more comfortable', 'comfortabler'],
+        ['Hers is more beautiful than mine.', 'more beautiful', 'beautifuler'],
+        ['It is the most dangerous street in Irbid.', 'most dangerous', 'dangerousest'],
+        ['It is more comfortable than hers.', 'more comfortable', 'comfortabler'],
         ['The last question was the most difficult.', 'most difficult', 'difficultest'],
-        ['Sleep is more important than TV.', 'more important', 'importanter'],
-        ['Football is the most popular sport at school.', 'most popular', 'popularest'],
-        ['Fresh bread is more delicious than old bread.', 'more delicious', 'deliciouser'],
-        ['It was the most exciting match of the year.', 'most exciting', 'excitingest'],
-        ['The lesson was more boring than the video.', 'more boring', 'boringer'],
-        ['Petra is the most beautiful place I have visited.', 'most beautiful', 'beautifulest'],
-        ['A taxi is more expensive than a bus.', 'more expensive', 'expensiver'],
-        ['This is the most crowded beach in Aqaba.', 'most crowded', 'crowdedest'],
+        ['That is more important than ours.', 'more important', 'importanter'],
+        ['Football is the most popular sport.', 'most popular', 'popularest'],
+        ['It is more delicious than yours.', 'more delicious', 'deliciouser'],
+        ['It was the most exciting match ever.', 'most exciting', 'excitingest'],
+        ['It was more boring than theirs.', 'more boring', 'boringer'],
+        ['Petra is the most beautiful place of all.', 'most beautiful', 'beautifulest'],
+        ['These are more expensive than those.', 'more expensive', 'expensiver'],
+        ['It is the most crowded beach in Aqaba.', 'most crowded', 'crowdedest'],
       ]),
       // good and bad have their own forms: better, best, worse, worst. The distractor doubles the comparison or builds it on good.
       // Not badder or baddest (slang uses them), not farther or further, not more good or more bad (some sentences accept them).
@@ -68,15 +74,15 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['My new bike is better than hers.', 'better', 'gooder'],
         ['Her English is better than mine.', 'better', 'more better'],
         ['Fresh juice is better than soda.', 'better', 'gooder'],
-        ['She is the best swimmer I know.', 'best', 'goodest'],
-        ['This is the best book in the library.', 'best', 'most best'],
-        ['He is the best cook in the family.', 'best', 'goodest'],
+        ['She is the best swimmer in Amman.', 'best', 'goodest'],
+        ['It is the best book in class.', 'best', 'most best'],
+        ['He is the best cook at home.', 'best', 'goodest'],
         ['His handwriting is worse than yours.', 'worse', 'worser'],
         ['My cold is worse than it was.', 'worse', 'more worse'],
         ['The noise is worse than the heat.', 'worse', 'worser'],
-        ['This is the worst film I have seen.', 'worst', 'most worst'],
-        ['It was the worst meal of the week.', 'worst', 'most worst'],
-        ['This is the worst song on the album.', 'worst', 'most worst'],
+        ['It is the worst film here.', 'worst', 'most worst'],
+        ['It was the worst meal in Aqaba.', 'worst', 'most worst'],
+        ['It was the worst song of all.', 'worst', 'most worst'],
       ]),
     ],
   },
@@ -85,23 +91,26 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     statement: 'I can use too and (not) enough to talk about the quantity of something.',
     items: [
       // too much goes with an uncountable noun and too many with a plural one, and the noun follows at once; the distractor is the other.
-      // Build: «too much» follows is, have, has, had or put, never a verb of doing («He eats too much bread at breakfast» also builds as «He eats bread too much at
-      // breakfast»); see the Build-order guard for Units 6 and 7 in the test.
+      // Build: every row is a question («Is there too much homework?», «Were there too many tests?»), a «There's too much …» contraction or an imperative
+      // («Don't eat too much salt.», «Please don't add too much sugar.»), and the noun ends the sentence. With a subject before it, `too` can move to just after
+      // the subject and mean «also» («We too have many books in this bag» has the same first and last word as «We have too many books in this bag»), and that
+      // is also true of a spelled-out «There is/are/was/were too …» («There too were many tests this week»); a time or place phrase after the noun lets `too`
+      // hop behind it («many cars too in the city»); see the Build-order guard for Units 6 and 7 in the test.
       ...items('too-much-many', 'form', [
-        ['There is too much traffic on this road.', 'too much', 'too many'],
-        ['We have too many books in this bag.', 'too many', 'too much'],
-        ['There is too much noise in this room.', 'too much', 'too many'],
-        ['There are too many people on the bus.', 'too many', 'too much'],
-        ['Mum put too much salt in the soup.', 'too much', 'too many'],
-        ['The teacher gave us too many tests.', 'too many', 'too much'],
-        ['The city has too much pollution.', 'too much', 'too many'],
-        ['There are too many cars in the city.', 'too many', 'too much'],
-        ['We have too much homework today.', 'too much', 'too many'],
-        ['My sister has too many shoes.', 'too many', 'too much'],
-        ['You have too much luggage.', 'too much', 'too many'],
-        ['There are too many mistakes on this page.', 'too many', 'too much'],
-        ['We had too much rain last winter.', 'too much', 'too many'],
-        ['The children ate too many sweets.', 'too many', 'too much'],
+        ["There's too much noise.", 'too much', 'too many'],
+        ['Were there too many tests?', 'too many', 'too much'],
+        ['Is there too much homework?', 'too much', 'too many'],
+        ["Don't eat too many sweets.", 'too many', 'too much'],
+        ['Was there too much rain?', 'too much', 'too many'],
+        ['Are there too many cars?', 'too many', 'too much'],
+        ["Don't eat too much salt.", 'too much', 'too many'],
+        ["Aren't there too many mistakes?", 'too many', 'too much'],
+        ["There's too much pollution.", 'too much', 'too many'],
+        ["Please don't take too many books.", 'too many', 'too much'],
+        ['Is there too much traffic?', 'too much', 'too many'],
+        ["Don't buy too many shoes.", 'too many', 'too much'],
+        ["Please don't add too much sugar.", 'too much', 'too many'],
+        ["Please don't invite too many guests.", 'too many', 'too much'],
       ]),
       // enough goes directly before its noun, in a positive, a negative or a question; the distractor is «enough of» and the same
       // bare noun, which English does not say (it needs «enough of the…»). Never «had enough of», and never with time, room, money,
@@ -111,7 +120,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["There isn't enough water in the bottle.", 'enough water', 'enough of water'],
         ['Do we have enough food for lunch?', 'enough food', 'enough of food'],
         ['She has enough pencils for the class.', 'enough pencils', 'enough of pencils'],
-        ["We don't have enough eggs for the cake.", 'enough eggs', 'enough of eggs'],
+        ["We don't have enough eggs for a cake.", 'enough eggs', 'enough of eggs'],
         ['Is there enough rice for all of us?', 'enough rice', 'enough of rice'],
         ["There aren't enough seats on the bus.", 'enough seats', 'enough of seats'],
         ['Mum bought enough bread for the week.', 'enough bread', 'enough of bread'],
@@ -123,22 +132,25 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["He didn't bring enough pens for everyone.", 'enough pens', 'enough of pens'],
       ]),
       // Six rows: enough comes after the adjective (tall enough), the distractor puts it before. Six rows: too comes before the
-      // adjective, the distractor is too much. The adjective always follows a form of be («is tall enough», «is too hot»), so it
+      // adjective, the distractor is too much. The adjective always follows a form of be («is tall enough», «It's too hot»), so it
       // cannot be read as an adverb (run fast enough). Never very or much too. Build: an «adjective enough» row has a pronoun subject (She, It, They), because with a
-      // noun subject the adjective can move in front of it («The strong boy is enough to lift it»); a «too» row has no adjective before its subject («My small coat is too old now»).
+      // noun subject the adjective can move in front of it («The strong boy is enough to lift it»), and nothing after «enough» is a noun phrase
+      // (the adjective moves into it: «This is enough for my big books»). A «too» row has no adjective before its subject («My small coat is too old now»)
+      // and its be is a contraction (It's, I'm, They're, The tea's): after a spelled-out be, `too` can move in front of it and mean «also»
+      // («The box too is heavy to lift»), and a contraction is one tile with the subject, so `too` cannot.
       ...items('too-enough-adjective', 'form', [
-        ['She is tall enough to reach the shelf.', 'tall enough', 'enough tall'],
+        ['She is tall enough to ride.', 'tall enough', 'enough tall'],
         ['He is old enough to go alone.', 'old enough', 'enough old'],
         ['It is warm enough to swim.', 'warm enough', 'enough warm'],
-        ['This is big enough for my books.', 'big enough', 'enough big'],
+        ['It is big enough for us.', 'big enough', 'enough big'],
         ['They are strong enough to lift it.', 'strong enough', 'enough strong'],
         ['You are fast enough to win.', 'fast enough', 'enough fast'],
-        ['The box is too heavy to lift.', 'too heavy', 'too much heavy'],
-        ['The tea is too hot to drink.', 'too hot', 'too much hot'],
-        ['My coat is too small now.', 'too small', 'too much small'],
-        ['I am too tired to play football.', 'too tired', 'too much tired'],
-        ['The test was too difficult for the class.', 'too difficult', 'too much difficult'],
-        ['The soup is too salty to eat.', 'too salty', 'too much salty'],
+        ["It's too heavy to lift.", 'too heavy', 'too much heavy'],
+        ["The tea's too hot to drink.", 'too hot', 'too much hot'],
+        ["They're too small to wear.", 'too small', 'too much small'],
+        ["I'm too tired to play football.", 'too tired', 'too much tired'],
+        ["That's too difficult to read.", 'too difficult', 'too much difficult'],
+        ["The soup's too salty to eat.", 'too salty', 'too much salty'],
       ]),
     ],
   },
@@ -152,9 +164,9 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['I am going to make a card for Dad.', 'am going to', 'is going to'],
         ['She is going to paint her room blue.', 'is going to', 'are going to'],
         ['We are going to watch a film tonight.', 'are going to', 'am going to'],
-        ["My brother isn't going to join the school choir.", "isn't going to", "aren't going to"],
+        ["My brother isn't going to join the choir.", "isn't going to", "aren't going to"],
         ["The boys aren't going to swim today.", "aren't going to", "isn't going to"],
-        ['You are going to love this song.', 'are going to', 'am going to'],
+        ['You are going to enjoy this song.', 'are going to', 'am going to'],
         ['It is going to be a long day.', 'is going to', 'are going to'],
         ['Dad is going to fix the bike after lunch.', 'is going to', 'are going to'],
         ['My cousins are going to stay with us.', 'are going to', 'am going to'],
@@ -166,16 +178,18 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
       // The answer is the bare verb right after going to; the distractor spoils that same verb: -s, -ing, -ed, an irregular past, or a
       // second to. The word after going to is a verb, never a place, and none of the -ing twins makes a noun («going to cooking class»).
+      // Nor is it a verb that is also an adjective or a noun modifier when a determiner follows («going to tidy his shop» also builds as «going to
+      // his tidy shop», «climb that hill» as «that hill climb»): so no tidy, clean, open, knit, cut, love, climb, swim… before a/the/his/that.
       ...items('going-to-verb', 'form', [
-        ['My aunt is going to knit a scarf.', 'knit', 'knits'],
-        ['They are going to climb that hill on Friday.', 'climb', 'to climb'],
-        ['He is going to carry the boxes after school.', 'carry', 'carried'],
-        ['We are going to sing a song for Mum.', 'sing', 'sang'],
+        ['My aunt is going to knit socks.', 'knit', 'knits'],
+        ['They are going to cross that river on Friday.', 'cross', 'to cross'],
+        ['He is going to carry the boxes upstairs.', 'carry', 'carried'],
+        ['We are going to sing for Mum.', 'sing', 'sang'],
         ['I am going to write a long letter.', 'write', 'wrote'],
-        ['My uncle is going to tidy his shop.', 'tidy', 'tidies'],
+        ['My uncle is going to sweep his shop.', 'sweep', 'sweeps'],
         ['The children are going to draw a map.', 'draw', 'drawing'],
         ['Our teacher is going to read us a story.', 'read', 'reading'],
-        ['We are going to clean the classroom.', 'clean', 'cleaned'],
+        ['We are going to decorate the classroom.', 'decorate', 'decorated'],
         ['I am going to take a photo of Petra.', 'take', 'took'],
         ['The girls are going to hang a poster.', 'hang', 'to hang'],
         ['It is going to get cold tonight.', 'get', 'gets'],
@@ -186,7 +200,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Are you going to bring a gift?', 'Are', 'Do'],
         ['Is she going to invite her friends?', 'Is', 'Are'],
         ['Am I going to see you on Friday?', 'Am', 'Is'],
-        ['Are they going to cut the grass?', 'Are', 'Do'],
+        ['Are they going to mow the grass?', 'Are', 'Do'],
         ['Is your brother going to help us?', 'Is', 'Does'],
         ['Are we going to have a test today?', 'Are', 'Do'],
         ['Is Dad going to ask the teacher?', 'Is', 'Does'],
@@ -206,9 +220,9 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     items: [
       // am, is or are + an -ing verb + a future time. The distractor is the be that does not agree, or the right be with the bare verb
       // (am bake). Never a bare present simple («I meet Dad tomorrow» is English for an arrangement), and never a missing be.
-      // Build: no place phrase in any row of the lesson («are swimming at the club» also builds as «are at the swimming club»), and no «you» with another noun phrase.
+      // Build: no place phrase in any row of the lesson («are swimming at the club» also builds as «are at the swimming club»), no «for» phrase («baking a cake for Dad» also builds as «baking Dad a cake»; «leaving for Irbid» as «leaving Irbid for»), and no «you» with another noun phrase.
       ...items('form', 'form', [
-        ['I am baking a cake for Dad tonight.', 'am baking', 'am bake'],
+        ['I am baking a cake tonight.', 'am baking', 'am bake'],
         ['She is joining the chess club next week.', 'is joining', 'are joining'],
         ['My friends are decorating the classroom tomorrow.', 'are decorating', 'am decorating'],
         ["We are celebrating my aunt's birthday on Friday.", 'are celebrating', 'am celebrating'],
@@ -251,12 +265,12 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['She is writing to her pen friend next week.', 'is writing', 'has written'],
         ['We are making pizza tomorrow.', 'are making', 'made'],
         ['My brother is cleaning our garage next summer.', 'is cleaning', 'cleaned'],
-        ['Mum is leaving for Irbid next week.', 'is leaving', 'left'],
+        ['Mum is leaving next week.', 'is leaving', 'left'],
         ['Our guests are arriving next weekend.', 'are arriving', 'have arrived'],
         ['The girls are camping next weekend.', 'are camping', 'camped'],
         ['We are singing to the children next month.', 'are singing', 'have sung'],
         ['Our neighbour is fixing his roof tomorrow.', 'is fixing', 'fixed'],
-        ['I am eating with my grandparents tomorrow.', 'am eating', 'have eaten'],
+        ['I am calling my grandparents tomorrow.', 'am calling', 'have called'],
       ]),
     ],
   },
@@ -363,13 +377,13 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['How well do you know this song?', 'well', 'good'],
         ['Our neighbour cooks as well as Mum.', 'well', 'good'],
         ['The twins sing so well together.', 'well', 'good'],
-        ['How well can she play chess?', 'well', 'good'],
+        ['How well can your brother swim?', 'well', 'good'],
         ['My sister sews as well as my aunt.', 'well', 'good'],
         ['My cousin paints very well.', 'well', 'good'],
         ['The students answered so well today.', 'well', 'good'],
         ['The train goes very fast.', 'fast', 'fastly'],
         ["Please don't drive so fast.", 'fast', 'fastly'],
-        ['My brother talks too fast.', 'fast', 'fastly'],
+        ['My brother talks very fast.', 'fast', 'fastly'],
         ['Horses can run fast.', 'fast', 'fastly'],
         ['Why do you walk so fast?', 'fast', 'fastly'],
         ['The river flows fast.', 'fast', 'fastly'],
@@ -384,10 +398,10 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Last night the sea was calm.', 'calm', 'calmly'],
         ['He was nervous about the show.', 'nervous', 'nervously'],
         ['She was proud of her new bike.', 'proud', 'proudly'],
-        ['We have a lazy cat at home.', 'lazy', 'lazily'],
+        ['We have a lazy cat.', 'lazy', 'lazily'],
         ['Her bedroom is tidy.', 'tidy', 'tidily'],
         ['He is an honest man.', 'honest', 'honestly'],
-        ['This is a safe road at night.', 'safe', 'safely'],
+        ['This is a safe road.', 'safe', 'safely'],
         ['The music was loud.', 'loud', 'loudly'],
         ['She is a serious student.', 'serious', 'seriously'],
       ]),
