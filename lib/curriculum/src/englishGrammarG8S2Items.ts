@@ -178,9 +178,11 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
       ]),
       // The answer is the bare verb right after going to; the distractor spoils that same verb: -s, -ing, -ed, an irregular past, or a
       // second to. The word after going to is a verb, never a place, and none of the -ing twins makes a noun («going to cooking class»).
+      // Nor is it a verb that is also an adjective or a noun modifier when a determiner follows («going to tidy his shop» also builds as «going to
+      // his tidy shop», «climb that hill» as «that hill climb»): so no tidy, clean, open, knit, cut, love, climb, swim… before a/the/his/that.
       ...items('going-to-verb', 'form', [
         ['My aunt is going to knit socks.', 'knit', 'knits'],
-        ['They are going to climb that hill on Friday.', 'climb', 'to climb'],
+        ['They are going to cross that river on Friday.', 'cross', 'to cross'],
         ['He is going to carry the boxes after school.', 'carry', 'carried'],
         ['We are going to sing for Mum.', 'sing', 'sang'],
         ['I am going to write a long letter.', 'write', 'wrote'],
@@ -218,9 +220,9 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     items: [
       // am, is or are + an -ing verb + a future time. The distractor is the be that does not agree, or the right be with the bare verb
       // (am bake). Never a bare present simple («I meet Dad tomorrow» is English for an arrangement), and never a missing be.
-      // Build: no place phrase in any row of the lesson («are swimming at the club» also builds as «are at the swimming club»), and no «you» with another noun phrase.
+      // Build: no place phrase in any row of the lesson («are swimming at the club» also builds as «are at the swimming club»), no «for» phrase («baking a cake for Dad» also builds as «baking Dad a cake»; «leaving for Irbid» as «leaving Irbid for»), and no «you» with another noun phrase.
       ...items('form', 'form', [
-        ['I am baking a cake for Dad tonight.', 'am baking', 'am bake'],
+        ['I am baking a cake tonight.', 'am baking', 'am bake'],
         ['She is joining the chess club next week.', 'is joining', 'are joining'],
         ['My friends are decorating the classroom tomorrow.', 'are decorating', 'am decorating'],
         ["We are celebrating my aunt's birthday on Friday.", 'are celebrating', 'am celebrating'],
@@ -263,7 +265,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['She is writing to her pen friend next week.', 'is writing', 'has written'],
         ['We are making pizza tomorrow.', 'are making', 'made'],
         ['My brother is cleaning our garage next summer.', 'is cleaning', 'cleaned'],
-        ['Mum is leaving for Irbid next week.', 'is leaving', 'left'],
+        ['Mum is leaving next week.', 'is leaving', 'left'],
         ['Our guests are arriving next weekend.', 'are arriving', 'have arrived'],
         ['The girls are camping next weekend.', 'are camping', 'camped'],
         ['We are singing to the children next month.', 'are singing', 'have sung'],
@@ -375,7 +377,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['How well do you know this song?', 'well', 'good'],
         ['Our neighbour cooks as well as Mum.', 'well', 'good'],
         ['The twins sing so well together.', 'well', 'good'],
-        ['How well can she play chess?', 'well', 'good'],
+        ['How well can your brother swim?', 'well', 'good'],
         ['My sister sews as well as my aunt.', 'well', 'good'],
         ['My cousin paints very well.', 'well', 'good'],
         ['The students answered so well today.', 'well', 'good'],
@@ -399,7 +401,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['We have a lazy cat at home.', 'lazy', 'lazily'],
         ['Her bedroom is tidy.', 'tidy', 'tidily'],
         ['He is an honest man.', 'honest', 'honestly'],
-        ['This is a safe road at night.', 'safe', 'safely'],
+        ['This is a safe road.', 'safe', 'safely'],
         ['The music was loud.', 'loud', 'loudly'],
         ['She is a serious student.', 'serious', 'seriously'],
       ]),

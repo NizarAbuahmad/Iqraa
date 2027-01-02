@@ -10,13 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4 and u7_l1 rewritten, 2027-01-02
+## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4, u7_l1, u7_l4 and u8_l3 rewritten, 2027-01-02
 
-The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4` and `u7_l1` with a second valid Build order (Build
-compares the exact word order, so a correct build would be marked wrong). Three rounds of review and rewriting followed. **Against
-the merged #1848, 51 of the 120 rows of the three lessons changed** (22 of `u6_l1`, 23 of `u6_l4`, 6 of `u7_l1`), none changing a sub-topic size, an
-answer or its part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
-entry**; no server, schema or app change. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
+The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4`, `u7_l1`, `u7_l4` and `u8_l3` with a second valid Build order (Build
+compares the exact word order, so a correct build would be marked wrong). Four rounds of review and rewriting followed. **Against
+the merged #1848, 56 of the 200 rows of the five lessons changed** (22 of `u6_l1`, 23 of `u6_l4`, 7 of `u7_l1`, 2 of `u7_l4`, 2 of `u8_l3`), none changing a sub-topic size or an
+answer's part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
+entry**; no server, schema or app change. **Three rows changed their answer word** (`u7_l1`: tidy → sweep, clean → decorate, climb → cross; the twin follows it:
+  tidies → sweeps, cleaned → decorated, `to climb` → `to cross`); every other row kept its answer and twin. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
 parser**, and a shape nobody has listed is not caught.
 
 - **`u6_l1`: the degree word and the adjective have nowhere else to go.**
@@ -41,36 +42,48 @@ parser**, and a shape nobody has listed is not caught.
   lift.», «The tea's too hot to drink.», «I'm too tired to play football.», «They're too small to wear.», «That's too difficult to
   read.», «The soup's too salty to eat.»), and only `to` + verb follows the adjective («They're small too now» also built).
   The printed notes of `u6_l1` and `u6_l4` say all of this (frames, contractions, the `enough` subjects, `more` without nouns).
-- **`u7_l1` «going to» + a verb that is also an adjective (6 rows of `going-to-verb` and the other sub-topics).** A verb that is also an
+- **`u7_l1` «going to» + a verb that is also an adjective or a noun modifier (7 rows).** A verb that is also an
   adjective or a noun modifier can move past the determiner and turn «going to» into motion: «My uncle is going to tidy his shop.» also
   built as «…going to his tidy shop», «We are going to clean the classroom.» as «…going to the clean classroom». Now «My uncle is going to
   sweep his shop.» (`sweep` / `sweeps`) and «We are going to decorate the classroom.» (`decorate` / `decorated`). The scan of every
   `u7_l1` row for the same class found four more, changed too: «…knit a scarf» → «…knit socks.», «…sing a song for Mum» → «…sing for
-  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?». The `u7_l4`
+  Mum.», «You are going to love this song» → «…enjoy this song.», «Are they going to cut the grass?» → «…mow the grass?»; and «They are going to climb that hill on Friday.» (which also built as «…going to that hill climb…», a noun compound) became «…cross that river on Friday.». The `u7_l4`
   rows have no such verb (they keep be + an -ing verb, and «is the watering garden» is not a build).
+- **`u7_l4` and `u8_l3`.** «I am baking a cake for Dad tonight.» also built as «I am baking Dad a cake for tonight.» (dative shift) and «Mum is leaving for Irbid
+  next week.» as «Mum is leaving Irbid for next week.», against the lesson's own «no place phrase» comment: now «I am baking a cake tonight.» and «Mum is leaving
+  next week.» (answers and twins kept). `u8_l3`: «This is a safe road at night.» also built with the postposed adjective «a road safe at night» → «This is a safe road.»
+  (no guard: a shape listed as a limit below); «How well can she play chess?» was 0.83 against the Grade 4 «She can play chess well.» → «How well can your brother swim?».
 - **Guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`), each with its old rows in `OLD_BUILD_ROWS`: a `u6_l4` `too` row whose
   `too` does not follow `there`, a contracted be or an imperative; a `too much/many` row with anything after its noun; a `too` + adjective
   row continued by anything but `to`; a `u6_l1` superlative with a relative clause, with a second determiner after a noun, with a
   `This`/`That` subject and a noun after it, or with a colour/adjective in the subject; a `more` row with any noun (exceptions list
   `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`; a `u7_l1` row where `going to` is followed by a verb that is also an adjective
-  (`VERB_ADJ`: clean, tidy, open, knit, cut, love, sing…) and then a determiner. **Proved against the old rows:** each old row was put
-  back one at a time (the file restored from a copy); 37 of the 39 rows changed in the second and third rounds failed a guard. The two that
-  did not were changed on review: «Football is the most popular sport at school.» has a valid, marked second order («the sport most
+  (`VERB_ADJ`: clean, tidy, open, knit, cut, love, sing…) and then a determiner (the list since round 3 also holds the climb/hike/jump/swim/run/walk/dive/drive/jog/ride verbs of noun compounds); a `u7_l4` row with a `for` phrase (dative
+  shift, a place); and the near-copy test now compares with every grade. **Proved against the old rows:** each old row was put
+  back one at a time (the file restored from a copy); 41 of the 44 rows changed in the second to fourth rounds failed a guard (the climb, baking, leaving and chess rows were put back the same way: each failed the guard named for it, and the chess row the near-copy test). The three that
+  did not (the third is the `u8_l3` safe road, below) were changed on review: «Football is the most popular sport at school.» has a valid, marked second order («the sport most
   popular at school»: a postposed superlative), so changing it was right but nothing lists that shape; for «…enough eggs for the cake.» no second order
   was found and nothing guards it.
 - **Verified:** the focused test (77 pass); the whole curriculum suite
   (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
   `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
   `englishGrammarG8S2ItemGames.test.ts`: 5 of 5. Every
-  sentence was measured against the 4,440 grammar sentences of all grades: **the closest pair inside the 400 is 0.67** («Is there too
-  much homework?» against «Is there too much traffic?»; the earlier «0.50» is out of date) and the closest to another grade's
-  sentence is 0.67 («She is the tallest girl in class.»). `grammar-sheet` changed only the two Grade 8 docs.
+  sentence was measured with the test's own word-set Jaccard against **all 115 grammar units the repo holds, 4,440 sentences: Grades 1-6, 8, 9 and 10 (there is no Grade 7 grammar)**.
+  **The closest pair inside the 400 is 0.67** («Is there too much homework?» against «Is there too much traffic?»; the earlier «0.50» is out of date) and **the closest
+  to any other grade's sentence is 0.67** («She is the tallest girl in class.» against «She is the most confident girl in the class.», also «Are there too many cars?» against
+  «There are too many grapes.»), out of 4,040. An earlier round's «0.67 against all grades» was wrong: the test compared only Grades 5, 6, 8 (Semester 1), 9 and 10 and missed
+  0.83 with Grade 4 (the u8_l3 row above); it now compares every grade. `grammar-sheet` changed only the two Grade 8 docs.
 - **Known limits:** the `already` / `yet` rows still end the sentence on purpose, so Build accepts only that order («has rung already»
   and not the usual «has already rung»). **All 14 `enough-noun` rows also build as the archaic «chairs enough …»; that is the wrong
   option the lesson teaches against** (a teacher's call on the printed form). **A postposed superlative adjective («the street most dangerous in Irbid») exists in formal, marked English and
   is not caught for a handful of `u6_l1` rows.** Every `more` row also builds as «X is adjective more
   than Y» in non-standard English, which was judged not valid and left. Other grades share the «the fastest boy in the school» shape
-  and were not touched. The full mobile suite was not re-run and Build was not opened in a browser.
+  and were not touched. **Marginal second orders the guards do not see, judged absurd or very rare:** «We are going to watch a film tonight.», «They are going to repair the old bridge.»
+  (`old` / `the`), «It isn't going to snow in Aqaba.», «Are we wearing sports clothes next week?», «I am not cooking dinner tonight.» and «I am eating with my grandparents tomorrow.»
+  (all `u7_l1` / `u7_l4`, file lines 166, 175, 211, 246, 249, 271 of the round-2 file), and «He is going to carry the boxes after school.» (`carry` as a modifier); «They are going to
+  cross that river…» has «that river cross», which is not idiomatic. The old «This is a safe road at night.» (postposed adjective, «a road safe at night») is not guarded either; the row was changed by hand.
+  **Scanned by hand in round 3:** every row of `u7_l1`, `u7_l4` and `u8_l3` for a dative shift (`V det N for person`), a verb + noun compound, a place or time phrase that swaps with the
+  object, a postposed adjective and `going to` + noun. The full mobile suite was not re-run and Build was not opened in a browser.
 
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 

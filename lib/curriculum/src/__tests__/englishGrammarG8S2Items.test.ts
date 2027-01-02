@@ -617,7 +617,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   /** Nouns a `more <adjective>` row may hold anyway: none. A reviewer who accepts one adds it here, with the reason. */
   const MORE_NOUN_EXCEPTIONS = new Set<string>();
   /** A verb that is also an adjective or a noun modifier: after «going to» and before a determiner it turns «going to» into motion («going to tidy his shop» builds as «going to his tidy shop»). «paint» is not listed: «She is going to paint her room blue» ends in a complement that «her paint room» cannot take. */
-  const VERB_ADJ = new Set(['clean', 'tidy', 'open', 'dry', 'warm', 'empty', 'calm', 'cool', 'free', 'ready', 'slow', 'clear', 'close', 'fresh', 'knit', 'cut', 'love', 'sing', 'water', 'dust', 'iron', 'wash']);
+  const VERB_ADJ = new Set(['clean', 'tidy', 'open', 'dry', 'warm', 'empty', 'calm', 'cool', 'free', 'ready', 'slow', 'clear', 'close', 'fresh', 'knit', 'cut', 'love', 'sing', 'water', 'dust', 'climb', 'hike', 'jump', 'swim', 'run', 'walk', 'dive', 'drive', 'jog', 'ride', 'iron', 'wash']);
   /** A word after which a superlative has no noun to modify: «the oldest in our family», «the shortest of all». */
   const PREPOSITION = new Set(['in', 'of', 'on', 'at', 'for', 'to', 'than', 'from', 'with', 'by']);
   /** The reason a Units 6-7 row can be built in a second way with the same first and last tile, or null. */
@@ -682,6 +682,8 @@ describe('Grade 8 Semester 2 authored lessons', () => {
       // an -ing verb with a place phrase: «are swimming at the club» / «are at the swimming club», «are playing outside» / «are outside playing»
       const w = t.find(x => /^(in|at|inside|outside|near|behind|under|beside|across)$/.test(x));
       if (w) return `a «${w}» phrase can move around the -ing verb`;
+      // «I am baking a cake for Dad» also builds as «I am baking Dad a cake for» (dative shift), and «Mum is leaving for Irbid» as «Mum is leaving Irbid for»: no «for» phrase in the lesson
+      if (t.includes('for')) return 'a «for» phrase can swap with the object (dative shift) or with a place';
       // «you» is subject and object alike, so it swaps with another noun phrase before the marker («Are the children reading to you tomorrow?»)
       if ((t.includes('you') || t.includes('it')) && t.some(x => DETERMINER.has(x))) return '«you» can swap with another noun phrase';
     }
@@ -776,6 +778,10 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u7_l4', 'questions-negatives', 'Are you reading to the children tomorrow?', 'Are'],
     ['u7_l4', 'questions-negatives', "She isn't singing in the show tomorrow.", "isn't"],
     ['u7_l4', 'future-marker', 'The girls are playing outside next weekend.', 'are playing'],
+    // fix round 3 (2027-01-02): a verb that is also a noun modifier («a hill climb»), and a «for» phrase (dative shift, a place)
+    ['u7_l1', 'going-to-verb', 'They are going to climb that hill on Friday.', 'climb'],
+    ['u7_l4', 'form', 'I am baking a cake for Dad tonight.', 'am baking'],
+    ['u7_l4', 'future-marker', 'Mum is leaving for Irbid next week.', 'is leaving'],
   ];
 
   it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only in a question, with a contraction or in a negative imperative (Don\'t, Please don\'t); a spelled-out «There is too…» is rejected), no verb after «going to» that is also an adjective and comes before a determiner, no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
@@ -1044,8 +1050,12 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     assert.ok(sentencesOf(L('u9_l4')).filter(x => /\bDad\b/.test(x.text)).length <= 2);
   });
 
-  it('all ten lessons: no sentence is a near copy of a Grade 5, 6, 8 (Semester 1), 9 or 10 authored sentence (three quarters of its words)', () => {
-    const other = [...G5_ITEM_LESSONS, ...G6_ITEM_LESSONS, ...G8_ITEM_LESSONS, ...G9_ITEM_LESSONS, ...G10_ITEM_LESSONS].flatMap(l => l.items.map(i => new Set(wordsOf(i.text))));
+  it('all ten lessons: no sentence is a near copy of an authored sentence of any grade the repo holds (three quarters of its words)', () => {
+    // every grammar unit of every grade (1-6, 8, 9, 10; there is no Grade 7 grammar) except these ten lessons; it was G5, 6, 8 (Semester 1), 9 and 10 only until 2027-01-02,
+    // which missed «How well can she play chess?» against the Grade 4 «She can play chess well.» (0.83)
+    const mineIds = new Set(ALL.map(L));
+    const other = GRAMMAR_UNITS.filter(u => !mineIds.has(u.lessonId)).flatMap(u => unitSentences(u).map(i => new Set(wordsOf(i.text))));
+    assert.ok(other.length > 4000, `the other grades hold ${other.length} sentences`);
     for (const id of ALL) for (const x of sentencesOf(L(id))) {
       const mine = new Set(wordsOf(x.text));
       for (const o of other) {
@@ -1053,7 +1063,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
         assert.ok(both / (mine.size + o.size - both) < 0.75, `${x.text} is too like «${[...o].join(' ')}»`);
       }
     }
-    // and none of the 400 is a near copy of another of the 400 (the closest pair measured 0.67 at the fix round of 2027-01-02: «Is there too much homework?» against «Is there too much traffic?»)
+    // and none of the 400 is a near copy of another of the 400 (the closest pair measured 0.67 at the fix round of 2027-01-02: «Is there too much homework?» against «Is there too much traffic?»; the closest to any other grade also 0.67, of 4,040 sentences of Grades 1-6, 8, 9, 10)
     const own = ALL.flatMap(id => sentencesOf(L(id)).map(x => ({ text: x.text, words: new Set(wordsOf(x.text)) })));
     own.forEach((a, i) => own.slice(i + 1).forEach(b => {
       const both = [...a.words].filter(w => b.words.has(w)).length;

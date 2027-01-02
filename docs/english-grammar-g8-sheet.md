@@ -594,7 +594,7 @@ Not reviewed yet — shown to nobody.
 | Mum is going to bake bread this morning. | **is going to** / are going to | _Mum are going to bake bread this morning._ |
 | Our neighbours aren't going to sell their house. | **aren't going to** / isn't going to | _Our neighbours isn't going to sell their house._ |
 | My aunt is going to knit socks. | **knit** / knits | _My aunt is going to knits socks._ |
-| They are going to climb that hill on Friday. | **climb** / to climb | _They are going to to climb that hill on Friday._ |
+| They are going to cross that river on Friday. | **cross** / to cross | _They are going to to cross that river on Friday._ |
 | He is going to carry the boxes after school. | **carry** / carried | _He is going to carried the boxes after school._ |
 | We are going to sing for Mum. | **sing** / sang | _We are going to sang for Mum._ |
 | I am going to write a long letter. | **write** / wrote | _I am going to wrote a long letter._ |
@@ -626,7 +626,7 @@ Not reviewed yet — shown to nobody.
 
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
-| I am baking a cake for Dad tonight. | **am baking** / am bake | _I am bake a cake for Dad tonight._ |
+| I am baking a cake tonight. | **am baking** / am bake | _I am bake a cake tonight._ |
 | She is joining the chess club next week. | **is joining** / are joining | _She are joining the chess club next week._ |
 | My friends are decorating the classroom tomorrow. | **are decorating** / am decorating | _My friends am decorating the classroom tomorrow._ |
 | We are celebrating my aunt's birthday on Friday. | **are celebrating** / am celebrating | _We am celebrating my aunt's birthday on Friday._ |
@@ -660,7 +660,7 @@ Not reviewed yet — shown to nobody.
 | She is writing to her pen friend next week. | **is writing** / has written | _She has written to her pen friend next week._ |
 | We are making pizza tomorrow. | **are making** / made | _We made pizza tomorrow._ |
 | My brother is cleaning our garage next summer. | **is cleaning** / cleaned | _My brother cleaned our garage next summer._ |
-| Mum is leaving for Irbid next week. | **is leaving** / left | _Mum left for Irbid next week._ |
+| Mum is leaving next week. | **is leaving** / left | _Mum left next week._ |
 | Our guests are arriving next weekend. | **are arriving** / have arrived | _Our guests have arrived next weekend._ |
 | The girls are camping next weekend. | **are camping** / camped | _The girls camped next weekend._ |
 | We are singing to the children next month. | **are singing** / have sung | _We have sung to the children next month._ |
@@ -738,7 +738,7 @@ Not reviewed yet — shown to nobody.
 | How well do you know this song? | **well** / good | _How good do you know this song?_ |
 | Our neighbour cooks as well as Mum. | **well** / good | _Our neighbour cooks as good as Mum._ |
 | The twins sing so well together. | **well** / good | _The twins sing so good together._ |
-| How well can she play chess? | **well** / good | _How good can she play chess?_ |
+| How well can your brother swim? | **well** / good | _How good can your brother swim?_ |
 | My sister sews as well as my aunt. | **well** / good | _My sister sews as good as my aunt._ |
 | My cousin paints very well. | **well** / good | _My cousin paints very good._ |
 | The students answered so well today. | **well** / good | _The students answered so good today._ |
@@ -757,7 +757,7 @@ Not reviewed yet — shown to nobody.
 | We have a lazy cat at home. | **lazy** / lazily | _We have a lazily cat at home._ |
 | Her bedroom is tidy. | **tidy** / tidily | _Her bedroom is tidily._ |
 | He is an honest man. | **honest** / honestly | _He is an honestly man._ |
-| This is a safe road at night. | **safe** / safely | _This is a safely road at night._ |
+| This is a safe road. | **safe** / safely | _This is a safely road._ |
 | The music was loud. | **loud** / loudly | _The music was loudly._ |
 | She is a serious student. | **serious** / seriously | _She is a seriously student._ |
 
