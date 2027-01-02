@@ -328,6 +328,25 @@ export function deckPhotoQueries(subjectId: string, subjectName: string): [title
 }
 
 /**
+ * What the class should listen for while an auto-found video plays: the
+ * lesson's own concept titles, from the slides already in the deck, so the
+ * video slide is more than a title and a link (auditor, Grade 5 negatives).
+ * Only explanation slides count (`intro`, past the title slide, no emoji-led
+ * chrome titles); at most three; empty when the deck names none.
+ */
+export function videoWatchNote(slides: readonly ActivitySlide[], isAr: boolean): string {
+  const names = slides
+    .filter((s, i) => i > 0 && s.type === 'intro' && s.title.trim() && !/^[^\p{L}\p{N}]/u.test(s.title.trim()))
+    .map(s => s.title.trim())
+    .filter((t, i, all) => all.indexOf(t) === i)
+    .slice(0, 3);
+  if (names.length === 0) return '';
+  return isAr
+    ? `أثناء المشاهدة، انتبهوا إلى: ${names.join('، ')}. ثم أخبروني بما فهمتموه.`
+    : `While watching, listen for: ${names.join(', ')}. Then tell me what you understood.`;
+}
+
+/**
  * Inserts a video media slide right before the first worked example — the
  * class has just met the concept and is about to attempt problems on it, so
  * a short explainer lands between "here's the idea" and "now try it
