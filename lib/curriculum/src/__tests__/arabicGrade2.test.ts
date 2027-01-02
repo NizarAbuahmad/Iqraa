@@ -157,12 +157,23 @@ test('tanween: the answer carries exactly the asked mark and the others the othe
   }
 });
 
-test('punct: a comma item has the blank before وَ, an exclamation item ends on the blank', () => {
+test('no wrong spelling is a real word we know of', () => {
+  const KNOWN_WORDS = ['عصى', 'إلا', 'كتابة', 'رحمان', 'إله', 'الله', 'هنا', 'متى', 'حتى', 'موسى', 'هدى', 'دنيا', 'قلم', 'وجه', 'بيت'];
+  for (const r of ARABIC_RULE_ROWS) {
+    for (const it of r.items) {
+      if (it.family === 'spell') assert.ok(!KNOWN_WORDS.includes(strip(it.wrong)), it.wrong);
+    }
+  }
+});
+
+test('punct: a comma item has text after the blank and no وَ joining it, an exclamation item ends on the blank', () => {
   for (const r of ARABIC_RULE_ROWS.filter(x => x.family === 'punct')) {
     for (const it of r.items) {
       if (it.family !== 'punct') throw new Error('family');
       assert.ok(it.sentence.includes('_____'), it.sentence);
-      if (it.answer === 'comma') assert.ok(it.sentence.includes('_____ وَ'), it.sentence);
+      if (it.answer === 'comma') {
+        assert.ok(!it.sentence.endsWith('_____') && !it.sentence.includes('_____ وَ'), it.sentence);
+      }
       else assert.ok(it.sentence.endsWith('_____') && it.sentence.startsWith('مَا'), it.sentence);
     }
     assert.ok(r.items.some(i => i.family === 'punct' && i.answer === 'comma'));
