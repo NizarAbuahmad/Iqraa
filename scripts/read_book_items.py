@@ -14,6 +14,7 @@ where words fix the figure completely.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -440,8 +441,21 @@ def probability() -> None:
 # ── unit 2, lessons 1-2: chords, tangents, arcs and sectors (pp.19-20) ─────
 # The page's figure is put in words only where the words fix it completely. Left out: lesson 1 item 7,
 # lesson 2 items 8-9 (the figure or the sentence reads two ways). Lesson 3's are figure questions, redrawn.
+# Since 2027-01-02 the tangent items (lesson 1: 4-6) and the sector items (lesson 2: 1-7) carry a drawing too, to scale
+# from the numbers the question gives. Lesson 1 items 1-2 (perpendiculars from the centre) and 8, and lesson 4, have none yet.
 def cm(value) -> str:
     return f'{n(value, 2)} cm'
+
+
+def tangent_figure(centre: str, outside: str, radius, distance) -> dict:
+    """Two tangents from `outside` to a circle of centre `centre`, to scale: the tangent points sit where the
+    tangent length and the distance to the centre put them (cos of half the angle at the centre is r / d)."""
+    half = round(math.degrees(math.acos(float(radius) / float(distance))))
+    assert abs(1 / math.cos(math.radians(half)) - float(distance) / float(radius)) < 0.05, (half, radius, distance)
+    return circle_figure(
+        {'A': half, 'B': 360 - half}, f'{outside}A {outside}B {centre}A {centre}B {centre}{outside}',
+        [('A', centre, outside, 90)], center=centre,
+        outside=[{'label': outside, 'meet': [['A'], ['B']]}])
 
 
 def circle_properties() -> None:
@@ -450,17 +464,26 @@ def circle_properties() -> None:
     add('u2_l1', S1, 19, 2, 2, chords + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(12**2 + 9**2))}')
     first = 'SA وSB مماسان من النقطة S لدائرة مركزها Q وطول نصف قطرها 10 cm، وSB = 3x + 12، وSA = 7x - 4. '
     root = solve((3 * x + 12) - (7 * x - 4), x)[0]
-    add('u2_l1', S1, 19, 2, 3, first + 'أجد قيمة x', '', f'x = {root}')
-    add('u2_l1', S1, 19, 2, 4, first + 'أجد طول QS', '', f'QS = {cm(sqrt((3 * root + 12)**2 + 10**2))}')
+    far = sqrt((3 * root + 12)**2 + 10**2)
+    add('u2_l1', S1, 19, 2, 3, first + 'أجد قيمة x', '', f'x = {root}', tangent_figure('Q', 'S', 10, far))
+    add('u2_l1', S1, 19, 2, 4, first + 'أجد طول QS', '', f'QS = {cm(far)}', tangent_figure('Q', 'S', 10, far))
     second = 'MA وMB مماسان من النقطة M لدائرة مركزها N، وMA = 5x - 25، وMB = 2x + 8، وMN = 34 cm. '
     root = solve((5 * x - 25) - (2 * x + 8), x)[0]
-    add('u2_l1', S1, 19, 2, 5, second + 'أجد قيمة x', '', f'x = {root}')
-    add('u2_l1', S1, 19, 2, 6, second + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(sqrt(34**2 - (2 * root + 8)**2))}')
+    radius = sqrt(34**2 - (2 * root + 8)**2)
+    add('u2_l1', S1, 19, 2, 5, second + 'أجد قيمة x', '', f'x = {root}', tangent_figure('N', 'M', radius, 34))
+    add('u2_l1', S1, 19, 2, 6, second + 'أجد طول نصف قطر الدائرة', '', f'r = {cm(radius)}', tangent_figure('N', 'M', radius, 34))
     half, rise, r = 120, 45, Symbol('r')
     radius = solve(half**2 + (r - rise)**2 - r**2, r)[0]
     add('u2_l1', S1, 19, 2, 8,
         'نافذة على شكل مستطيل طوله 240 cm، يعلوه قوس من دائرة، وارتفاع منتصف القوس عن منتصف الضلع العلوي للمستطيل 45 cm. '
         'أجد طول نصف قطر الدائرة التي كان القوس جزءاً منها', '', f'r = {cm(radius)}')
+
+
+def sector_figure(theta, asked: bool = False) -> dict:
+    """The sector's two radii and its angle at the centre: the printed measure, or «؟» when the angle is the question
+    (then it is drawn at the keyed value, printed nowhere)."""
+    return circle_figure({'A': 20, 'B': 20 + round(float(theta))}, 'OA OB',
+                         [('O', 'A', 'B', '?' if asked else int(theta))], centre=True)
 
 
 def sectors() -> None:
@@ -470,18 +493,18 @@ def sectors() -> None:
                 f'A = {n(area, 3)}π ≈ {n(area * pi, 2)} cm^2')
 
     both = 'أجد طول القوس ومساحة القطاع إذا كان قياس زاوية القطاع'
-    add('u2_l2', S1, 20, 2, 1, f'{both} 120°، وطول نصف قطر الدائرة 21 cm', '', pair(120, 21))
-    add('u2_l2', S1, 20, 2, 2, f'{both} 135°، وطول قطر الدائرة 14 cm', '', pair(135, 7))
+    add('u2_l2', S1, 20, 2, 1, f'{both} 120°، وطول نصف قطر الدائرة 21 cm', '', pair(120, 21), sector_figure(120))
+    add('u2_l2', S1, 20, 2, 2, f'{both} 135°، وطول قطر الدائرة 14 cm', '', pair(135, 7), sector_figure(135))
     add('u2_l2', S1, 20, 2, 3, 'إذا كانت مساحة قطاع دائري 35 cm^2، وكان قياس زاوية القطاع 72°، فما طول نصف قطر الدائرة؟',
-        '', f'r ≈ {cm(sqrt(35 * 360 / (72 * pi)))}')
+        '', f'r ≈ {cm(sqrt(35 * 360 / (72 * pi)))}', sector_figure(72))
     add('u2_l2', S1, 20, 2, 4, 'إذا كانت مساحة قطاع دائري 60 cm^2، وكان قياس زاوية القطاع 45°، فما طول قطر الدائرة؟',
-        '', f'd ≈ {cm(2 * sqrt(60 * 360 / (45 * pi)))}')
+        '', f'd ≈ {cm(2 * sqrt(60 * 360 / (45 * pi)))}', sector_figure(45))
     for number, radius, gap in ((5, 20, 115), (6, 14, 80)):
         add('u2_l2', S1, 20, 2, number,
             f'أجد محيط القطاع الدائري الأكبر AOB في دائرة مركزها O وطول نصف قطرها {radius} cm، حيث قياس الزاوية AOB الصغرى {gap}°',
-            '', f'P ≈ {cm(2 * radius + Rational(360 - gap, 360) * 2 * pi * radius)}')
+            '', f'P ≈ {cm(2 * radius + Rational(360 - gap, 360) * 2 * pi * radius)}', sector_figure(gap))
     add('u2_l2', S1, 20, 2, 7, 'قطاع دائري طول نصف قطره 15 cm ومساحته 200 cm^2. ما قياس زاويته θ؟', '',
-        f'θ ≈ {n(200 * 360 / (pi * 15**2), 2)}°')
+        f'θ ≈ {n(200 * 360 / (pi * 15**2), 2)}°', sector_figure(200 * 360 / (pi * 15**2), asked=True))
 
 
 # ── unit 2, lesson 3: angles in a circle (p.21). Every item is a figure, redrawn to scale (`lib/figure`, kind
