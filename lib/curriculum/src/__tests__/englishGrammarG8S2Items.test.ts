@@ -244,7 +244,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
   });
 
-  it('u6_l4: the adjective rows are six «adjective enough» and six «too adjective», each adjective directly after be, never «very» or «much too»', () => {
+  it('u6_l4: the adjective rows are six «adjective enough» and six «too adjective», each adjective directly after be (too: a contracted be), never «very» or «much too»', () => {
     const r = rows('u6_l4', 'too-enough-adjective');
     const BE = new Set(['is', 'are', 'was', 'were', 'am']);
     const enoughRows = r.filter(x => /^\w+ enough$/.test(x.choose!.right) && x.choose!.wrong === `enough ${x.choose!.right.split(' ')[0]}`);
@@ -258,7 +258,8 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     }
     for (const x of tooRows) {
       const t = wordsOf(x.text);
-      assert.ok(BE.has(t[t.indexOf('too') - 1] ?? ''), `${x.text}: «too adjective» follows a form of be`);
+      // the be is contracted with its subject (It's, I'm, They're, The tea's), so `too` cannot move in front of it and mean «also»
+      assert.ok(CONTRACTED_BE.test(t[t.indexOf('too') - 1] ?? ''), `${x.text}: «too adjective» follows a contracted be`);
     }
     for (const x of sentencesOf(L('u6_l4'))) assert.ok(!/\b(very|much too)\b/i.test(x.text + ' ' + x.claim!.falseText), x.text);
   });
@@ -607,6 +608,12 @@ describe('Grade 8 Semester 2 authored lessons', () => {
   const BE_WORD = new Set(['is', 'are', 'am', 'was', 'were']);
   const PLACE_OR_TIME = new Set(['in', 'at', 'on', 'inside', 'outside', 'near', 'behind', 'under', 'beside', 'across', 'today', 'yesterday', 'tomorrow', 'tonight', 'now', 'here', 'there', 'after', 'before', 'during']);
   const DETERMINER = new Set(['the', 'a', 'an', 'my', 'your', 'his', 'her', 'our', 'their', 'its', 'this', 'that', 'these', 'those']);
+  /** A be contracted with its subject: one tile, so `too` cannot sit between them (It's, I'm, They're, The tea's). */
+  const CONTRACTED_BE = /^\w+'(s|m|re)$/;
+  /** A subject pronoun that opens a relative clause after a noun: «the best swimmer I know». */
+  const RELATIVE_SUBJECT = new Set(['i', 'you', 'we', 'they', 'he', 'she']);
+  /** A word after which a superlative has no noun to modify: «the oldest in our family», «the shortest of all». */
+  const PREPOSITION = new Set(['in', 'of', 'on', 'at', 'for', 'to', 'than', 'from', 'with', 'by']);
   /** The reason a Units 6-7 row can be built in a second way with the same first and last tile, or null. */
   const secondBuildOrder = (u: string, topic: string, text: string, right: string): string | null => {
     const t = wordsOf(text);
@@ -617,9 +624,28 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     // better / worse with a time or place phrase: «The weather today is worse than yesterday»
     if (u === 'u6_l1' && /^(better|worse)$/.test(right)) { const w = t.find(x => PLACE_OR_TIME.has(x)); if (w) return `«${w}» phrase beside better/worse can move`; }
     // «too much» after a verb of doing reads as an adverb: «He eats bread too much at breakfast»
-    if (topic === 'too-much-many' && right === 'too much') { const before = t[t.indexOf('too') - 1]!; if (!/^(is|are|have|has|had|put)$/.test(before)) return `«${before} too much» can be read as verb + adverb`; }
+    if (topic === 'too-much-many' && right === 'too much') { const before = t[t.indexOf('too') - 1]!; if (!/^(is|are|was|were|there|have|has|had|put)$/.test(before)) return `«${before} too much» can be read as verb + adverb`; }
+    // `too` after a subject noun phrase or pronoun and before a verb or be means «also» and can move there: «We too have many books in this bag», «The box too is heavy to lift».
+    // The only safe places are «there is/are too…» («Are there too…»), where no subject comes before it, and a contracted be, which is one tile with its subject.
+    if (u === 'u6_l4' && t.includes('too')) {
+      const k = t.indexOf('too');
+      const before = t[k - 1] ?? '';
+      if (!(before === 'there' || CONTRACTED_BE.test(before) || (BE_WORD.has(before) && t[k - 2] === 'there'))) return `«${before} too» can move in front of its subject and mean «also»`;
+    }
+    // a superlative: the degree word must have no second noun to move to
+    if (u === 'u6_l1' && (/^most \w+$/.test(right) || /^(\w+est|worst)$/.test(right))) {
+      const a = right.split(' ');
+      const at = t.findIndex((_, i) => a.every((q, j) => t[i + j] === q));
+      const after = t.slice(at + a.length);
+      // a relative clause after the noun: «the best swimmer I know» also builds as «the swimmer I best know»
+      if (after.slice(1).some(w => RELATIVE_SUBJECT.has(w))) return 'a relative clause lets the superlative move next to its verb';
+      // a noun after the superlative and another determiner later: «the best book in the library» also builds as «the book in the best library»
+      if (after.length > 0 && !PREPOSITION.has(after[0]!) && after.some(w => DETERMINER.has(w))) return 'a second noun phrase lets the superlative move into it';
+    }
     if (topic === 'too-enough-adjective') {
-      const be = t.findIndex(w => BE_WORD.has(w));
+      const be = t.findIndex(w => BE_WORD.has(w) || CONTRACTED_BE.test(w));
+      // a noun phrase after «enough»: «This is big enough for my books» also builds as «This is enough for my big books»
+      if (/ enough$/.test(right) && t.slice(t.indexOf('enough') + 1).some(w => DETERMINER.has(w))) return 'a noun phrase after enough lets the adjective move into it';
       // a noun subject + be + adjective + enough: the adjective moves in front of the noun («The strong boy is enough to lift it»)
       if (/ enough$/.test(right) && !(be === 1 && SUBJECT_PRONOUN.has(t[0]!))) return 'a noun subject lets the adjective move before it (enough)';
       // a premodifier in a «too» row swaps with the predicate adjective («My small coat is too old now»)
@@ -649,6 +675,34 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u6_l4', 'too-enough-adjective', 'The boy is strong enough to lift it.', 'strong enough'],
     ['u6_l4', 'too-enough-adjective', 'My bike is fast enough to win.', 'fast enough'],
     ['u6_l4', 'too-enough-adjective', 'My old coat is too small now.', 'too small'],
+    // the final-round rows (2027-01-02): a relative clause or a second determiner after a superlative, a noun phrase after «enough», and `too` that can mean «also»
+    ['u6_l1', 'more-most', 'Petra is the most beautiful place I have visited.', 'most beautiful'],
+    ['u6_l1', 'irregular', 'She is the best swimmer I know.', 'best'],
+    ['u6_l1', 'irregular', 'This is the worst film I have seen.', 'worst'],
+    ['u6_l1', 'short-er-est', 'He is the strongest boy in our team.', 'strongest'],
+    ['u6_l1', 'more-most', 'That is the most dangerous street in the city.', 'most dangerous'],
+    ['u6_l1', 'more-most', 'It was the most exciting match of the year.', 'most exciting'],
+    ['u6_l1', 'irregular', 'This is the best book in the library.', 'best'],
+    ['u6_l1', 'irregular', 'He is the best cook in the family.', 'best'],
+    ['u6_l1', 'irregular', 'It was the worst meal of the week.', 'worst'],
+    ['u6_l1', 'irregular', 'This is the worst song on the album.', 'worst'],
+    ['u6_l4', 'too-enough-adjective', 'This is big enough for my books.', 'big enough'],
+    ['u6_l4', 'too-enough-adjective', 'She is tall enough to reach the shelf.', 'tall enough'],
+    ['u6_l4', 'too-enough-adjective', 'The box is too heavy to lift.', 'too heavy'],
+    ['u6_l4', 'too-enough-adjective', 'The tea is too hot to drink.', 'too hot'],
+    ['u6_l4', 'too-enough-adjective', 'My coat is too small now.', 'too small'],
+    ['u6_l4', 'too-enough-adjective', 'I am too tired to play football.', 'too tired'],
+    ['u6_l4', 'too-enough-adjective', 'The test was too difficult for the class.', 'too difficult'],
+    ['u6_l4', 'too-enough-adjective', 'The soup is too salty to eat.', 'too salty'],
+    ['u6_l4', 'too-much-many', 'We have too many books in this bag.', 'too many'],
+    ['u6_l4', 'too-much-many', 'Mum put too much salt in the soup.', 'too much'],
+    ['u6_l4', 'too-much-many', 'The teacher gave us too many tests.', 'too many'],
+    ['u6_l4', 'too-much-many', 'The city has too much pollution.', 'too much'],
+    ['u6_l4', 'too-much-many', 'We have too much homework today.', 'too much'],
+    ['u6_l4', 'too-much-many', 'My sister has too many shoes.', 'too many'],
+    ['u6_l4', 'too-much-many', 'You have too much luggage.', 'too much'],
+    ['u6_l4', 'too-much-many', 'We had too much rain last winter.', 'too much'],
+    ['u6_l4', 'too-much-many', 'The children ate too many sweets.', 'too many'],
     ['u6_l4', 'too-much-many', 'I drank too much water after the game.', 'too much'],
     ['u6_l4', 'too-much-many', 'He eats too much bread at breakfast.', 'too much'],
     ['u6_l4', 'too-much-many', 'My brother drinks too much milk at night.', 'too much'],
@@ -660,7 +714,7 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     ['u7_l4', 'future-marker', 'The girls are playing outside next weekend.', 'are playing'],
   ];
 
-  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject before «adjective enough», no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
+  it('u6_l1, u6_l4, u7_l1 and u7_l4: Build has one order: no two adjectives with «one», no noun subject or noun phrase around «adjective enough», no relative clause or second noun phrase after a superlative, no `too` that can mean «also» (only there is/are too… or a contracted be before it), no time or place phrase beside better/worse, no verb of doing before «too much», no «am not going to», no place phrase or «you» beside the -ing verb', () => {
     for (const u of ['u6_l1', 'u6_l4', 'u7_l1', 'u7_l4']) for (const x of sentencesOf(L(u))) {
       assert.equal(secondBuildOrder(u, x.patternId, x.text, x.choose!.right), null, `${x.text}: ${secondBuildOrder(u, x.patternId, x.text, x.choose!.right)}`);
     }
@@ -669,6 +723,13 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     // and it is not over-eager: the comparison rows with a place or time phrase that cannot move are still allowed
     assert.equal(secondBuildOrder('u6_l1', 'short-er-est', 'Aqaba is hotter than Amman in summer.', 'hotter'), null);
     assert.equal(secondBuildOrder('u6_l1', 'irregular', 'Her English is better than mine.', 'better'), null);
+    // a superlative with no noun after it, or a bare place word, is fine; so are the safe `too` and `enough` shapes
+    assert.equal(secondBuildOrder('u6_l1', 'short-er-est', 'My grandfather is the oldest in our family.', 'oldest'), null);
+    assert.equal(secondBuildOrder('u6_l1', 'more-most', 'Petra is the most beautiful place of all.', 'most beautiful'), null);
+    assert.equal(secondBuildOrder('u6_l4', 'too-enough-adjective', 'It is big enough for us.', 'big enough'), null);
+    assert.equal(secondBuildOrder('u6_l4', 'too-enough-adjective', "It's too heavy to lift.", 'too heavy'), null);
+    assert.equal(secondBuildOrder('u6_l4', 'too-much-many', 'Are there too many books in this bag?', 'too many'), null);
+    assert.equal(secondBuildOrder('u6_l4', 'too-much-many', 'There is too much noise in this room.', 'too much'), null);
   });
 
   it('u8_l3: the irregular adverbs are well/good (8) and fast/fastly (6), and no row tests early, hard, hardly or lately', () => {
@@ -1214,9 +1275,20 @@ describe('Grade 8 Semester 2 authored lessons', () => {
     const enoughBe = beBefore(r => / enough$/.test(r), r => r.split(' ')[0]!);
     const tooBe = beBefore(r => /^too /.test(r), () => 'too');
     assert.deepEqual([...enoughBe].sort(), ['are', 'is']);
-    assert.deepEqual([...tooBe].sort(), ['am', 'is', 'was']);
-    assert.ok(note('u6_l4').includes('is أو are مباشرة في صفوف enough') && note('u6_l4').includes('is أو am أو was مباشرة في صفوف too'));
-    assert.ok(!/\bwere\b/.test(note('u6_l4')), 'no row uses were');
+    // the «too» rows take a contracted be (one tile with the subject); none has a spelled-out am, is, are or was before too
+    assert.deepEqual([...tooBe].sort(), ["i'm", "it's", "soup's", "tea's", "that's", "they're"]);
+    assert.ok(note('u6_l4').includes('is أو are مباشرة في صفوف enough') && note('u6_l4').includes('صيغة be المختصرة') && note('u6_l4').includes("It's و I'm و They're و That's و The tea's و The soup's"));
+    // the too much / too many rows: every one is a there-frame, and the note names exactly the frames the rows use
+    const frames = new Set(rows('u6_l4', 'too-much-many').map(x => /^(There (?:is|are|was|were)|Is there|Are there) /.exec(x.text)?.[1]));
+    assert.deepEqual([...frames].sort(), ['Are there', 'Is there', 'There are', 'There is', 'There was', 'There were']);
+    for (const f of ['There is', 'There are', 'There was', 'There were', 'Is there', 'Are there']) assert.ok(note('u6_l4').includes(f), f);
+    // the enough subjects the note lists are the rows' subjects (This no longer opens a row)
+    const enoughSubjects = new Set(rows('u6_l4', 'too-enough-adjective').filter(x => / enough$/.test(x.choose!.right)).map(x => x.text.split(' ')[0]));
+    assert.deepEqual([...enoughSubjects].sort(), ['He', 'It', 'She', 'They', 'You']);
+    assert.ok(note('u6_l4').includes('(She و He و It و They و You)') && !note('u6_l4').includes('ضمير أو This'), 'the note lists the enough subjects');
+    // after «enough» an adjective row has a verb (to + verb, with «alone» or «it») or «for» + a pronoun, never a noun, so the adjective has nowhere to move
+    for (const x of rows('u6_l4', 'too-enough-adjective').filter(y => / enough$/.test(y.choose!.right))) assert.match(x.text, / enough (to \w+( alone| it)?|for (us|them|me|him|her|you))\.$/, x.text);
+    assert.ok(note('u6_l4').includes('ولا اسم بعد enough (بعدها فعل أو ضمير)'));
     // u7_l4: every «next …» the note names is in a future-marker row, and next year / next Friday are not named
     const markerText = rows('u7_l4', 'future-marker').map(x => x.text).join(' ');
     const bullet = NOT_COVERED_G8[L('u7_l4')]!.find(b => b.includes('في صفوف meaning'))!;
