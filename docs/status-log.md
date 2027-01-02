@@ -10,6 +10,50 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Art Room: linear perspective for Grades 7–8, 2027-01-02
+
+The art room now opens for **Grades 7 and 8** (it lists Grades 1–5 and 7–8). Each has one lesson on one-point linear perspective
+with five activities: `kbl-g7-arts-s1-nccd-u1_l7` (interior, a museum hall; ids `g7-l7-pick-1..5`) and
+`kbl-g8-arts-s1-nccd-u1_l7` (exterior, a street; `g8-l7-pick-1..5`). A new `persp` figure (`lib/curriculum/src/art/figure.ts`,
+`perspective.ts`, `rules.ts`) is drawn from lines, and three rules compute the key **from the lines, never from a fault name**.
+Builders `room` and `street` make a correct drawing and three faults: `skew` (one edge aimed elsewhere), `parallel` (an oblique
+box, every receding edge in one direction) and `high` (the lines meet, but not on the horizon). The «عن الدرس» card now fits the
+two single-book grades and **names no term**. The «ما الجديد» entry is `art-perspective-g7-8`.
+
+**Plan rulings.** The Arabic asks *describe* the point where the lines meet («النقطة التي تلتقي عندها الخطوط») instead of using the
+book's term for the vanishing point, which the repo does not hold. The skew is 25° (`SKEW`); the parallel fault is an oblique box
+(`OBLIQUE`, `SHRINK`). No constant was changed after the browser check.
+
+**Defect the review found, after the first browser run.** The Grade 8 street did not read as a street: its outline was only the two
+far building edges, so each choice looked like two loose brackets `><`. The fix closes each building's near facade as well
+(`build()` now passes the edge start points to the outline callback; `street` draws four outline segments, `room` unchanged).
+It is **outline only**: the rules read `edges`, never `outline`, so no key and no fault margin changed
+(`artPerspective.test.ts` pins that the outline never changes `edgesMeet` / `meetingPoint` / the converge answer). The asks were
+also reworded after the review: «all its lines» became «all its **receding** lines» («الخطوط الممتدة إلى العمق»), because the
+outline is drawn in the same ink and does not pass through the meeting point, and the English asks now describe «the point where
+its receding lines meet» instead of using «vanishing point».
+
+**Verified.** Real Chromium against the dev web build (`MOBILE_PORT=8399`), demo session, no API, whole driver re-run after the
+fixes: 390 px light English, 390 px dark Arabic and 1280 px light Arabic, plus 390 × 1500 light English and 390 × 1500 dark Arabic
+(all choices visible): **131 checks in each of the five runs, 655 in all, 0 failures, 0 console errors**. Per run: the hub chips
+(Grades 1–5, 7, 8; no Grade 6), the Make shelf absent for 7 and 8 and present for 1–5, **exactly one lesson tile for Grade 7 and
+one for Grade 8 (asserted: the «5 activities» / «5 أنشطة» tile is counted and must be 1)**, a wrong choice first («Try again», the
+choice disabled) then the right one («Well done!»), a first-try pass (3 stars each), «Next», the lesson-done screen, and no
+horizontal overflow at 320 px on both lessons (every activity). **The lesson card is asserted** to contain «Unit 1 / الوحدة 1»,
+«Lesson 7 / الدرس 7», the grade name as a whole word, non-empty text under «What you will learn / ماذا ستتعلّم» and no
+«Term / الفصل». I looked at the Grade 8 screenshots after the fix: each street now reads as two walls receding on either side of a
+gap, with the dashed horizon between them, in light and dark; the correct, skewed, oblique and high-meeting drawings each look like
+what they are. Still hard: the street is a stylised pair of trapezoid walls, not a road with kerbs, and the skew (25° on one edge) is
+the subtlest fault. One earlier full mobile run showed one failure in `activityBlueprints.test.ts` (a file this slice does not
+touch) that did not reproduce: it passed six times alone and in the next full run; its cause was not investigated. Final suites: root
+typecheck clean; `lib/curriculum` 1361 tests, 1361 pass, 0 fail, 0 skipped, 0 todo, 0 cancelled, `verify` 0 errors;
+`artifacts/mobile` 11587 tests, 11577 pass, 0 fail, 10 skipped, 0 todo, 0 cancelled.
+
+**Not verified.** A real phone. A screen reader: the picture content is not available to one, as for the older figures. A native
+Arabic read, which is now needed for three things: the new asks' wording («الخطوط الممتدة إلى العمق»), the descriptive Arabic for the
+point where the lines meet, and the English/Arabic parity of the asks. The keys are consistent with the drawing by construction;
+they were **not** checked against the book's own exercises.
+
 ## Grade 8 Semester 2 grammar: Build-order rows of u6_l1, u6_l4, u7_l1, u7_l4 and u8_l3 rewritten, 2027-01-02
 
 The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1`, `u6_l4`, `u7_l1`, `u7_l4` and `u8_l3` with a second valid Build order (Build

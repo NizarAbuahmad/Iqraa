@@ -3,7 +3,7 @@
  * answer is the one choice for which `matches` is true. `answerIndex` returns that choice's index, or -1 unless exactly one matches.
  */
 import { PRIMARY, SECONDARY, complementOf, luminance, temperature, toneHex, type ColourName, type Tone } from './colours.ts';
-import { figuresEqual, type Copy, type Figure, type HatchAngle, type Orientation, type Point, type ShapeName, type Side, type Spacing, type StrokeStyle, type Token } from './figure.ts';
+import { figuresEqual, type Copy, type Figure, type HatchAngle, type Orientation, type Point, type Seg, type ShapeName, type Side, type Spacing, type StrokeStyle, type Token } from './figure.ts';
 
 /** True when the points mirror onto themselves about x = 0. A point-set test: right for the curated outlines in `POLYS`. */
 export function isSymmetric(points: readonly Point[]): boolean {
@@ -97,6 +97,59 @@ export function hasDominant(tokens: readonly Token[]): boolean {
 /** A bigger or smaller copy of the rectangle: the same ratio, not the same size. */
 export const sameProportion = (w: number, h: number, refW: number, refH: number): boolean => w * refH === h * refW && !(w === refW && h === refH);
 
+const PERSP_TOL = 0.04;
+/** Below this the edges are (nearly) parallel: the sum of the squared sines of the angles between every pair. */
+const PERSP_SPREAD = 0.05;
+
+/** Distance from `p` to the whole line through an edge (not the segment). */
+export function lineDistance(edge: Seg, p: Point): number {
+  const [a, b] = edge;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-12) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+  return Math.abs((-dy / len) * (p[0] - a[0]) + (dx / len) * (p[1] - a[1]));
+}
+
+/**
+ * The point the lines through the edges come closest to (least squares), or null when fewer than two edges have a length or
+ * they are all (nearly) parallel.
+ */
+export function meetingPoint(edges: readonly Seg[]): Point | null {
+  let a11 = 0, a12 = 0, a22 = 0, b1 = 0, b2 = 0, used = 0;
+  for (const [p, q] of edges) {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-9) continue;
+    const nx = -dy / len, ny = dx / len;
+    const c = nx * p[0] + ny * p[1];
+    a11 += nx * nx; a12 += nx * ny; a22 += ny * ny; b1 += nx * c; b2 += ny * c;
+    used++;
+  }
+  if (used < 2) return null;
+  const det = a11 * a22 - a12 * a12;
+  if (det < PERSP_SPREAD) return null;
+  return [(a22 * b1 - a12 * b2) / det, (a11 * b2 - a12 * b1) / det];
+}
+
+/** At least three edges, not all parallel, whose lines all pass within a small margin of one common point. */
+export function edgesMeet(edges: readonly Seg[]): boolean {
+  if (edges.length < 3) return false;
+  const p = meetingPoint(edges);
+  return p !== null && edges.every((e) => lineDistance(e, p) <= PERSP_TOL);
+}
+
+/** The edges meet, and the meeting point is on the horizon line. */
+export function onHorizon(fig: { horizon: number; edges: readonly Seg[] }): boolean {
+  const p = edgesMeet(fig.edges) ? meetingPoint(fig.edges) : null;
+  return p !== null && Math.abs(p[1] - fig.horizon) <= PERSP_TOL;
+}
+
+/** Where the meeting point sits across the picture, or null when the edges do not meet. The middle is |x| <= 0.15. */
+export function vpSide(edges: readonly Seg[]): 'left' | 'centre' | 'right' | null {
+  const p = edgesMeet(edges) ? meetingPoint(edges) : null;
+  return p === null ? null : p[0] < -0.15 ? 'left' : p[0] > 0.15 ? 'right' : 'centre';
+}
+
 export type Ask =
   | { type: 'stroke-style'; style: StrokeStyle }
   | { type: 'orientation'; orientation: Orientation }
@@ -122,7 +175,10 @@ export type Ask =
   | { type: 'space'; which: 'positive' | 'negative' }
   | { type: 'complementary'; value: boolean }
   | { type: 'complement-of'; colour: ColourName }
-  | { type: 'proportion'; w: number; h: number };
+  | { type: 'proportion'; w: number; h: number }
+  | { type: 'converge'; value: boolean }
+  | { type: 'vp-on-horizon' }
+  | { type: 'vp-side'; side: 'left' | 'centre' | 'right' };
 
 const colourOf = (f: Figure): ColourName | null =>
   f.kind === 'shape' || f.kind === 'scene' ? f.token.colour : f.kind === 'poly' || f.kind === 'swatch' || f.kind === 'ramp' ? f.colour : null;
@@ -178,6 +234,9 @@ export function matches(ask: Ask, figure: Figure, all: readonly Figure[]): boole
     case 'complementary': return figure.kind === 'pair' && (complementOf(figure.a) === figure.b) === ask.value;
     case 'complement-of': return figure.kind === 'swatch' && figure.colour === complementOf(ask.colour);
     case 'proportion': return figure.kind === 'rect' && sameProportion(figure.w, figure.h, ask.w, ask.h);
+    case 'converge': return figure.kind === 'persp' && edgesMeet(figure.edges) === ask.value;
+    case 'vp-on-horizon': return figure.kind === 'persp' && onHorizon(figure);
+    case 'vp-side': return figure.kind === 'persp' && vpSide(figure.edges) === ask.side;
   }
 }
 

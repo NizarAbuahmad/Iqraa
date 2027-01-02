@@ -35,6 +35,8 @@ const NEW_ASKS: Ask[] = [
   { type: 'hatch', directions: 'one' }, { type: 'hatch', directions: 'two' }, { type: 'hatch-dark', which: 'darkest' }, { type: 'hatch-dark', which: 'lightest' },
   { type: 'space', which: 'positive' }, { type: 'space', which: 'negative' }, { type: 'complementary', value: true }, { type: 'complementary', value: false },
   { type: 'complement-of', colour: 'red' }, { type: 'proportion', w: 4, h: 2 },
+  { type: 'converge', value: true }, { type: 'converge', value: false }, { type: 'vp-on-horizon' },
+  { type: 'vp-side', side: 'left' }, { type: 'vp-side', side: 'centre' }, { type: 'vp-side', side: 'right' },
 ];
 
 test('every new ask has words in both languages, and the right argument', () => {

@@ -149,6 +149,20 @@ export function layoutFigure(f: Figure): Layout {
         : [[[34, 94], [34, 38]], [[66, 94], [66, 38]]];
       return { w: 100, h: 100, prims: [horizon, ...sides.map((p): Prim => ({ d: pts(p, false), fill: 'none', stroke: INK, strokeWidth: 5, bbox: boxOf(p, 2.5) }))] };
     }
+    case 'persp': {
+      // Points are in [-1, 1]; the drawing uses the middle 88 of a 100-unit box. The horizon is a dashed line, the meeting point is not drawn.
+      const X = (v: number): number => 50 + 44 * v;
+      const at = (p: readonly [number, number]): [number, number] => [X(p[0]), X(p[1])];
+      const horizon: Prim = {
+        d: `M${f1(X(-1))} ${f1(X(f.horizon))} L${f1(X(1))} ${f1(X(f.horizon))}`, fill: 'none', stroke: INK, strokeWidth: 2, dash: [6, 4],
+        bbox: [X(-1) - 1, X(f.horizon) - 1, X(1) + 1, X(f.horizon) + 1],
+      };
+      const seg = (s: readonly [readonly [number, number], readonly [number, number]]): Prim => {
+        const p = [at(s[0]), at(s[1])];
+        return { d: pts(p, false), fill: 'none', stroke: INK, strokeWidth: 3, bbox: boxOf(p, 1.5) };
+      };
+      return { w: 100, h: 100, prims: [horizon, ...f.outline.map(seg), ...f.edges.map(seg)] };
+    }
     case 'strip': {
       const cell = 120 / f.swatches.length;
       return {

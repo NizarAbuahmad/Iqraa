@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ART_ACTIVITIES, COLOURS, INK, PAPER, SHADOW, toneHex, type Figure } from '@workspace/curriculum/art';
+import { ART_ACTIVITIES, COLOURS, INK, PAPER, SHADOW, room, street, toneHex, type Figure } from '@workspace/curriculum/art';
 import { layoutFigure } from '../art/figureLayout.ts';
 
 const allFigures = (): Figure[] =>
@@ -65,7 +65,22 @@ const SAMPLES: Figure[] = [
   { kind: 'rect', w: 10, h: 10 },
   { kind: 'rect', w: 1, h: 1 },
   { kind: 'rect', w: 10, h: 2 },
+  room([0, -0.1]), room([-0.5, -0.1], 'skew'), room([0.5, 0.2], 'parallel'),
+  street([0.45, 0.2], 'high'), street([-0.5, -0.1]), street([0, 0.2], 'parallel'),
 ];
+
+test('a perspective figure draws its horizon dashed and thin, then its outline and its edges', () => {
+  for (const f of [room([0, -0.1]), street([0.45, 0.2], 'high')]) {
+    if (f.kind !== 'persp') throw new Error('not a perspective figure');
+    const { prims } = layoutFigure(f);
+    assert.equal(prims.length, 1 + f.outline.length + f.edges.length);
+    const [h, ...rest] = prims;
+    assert.ok(h!.dash, 'the horizon is dashed');
+    assert.ok(rest.every((p) => !p.dash && p.strokeWidth > h!.strokeWidth), 'the horizon is thinner than every edge');
+    const y = 50 + 44 * f.horizon;
+    assert.ok(h!.bbox[1] <= y && y <= h!.bbox[3] && h!.bbox[3] - h!.bbox[1] <= 2.01, `horizon drawn at ${y}: ${h!.bbox.join(',')}`);
+  }
+});
 
 test('every new figure kind stays inside its box, stroke included', () => {
   for (const f of SAMPLES) {

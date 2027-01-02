@@ -10,10 +10,13 @@ import { findG3CreativeArtsLessonByKbId } from '../../catalogs/g3CreativeArts.ts
 
 import { findG4CreativeArtsLessonByKbId } from '../../catalogs/g4CreativeArts.ts';
 import { findG5CreativeArtsLessonByKbId } from '../../catalogs/g5CreativeArts.ts';
+import { findG7CreativeArtsLessonByKbId } from '../../catalogs/g7CreativeArts.ts';
+import { findG8CreativeArtsLessonByKbId } from '../../catalogs/g8CreativeArts.ts';
 
 const FIND = {
   'grade-1': findG1CreativeArtsLessonByKbId, 'grade-2': findG2CreativeArtsLessonByKbId, 'grade-3': findG3CreativeArtsLessonByKbId,
   'grade-4': findG4CreativeArtsLessonByKbId, 'grade-5': findG5CreativeArtsLessonByKbId,
+  'grade-7': findG7CreativeArtsLessonByKbId, 'grade-8': findG8CreativeArtsLessonByKbId,
 } as const;
 
 test('activity ids are unique and carry their grade and lesson', () => {
@@ -35,7 +38,7 @@ test('every lessonId is a real lesson in unit 1 (visual art) of its grade', () =
   }
 });
 
-const EXPECTED = { lessons: 29, activities: 145 } as const;
+const EXPECTED = { lessons: 31, activities: 155 } as const;
 
 test('every lesson has five activities, contiguous in the list', () => {
   assert.equal(ART_LESSONS.length, EXPECTED.lessons);
@@ -159,4 +162,31 @@ test('hatch patches in one activity are told apart: no two have the same darknes
     const dark = a.choices.map(c => (c.kind === 'hatch' ? hatchDarkness(c.directions, c.spacing) : NaN));
     assert.equal(new Set(dark).size, dark.length, `${a.id}: two patches are equally dark`);
   }
+});
+
+test('Grades 7 and 8 each have one perspective lesson, with five different pick-figure activities', () => {
+  for (const [lessonId, grade] of [['kbl-g7-arts-s1-nccd-u1_l7', 7], ['kbl-g8-arts-s1-nccd-u1_l7', 8]] as const) {
+    const acts = activitiesForLesson(lessonId);
+    assert.equal(acts.length, 5, lessonId);
+    assert.deepEqual(acts.map(a => a.id), [1, 2, 3, 4, 5].map(i => `g${grade}-l7-pick-${i}`));
+    for (const a of acts) assert.equal(a.kind, 'pick-figure');
+    const keys = acts.map(a => JSON.stringify([a.kind === 'pick-figure' ? a.ask : null, a.kind === 'pick-figure' ? a.choices : null]));
+    assert.equal(new Set(keys).size, 5, `${lessonId}: two activities are the same ask on the same pictures`);
+  }
+});
+
+test('the perspective activities use the new asks and figures, and the right answer is never the same place twice in a row', () => {
+  const seen = new Set<string>();
+  for (const lessonId of ['kbl-g7-arts-s1-nccd-u1_l7', 'kbl-g8-arts-s1-nccd-u1_l7']) {
+    let last = -2;
+    for (const a of activitiesForLesson(lessonId)) {
+      if (a.kind !== 'pick-figure') continue;
+      seen.add(a.ask.type);
+      if (a.ask.type !== 'receding') assert.ok(a.choices.every(c => c.kind === 'persp'), `${a.id}: a perspective ask needs perspective pictures`);
+      const at = answerIndex(a.ask, a.choices);
+      assert.notEqual(at, last, `${a.id}: the right answer sits where the last one did`);
+      last = at;
+    }
+  }
+  for (const t of ['converge', 'vp-on-horizon', 'vp-side', 'receding']) assert.ok(seen.has(t), `no perspective activity asks «${t}»`);
 });

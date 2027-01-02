@@ -62,7 +62,7 @@ test('the hub shows the shelf for Grades 1 to 5 only', async () => {
   assert.deepEqual(shown, [1, 2, 3, 4, 5]);
 });
 
-test('the art room lists lessons for Grades 1 to 5', async () => {
+test('the art room lists lessons for Grades 1 to 5 and 7 to 8', async () => {
   const { ART_LESSONS } = await import('@workspace/curriculum/art');
-  assert.deepEqual([...new Set(ART_LESSONS.map(l => l.gradeId))].sort(), ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5']);
+  assert.deepEqual([...new Set(ART_LESSONS.map(l => l.gradeId))].sort(), ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5', 'grade-7', 'grade-8']);
 });

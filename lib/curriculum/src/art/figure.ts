@@ -11,6 +11,8 @@ export type Size = 1 | 2 | 3;
 export type Token = { shape: ShapeName; size: Size; colour: ColourName };
 /** A point in [-1, 1] on both axes, y down, so the vertical mirror axis is x = 0. */
 export type Point = readonly [number, number];
+/** A line segment between two points. */
+export type Seg = readonly [Point, Point];
 export type Side = 'left' | 'right';
 export type Spacing = 1 | 2 | 3;
 /** The four line directions a hatched patch can use, in degrees. */
@@ -42,7 +44,13 @@ export type Figure =
   /** Two swatches side by side. */
   | { kind: 'pair'; a: ColourName; b: ColourName }
   /** A rectangle w × h in small whole units (1-10), drawn at 8 points per unit. */
-  | { kind: 'rect'; w: number; h: number };
+  | { kind: 'rect'; w: number; h: number }
+  /**
+   * A one-point perspective drawing: a horizon line at height `horizon`, the receding `edges` (read by the rules, which extend
+   * them and look for where they meet), and `outline` (drawn, never read). `vp` is the builder's intent, for builders and tests
+   * only: no rule reads it, so a key can never disagree with the lines on the page.
+   */
+  | { kind: 'persp'; horizon: number; vp: Point; edges: readonly Seg[]; outline: readonly Seg[] };
 
 export const figuresEqual = (a: Figure, b: Figure): boolean => JSON.stringify(a) === JSON.stringify(b);
 

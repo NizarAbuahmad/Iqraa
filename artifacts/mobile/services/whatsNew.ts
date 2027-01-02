@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'art-perspective-g7-8',
+    // The day it merges: re-date it if the merge is another day (a later day stays hidden until it comes).
+    date: '2027-01-02',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArtPerspTitle',
+    bodyKey: 'whatsNewArtPerspBody',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'arabic-corner-grade-2',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2027-01-02',
