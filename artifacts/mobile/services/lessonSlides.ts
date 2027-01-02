@@ -575,6 +575,47 @@ export function bookPageSlides(
   });
 }
 
+/**
+ * The number line the integers lessons were missing (auditor, 2026-12-20: a Grade 5 «الأعداد السالبة» deck taught negatives with no
+ * line drawn anywhere). One teaching slide per lesson, built here from the lesson's own id and not asked of a model, so the
+ * line is always right: it runs through zero, shows only given points and says nothing for the class to find.
+ * `−` is U+2212, as the books and the maths renderer write it.
+ */
+const INTEGER_LINES: Record<string, { figure: Record<string, unknown>; ar: [string, string]; en: [string, string] }> = {
+  // Grade 5 «الأعداد السالبة»: the line itself, and the opposites on either side of zero.
+  'kbl-g5-math-s1-nccd-u1_l4': {
+    figure: { kind: 'number-line', from: -5, to: 5, step: 1, labels: 'every', points: [{ at: -3, show: 'given' }, { at: 3, show: 'given' }] },
+    ar: ['خط الأعداد: الأعداد السالبة والموجبة', 'الأعداد السالبة على يسار الصفر، والموجبة على يمينه.\nكلما ذهبنا يسارًا صار العدد أصغر.\n\u22123 و 3 على بُعدين متساويين من الصفر.'],
+    en: ['The number line: negative and positive numbers', 'Negative numbers are to the left of zero, positive numbers to the right.\nThe further left, the smaller the number.\n\u22123 and 3 are the same distance from zero.'],
+  },
+  // Grade 6 «الأعداد الصحيحة والقيمة المطلقة»: absolute value is the distance from zero.
+  'kbl-g6-math-s1-nccd-u1_l1': {
+    figure: { kind: 'number-line', from: -6, to: 6, step: 1, labels: 'every', points: [{ at: -4, show: 'given' }, { at: 4, show: 'given' }] },
+    ar: ['القيمة المطلقة على خط الأعداد', 'القيمة المطلقة لعدد هي بُعده عن الصفر.\n|\u22124| = 4 و |4| = 4\nالعددان \u22124 و 4 على بُعد 4 وحدات من الصفر.'],
+    en: ['Absolute value on the number line', 'The absolute value of a number is its distance from zero.\n|\u22124| = 4 and |4| = 4\n\u22124 and 4 are both 4 units from zero.'],
+  },
+  // Grade 6 «مقارنة الأعداد الصحيحة وترتيبها»: the one on the left is smaller.
+  'kbl-g6-math-s1-nccd-u1_l2': {
+    figure: { kind: 'number-line', from: -6, to: 6, step: 1, labels: 'every', points: [{ at: -3, show: 'given' }, { at: 2, show: 'given' }] },
+    ar: ['المقارنة على خط الأعداد', 'العدد الأقرب إلى اليسار هو الأصغر.\n\u22123 < 2 لأن \u22123 على يسار 2.'],
+    en: ['Comparing on the number line', 'The number further left is the smaller one.\n\u22123 < 2 because \u22123 is to the left of 2.'],
+  },
+  // Grade 6 «جمع الأعداد الصحيحة»: adding a negative moves left.
+  'kbl-g6-math-s1-nccd-u1_l3': {
+    figure: { kind: 'number-line', from: -6, to: 6, step: 1, labels: 'every', jumps: [{ from: 2, to: -1 }] },
+    ar: ['الجمع على خط الأعداد', 'نبدأ من 2 ونتحرك 3 وحدات إلى اليسار لأن العدد المضاف سالب.\n2 + (\u22123) = \u22121'],
+    en: ['Adding on the number line', 'Start at 2 and move 3 units left, because the number added is negative.\n2 + (\u22123) = \u22121'],
+  },
+};
+
+export function integersLineSlide(kbLessonId: string | null | undefined, isAr: boolean): Omit<ActivitySlide, 'slideNumber'> | null {
+  const spec = kbLessonId ? INTEGER_LINES[kbLessonId] : undefined;
+  const visual = spec ? usableSlideVisual(spec.figure, false) : null;
+  if (!spec || !visual) return null;
+  const [title, content] = isAr ? spec.ar : spec.en;
+  return { type: 'intro', title, content, visual, durationSeconds: 0 };
+}
+
 export function buildLessonDeck(
   lessonTitle: string,
   isAr: boolean,
@@ -923,6 +964,9 @@ export function buildLessonDeck(
   // whose book states none — nothing was taken and this is every figure, so
   // the deck is exactly what it was.
   for (const slide of numberedBookTitles(figures, isAr)) push(slide);
+  // The integers lessons draw their number line through zero.
+  const integersLine = integersLineSlide(lesson?.id, isAr);
+  if (integersLine) push(integersLine);
   // A lesson with no figure of its own shows its book pages instead (opt-in).
   //
   // Three full pages are the deck's whole substance only when the lesson has no

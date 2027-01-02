@@ -13,6 +13,7 @@
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box, Pt } from './geometry.ts';
+import { lineNumber } from './numberLine.ts';
 import type { NumberLineFigure } from './types.ts';
 
 type Rect = { x0: number; x1: number; y0: number; y1: number };
@@ -57,9 +58,9 @@ function attempt(f: NumberLineFigure, box: Box, lang: 'ar' | 'en', size: number)
 
   // Which ticks print their value. An unknown's tick never does, whatever `labels` says.
   const labelled = new Map<number, { s: string; bold: boolean }>();
-  if (f.labels === 'every') for (let v = f.from; v <= f.to; v += f.step) labelled.set(v, { s: mathText(String(v), lang), bold: false });
-  else if (f.labels === 'ends') for (const v of [f.from, f.to]) labelled.set(v, { s: mathText(String(v), lang), bold: false });
-  for (const p of f.points ?? []) if (p.show === 'given') labelled.set(p.at, { s: mathText(String(p.at), lang), bold: true });
+  if (f.labels === 'every') for (let v = f.from; v <= f.to; v += f.step) labelled.set(v, { s: mathText(lineNumber(v), lang), bold: false });
+  else if (f.labels === 'ends') for (const v of [f.from, f.to]) labelled.set(v, { s: mathText(lineNumber(v), lang), bold: false });
+  for (const p of f.points ?? []) if (p.show === 'given') labelled.set(p.at, { s: mathText(lineNumber(p.at), lang), bold: true });
   if (unknown !== null) labelled.delete(unknown);
   const values = [...labelled.keys()].sort((a, b) => a - b);
 

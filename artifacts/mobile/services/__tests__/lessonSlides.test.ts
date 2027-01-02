@@ -23,7 +23,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, numberedBookTitles, splitChecks, splitExample,
+  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, integersLineSlide, numberedBookTitles, splitChecks, splitExample,
   splitWarmup, teachingPhotoTargets, usableTeaching, withoutSlide,
 } from '../lessonSlides.ts';
 import { figuresForLesson } from '../bookFigures.ts';
@@ -1409,5 +1409,38 @@ describe('teachingPhotoTargets', () => {
       s({ title: 'b', mediaPrompt: 'y', layout: 'cycle' }),
       s({ title: 'c', mediaPrompt: 'z', aiWritten: undefined }),
     ]), []);
+  });
+});
+
+describe('the integers lessons draw a number line through zero (auditor, 2026-12-20: the negatives deck drew none)', () => {
+  const IDS = ['kbl-g5-math-s1-nccd-u1_l4', 'kbl-g6-math-s1-nccd-u1_l1', 'kbl-g6-math-s1-nccd-u1_l2', 'kbl-g6-math-s1-nccd-u1_l3'];
+
+  it('each of the four lessons has a slide whose drawing passes the gate, is complete, and says nothing the class must find', () => {
+    for (const id of IDS) for (const isAr of [true, false]) {
+      const slide = integersLineSlide(id, isAr)!;
+      assert.ok(slide, id);
+      assert.equal(slide.type, 'intro');
+      const fig = (slide.visual as { kind: string; figure: { kind: string; from: number; to: number; points?: { show: string }[] } }).figure;
+      assert.equal(slide.visual!.kind, 'figure');
+      assert.equal(fig.kind, 'number-line');
+      assert.ok(fig.from < 0 && fig.to > 0, `${id} runs through zero`);
+      assert.equal((fig.points ?? []).some(p => p.show === 'unknown'), false);
+      assert.ok(slide.title && slide.content, id);
+      assert.equal(/-\d/.test(slide.content), false, 'a minus sign is U+2212, never a hyphen');
+    }
+  });
+
+  it('no other lesson gets the slide, and the lesson deck carries it once, after the lesson text', () => {
+    assert.equal(integersLineSlide('kbl-g5-math-s1-nccd-u1_l3', true), null);
+    assert.equal(integersLineSlide('kbl-g6-math-s1-nccd-u1_l4', true), null);
+    assert.equal(integersLineSlide(undefined, true), null);
+    for (const id of IDS) {
+      const deck = buildLessonDeck('درس', true, { lesson: { ...LESSON, id } });
+      const lines = deck.slides.filter(sl => sl.visual?.kind === 'figure' && (sl.visual as { figure: { kind: string } }).figure.kind === 'number-line');
+      assert.equal(lines.length, 1, id);
+      assert.ok(deck.slides.indexOf(lines[0]!) > 0, 'not the cover');
+    }
+    const other = buildLessonDeck('درس', true, { lesson: { ...LESSON, id: 'kbl-g5-math-s1-nccd-u1_l3' } });
+    assert.equal(other.slides.some(sl => sl.visual?.kind === 'figure'), false);
   });
 });

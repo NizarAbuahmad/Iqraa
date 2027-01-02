@@ -62,7 +62,7 @@ describe('resolveNumberLine: refuses', () => {
       assert.deepStrictEqual(rs(JSON.parse(JSON.stringify(rs(f)))), rs(f));
     }
   });
-  bad('a negative from', w({ from: -5, to: 15 }));
+  bad('a from below the lowest allowed', w({ from: FIGURE_LIMITS.minLineValue - 5, to: FIGURE_LIMITS.minLineValue + 15 }));
   bad('to equal to from', w({ from: 10, to: 10, points: [{ at: 10, show: 'given' }], jumps: undefined }));
   bad('to below from', w({ from: 20, to: 0 }));
   bad('to past 1000', { kind: 'number-line', from: 990, to: 1001, step: 1, labels: 'ends', points: [{ at: 995, show: 'given' }] });

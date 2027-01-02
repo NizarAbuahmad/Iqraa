@@ -95,7 +95,7 @@ export type LinePoint = { at: number; show: 'given' | 'unknown'; letter?: string
  */
 export type NumberLineFigure = {
   kind: 'number-line';
-  /** Integers, 0 <= from < to <= 1000. */
+  /** Integers, `minLineValue` (-100) <= from < to <= 1000: a line may run through zero for the integers lessons. */
   from: number;
   to: number;
   /** One of 1, 2, 5, 10, 20, 50, 100; (to - from) % step === 0; at most 20 intervals. */

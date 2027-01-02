@@ -1,5 +1,6 @@
 import { circleAlt } from './circle.ts';
 import { isPictureFigure, pictureAlt } from './pictures.ts';
+import { lineNumber } from './numberLine.ts';
 import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
 
@@ -89,7 +90,7 @@ function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
  */
 function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
-  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => String(p.at));
+  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => lineNumber(p.at));
   const parts: string[] = [];
   if (given.length > 0) {
     const list = given.join(ar ? ' و' : ' and ');
@@ -101,7 +102,7 @@ function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
     parts.push(ar ? `قفزات ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `jumps towards ${up ? 'larger' : 'smaller'} numbers`);
   }
   if ((f.points ?? []).some(p => p.show === 'unknown')) parts.push(ar ? 'نقطة مجهولة' : 'an unknown point');
-  const head = ar ? `خط أعداد من ${f.from} إلى ${f.to}` : `Number line from ${f.from} to ${f.to}`;
+  const head = ar ? `خط أعداد من ${lineNumber(f.from)} إلى ${lineNumber(f.to)}` : `Number line from ${lineNumber(f.from)} to ${lineNumber(f.to)}`;
   if (parts.length === 0) return head;
   return ar ? `${head}، عليه ${parts.join('، و')}` : `${head}, with ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ', and ' : ''}${parts[parts.length - 1]}`;
 }
