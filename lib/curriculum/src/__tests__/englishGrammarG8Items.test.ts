@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { GRAMMAR_UNITS, allGrammarSpoken, grammarUnit, grammarUnitsForGrade, offeredGrammar, renderGrammarSheet, unitSentences } from '../englishGrammar.ts';
 import { renderGrammarReviewHtml } from '../englishGrammarReview.ts';
 import { G8_ITEM_LESSONS } from '../englishGrammarG8Items.ts';
+import { G8S2_ITEM_LESSONS } from '../englishGrammarG8S2Items.ts';
 import { GRAMMAR_ONLY_LESSONS, hubLesson } from '../englishHub.ts';
 
 const dataFile = () => JSON.parse(readFileSync(new URL('../data/iqra_curriculum_g8_eng_sem1.json', import.meta.url), 'utf8'));
@@ -62,7 +63,7 @@ describe('Grade 8 authored lessons', () => {
   it('are 10 lessons and 400 items, 52 of them meaning-decided', () => {
     assert.equal(G8_ITEM_LESSONS.length, 10);
     assert.equal(G8_ITEM_LESSONS.reduce((n, l) => n + sentencesOf(l.lessonId).length, 0), 400);
-    assert.equal(grammarUnitsForGrade(8).length, 10);
+    assert.equal(grammarUnitsForGrade(8).length, 10 + G8S2_ITEM_LESSONS.length);
     const meaning = ids().flatMap(id => sentencesOf(id)).filter(x => x.kind === 'meaning').length;
     assert.equal(meaning, 52);
     assert.equal(meaning, Object.values(SIZES).flatMap(s => Object.values(s)).filter(([, k]) => k === 'meaning').reduce((n, [size]) => n + size, 0));
@@ -181,36 +182,38 @@ describe('Grade 8 authored lessons', () => {
 
   it('are in GRAMMAR_UNITS under Grade 8', () => {
     for (const id of ids()) assert.ok(GRAMMAR_UNITS.some(u => u.lessonId === id), id);
-    assert.equal(grammarUnitsForGrade(8).length, ids().length);
+    assert.equal(grammarUnitsForGrade(8).length, ids().length + G8S2_ITEM_LESSONS.length);
   });
 });
 
 describe('the Grade 8 teacher form', () => {
   const html = renderGrammarReviewHtml(8);
+  const BOTH = [...G8_ITEM_LESSONS, ...G8S2_ITEM_LESSONS];
+  const allSentences = () => BOTH.flatMap(l => sentencesOf(l.lessonId));
   const docs = (name: string) => readFileSync(new URL(`../../../../docs/${name}`, import.meta.url), 'utf8');
   it('equals the committed form and sheet', () => {
     assert.equal(docs('english-grammar-g8-review.html'), html);
     assert.equal(docs('english-grammar-g8-sheet.md'), renderGrammarSheet(8));
   });
   it("prints each lesson's book statement and the first check, the lesson id without a grade prefix, and a kind for every item", () => {
-    for (const l of G8_ITEM_LESSONS) assert.ok(html.includes(l.statement.replace(/'/g, '&#39;')) || html.includes(l.statement), l.lessonId);
+    for (const l of BOTH) assert.ok(html.includes(l.statement.replace(/'/g, '&#39;')) || html.includes(l.statement), l.lessonId);
     assert.ok(html.includes('تأكدوا أولًا'));
     assert.ok(html.includes('الكلمات خارج قوائم المفردات'));
-    assert.equal(html.split('class="unit"').length - 1, 10);
+    assert.equal(html.split('class="unit"').length - 1, 10 + G8S2_ITEM_LESSONS.length);
     assert.ok(html.includes('الصف الثامن'));
     assert.ok(html.includes('>s1-nccd-u1_l1<'), 'the id shown without its kbl-g8-eng- prefix');
     assert.ok(html.includes('>s1-nccd-u3_l1<'));
     assert.ok(html.includes('>s1-nccd-u5_l4<'));
+    assert.ok(html.includes('>s2-nccd-u6_l1<'));
     assert.ok(!html.includes('>kbl-g8-'), 'no un-stripped id');
-    assert.equal((html.match(/<span class="kind kind-meaning"/g) ?? []).length, 52);
-    assert.equal((html.match(/<span class="kind kind-form"/g) ?? []).length, 348);
+    assert.equal((html.match(/<span class="kind kind-meaning"/g) ?? []).length, allSentences().filter(x => x.kind === 'meaning').length);
+    assert.equal((html.match(/<span class="kind kind-form"/g) ?? []).length, allSentences().filter(x => x.kind === 'form').length);
   });
-  it('names Semester 1 in its lead', () => {
-    assert.ok(html.includes('الفصل الأول'));
-    assert.ok(!html.includes('الفصل الثاني'));
+  it('names both semesters in its lead', () => {
+    assert.ok(html.includes('الفصلان الأول والثاني'));
   });
   it('lists every sentence', () => {
-    for (const id of ids()) for (const x of sentencesOf(id)) assert.ok(html.includes(x.text.replace(/'/g, '&#39;')) || html.includes(x.text), x.text);
+    for (const x of allSentences()) assert.ok(html.includes(x.text.replace(/'/g, '&#39;')) || html.includes(x.text), x.text);
   });
   it('never glues «و» to an English word in its printed text', () => {
     const text = html.replace(/<[^>]+>/g, '');
