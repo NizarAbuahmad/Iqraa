@@ -27,9 +27,12 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     lessonId: L('u6_l1'),
     statement: 'I can use comparative and superlative adjectives to talk about people and objects.',
     items: [
-      // Build: a superlative row ends in a bare place word or «of all», never a relative clause («the best swimmer I know» also builds as «the swimmer
-      // I best know») and never a second determiner («the best book in the library» also builds as «the book in the best library»): the degree word
-      // would have a second noun to move to.
+      // Build: the degree word must have nowhere else to go. A superlative row has no relative clause after its noun («the best swimmer I know» also builds
+      // as «the swimmer I best know»), no second determiner after its noun («the best book in the library» also builds as «the book in the best library»)
+      // and no This/That subject with a noun after the superlative («That road is the longest in town» for «That is the longest road in town»), so the
+      // noun-after-superlative rows open with «It is» / «It was». A `more` row has no noun at all, only pronouns («It is more interesting than his»):
+      // with a noun, the adjective moves to it and `more` is left alone («Her interesting story is more than his»). No row says «more than ever»
+      // («It was boring more than ever» also builds).
       // A one-syllable adjective takes -er (with than) or -est (with the); the distractor puts more or most before it. No adjective
       // that also takes more (clever, quiet, simple, happy), and none whose more-form reads as a noun («more light»).
       ...items('short-er-est', 'form', [
@@ -39,31 +42,31 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Tea is cheaper than juice.', 'cheaper', 'more cheap'],
         ['She is the fastest runner at school.', 'fastest', 'most fast'],
         ['Our house is bigger than theirs.', 'bigger', 'more big'],
-        ['That is the longest road in town.', 'longest', 'most long'],
+        ['It is the longest road in town.', 'longest', 'most long'],
         ['My grandfather is the oldest in our family.', 'oldest', 'most old'],
         ['A mouse is smaller than a cat.', 'smaller', 'more small'],
         ['The door is wider than the window.', 'wider', 'more wide'],
         ['Aqaba is hotter than Amman in summer.', 'hotter', 'more hot'],
         ['He is the strongest boy here.', 'strongest', 'most strong'],
-        ['This is the deepest pool in town.', 'deepest', 'most deep'],
-        ['The blue pen is the shortest of all.', 'shortest', 'most short'],
+        ['It is the deepest pool here.', 'deepest', 'most deep'],
+        ['My pencil is the shortest of all.', 'shortest', 'most short'],
       ]),
       // A long adjective takes more (with than) or most (with the); the distractor adds -er or -est to the whole adjective.
       ...items('more-most', 'form', [
-        ['Her story is more interesting than his.', 'more interesting', 'interestinger'],
+        ['It is more interesting than his.', 'more interesting', 'interestinger'],
         ['It is the most expensive shop in town.', 'most expensive', 'expensivest'],
-        ['Her dress is more beautiful than mine.', 'more beautiful', 'beautifuler'],
-        ['That is the most dangerous street in Irbid.', 'most dangerous', 'dangerousest'],
-        ['My bed is more comfortable than the floor.', 'more comfortable', 'comfortabler'],
+        ['Hers is more beautiful than mine.', 'more beautiful', 'beautifuler'],
+        ['It is the most dangerous street in Irbid.', 'most dangerous', 'dangerousest'],
+        ['It is more comfortable than hers.', 'more comfortable', 'comfortabler'],
         ['The last question was the most difficult.', 'most difficult', 'difficultest'],
-        ['Sleep is more important than TV.', 'more important', 'importanter'],
-        ['Football is the most popular sport at school.', 'most popular', 'popularest'],
-        ['Fresh bread is more delicious than old bread.', 'more delicious', 'deliciouser'],
+        ['That is more important than ours.', 'more important', 'importanter'],
+        ['Football is the most popular sport.', 'most popular', 'popularest'],
+        ['It is more delicious than yours.', 'more delicious', 'deliciouser'],
         ['It was the most exciting match ever.', 'most exciting', 'excitingest'],
-        ['The lesson was more boring than the video.', 'more boring', 'boringer'],
+        ['It was more boring than theirs.', 'more boring', 'boringer'],
         ['Petra is the most beautiful place of all.', 'most beautiful', 'beautifulest'],
-        ['A taxi is more expensive than a bus.', 'more expensive', 'expensiver'],
-        ['This is the most crowded beach in Aqaba.', 'most crowded', 'crowdedest'],
+        ['These are more expensive than those.', 'more expensive', 'expensiver'],
+        ['It is the most crowded beach in Aqaba.', 'most crowded', 'crowdedest'],
       ]),
       // good and bad have their own forms: better, best, worse, worst. The distractor doubles the comparison or builds it on good.
       // Not badder or baddest (slang uses them), not farther or further, not more good or more bad (some sentences accept them).
@@ -72,14 +75,14 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['Her English is better than mine.', 'better', 'more better'],
         ['Fresh juice is better than soda.', 'better', 'gooder'],
         ['She is the best swimmer in Amman.', 'best', 'goodest'],
-        ['This is the best book in class.', 'best', 'most best'],
+        ['It is the best book in class.', 'best', 'most best'],
         ['He is the best cook at home.', 'best', 'goodest'],
         ['His handwriting is worse than yours.', 'worse', 'worser'],
         ['My cold is worse than it was.', 'worse', 'more worse'],
         ['The noise is worse than the heat.', 'worse', 'worser'],
-        ['This is the worst film here.', 'worst', 'most worst'],
+        ['It is the worst film here.', 'worst', 'most worst'],
         ['It was the worst meal in Aqaba.', 'worst', 'most worst'],
-        ['This is the worst song of all.', 'worst', 'most worst'],
+        ['It was the worst song of all.', 'worst', 'most worst'],
       ]),
     ],
   },
@@ -88,25 +91,26 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
     statement: 'I can use too and (not) enough to talk about the quantity of something.',
     items: [
       // too much goes with an uncountable noun and too many with a plural one, and the noun follows at once; the distractor is the other.
-      // Build: every row is a «There is/are/was/were too much/many …» frame, a statement or a question («Is there too much salt in the soup?»).
-      // With any other subject `too` can move to just after it and mean «also» («We too have many books in this bag» has the same first and last
-      // word as «We have too many books in this bag»), and after a verb of doing «too much» reads as an adverb («He eats bread too much at
-      // breakfast»); see the Build-order guard for Units 6 and 7 in the test.
+      // Build: every row is a question («Is there too much homework?», «Were there too many tests?»), a «There's too much …» contraction or an imperative
+      // («Don't eat too much salt.», «Please don't add too much sugar.»), and the noun ends the sentence. With a subject before it, `too` can move to just after
+      // the subject and mean «also» («We too have many books in this bag» has the same first and last word as «We have too many books in this bag»), and that
+      // is also true of a spelled-out «There is/are/was/were too …» («There too were many tests this week»); a time or place phrase after the noun lets `too`
+      // hop behind it («many cars too in the city»); see the Build-order guard for Units 6 and 7 in the test.
       ...items('too-much-many', 'form', [
-        ['There is too much traffic on this road.', 'too much', 'too many'],
-        ['Are there too many books in this bag?', 'too many', 'too much'],
-        ['There is too much noise in this room.', 'too much', 'too many'],
-        ['There are too many people on the bus.', 'too many', 'too much'],
-        ['Is there too much salt in the soup?', 'too much', 'too many'],
-        ['There were too many tests this week.', 'too many', 'too much'],
-        ['There is too much pollution in the city.', 'too much', 'too many'],
-        ['There are too many cars in the city.', 'too many', 'too much'],
-        ['There is too much homework today.', 'too much', 'too many'],
-        ['There are too many shoes in my room.', 'too many', 'too much'],
-        ['There is too much luggage in the car.', 'too much', 'too many'],
-        ['There are too many mistakes on this page.', 'too many', 'too much'],
-        ['There was too much rain last winter.', 'too much', 'too many'],
-        ['There are too many sweets in the bowl.', 'too many', 'too much'],
+        ["There's too much noise.", 'too much', 'too many'],
+        ['Were there too many tests?', 'too many', 'too much'],
+        ['Is there too much homework?', 'too much', 'too many'],
+        ["Don't eat too many sweets.", 'too many', 'too much'],
+        ['Was there too much rain?', 'too much', 'too many'],
+        ['Are there too many cars?', 'too many', 'too much'],
+        ["Don't eat too much salt.", 'too much', 'too many'],
+        ["Aren't there too many mistakes?", 'too many', 'too much'],
+        ["There's too much pollution.", 'too much', 'too many'],
+        ["Please don't take too many books.", 'too many', 'too much'],
+        ['Is there too much traffic?', 'too much', 'too many'],
+        ["Don't buy too many shoes.", 'too many', 'too much'],
+        ["Please don't add too much sugar.", 'too much', 'too many'],
+        ["Please don't invite too many guests.", 'too many', 'too much'],
       ]),
       // enough goes directly before its noun, in a positive, a negative or a question; the distractor is «enough of» and the same
       // bare noun, which English does not say (it needs «enough of the…»). Never «had enough of», and never with time, room, money,
@@ -116,7 +120,7 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ["There isn't enough water in the bottle.", 'enough water', 'enough of water'],
         ['Do we have enough food for lunch?', 'enough food', 'enough of food'],
         ['She has enough pencils for the class.', 'enough pencils', 'enough of pencils'],
-        ["We don't have enough eggs for the cake.", 'enough eggs', 'enough of eggs'],
+        ["We don't have enough eggs for a cake.", 'enough eggs', 'enough of eggs'],
         ['Is there enough rice for all of us?', 'enough rice', 'enough of rice'],
         ["There aren't enough seats on the bus.", 'enough seats', 'enough of seats'],
         ['Mum bought enough bread for the week.', 'enough bread', 'enough of bread'],
@@ -143,9 +147,9 @@ export const G8S2_ITEM_LESSONS: { lessonId: string; statement: string; items: Gr
         ['You are fast enough to win.', 'fast enough', 'enough fast'],
         ["It's too heavy to lift.", 'too heavy', 'too much heavy'],
         ["The tea's too hot to drink.", 'too hot', 'too much hot'],
-        ["They're too small now.", 'too small', 'too much small'],
+        ["They're too small to wear.", 'too small', 'too much small'],
         ["I'm too tired to play football.", 'too tired', 'too much tired'],
-        ["That's too difficult for us.", 'too difficult', 'too much difficult'],
+        ["That's too difficult to read.", 'too difficult', 'too much difficult'],
         ["The soup's too salty to eat.", 'too salty', 'too much salty'],
       ]),
     ],

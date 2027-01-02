@@ -491,40 +491,40 @@ Not reviewed yet — shown to nobody.
 | Tea is cheaper than juice. | **cheaper** / more cheap | _Tea is more cheap than juice._ |
 | She is the fastest runner at school. | **fastest** / most fast | _She is the most fast runner at school._ |
 | Our house is bigger than theirs. | **bigger** / more big | _Our house is more big than theirs._ |
-| That is the longest road in town. | **longest** / most long | _That is the most long road in town._ |
+| It is the longest road in town. | **longest** / most long | _It is the most long road in town._ |
 | My grandfather is the oldest in our family. | **oldest** / most old | _My grandfather is the most old in our family._ |
 | A mouse is smaller than a cat. | **smaller** / more small | _A mouse is more small than a cat._ |
 | The door is wider than the window. | **wider** / more wide | _The door is more wide than the window._ |
 | Aqaba is hotter than Amman in summer. | **hotter** / more hot | _Aqaba is more hot than Amman in summer._ |
 | He is the strongest boy here. | **strongest** / most strong | _He is the most strong boy here._ |
-| This is the deepest pool in town. | **deepest** / most deep | _This is the most deep pool in town._ |
-| The blue pen is the shortest of all. | **shortest** / most short | _The blue pen is the most short of all._ |
-| Her story is more interesting than his. | **more interesting** / interestinger | _Her story is interestinger than his._ |
+| It is the deepest pool here. | **deepest** / most deep | _It is the most deep pool here._ |
+| My pencil is the shortest of all. | **shortest** / most short | _My pencil is the most short of all._ |
+| It is more interesting than his. | **more interesting** / interestinger | _It is interestinger than his._ |
 | It is the most expensive shop in town. | **most expensive** / expensivest | _It is the expensivest shop in town._ |
-| Her dress is more beautiful than mine. | **more beautiful** / beautifuler | _Her dress is beautifuler than mine._ |
-| That is the most dangerous street in Irbid. | **most dangerous** / dangerousest | _That is the dangerousest street in Irbid._ |
-| My bed is more comfortable than the floor. | **more comfortable** / comfortabler | _My bed is comfortabler than the floor._ |
+| Hers is more beautiful than mine. | **more beautiful** / beautifuler | _Hers is beautifuler than mine._ |
+| It is the most dangerous street in Irbid. | **most dangerous** / dangerousest | _It is the dangerousest street in Irbid._ |
+| It is more comfortable than hers. | **more comfortable** / comfortabler | _It is comfortabler than hers._ |
 | The last question was the most difficult. | **most difficult** / difficultest | _The last question was the difficultest._ |
-| Sleep is more important than TV. | **more important** / importanter | _Sleep is importanter than TV._ |
-| Football is the most popular sport at school. | **most popular** / popularest | _Football is the popularest sport at school._ |
-| Fresh bread is more delicious than old bread. | **more delicious** / deliciouser | _Fresh bread is deliciouser than old bread._ |
+| That is more important than ours. | **more important** / importanter | _That is importanter than ours._ |
+| Football is the most popular sport. | **most popular** / popularest | _Football is the popularest sport._ |
+| It is more delicious than yours. | **more delicious** / deliciouser | _It is deliciouser than yours._ |
 | It was the most exciting match ever. | **most exciting** / excitingest | _It was the excitingest match ever._ |
-| The lesson was more boring than the video. | **more boring** / boringer | _The lesson was boringer than the video._ |
+| It was more boring than theirs. | **more boring** / boringer | _It was boringer than theirs._ |
 | Petra is the most beautiful place of all. | **most beautiful** / beautifulest | _Petra is the beautifulest place of all._ |
-| A taxi is more expensive than a bus. | **more expensive** / expensiver | _A taxi is expensiver than a bus._ |
-| This is the most crowded beach in Aqaba. | **most crowded** / crowdedest | _This is the crowdedest beach in Aqaba._ |
+| These are more expensive than those. | **more expensive** / expensiver | _These are expensiver than those._ |
+| It is the most crowded beach in Aqaba. | **most crowded** / crowdedest | _It is the crowdedest beach in Aqaba._ |
 | My new bike is better than hers. | **better** / gooder | _My new bike is gooder than hers._ |
 | Her English is better than mine. | **better** / more better | _Her English is more better than mine._ |
 | Fresh juice is better than soda. | **better** / gooder | _Fresh juice is gooder than soda._ |
 | She is the best swimmer in Amman. | **best** / goodest | _She is the goodest swimmer in Amman._ |
-| This is the best book in class. | **best** / most best | _This is the most best book in class._ |
+| It is the best book in class. | **best** / most best | _It is the most best book in class._ |
 | He is the best cook at home. | **best** / goodest | _He is the goodest cook at home._ |
 | His handwriting is worse than yours. | **worse** / worser | _His handwriting is worser than yours._ |
 | My cold is worse than it was. | **worse** / more worse | _My cold is more worse than it was._ |
 | The noise is worse than the heat. | **worse** / worser | _The noise is worser than the heat._ |
-| This is the worst film here. | **worst** / most worst | _This is the most worst film here._ |
+| It is the worst film here. | **worst** / most worst | _It is the most worst film here._ |
 | It was the worst meal in Aqaba. | **worst** / most worst | _It was the most worst meal in Aqaba._ |
-| This is the worst song of all. | **worst** / most worst | _This is the most worst song of all._ |
+| It was the worst song of all. | **worst** / most worst | _It was the most worst song of all._ |
 
 ## Semester 2 · Unit 6 — The arts around us
 
@@ -532,25 +532,25 @@ Not reviewed yet — shown to nobody.
 
 | Sentence | Choose | True or false: wrong sentence |
 |---|---|---|
-| There is too much traffic on this road. | **too much** / too many | _There is too many traffic on this road._ |
-| Are there too many books in this bag? | **too many** / too much | _Are there too much books in this bag?_ |
-| There is too much noise in this room. | **too much** / too many | _There is too many noise in this room._ |
-| There are too many people on the bus. | **too many** / too much | _There are too much people on the bus._ |
-| Is there too much salt in the soup? | **too much** / too many | _Is there too many salt in the soup?_ |
-| There were too many tests this week. | **too many** / too much | _There were too much tests this week._ |
-| There is too much pollution in the city. | **too much** / too many | _There is too many pollution in the city._ |
-| There are too many cars in the city. | **too many** / too much | _There are too much cars in the city._ |
-| There is too much homework today. | **too much** / too many | _There is too many homework today._ |
-| There are too many shoes in my room. | **too many** / too much | _There are too much shoes in my room._ |
-| There is too much luggage in the car. | **too much** / too many | _There is too many luggage in the car._ |
-| There are too many mistakes on this page. | **too many** / too much | _There are too much mistakes on this page._ |
-| There was too much rain last winter. | **too much** / too many | _There was too many rain last winter._ |
-| There are too many sweets in the bowl. | **too many** / too much | _There are too much sweets in the bowl._ |
+| There's too much noise. | **too much** / too many | _There's too many noise._ |
+| Were there too many tests? | **too many** / too much | _Were there too much tests?_ |
+| Is there too much homework? | **too much** / too many | _Is there too many homework?_ |
+| Don't eat too many sweets. | **too many** / too much | _Don't eat too much sweets._ |
+| Was there too much rain? | **too much** / too many | _Was there too many rain?_ |
+| Are there too many cars? | **too many** / too much | _Are there too much cars?_ |
+| Don't eat too much salt. | **too much** / too many | _Don't eat too many salt._ |
+| Aren't there too many mistakes? | **too many** / too much | _Aren't there too much mistakes?_ |
+| There's too much pollution. | **too much** / too many | _There's too many pollution._ |
+| Please don't take too many books. | **too many** / too much | _Please don't take too much books._ |
+| Is there too much traffic? | **too much** / too many | _Is there too many traffic?_ |
+| Don't buy too many shoes. | **too many** / too much | _Don't buy too much shoes._ |
+| Please don't add too much sugar. | **too much** / too many | _Please don't add too many sugar._ |
+| Please don't invite too many guests. | **too many** / too much | _Please don't invite too much guests._ |
 | We have enough chairs for everyone. | **enough chairs** / enough of chairs | _We have enough of chairs for everyone._ |
 | There isn't enough water in the bottle. | **enough water** / enough of water | _There isn't enough of water in the bottle._ |
 | Do we have enough food for lunch? | **enough food** / enough of food | _Do we have enough of food for lunch?_ |
 | She has enough pencils for the class. | **enough pencils** / enough of pencils | _She has enough of pencils for the class._ |
-| We don't have enough eggs for the cake. | **enough eggs** / enough of eggs | _We don't have enough of eggs for the cake._ |
+| We don't have enough eggs for a cake. | **enough eggs** / enough of eggs | _We don't have enough of eggs for a cake._ |
 | Is there enough rice for all of us? | **enough rice** / enough of rice | _Is there enough of rice for all of us?_ |
 | There aren't enough seats on the bus. | **enough seats** / enough of seats | _There aren't enough of seats on the bus._ |
 | Mum bought enough bread for the week. | **enough bread** / enough of bread | _Mum bought enough of bread for the week._ |
@@ -568,9 +568,9 @@ Not reviewed yet — shown to nobody.
 | You are fast enough to win. | **fast enough** / enough fast | _You are enough fast to win._ |
 | It's too heavy to lift. | **too heavy** / too much heavy | _It's too much heavy to lift._ |
 | The tea's too hot to drink. | **too hot** / too much hot | _The tea's too much hot to drink._ |
-| They're too small now. | **too small** / too much small | _They're too much small now._ |
+| They're too small to wear. | **too small** / too much small | _They're too much small to wear._ |
 | I'm too tired to play football. | **too tired** / too much tired | _I'm too much tired to play football._ |
-| That's too difficult for us. | **too difficult** / too much difficult | _That's too much difficult for us._ |
+| That's too difficult to read. | **too difficult** / too much difficult | _That's too much difficult to read._ |
 | The soup's too salty to eat. | **too salty** / too much salty | _The soup's too much salty to eat._ |
 
 ## Semester 2 · Unit 7 — Going to town

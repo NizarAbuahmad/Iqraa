@@ -10,47 +10,56 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Grade 8 Semester 2 grammar: the last Build-order rows fixed, 2027-01-02
+## Grade 8 Semester 2 grammar: Build-order rows of u6_l1 and u6_l4 rewritten, 2027-01-02
 
-The final review of the Grade 8 Semester 2 grammar (#1848) left three `u6_l1` rows and a group of `u6_l4` rows with a second valid
-Build order (Build compares the exact word order, so a correct build would be marked wrong). They are fixed, and **the same two
-shapes turned up in more rows than the review listed**, so the guards were made general and every row they caught was replaced:
-**27 rows** in `englishGrammarG8S2Items.ts`, none changing a sub-topic size (400 / 40 / 360 / 20 are unchanged), an answer or its
-part of speech. Still unsigned and nothing visible, so **no «ما الجديد» entry**; no server, schema or app change.
+The final review of the Grade 8 Semester 2 grammar (#1848) left rows in `u6_l1` and `u6_l4` with a second valid Build order (Build
+compares the exact word order, so a correct build would be marked wrong). Two rounds of review and rewriting followed. **Against
+the merged #1848, 45 of the 80 rows of the two lessons changed** (22 of `u6_l1`, 23 of `u6_l4`), none changing a sub-topic size, an
+answer or its part of speech (the totals 400 / 40 / 360 / 20 are unchanged). Still unsigned and nothing visible, so **no «ما الجديد»
+entry**; no server, schema or app change. The title says «rewritten», not «fixed»: the guards below are **a list of shapes, not a
+parser**, and a shape nobody has listed is not caught.
 
-- **`u6_l1` (10 rows): a superlative has nowhere else to go.** A relative clause let the degree word move to its verb («Petra is the most
-  beautiful place I have visited» also built as «…the beautiful place I have most visited»; the same for «She is the best swimmer I know»
-  and «This is the worst film I have seen») and a second determiner let it move into the next noun phrase («He is the best cook in the
-  family» also built as «He is the cook in the best family»; six more rows of that shape). They now end in a bare place word,
-  «of all», «ever» or «here» («Petra is the most beautiful place of all.», «She is the best swimmer in Amman.»). The suggested
-  «…in the club» / «…in the country» were **not** used: they have the same second order («the swimmer in the best club»).
-- **`u6_l4` `enough` (2 rows).** «This is big enough for my books.» (→ «…enough for my big books») is «It is big enough for us.»;
-  «She is tall enough to reach the shelf.» (→ «…the tall shelf») is «She is tall enough to ride.». After `enough` an adjective row now has
-  only a verb or `for` + a pronoun.
-- **`u6_l4` `too` (15 rows).** `too` after a subject can mean «also» and move there («We too have many books in this bag», «The box too
-  is heavy to lift»). All 9 `too much / too many` rows that were not already `There is/are` frames are now one: «Are there too many books
-  in this bag?», «Is there too much salt in the soup?», «There were too many tests this week.», «There was too much rain last winter.»
-  and five more (the count stays 7 `too much` and 7 `too many`). All 6 `too` + adjective rows use a contracted be, one tile with the
-  subject: «It's too heavy to lift.», «The tea's too hot to drink.», «They're too small now.», «I'm too tired to play football.»,
-  «That's too difficult for us.», «The soup's too salty to eat.». The printed notes of `u6_l1` and `u6_l4` were rewritten to say this
-  (frames, contractions, the `enough` subjects without `This`); the Grade 8 lead in `englishGrammarReview.ts` makes no claim about these
-  rows and did not change.
-- **New guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`): a `u6_l4` row where `too` is not directly after `there`,
-  `there` + be or a contracted be; a `u6_l1` superlative followed by a relative clause or by another determiner after a noun; an
-  `enough` adjective row with a determiner after `enough` (and the printed-note test now reads the frames, the contractions and the
-  `enough` subjects from the rows). **Proved against the old rows:** all 27 old rows were put back one at a time and each failed a guard
-  (the file restored from a copy after each), and the list `OLD_BUILD_ROWS` now holds them, so the guard cannot go vacuous.
-- **Verified:** the focused test file (77 pass); the whole curriculum suite
-  (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"` with the R2 variables unset): 1347 tests, 1347 pass, 0 fail;
+- **`u6_l1`: the degree word and the adjective have nowhere else to go.**
+  - A relative clause let a superlative move to its verb («the most beautiful place I have visited» also built as «the beautiful place I
+    have most visited»); a second determiner after the noun let it move into that noun phrase («the best book in the library» also
+    built as «the book in the best library»); a `This`/`That` subject let the noun move next to it («That road is the longest in town»
+    for «That is the longest road in town»); a colour in the subject was a noun («The blue is the shortest pen of all»). Such rows now
+    open with `It is` / `It was` or have a bare place word: «It is the longest road in town.», «She is the best swimmer in Amman.»,
+    «My pencil is the shortest of all.». «…in the club» / «…in the country» were **not** used: they have the same second order.
+  - A `more` row with a noun let the adjective move to it and leave `more` alone («Her interesting story is more than his»). All seven
+    `more` rows now hold only pronouns: «It is more interesting than his.», «Hers is more beautiful than mine.», «These are more
+    expensive than those.». «…than ever» was **not** used: «It was boring more than ever» also builds.
+- **`u6_l4` `enough` (2 rows).** «It is big enough for us.» (was «This is big enough for my books.», which also built as «…enough for my
+  big books»); «She is tall enough to ride.» (was «…to reach the shelf»); and «We don't have enough eggs for a cake.» (was «…the cake»,
+  changed on review, no guard for it).
+- **`u6_l4` `too` (all 14 `too much / too many` rows and all 6 `too` + adjective rows).** `too` after a subject can mean «also» and move
+  there («We too have many books in this bag», «The box too is heavy to lift», «There too were many tests this week»), and a time or
+  place phrase after the noun lets it hop behind the noun («many cars too in the city»). The `too much / too many` rows are now a
+  question («Is there too much homework?», «Were there too many tests?», «Aren't there too many mistakes?»), a contraction
+  («There's too much noise.») or an imperative («Don't eat too many sweets.», «Please don't add too much sugar.»), each ending at its
+  noun (7 `too much` and 7 `too many` kept). The `too` + adjective rows use a contracted be, one tile with the subject («It's too heavy to
+  lift.», «The tea's too hot to drink.», «I'm too tired to play football.», «They're too small to wear.», «That's too difficult to
+  read.», «The soup's too salty to eat.»), and only `to` + verb follows the adjective («They're small too now» also built).
+  The printed notes of `u6_l1` and `u6_l4` say all of this (frames, contractions, the `enough` subjects, `more` without nouns).
+- **Guards** (`secondBuildOrder` in `englishGrammarG8S2Items.test.ts`), each with its old rows in `OLD_BUILD_ROWS`: a `u6_l4` `too` row whose
+  `too` does not follow `there`, a contracted be or an imperative; a `too much/many` row with anything after its noun; a `too` + adjective
+  row continued by anything but `to`; a `u6_l1` superlative with a relative clause, with a second determiner after a noun, with a
+  `This`/`That` subject and a noun after it, or with a colour/adjective in the subject; a `more` row with any noun (exceptions list
+  `MORE_NOUN_EXCEPTIONS`: empty); an `enough` row with a determiner after `enough`. **Proved against the old rows:** each old row was put
+  back one at a time (the file restored from a copy); 31 of the 33 rows changed in the second round failed a guard. The two that did not
+  («Football is the most popular sport at school.», «…enough eggs for the cake.») were changed on review and no second order was found.
+- **Verified:** the focused test (77 pass); the whole curriculum suite
+  (`node --experimental-strip-types --test "src/**/__tests__/**/*.test.ts"`, R2 variables unset): 1347 tests, 1347 pass, 0 fail;
   `npx tsc --noEmit -p .` in `lib/curriculum`: no errors; `pnpm --filter @workspace/curriculum run verify`: 0 errors; the mobile
-  `englishGrammarG8S2ItemGames.test.ts`: 5 of 5 pass. Every new sentence was measured against all 4,440 grammar sentences of all grades
-  (no twin, no word-overlap of 0.75 or more; the closest is 0.60 to another new row). `pnpm --filter @workspace/curriculum run
-  grammar-sheet` changed only the two Grade 8 docs (`docs/english-grammar-g8-review.html` and `docs/english-grammar-g8-sheet.md`).
-- **Not verified / known limits:** the full mobile suite was not re-run (only the file that reads these rows); Build was not opened in a
-  browser. The `already` / `yet` rows still end the sentence on purpose, so Build accepts only that order («has rung already» and not
-  the usual «has already rung»). The guards are a list of shapes, not a parser: a shape nobody has listed is not caught, and whether a
-  `form` twin is wrong in the class is still the teacher's call on the printed form. The rows of the other grades that share the
-  «the best X in the Y» shape (e.g. «He is the fastest boy in the school.» in another grade) were not touched.
+  `englishGrammarG8S2ItemGames.test.ts`: 5 of 5. Every
+  sentence was measured against the 4,440 grammar sentences of all grades: **the closest pair inside the 400 is 0.67** («Is there too
+  much homework?» against «Is there too much traffic?»; the earlier «0.50» is out of date) and the closest to another grade's
+  sentence is 0.67 («She is the tallest girl in class.»). `grammar-sheet` changed only the two Grade 8 docs.
+- **Known limits:** the `already` / `yet` rows still end the sentence on purpose, so Build accepts only that order («has rung already»
+  and not the usual «has already rung»). **All 14 `enough-noun` rows also build as the archaic «chairs enough …»; that is the wrong
+  option the lesson teaches against** (a teacher's call on the printed form). Every `more` row also builds as «X is adjective more
+  than Y» in non-standard English, which was judged not valid and left. Other grades share the «the fastest boy in the school» shape
+  and were not touched. The full mobile suite was not re-run and Build was not opened in a browser.
 
 ## Grade 8 grammar (Semester 2) in the English corner — built, shown to nobody yet, 2027-01-01
 
