@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { MAKE_TOYS, type MakeToy } from '@workspace/curriculum/art';
+import { toysForGrade, type MakeToy } from '@workspace/curriculum/art';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { CornerGrid } from '@/components/corners/CornerGrid';
@@ -12,9 +12,9 @@ import { useSurface } from '@/components/ui/Surface';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import type { MadeTally } from '@/services/art/progress';
 
-const TITLE = { mirror: 'artMakeMirrorTitle', pattern: 'artMakePatternTitle' } as const;
-const HINT = { mirror: 'artMakeMirrorHint', pattern: 'artMakePatternHint' } as const;
-const ICON = { mirror: 'swap-horizontal-outline', pattern: 'shapes-outline' } as const;
+const TITLE = { mirror: 'artMakeMirrorTitle', pattern: 'artMakePatternTitle', spin: 'artMakeSpinTitle', shade: 'artMakeShadeTitle' } as const;
+const HINT = { mirror: 'artMakeMirrorHint', pattern: 'artMakePatternHint', spin: 'artMakeSpinHint', shade: 'artMakeShadeHint' } as const;
+const ICON = { mirror: 'swap-horizontal-outline', pattern: 'shapes-outline', spin: 'sync-outline', shade: 'contrast-outline' } as const;
 
 function ToyCard({ toy, gradeNumber, tally }: { toy: MakeToy; gradeNumber: number; tally: MadeTally }) {
   const colors = useColors();
@@ -43,7 +43,7 @@ function ToyCard({ toy, gradeNumber, tally }: { toy: MakeToy; gradeNumber: numbe
   );
 }
 
-/** The «Make» shelf under the art lessons: the two toys, each with the solved tally for this device. */
+/** The «Make» shelf under the art lessons: the toys for this grade, each with the solved tally for this device. */
 export function MakeShelf({ gradeNumber, made }: { gradeNumber: number; made: Record<MakeToy, MadeTally> }) {
   const colors = useColors();
   const { t, isRTL } = useLanguage();
@@ -53,7 +53,7 @@ export function MakeShelf({ gradeNumber, made }: { gradeNumber: number; made: Re
         {t('artMakeShelf')}
       </Text>
       <CornerGrid>
-        {MAKE_TOYS.map(toy => <ToyCard key={toy} toy={toy} gradeNumber={gradeNumber} tally={made[toy]} />)}
+        {toysForGrade(gradeNumber).map(toy => <ToyCard key={toy} toy={toy} gradeNumber={gradeNumber} tally={made[toy]} />)}
       </CornerGrid>
     </View>
   );
