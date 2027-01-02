@@ -166,13 +166,31 @@ test('no wrong spelling is a real word we know of', () => {
   }
 });
 
-test('punct: a comma item has text after the blank and no وَ joining it, an exclamation item ends on the blank', () => {
+test('answer position: a two-choice lesson never puts the answer on one side or strictly alternates', () => {
+  const lessons = new Set(ARABIC_RULE_ACTIVITIES.filter(a => a.choices.length === 2).map(a => a.lessonId));
+  assert.equal(lessons.size, 9);
+  for (const id of lessons) {
+    const s = ARABIC_RULE_ACTIVITIES.filter(a => a.lessonId === id).map(a => a.answer);
+    assert.ok(s.some((v, i) => i > 0 && v === s[i - 1]), `${id}: ${s.join('')} never repeats`);
+    assert.ok(s.some((v, i) => i > 0 && v !== s[i - 1]), `${id}: ${s.join('')} never changes`);
+    assert.ok(s.filter(v => v === 0).length >= 2 && s.filter(v => v === 1).length >= 2, `${id}: ${s.join('')}`);
+  }
+});
+
+test('no reminder of a spelling lesson prints the right spelling of one of its items', () => {
+  for (const r of ARABIC_RULE_ROWS.filter(x => x.items.some(i => i.family === 'spell'))) {
+    const rem = strip(r.reminder);
+    for (const i of r.items) if (i.family === 'spell') assert.ok(!rem.includes(strip(i.right)), `${r.key}: ${i.right}`);
+  }
+});
+
+test('punct: a comma item is a vocative with text after the blank, an exclamation item ends on the blank', () => {
   for (const r of ARABIC_RULE_ROWS.filter(x => x.family === 'punct')) {
     for (const it of r.items) {
       if (it.family !== 'punct') throw new Error('family');
       assert.ok(it.sentence.includes('_____'), it.sentence);
       if (it.answer === 'comma') {
-        assert.ok(!it.sentence.endsWith('_____') && !it.sentence.includes('_____ وَ'), it.sentence);
+        assert.ok(it.sentence.startsWith('يَا') && !it.sentence.endsWith('_____'), it.sentence);
       }
       else assert.ok(it.sentence.endsWith('_____') && it.sentence.startsWith('مَا'), it.sentence);
     }

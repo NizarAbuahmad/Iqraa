@@ -8,7 +8,7 @@ import { ARABIC_AUDIO_BASE_URL, ARABIC_AUDIO_REVIEWED, allClipsAudible } from '@
 import { ChoiceFrame } from './ChoiceFrame';
 
 /**
- * One rule question: the lesson's one-line reminder above, the question, two or three big choices. A speaker on the
+ * One rule question: the question, the lesson's one-line reminder below it (ChoiceFrame's stage), two or three big choices. A speaker on the
  * prompt's word only where that clip is approved; a speaker on each choice only when EVERY choice has an approved clip,
  * so a missing clip can never mark the answer.
  */

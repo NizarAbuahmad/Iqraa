@@ -7,17 +7,22 @@ const TANWEEN_NAME: Record<TanweenMark, string> = {
 
 type Shape = { prompt: string; canonical: string[]; answer: number; say?: string; sayChoices: boolean };
 
-function shapeOf(item: RuleItem): Shape {
+/** For spellings every item would otherwise file the right word first, and the id-driven order then alternates by
+ *  position; this fixed pattern breaks that so the answer is not a predictable button (arabicGrade2.test.ts). */
+const SPELL_WRONG_FIRST = [false, false, true, true, false, false];
+
+function shapeOf(item: RuleItem, k: number): Shape {
   switch (item.family) {
     case 'lam':
       return { prompt: `اللَّامُ فِي «${item.word}»`, canonical: ['شَمْسِيَّةٌ', 'قَمَرِيَّةٌ'], answer: item.answer === 'sun' ? 0 : 1, say: item.word, sayChoices: false };
     case 'this':
       return { prompt: `_____ ${item.noun}`, canonical: ['هَذَا', 'هَذِهِ'], answer: item.answer === 'm' ? 0 : 1, say: item.noun, sayChoices: false };
     case 'hamza':
-      return { prompt: `هَمْزَةُ «${item.word}»`, canonical: ['وَصْلٍ', 'قَطْعٍ'], answer: item.answer === 'wasl' ? 0 : 1, say: item.word, sayChoices: false };
+      return { prompt: `نَوْعُ الْهَمْزَةِ فِي «${item.word}»`, canonical: ['هَمْزَةُ وَصْلٍ', 'هَمْزَةُ قَطْعٍ'], answer: item.answer === 'wasl' ? 0 : 1, say: item.word, sayChoices: false };
     case 'spell':
-      // Both spellings sound the same, so only the right word is spoken, once, as the prompt's clip.
-      return { prompt: 'اخْتَرِ الْكِتَابَةَ الصَّحِيحَةَ', canonical: [item.right, item.wrong], answer: 0, say: item.right, sayChoices: false };
+      // The two spellings sound the same (except ة/ه, where the clip of the right word gives a hint), so only the
+      // right word is spoken, once, as the prompt's clip.
+      return { prompt: 'اخْتَرِ الْكِتَابَةَ الصَّحِيحَةَ', canonical: SPELL_WRONG_FIRST[k % 6] ? [item.wrong, item.right] : [item.right, item.wrong], answer: SPELL_WRONG_FIRST[k % 6] ? 1 : 0, say: item.right, sayChoices: false };
     case 'tanween': {
       const f = tanweenForms(item.stem);
       return {
@@ -36,7 +41,7 @@ function shapeOf(item: RuleItem): Shape {
 export function buildRuleActivities(row: RuleRow): RulePick[] {
   return row.items.map((item, k) => {
     const id = `g2-${row.key}-rule-pick-${k + 1}`;
-    const s = shapeOf(item);
+    const s = shapeOf(item, k);
     const sh = shuffled(id, s.canonical, s.answer);
     return {
       id, lessonId: row.lessonId, kind: 'rule-pick' as const, family: row.family, reminder: row.reminder,

@@ -40,9 +40,18 @@ own exercises.**
 
 **Known limits:** no pictures; the listening, speaking, reading and «أَبْنِي لُغَتِي» lessons are left out; six
 activities per lesson from six items, so a lesson repeats no item; the punctuation lesson has no sound.
+The u9 lesson still offers إِلَاهِي / إِلَاهٌ as tappable misspellings, and ذَلِكُمْ / لَكِنَّنِي are hard for
+Grade 2: an owner / teacher decision. The reminders and all authored words are ours, for a teacher to read.
 
-**Next:** voice the 37 remaining clips (the worklist command of the audio tooling lists them), review them, then add
-them to `ARABIC_AUDIO_REVIEWED`.
+**Next:** voice the 37 Grade 2 clips that are planned and not yet approved (recomputed after the final review wave:
+61 distinct Grade 2 slugs planned, 24 already approved). The whole plan is 222 clips, 184 of them approved, so 38 have
+no approved file: those 37 plus the known Grade 1 gap «مَعْطَفٌ». The worklist command prints the WHOLE plan, not the
+missing ones; voicing filters it to unreviewed slugs. Then add the reviewed ones to `ARABIC_AUDIO_REVIEWED`.
+
+**Final review wave:** the answer is no longer on one side (each two-choice lesson's answer positions are neither
+constant nor strictly alternating, pinned in `arabicGrade2.test.ts`); the punctuation lesson now teaches the comma after
+a vocative (`يَا أَحْمَدُ ،`); no reminder of a spelling lesson prints the right spelling of one of its items; the hamza
+question reads «نَوْعُ الْهَمْزَةِ فِي …» with «هَمْزَةُ وَصْلٍ / قَطْعٍ» as choices.
 
 ## Exam-link errors follow the app's language; reloading sign-up stays on sign-up (2027-01-01)
 
