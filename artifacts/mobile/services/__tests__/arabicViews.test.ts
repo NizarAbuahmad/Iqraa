@@ -72,3 +72,30 @@ test('ShaddaView asks the shadda question', () => {
 test('ListenButton returns null only after the audibility check', () => {
   assert.match(read('components', 'arabic', 'ListenButton.tsx'), /if \(!arabicClipAudible\([^)]*\)\)\s*return null/, 'return null is not behind arabicClipAudible');
 });
+
+test('RuleView draws a rule-pick through ChoiceFrame and gives the choices speakers only when every one is audible', () => {
+  const src = read('components/arabic/RuleView.tsx');
+  assert.match(src, /ChoiceFrame/);
+  assert.match(src, /allClipsAudible\(/);
+  assert.match(src, /activity\.sayChoices/);
+  assert.doesNotMatch(src, /from '@\/constants\/colors'|palette/);
+});
+
+test('the lesson screen draws rule-pick and reads the combined activities', () => {
+  const src = read('app/curriculum/arabic/[lessonId].tsx');
+  assert.match(src, /activity!\.kind === 'rule-pick'/);
+  assert.match(src, /RuleView/);
+});
+
+test('the Arabic hub has a grade switch that never overwrites a tap, never flashes, and follows the grade for its silent note', () => {
+  const src = read('app/curriculum/arabic/index.tsx');
+  assert.match(src, /SegmentedControl/);
+  assert.match(src, /ARABIC_GRADE_OPTIONS/);
+  assert.match(src, /userPicked\.current = true/);
+  assert.match(src, /if \(!userPicked\.current\) setGrade\(g\)/);
+  assert.match(src, /gradeReady/);
+  assert.match(src, /gradeHasAudibleClip\(gradeId,/);
+  assert.match(src, /saveArabicGrade\(accountId, next\)/);
+  assert.match(src, /ARABIC_ALL_LESSONS/);
+  assert.doesNotMatch(src, /ARABIC_AUDIO_REVIEWED\.size === 0/);
+});
